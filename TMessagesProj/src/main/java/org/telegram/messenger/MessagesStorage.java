@@ -2694,6 +2694,7 @@ public class MessagesStorage extends BaseController {
 
                 boolean updateCounters = false;
                 boolean hasDefaultFilter = false;
+                MessagesController.DialogFilter favoritesFilter = null;
                 while (filtersCursor.next()) {
                     MessagesController.DialogFilter filter = new MessagesController.DialogFilter();
                     filter.id = filtersCursor.intValue(0);
@@ -2728,6 +2729,9 @@ public class MessagesStorage extends BaseController {
                             if (a == 0) {
                                 if (!DialogObject.isEncryptedDialog(did)) {
                                     filter.alwaysShow.add(did);
+                                    if (did != 0 && !dialogsToLoad.contains(did)) {
+                                        dialogsToLoad.add(did);
+                                    }
                                 }
                                 int pin = cursor2.intValue(1);
                                 if (pin != Integer.MIN_VALUE) {
@@ -2760,6 +2764,8 @@ public class MessagesStorage extends BaseController {
                     }
                     if (filter.id == 0) {
                         hasDefaultFilter = true;
+                    } else if (filter.isLocalFavorites()) {
+                        favoritesFilter = filter;
                     }
                 }
                 filtersCursor.dispose();
@@ -2795,11 +2801,40 @@ public class MessagesStorage extends BaseController {
                     entitiesBuffer.reuse();
                 }
 
+                KronoConfig.loadConfig();
+                if (KronoConfig.showFavoritesFolder) {
+                    if (favoritesFilter == null) {
+                        favoritesFilter = getMessagesController().createLocalFavoritesFilter();
+                        dialogFilters.add(favoritesFilter);
+                        dialogFiltersMap.put(favoritesFilter.id, favoritesFilter);
+                        filtersById.put(favoritesFilter.id, favoritesFilter);
+                        saveDialogFilterInternal(favoritesFilter, false, true);
+                        updateCounters = true;
+                    } else {
+                        favoritesFilter.name = "Favoritos";
+                        favoritesFilter.emoticon = "⭐";
+                        favoritesFilter.locked = false;
+                        favoritesFilter.alwaysShow.clear();
+                        favoritesFilter.alwaysShow.addAll(KronoConfig.getFavoriteDialogs());
+                        favoritesFilter.neverShow.clear();
+                        favoritesFilter.pendingUnreadCount = -1;
+                        updateCounters = true;
+                    }
+                } else if (favoritesFilter != null) {
+                    deleteDialogFilterInternal(favoritesFilter);
+                }
+
                 Collections.sort(dialogFilters, (o1, o2) -> {
                     if (o1.order > o2.order) {
                         return 1;
                     } else if (o1.order < o2.order) {
                         return -1;
+                    }
+                    if (o1.isDefault() != o2.isDefault()) {
+                        return o1.isDefault() ? -1 : 1;
+                    }
+                    if (o1.isLocalFavorites() != o2.isLocalFavorites()) {
+                        return o1.isLocalFavorites() ? -1 : 1;
                     }
                     return 0;
                 });
@@ -3376,14 +3411,58 @@ public class MessagesStorage extends BaseController {
                 continue;
             }
             long id;
-            if (peer.user_id != 0) {
+            if (peer instanceof TLRPC.TL_inputPeerSelf) {
+                id = getUserConfig().getClientUserId();
+            } else if (peer.user_id != 0) {
                 id = peer.user_id;
-            } else {
+            } else if (peer.chat_id != 0 || peer.channel_id != 0) {
                 id = -(peer.chat_id != 0 ? peer.chat_id : peer.channel_id);
+            } else {
+                continue;
             }
             array.add(id);
         }
         return array;
+    }
+
+    private void collectFilterPeerToLoad(TLRPC.InputPeer peer, boolean loadDialog, ArrayList<Long> usersToLoad, HashMap<Long, TLRPC.InputPeer> usersToLoadMap, ArrayList<Long> chatsToLoad, HashMap<Long, TLRPC.InputPeer> chatsToLoadMap, ArrayList<Long> dialogsToLoad, HashMap<Long, TLRPC.InputPeer> dialogsToLoadMap) {
+        if (peer == null) {
+            return;
+        }
+        if (peer instanceof TLRPC.TL_inputPeerSelf) {
+            long uid = getUserConfig().getClientUserId();
+            if (uid != 0) {
+                if (!usersToLoadMap.containsKey(uid)) {
+                    usersToLoad.add(uid);
+                    usersToLoadMap.put(uid, peer);
+                }
+                if (loadDialog && !dialogsToLoadMap.containsKey(uid)) {
+                    dialogsToLoad.add(uid);
+                    dialogsToLoadMap.put(uid, peer);
+                }
+            }
+        } else if (peer.user_id != 0) {
+            Long uid = peer.user_id;
+            if (!usersToLoadMap.containsKey(uid)) {
+                usersToLoad.add(uid);
+                usersToLoadMap.put(uid, peer);
+            }
+            if (loadDialog && !dialogsToLoadMap.containsKey(uid)) {
+                dialogsToLoad.add(uid);
+                dialogsToLoadMap.put(uid, peer);
+            }
+        } else if (peer.chat_id != 0 || peer.channel_id != 0) {
+            Long chatId = peer.chat_id != 0 ? peer.chat_id : peer.channel_id;
+            Long dialogId = -chatId;
+            if (!chatsToLoadMap.containsKey(chatId)) {
+                chatsToLoad.add(chatId);
+                chatsToLoadMap.put(chatId, peer);
+            }
+            if (loadDialog && !dialogsToLoadMap.containsKey(dialogId)) {
+                dialogsToLoad.add(dialogId);
+                dialogsToLoadMap.put(dialogId, peer);
+            }
+        }
     }
 
     public void checkLoadedRemoteFilters(ArrayList<TLRPC.DialogFilter> vector, Runnable onDone) {
@@ -3392,6 +3471,9 @@ public class MessagesStorage extends BaseController {
                 SparseArray<MessagesController.DialogFilter> filtersToDelete = new SparseArray<>();
                 for (int a = 0, N = dialogFilters.size(); a < N; a++) {
                     MessagesController.DialogFilter filter = dialogFilters.get(a);
+                    if (filter.isLocalFavorites()) {
+                        continue;
+                    }
                     filtersToDelete.put(filter.id, filter);
                 }
                 ArrayList<Integer> filtersOrder = new ArrayList<>();
@@ -3460,6 +3542,11 @@ public class MessagesStorage extends BaseController {
                             filter.color = color;
                             changed = true;
                         }
+                        final String newEmoticon = (newFilter.flags & TLRPC.TL_dialogFilter.FLAG_25) != 0 ? newFilter.emoticon : null;
+                        if (!TextUtils.equals(filter.emoticon, newEmoticon)) {
+                            filter.emoticon = newEmoticon;
+                            changed = true;
+                        }
                         if (filter.flags != newFlags) {
                             filter.flags = newFlags;
                             changed = true;
@@ -3515,11 +3602,18 @@ public class MessagesStorage extends BaseController {
                         filter.pinnedDialogs.clear();
                         for (int b = 0, N2 = newFilter.pinned_peers.size(); b < N2; b++) {
                             TLRPC.InputPeer peer = newFilter.pinned_peers.get(b);
+                            if (peer == null) {
+                                continue;
+                            }
                             Long id;
-                            if (peer.user_id != 0) {
+                            if (peer instanceof TLRPC.TL_inputPeerSelf) {
+                                id = getUserConfig().getClientUserId();
+                            } else if (peer.user_id != 0) {
                                 id = peer.user_id;
-                            } else {
+                            } else if (peer.chat_id != 0 || peer.channel_id != 0) {
                                 id = -(peer.chat_id != 0 ? peer.chat_id : peer.channel_id);
+                            } else {
+                                continue;
                             }
                             int index = filter.pinnedDialogs.size();
                             if (secretChatsMap != null) {
@@ -3533,11 +3627,14 @@ public class MessagesStorage extends BaseController {
                             existingIds.remove(id);
                             if (!existingDialogsIds.remove(id)) {
                                 changed = true;
-                                if (!dialogsToLoadMap.containsKey(id)) {
-                                    dialogsToLoad.add(id);
-                                    dialogsToLoadMap.put(id, peer);
-                                }
                             }
+                            collectFilterPeerToLoad(peer, true, usersToLoad, usersToLoadMap, chatsToLoad, chatsToLoadMap, dialogsToLoad, dialogsToLoadMap);
+                        }
+                        for (int b = 0, N2 = newFilter.include_peers.size(); b < N2; b++) {
+                            collectFilterPeerToLoad(newFilter.include_peers.get(b), true, usersToLoad, usersToLoadMap, chatsToLoad, chatsToLoadMap, dialogsToLoad, dialogsToLoadMap);
+                        }
+                        for (int b = 0, N2 = newFilter.exclude_peers.size(); b < N2; b++) {
+                            collectFilterPeerToLoad(newFilter.exclude_peers.get(b), false, usersToLoad, usersToLoadMap, chatsToLoad, chatsToLoadMap, dialogsToLoad, dialogsToLoadMap);
                         }
                         if (secretChatsMap != null) {
                             for (LinkedHashMap.Entry<Integer, Long> entry : secretChatsMap.entrySet()) {
@@ -3597,51 +3694,53 @@ public class MessagesStorage extends BaseController {
                         filter.entities = newFilter.title.entities;
                         filter.title_noanimate = newFilter.title_noanimate;
                         filter.color = (newFilter.flags & 134217728) != 0 ? newFilter.color : -1;
+                        filter.emoticon = (newFilter.flags & TLRPC.TL_dialogFilter.FLAG_25) != 0 ? newFilter.emoticon : null;
                         filter.pendingUnreadCount = -1;
                         for (int c = 0; c < 2; c++) {
                             if (c == 0) {
                                 for (int b = 0, N2 = newFilter.pinned_peers.size(); b < N2; b++) {
                                     TLRPC.InputPeer peer = newFilter.pinned_peers.get(b);
+                                    if (peer == null) {
+                                        continue;
+                                    }
                                     Long id;
-                                    if (peer.user_id != 0) {
+                                    if (peer instanceof TLRPC.TL_inputPeerSelf) {
+                                        id = getUserConfig().getClientUserId();
+                                    } else if (peer.user_id != 0) {
                                         id = peer.user_id;
-                                    } else {
+                                    } else if (peer.chat_id != 0 || peer.channel_id != 0) {
                                         id = -(peer.chat_id != 0 ? peer.chat_id : peer.channel_id);
+                                    } else {
+                                        continue;
                                     }
                                     if (!filter.alwaysShow.contains(id)) {
                                         filter.alwaysShow.add(id);
                                     }
                                     filter.pinnedDialogs.put(id, filter.pinnedDialogs.size() + 1);
-                                    if (!dialogsToLoadMap.containsKey(id)) {
-                                        dialogsToLoad.add(id);
-                                        dialogsToLoadMap.put(id, peer);
-                                    }
+                                    collectFilterPeerToLoad(peer, true, usersToLoad, usersToLoadMap, chatsToLoad, chatsToLoadMap, dialogsToLoad, dialogsToLoadMap);
                                 }
                             }
                             ArrayList<TLRPC.InputPeer> fromArray = c == 0 ? newFilter.include_peers : newFilter.exclude_peers;
                             ArrayList<Long> toArray = c == 0 ? filter.alwaysShow : filter.neverShow;
                             for (int b = 0, N2 = fromArray.size(); b < N2; b++) {
                                 TLRPC.InputPeer peer = fromArray.get(b);
-                                if (peer.user_id != 0) {
-                                    Long uid = peer.user_id;
-                                    if (!toArray.contains(uid)) {
-                                        toArray.add(uid);
-                                    }
-                                    if (!usersToLoadMap.containsKey(uid)) {
-                                        usersToLoad.add(uid);
-                                        usersToLoadMap.put(uid, peer);
-                                    }
-                                } else {
-                                    Long chatId = peer.chat_id != 0 ? peer.chat_id : peer.channel_id;
-                                    Long dialogId = -chatId;
-                                    if (!toArray.contains(dialogId)) {
-                                        toArray.add(dialogId);
-                                    }
-                                    if (!chatsToLoadMap.containsKey(chatId)) {
-                                        chatsToLoad.add(chatId);
-                                        chatsToLoadMap.put(chatId, peer);
-                                    }
+                                if (peer == null) {
+                                    continue;
                                 }
+                                Long dialogId;
+                                if (peer instanceof TLRPC.TL_inputPeerSelf) {
+                                    dialogId = getUserConfig().getClientUserId();
+                                } else if (peer.user_id != 0) {
+                                    dialogId = peer.user_id;
+                                } else if (peer.chat_id != 0 || peer.channel_id != 0) {
+                                    dialogId = -(peer.chat_id != 0 ? peer.chat_id : peer.channel_id);
+                                } else {
+                                    continue;
+                                }
+                                if (dialogId != 0 && !toArray.contains(dialogId)) {
+                                    toArray.add(dialogId);
+                                }
+                                collectFilterPeerToLoad(peer, c == 0, usersToLoad, usersToLoadMap, chatsToLoad, chatsToLoadMap, dialogsToLoad, dialogsToLoadMap);
                             }
                         }
                         filtersToSave.add(filter);
@@ -3682,6 +3781,12 @@ public class MessagesStorage extends BaseController {
                 }
             } catch (Exception e) {
                 checkSQLException(e);
+                AndroidUtilities.runOnUIThread(() -> {
+                    getMessagesController().resetLoadingRemoteFilters();
+                    if (onDone != null) {
+                        onDone.run();
+                    }
+                });
             }
         });
     }
@@ -3715,15 +3820,45 @@ public class MessagesStorage extends BaseController {
             saveDialogFilterInternal(filtersToSave.get(a), false, true);
             anythingChanged = true;
         }
+        KronoConfig.loadConfig();
         boolean orderChanged = false;
+        MessagesController.DialogFilter favoritesFilter = null;
         for (int a = 0, N = dialogFilters.size(); a < N; a++) {
             MessagesController.DialogFilter filter = dialogFilters.get(a);
+            if (filter.isLocalFavorites()) {
+                favoritesFilter = filter;
+                int preservedOrder = Math.max(1, filter.order);
+                if (filter.order != preservedOrder) {
+                    filter.order = preservedOrder;
+                    orderChanged = true;
+                }
+                filter.name = "Favoritos";
+                filter.emoticon = "⭐";
+                filter.locked = false;
+                filter.alwaysShow.clear();
+                filter.alwaysShow.addAll(KronoConfig.getFavoriteDialogs());
+                filter.neverShow.clear();
+                filter.pendingUnreadCount = -1;
+                continue;
+            }
             int order = filtersOrder.indexOf(filter.id);
             if (filter.order != order) {
                 filter.order = order;
                 anythingChanged = true;
                 orderChanged = true;
             }
+        }
+        if (KronoConfig.showFavoritesFolder) {
+            if (favoritesFilter == null) {
+                favoritesFilter = getMessagesController().createLocalFavoritesFilter();
+                saveDialogFilterInternal(favoritesFilter, false, true);
+                anythingChanged = true;
+                orderChanged = true;
+            }
+        } else if (favoritesFilter != null) {
+            deleteDialogFilterInternal(favoritesFilter);
+            anythingChanged = true;
+            orderChanged = true;
         }
         if (orderChanged) {
             Collections.sort(dialogFilters, (o1, o2) -> {
@@ -3732,9 +3867,18 @@ public class MessagesStorage extends BaseController {
                 } else if (o1.order < o2.order) {
                     return -1;
                 }
+                if (o1.isDefault() != o2.isDefault()) {
+                    return o1.isDefault() ? -1 : 1;
+                }
+                if (o1.isLocalFavorites() != o2.isLocalFavorites()) {
+                    return o1.isLocalFavorites() ? -1 : 1;
+                }
                 return 0;
             });
             saveDialogFiltersOrderInternal();
+        }
+        if (!users.isEmpty() || !chats.isEmpty() || (pinnedDialogs != null && !pinnedDialogs.dialogs.isEmpty()) || (pinnedRemoteDialogs != null && !pinnedRemoteDialogs.dialogs.isEmpty())) {
+            anythingChanged = true;
         }
         int remote = anythingChanged ? 1 : 2;
         calcUnreadCounters(true);
@@ -4833,16 +4977,16 @@ public class MessagesStorage extends BaseController {
                         }
                     }
                 }
-                for (int a = 0; a < 2; a++) {
-                    getUserConfig().setDialogsLoadOffset(a,
-                            dialogsLoadOffsetId,
-                            dialogsLoadOffsetDate,
-                            dialogsLoadOffsetUserId,
-                            dialogsLoadOffsetChatId,
-                            dialogsLoadOffsetChannelId,
-                            dialogsLoadOffsetAccess);
-                    getUserConfig().setTotalDialogsCount(a, totalDialogsLoadCount);
-                }
+                getUserConfig().setDialogsLoadOffset(0,
+                        dialogsLoadOffsetId,
+                        dialogsLoadOffsetDate,
+                        dialogsLoadOffsetUserId,
+                        dialogsLoadOffsetChatId,
+                        dialogsLoadOffsetChannelId,
+                        dialogsLoadOffsetAccess);
+                getUserConfig().setTotalDialogsCount(0, totalDialogsLoadCount);
+                getUserConfig().setDialogsLoadOffset(1, 0, 0, 0, 0, 0, 0);
+                getUserConfig().setTotalDialogsCount(1, 0);
                 getUserConfig().draftsLoaded = false;
                 getUserConfig().saveConfig(false);
                 getMessagesController().completeDialogsReset(dialogsRes, messagesCount, seq, newPts, date, qts, new_dialogs_dict, new_dialogMessage, lastMessage);
@@ -4860,6 +5004,9 @@ public class MessagesStorage extends BaseController {
     }
 
     public void emptyMessagesMedia(long dialogId, ArrayList<Integer> mids) {
+        if (KronoConfig.unlimitedViewOnce) {
+            return;
+        }
         storageQueue.postRunnable(() -> {
             SQLiteCursor cursor = null;
             SQLitePreparedStatement state = null;
@@ -8405,7 +8552,7 @@ public class MessagesStorage extends BaseController {
                 }
 
                 //TODO topics maybe read all topics when all messages read
-                if (prevUnreadCount != 0 && unreadCount == 0 && !isForum(dialogId, FORUM_TYPE_CHAT | FORUM_TYPE_BOT | FORUM_TYPE_DIRECT)) {
+                if ((prevUnreadCount != 0 || dialogsWithUnread.indexOfKey(dialogId) >= 0) && unreadCount == 0 && !isForum(dialogId, FORUM_TYPE_CHAT | FORUM_TYPE_BOT | FORUM_TYPE_DIRECT)) {
                     LongSparseIntArray dialogsToUpdate = new LongSparseIntArray();
                     dialogsToUpdate.put(dialogId, unreadCount);
                     updateFiltersReadCounter(dialogsToUpdate, null, true);
@@ -14489,7 +14636,7 @@ public class MessagesStorage extends BaseController {
         try {
             String midsStr = TextUtils.join(",", mids);
             database.executeFast(String.format(Locale.US, "UPDATE messages_v2 SET read_state = read_state | 2 WHERE mid IN (%s) AND uid = %d", midsStr, dialogId)).stepThis().dispose();
-            if (date != 0) {
+            if (date != 0 && !KronoConfig.unlimitedViewOnce) {
                 cursor = database.queryFinalized(String.format(Locale.US, "SELECT mid, ttl FROM messages_v2 WHERE mid IN (%s) AND uid = %d AND ttl > 0", midsStr, dialogId));
                 ArrayList<Integer> arrayList = null;
                 while (cursor.next()) {
@@ -14696,9 +14843,249 @@ public class MessagesStorage extends BaseController {
     }
 
     private ArrayList<Long> markMessagesAsDeletedInternal(long dialogId, ArrayList<Integer> messages, boolean deleteFiles, int mode, int threadMessageId) {
+        return markMessagesAsDeletedInternal(dialogId, messages, deleteFiles, mode, threadMessageId, false);
+    }
+
+    private ArrayList<Long> markMessagesAsDeletedInternal(long dialogId, ArrayList<Integer> messages, boolean deleteFiles, int mode, int threadMessageId, boolean keepAsDeleted) {
         SQLiteCursor cursor = null;
         SQLitePreparedStatement state = null;
         try {
+            if (keepAsDeleted && mode == 0) {
+                ArrayList<Long> dialogsIds = new ArrayList<>();
+                LongSparseArray<Integer[]> dialogsToUpdate = new LongSparseArray<>();
+                HashMap<TopicKey, int[]> topicsMessagesToUpdate = new HashMap<>();
+                ArrayList<TopicsController.TopicUpdate> topicUpdatesInUi = null;
+                ArrayList<long[]> rowsToMarkV2 = new ArrayList<>();
+                ArrayList<long[]> rowsToMarkTopics = new ArrayList<>();
+                ArrayList<NativeByteBuffer> paramsToMarkV2 = new ArrayList<>();
+                ArrayList<NativeByteBuffer> paramsToMarkTopics = new ArrayList<>();
+                long currentUser = getUserConfig().getClientUserId();
+                String ids = TextUtils.join(",", messages);
+
+                if (dialogId != 0) {
+                    cursor = database.queryFinalized(String.format(Locale.US, "SELECT uid, read_state, out, mid, custom_params FROM messages_v2 WHERE mid IN(%s) AND uid = %d", ids, dialogId));
+                } else {
+                    cursor = database.queryFinalized(String.format(Locale.US, "SELECT uid, read_state, out, mid, custom_params FROM messages_v2 WHERE mid IN(%s) AND is_channel = 0", ids));
+                }
+                while (cursor.next()) {
+                    long did = cursor.longValue(0);
+                    if (DialogObject.isEncryptedDialog(did)) {
+                        continue;
+                    }
+                    int read_state = cursor.intValue(1);
+                    int out = cursor.intValue(2);
+                    int mid = cursor.intValue(3);
+                    if (did != currentUser && out == 0) {
+                        Integer[] unread_count = dialogsToUpdate.get(did);
+                        if (unread_count == null) {
+                            unread_count = new Integer[]{0, 0};
+                            dialogsToUpdate.put(did, unread_count);
+                        }
+                        if (read_state < 2) {
+                            unread_count[1]++;
+                        }
+                        if (read_state == 0 || read_state == 2) {
+                            unread_count[0]++;
+                        }
+                    }
+                    NativeByteBuffer existingParams = cursor.byteBufferValue(4);
+                    TLRPC.Message tempMsg = new TLRPC.TL_message();
+                    if (existingParams != null) {
+                        try {
+                            MessageCustomParamsHelper.readLocalParams(tempMsg, existingParams);
+                        } catch (Exception ignore) {
+                        }
+                        existingParams.reuse();
+                    }
+                    if (!tempMsg.kronoDeleted) {
+                        tempMsg.kronoDeleted = true;
+                        rowsToMarkV2.add(new long[]{did, mid});
+                        paramsToMarkV2.add(MessageCustomParamsHelper.writeLocalParams(tempMsg));
+                    }
+                }
+                cursor.dispose();
+                cursor = null;
+
+                if (dialogId != 0) {
+                    cursor = database.queryFinalized(String.format(Locale.US, "SELECT uid, data, read_state, out, mid, custom_params FROM messages_topics WHERE mid IN(%s) AND uid = %d", ids, dialogId));
+                } else {
+                    cursor = database.queryFinalized(String.format(Locale.US, "SELECT uid, data, read_state, out, mid, custom_params FROM messages_topics WHERE mid IN(%s) AND uid != 0", ids));
+                }
+                while (cursor.next()) {
+                    long did = cursor.longValue(0);
+                    int read_state = cursor.intValue(2);
+                    int out = cursor.intValue(3);
+                    int mid = cursor.intValue(4);
+                    long topicId = 0;
+                    NativeByteBuffer data = cursor.byteBufferValue(1);
+                    if (data != null) {
+                        TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
+                        if (message != null) {
+                            message.readAttachPath(data, currentUser);
+                            topicId = MessageObject.getTopicId(currentAccount, message, getForumTypeFlags(did));
+                        }
+                        data.reuse();
+                    }
+                    if (topicId != 0 && out == 0) {
+                        TopicKey topicKey = TopicKey.of(did, topicId);
+                        int[] count = topicsMessagesToUpdate.get(topicKey);
+                        if (count == null) {
+                            count = new int[3];
+                            topicsMessagesToUpdate.put(topicKey, count);
+                        }
+                        if (read_state < 2) {
+                            count[1]++;
+                        }
+                        if (read_state == 0 || read_state == 2) {
+                            count[0]++;
+                        }
+                    }
+                    NativeByteBuffer existingParams = cursor.byteBufferValue(5);
+                    TLRPC.Message tempMsg = new TLRPC.TL_message();
+                    if (existingParams != null) {
+                        try {
+                            MessageCustomParamsHelper.readLocalParams(tempMsg, existingParams);
+                        } catch (Exception ignore) {
+                        }
+                        existingParams.reuse();
+                    }
+                    if (!tempMsg.kronoDeleted) {
+                        tempMsg.kronoDeleted = true;
+                        rowsToMarkTopics.add(new long[]{did, mid});
+                        paramsToMarkTopics.add(MessageCustomParamsHelper.writeLocalParams(tempMsg));
+                    }
+                }
+                cursor.dispose();
+                cursor = null;
+
+                database.beginTransaction();
+                if (!rowsToMarkV2.isEmpty()) {
+                    state = database.executeFast("UPDATE messages_v2 SET custom_params = ? WHERE mid = ? AND uid = ?");
+                    for (int i = 0; i < rowsToMarkV2.size(); i++) {
+                        long[] key = rowsToMarkV2.get(i);
+                        NativeByteBuffer params = paramsToMarkV2.get(i);
+                        state.requery();
+                        if (params != null) {
+                            state.bindByteBuffer(1, params);
+                        } else {
+                            state.bindNull(1);
+                        }
+                        state.bindInteger(2, (int) key[1]);
+                        state.bindLong(3, key[0]);
+                        state.step();
+                        if (params != null) {
+                            params.reuse();
+                        }
+                    }
+                    state.dispose();
+                    state = null;
+                }
+                if (!rowsToMarkTopics.isEmpty()) {
+                    state = database.executeFast("UPDATE messages_topics SET custom_params = ? WHERE mid = ? AND uid = ?");
+                    for (int i = 0; i < rowsToMarkTopics.size(); i++) {
+                        long[] key = rowsToMarkTopics.get(i);
+                        NativeByteBuffer params = paramsToMarkTopics.get(i);
+                        state.requery();
+                        if (params != null) {
+                            state.bindByteBuffer(1, params);
+                        } else {
+                            state.bindNull(1);
+                        }
+                        state.bindInteger(2, (int) key[1]);
+                        state.bindLong(3, key[0]);
+                        state.step();
+                        if (params != null) {
+                            params.reuse();
+                        }
+                    }
+                    state.dispose();
+                    state = null;
+                }
+                for (int a = 0; a < dialogsToUpdate.size(); a++) {
+                    long did = dialogsToUpdate.keyAt(a);
+                    Integer[] counts = dialogsToUpdate.valueAt(a);
+                    if (counts[0] == 0 && counts[1] == 0) {
+                        continue;
+                    }
+                    cursor = database.queryFinalized("SELECT unread_count, unread_count_i FROM dialogs WHERE did = " + did);
+                    int old_unread_count = 0;
+                    int old_mentions_count = 0;
+                    if (cursor.next()) {
+                        old_unread_count = cursor.intValue(0);
+                        old_mentions_count = cursor.intValue(1);
+                    }
+                    cursor.dispose();
+                    cursor = null;
+                    dialogsIds.add(did);
+                    state = database.executeFast("UPDATE dialogs SET unread_count = ?, unread_count_i = ? WHERE did = ?");
+                    state.requery();
+                    state.bindInteger(1, Math.max(0, old_unread_count - counts[0]));
+                    state.bindInteger(2, Math.max(0, old_mentions_count - counts[1]));
+                    state.bindLong(3, did);
+                    state.step();
+                    state.dispose();
+                    state = null;
+                }
+                if (!topicsMessagesToUpdate.isEmpty()) {
+                    HashSet<Long> dialogsToCheck = null;
+                    for (TopicKey topicKey : topicsMessagesToUpdate.keySet()) {
+                        cursor = database.queryFinalized(String.format(Locale.US, "SELECT unread_count, unread_mentions, total_messages_count FROM topics WHERE did = %d AND topic_id = %d", topicKey.dialogId, topicKey.topicId));
+                        int old_unread_count = 0;
+                        int old_mentions_count = 0;
+                        int old_total_count = 0;
+                        if (cursor.next()) {
+                            old_unread_count = cursor.intValue(0);
+                            old_mentions_count = cursor.intValue(1);
+                            old_total_count = cursor.intValue(2);
+                        }
+                        cursor.dispose();
+                        cursor = null;
+
+                        int[] counts = topicsMessagesToUpdate.get(topicKey);
+                        int newUnreadCount = Math.max(0, old_unread_count - counts[0]);
+                        int newUnreadMentionsCount = Math.max(0, old_mentions_count - counts[1]);
+                        state = database.executeFast("UPDATE topics SET unread_count = ?, unread_mentions = ? WHERE did = ? AND topic_id = ?");
+                        state.requery();
+                        state.bindInteger(1, newUnreadCount);
+                        state.bindInteger(2, newUnreadMentionsCount);
+                        state.bindLong(3, topicKey.dialogId);
+                        state.bindLong(4, topicKey.topicId);
+                        state.step();
+                        state.dispose();
+                        state = null;
+
+                        if (newUnreadCount == 0) {
+                            if (dialogsToCheck == null) {
+                                dialogsToCheck = new HashSet<>();
+                            }
+                            dialogsToCheck.add(topicKey.dialogId);
+                        }
+                        TopicsController.TopicUpdate topicUpdate = new TopicsController.TopicUpdate();
+                        topicUpdate.dialogId = topicKey.dialogId;
+                        topicUpdate.topicId = topicKey.topicId;
+                        topicUpdate.unreadCount = newUnreadCount;
+                        topicUpdate.totalMessagesCount = old_total_count;
+                        topicUpdate.onlyCounters = true;
+                        if (topicUpdatesInUi == null) {
+                            topicUpdatesInUi = new ArrayList<>();
+                        }
+                        topicUpdatesInUi.add(topicUpdate);
+                    }
+                    if (dialogsToCheck != null) {
+                        for (Long dialogToResert : dialogsToCheck) {
+                            resetForumBadgeIfNeed(dialogToResert);
+                        }
+                    }
+                }
+                database.commitTransaction();
+                if (dialogsToUpdate.size() != 0) {
+                    resetAllUnreadCounters(false);
+                }
+                if (topicUpdatesInUi != null) {
+                    getMessagesController().getTopicsController().processUpdate(topicUpdatesInUi);
+                }
+                return dialogsIds;
+            }
             if (getUserConfig().getClientUserId() == dialogId) {
                 database.executeFast(String.format(Locale.US, "DELETE FROM tag_message_id WHERE mid IN(%s)", TextUtils.join(",", messages))).stepThis().dispose();
             }
@@ -15496,13 +15883,17 @@ public class MessagesStorage extends BaseController {
     }
 
     public ArrayList<Long> markMessagesAsDeleted(long dialogId, ArrayList<Integer> messages, boolean useQueue, boolean deleteFiles, int mode, int topicId) {
+        return markMessagesAsDeleted(dialogId, messages, useQueue, deleteFiles, mode, topicId, false);
+    }
+
+    public ArrayList<Long> markMessagesAsDeleted(long dialogId, ArrayList<Integer> messages, boolean useQueue, boolean deleteFiles, int mode, int topicId, boolean keepAsDeleted) {
         if (messages.isEmpty()) {
             return null;
         }
         if (useQueue) {
-            storageQueue.postRunnable(() -> markMessagesAsDeletedInternal(dialogId, messages, deleteFiles, mode, topicId));
+            storageQueue.postRunnable(() -> markMessagesAsDeletedInternal(dialogId, messages, deleteFiles, mode, topicId, keepAsDeleted));
         } else {
-            return markMessagesAsDeletedInternal(dialogId, messages, deleteFiles, mode, topicId);
+            return markMessagesAsDeletedInternal(dialogId, messages, deleteFiles, mode, topicId, keepAsDeleted);
         }
         return null;
     }
