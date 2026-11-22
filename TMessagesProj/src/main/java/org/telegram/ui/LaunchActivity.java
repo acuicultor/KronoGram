@@ -1229,6 +1229,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         UserConfig.getInstance(0).saveConfig(false);
 
         checkCurrentAccount();
+        org.telegram.messenger.KronoConfig.setHiddenVaultUnlocked(false);
+        org.telegram.messenger.KronoBackupManager.startSettingsObserver(account);
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.activeAccountChanged, account);
         if (AndroidUtilities.isTablet()) {
             layersActionBarLayout.removeAllFragments();
@@ -7229,6 +7231,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         });
         checkFreeDiscSpace(0);
         MediaController.checkGallery();
+        final int autoBackupAccount = currentAccount;
+        org.telegram.messenger.KronoBackupManager.startSettingsObserver(autoBackupAccount);
+        AndroidUtilities.runOnUIThread(() -> org.telegram.messenger.KronoBackupManager.maybeRunAutoBackup(autoBackupAccount), 8000);
         onPasscodeResume();
         if (passcodeDialog == null || passcodeDialog.passcodeView.getVisibility() != View.VISIBLE) {
             actionBarLayout.onResume();

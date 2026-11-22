@@ -137,6 +137,17 @@ public class KronoConfig {
     public static final int TRANSLATE_PROVIDER_LINGVA = 4;
     public static int translationProvider = TRANSLATE_PROVIDER_GOOGLE;
 
+    // 5. Cloud & Local Backup
+    public static final int CLOUD_BACKUP_MANUAL = 0;
+    public static final int CLOUD_BACKUP_DAILY = 1;
+    public static final int CLOUD_BACKUP_WEEKLY = 2;
+    public static final int CLOUD_BACKUP_ON_CHANGE = 3;
+    public static int cloudBackupMode = CLOUD_BACKUP_ON_CHANGE;
+    public static boolean cloudAutoIncludeTelegram = true;
+    public static boolean cloudAutoIncludeTheme = true;
+    public static boolean cloudAutoIncludeNotifications = false;
+    public static boolean cloudAutoIncludeVault = false;
+
     static {
         loadConfig();
     }
@@ -240,7 +251,162 @@ public class KronoConfig {
         hiddenAutoLockOnBackground = preferences.getBoolean("hiddenAutoLockOnBackground", true);
         hiddenDialogsByAccount.clear();
         hiddenFiltersByAccount.clear();
+
+        cloudBackupMode = preferences.getInt("cloudBackupMode", CLOUD_BACKUP_ON_CHANGE);
+        if (cloudBackupMode != CLOUD_BACKUP_MANUAL
+                && cloudBackupMode != CLOUD_BACKUP_DAILY
+                && cloudBackupMode != CLOUD_BACKUP_WEEKLY
+                && cloudBackupMode != CLOUD_BACKUP_ON_CHANGE) {
+            cloudBackupMode = CLOUD_BACKUP_ON_CHANGE;
+        }
+        cloudAutoIncludeTelegram = preferences.getBoolean("cloudAutoIncludeTelegram", true);
+        cloudAutoIncludeTheme = preferences.getBoolean("cloudAutoIncludeTheme", true);
+        cloudAutoIncludeNotifications = preferences.getBoolean("cloudAutoIncludeNotifications", false);
+        cloudAutoIncludeVault = preferences.getBoolean("cloudAutoIncludeVault", false);
         loaded = true;
+    }
+
+    public static synchronized void reloadConfigFromDisk() {
+        loaded = false;
+        preferences = null;
+        loadConfig();
+    }
+
+    public static synchronized void resetKronoDefaults(boolean preserveVault) {
+        loadConfig();
+        Context context = ApplicationLoader.applicationContext;
+        if (context == null) {
+            return;
+        }
+        KronoBackupManager.setSuppressObserver(true);
+        try {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            int savedLockType = hiddenLockType;
+            String savedLockHash = hiddenLockHash;
+            boolean savedUseBio = hiddenUseBiometric;
+            boolean savedMuteNotif = hiddenMuteNotifications;
+            boolean savedHideFolderChats = hiddenHideFolderChatsEverywhere;
+            boolean savedAutoLock = hiddenAutoLockOnBackground;
+            java.util.Map<String, ?> all = prefs.getAll();
+            SharedPreferences.Editor editor = prefs.edit();
+            editor.clear();
+            if (preserveVault) {
+                editor.putInt("hiddenLockType", savedLockType);
+                editor.putString("hiddenLockHash", savedLockHash != null ? savedLockHash : "");
+                editor.putBoolean("hiddenUseBiometric", savedUseBio);
+                editor.putBoolean("hiddenMuteNotifications", savedMuteNotif);
+                editor.putBoolean("hiddenHideFolderChatsEverywhere", savedHideFolderChats);
+                editor.putBoolean("hiddenAutoLockOnBackground", savedAutoLock);
+                if (all != null) {
+                    for (java.util.Map.Entry<String, ?> entry : all.entrySet()) {
+                        String k = entry.getKey();
+                        if (k != null && (k.startsWith("hiddenDialogs_") || k.startsWith("hiddenFilters_")) && entry.getValue() instanceof String) {
+                            editor.putString(k, (String) entry.getValue());
+                        }
+                    }
+                }
+            }
+            editor.commit();
+            reloadConfigFromDisk();
+        } finally {
+            KronoBackupManager.releaseSuppressObserverAfterMainDrain();
+        }
+    }
+
+    public static synchronized void setCloudBackupMode(int mode) {
+        loadConfig();
+        if (mode != CLOUD_BACKUP_MANUAL
+                && mode != CLOUD_BACKUP_DAILY
+                && mode != CLOUD_BACKUP_WEEKLY
+                && mode != CLOUD_BACKUP_ON_CHANGE) {
+            mode = CLOUD_BACKUP_ON_CHANGE;
+        }
+        cloudBackupMode = mode;
+        saveConfig();
+    }
+
+    public static String getCloudBackupModeName() {
+        loadConfig();
+        switch (cloudBackupMode) {
+            case CLOUD_BACKUP_ON_CHANGE:
+                return "Automática (al detectar cambios)";
+            case CLOUD_BACKUP_DAILY:
+                return "Periódica (diaria)";
+            case CLOUD_BACKUP_WEEKLY:
+                return "Periódica (semanal)";
+            case CLOUD_BACKUP_MANUAL:
+            default:
+                return "Manual";
+        }
+    }
+
+    public static synchronized void setCloudAutoBackupScope(boolean includeTelegram, boolean includeTheme, boolean includeNotifications, boolean includeVault) {
+        loadConfig();
+        cloudAutoIncludeTelegram = includeTelegram;
+        cloudAutoIncludeTheme = includeTheme;
+        cloudAutoIncludeNotifications = includeNotifications;
+        cloudAutoIncludeVault = includeVault;
+        saveConfig();
+    }
+
+    public static synchronized long getCloudLastBackupTime(int account) {
+        loadConfig();
+        if (preferences == null) {
+            return 0L;
+        }
+        String key = "cloudLastBackupTime_" + account;
+        if (preferences.contains(key)) {
+            return preferences.getLong(key, 0L);
+        }
+        return account == 0 ? preferences.getLong("cloudLastBackupTime", 0L) : 0L;
+    }
+
+    public static synchronized String getCloudLastBackupHash(int account) {
+        loadConfig();
+        if (preferences == null) {
+            return "";
+        }
+        String key = "cloudLastBackupHash_" + account;
+        if (preferences.contains(key)) {
+            return preferences.getString(key, "");
+        }
+        return account == 0 ? preferences.getString("cloudLastBackupHash", "") : "";
+    }
+
+    public static synchronized boolean isCloudBackupPending(int account) {
+        loadConfig();
+        if (preferences == null) {
+            return false;
+        }
+        String key = "cloudBackupPending_" + account;
+        if (preferences.contains(key)) {
+            return preferences.getBoolean(key, false);
+        }
+        return account == 0 && preferences.getBoolean("cloudBackupPending", false);
+    }
+
+    public static synchronized void setCloudBackupPending(int account, boolean pending) {
+        loadConfig();
+        if (preferences == null) {
+            return;
+        }
+        String key = "cloudBackupPending_" + account;
+        if (preferences.contains(key) && preferences.getBoolean(key, false) == pending) {
+            return;
+        }
+        preferences.edit().putBoolean(key, pending).apply();
+    }
+
+    public static synchronized void recordCloudBackupCompleted(int account, long timestampMs, String sha256) {
+        loadConfig();
+        String safeHash = sha256 != null ? sha256 : "";
+        if (preferences != null) {
+            preferences.edit()
+                    .putLong("cloudLastBackupTime_" + account, timestampMs)
+                    .putString("cloudLastBackupHash_" + account, safeHash)
+                    .putBoolean("cloudBackupPending_" + account, false)
+                    .apply();
+        }
     }
 
     public static synchronized void saveConfig() {
@@ -326,6 +492,11 @@ public class KronoConfig {
                 .putBoolean("hiddenMuteNotifications", hiddenMuteNotifications)
                 .putBoolean("hiddenHideFolderChatsEverywhere", hiddenHideFolderChatsEverywhere)
                 .putBoolean("hiddenAutoLockOnBackground", hiddenAutoLockOnBackground)
+                .putInt("cloudBackupMode", cloudBackupMode)
+                .putBoolean("cloudAutoIncludeTelegram", cloudAutoIncludeTelegram)
+                .putBoolean("cloudAutoIncludeTheme", cloudAutoIncludeTheme)
+                .putBoolean("cloudAutoIncludeNotifications", cloudAutoIncludeNotifications)
+                .putBoolean("cloudAutoIncludeVault", cloudAutoIncludeVault)
                 .apply();
     }
 
@@ -1450,37 +1621,17 @@ public class KronoConfig {
         return freed;
     }
 
-    public static long calculateCacheSize() {
-        long total = 0;
+    private static List<File> getClearableCacheDirs() {
+        ArrayList<File> dirs = new ArrayList<>();
+        HashSet<String> seenPaths = new HashSet<>();
         try {
-            Context context = ApplicationLoader.applicationContext;
-            if (context != null) {
-                total += getDirSize(context.getCacheDir());
-                File extCache = context.getExternalCacheDir();
-                if (extCache != null) {
-                    total += getDirSize(extCache);
-                }
-            }
-            for (int a = 0; a <= FileLoader.MEDIA_DIR_STORIES; a++) {
-                File dir = FileLoader.checkDirectory(a);
-                if (dir != null && dir.exists()) {
-                    total += getDirSize(dir);
-                }
-            }
-        } catch (Exception ignore) {}
-        return total;
-    }
+            File downloadsPub = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+            String downloadsPath = downloadsPub != null ? downloadsPub.getAbsolutePath() : null;
 
-    public static long clearCacheFilesSync() {
-        long freed = 0;
-        try {
             Context context = ApplicationLoader.applicationContext;
             if (context != null) {
-                freed += deleteDirContents(context.getCacheDir());
-                File extCache = context.getExternalCacheDir();
-                if (extCache != null) {
-                    freed += deleteDirContents(extCache);
-                }
+                addCacheDirIfValid(dirs, seenPaths, context.getCacheDir(), downloadsPath);
+                addCacheDirIfValid(dirs, seenPaths, context.getExternalCacheDir(), downloadsPath);
             }
             int[] cacheMediaDirs = new int[]{
                     FileLoader.MEDIA_DIR_CACHE,
@@ -1490,16 +1641,50 @@ public class KronoConfig {
                     FileLoader.MEDIA_DIR_DOCUMENT,
                     FileLoader.MEDIA_DIR_STORIES
             };
-            File downloadsPub = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-            String downloadsPath = downloadsPub != null ? downloadsPub.getAbsolutePath() : null;
             for (int dirType : cacheMediaDirs) {
-                File dir = FileLoader.checkDirectory(dirType);
-                if (dir != null && dir.exists()) {
-                    if (downloadsPath != null && dir.getAbsolutePath().startsWith(downloadsPath)) {
-                        continue;
-                    }
-                    freed += deleteDirContents(dir);
-                }
+                addCacheDirIfValid(dirs, seenPaths, FileLoader.checkDirectory(dirType), downloadsPath);
+            }
+        } catch (Exception ignore) {}
+        return dirs;
+    }
+
+    private static void addCacheDirIfValid(List<File> dirs, Set<String> seenPaths, File dir, String downloadsPath) {
+        if (dir == null || !dir.exists()) {
+            return;
+        }
+        String path;
+        try {
+            path = dir.getCanonicalPath();
+        } catch (Exception e) {
+            path = dir.getAbsolutePath();
+        }
+        if (downloadsPath != null && path.startsWith(downloadsPath)) {
+            return;
+        }
+        for (String existing : seenPaths) {
+            if (path.equals(existing) || path.startsWith(existing + File.separator)) {
+                return;
+            }
+        }
+        seenPaths.add(path);
+        dirs.add(dir);
+    }
+
+    public static long calculateCacheSize() {
+        long total = 0;
+        try {
+            for (File dir : getClearableCacheDirs()) {
+                total += getDirSize(dir);
+            }
+        } catch (Exception ignore) {}
+        return total;
+    }
+
+    public static long clearCacheFilesSync() {
+        long freed = 0;
+        try {
+            for (File dir : getClearableCacheDirs()) {
+                freed += deleteDirContents(dir);
             }
         } catch (Exception ignore) {}
         return freed;
