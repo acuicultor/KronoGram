@@ -447,6 +447,12 @@ public class ConnectionsManager extends BaseController {
                         try {
                             resp = object.deserializeResponse(buff, magic, true);
                         } catch (Exception e2) {
+                            if (magic == 0xcd78e586) {
+                                if (BuildVars.LOGS_ENABLED) {
+                                    FileLog.w("Ignoring TL_rpc_answer_dropped_running response for " + object);
+                                }
+                                return;
+                            }
                             if (BuildVars.DEBUG_PRIVATE_VERSION) {
                                 throw e2;
                             }
@@ -1020,6 +1026,38 @@ public class ConnectionsManager extends BaseController {
             if (accountInstance.getUserConfig().isClientActivated()) {
                 accountInstance.getMessagesController().checkPromoInfo(true);
             }
+        }
+    }
+
+    public void reloadPreferencesFromDisk() {
+        try {
+            if (ApplicationLoader.applicationContext == null) {
+                return;
+            }
+            SharedPreferences mainPreferences = currentAccount == 0
+                    ? ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE)
+                    : ApplicationLoader.applicationContext.getSharedPreferences("mainconfig" + currentAccount, Activity.MODE_PRIVATE);
+            if (mainPreferences != null) {
+                forceTryIpV6 = mainPreferences.getBoolean("forceTryIpV6", false);
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
+    public static void reloadProxySettingsFromDisk() {
+        try {
+            if (ApplicationLoader.applicationContext == null) {
+                return;
+            }
+            SharedPreferences globalMain = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
+            if (globalMain != null) {
+                boolean enabled = globalMain.getBoolean("proxy_enabled", false);
+                ProxySettings proxySettings = ProxySettings.fromSharedPreferences(globalMain);
+                setProxySettings(enabled, proxySettings);
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
         }
     }
 

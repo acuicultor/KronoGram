@@ -35,6 +35,8 @@ public class KronoConfig {
     private static final String PREFS_NAME = "kronoconfig";
     private static SharedPreferences preferences;
     private static volatile boolean loaded = false;
+    private static volatile boolean pendingGlassModeMigrationFromLiteMode = false;
+    private static volatile boolean postInitCompleted = false;
 
     // 1. Ghost Mode & Privacy
     public static boolean ghostMode = false;
@@ -70,8 +72,8 @@ public class KronoConfig {
     public static boolean quickGoToMessageInSearch = true;
     public static boolean longClickMediaShowsMenu = true;
     public static boolean disablePullToNextChannel = false;
-    private static final Set<Long> localPinnedDialogs = new HashSet<>();
-    private static final Set<Long> favoriteDialogs = new HashSet<>();
+    private static final SparseArray<Set<Long>> localPinnedDialogsByAccount = new SparseArray<>();
+    private static final SparseArray<Set<Long>> favoriteDialogsByAccount = new SparseArray<>();
 
     // Hidden Chats & Folders Vault
     public static final int HIDDEN_LOCK_NONE = 0;
@@ -86,6 +88,7 @@ public class KronoConfig {
     private static final SparseArray<Set<Long>> hiddenDialogsByAccount = new SparseArray<>();
     private static final SparseArray<Set<Integer>> hiddenFiltersByAccount = new SparseArray<>();
     private static final SparseArray<ArrayList<Integer>> customFilterOrderByAccount = new SparseArray<>();
+    private static final SparseArray<ArrayList<Integer>> lastRemoteFilterOrderByAccount = new SparseArray<>();
     private static volatile boolean hiddenVaultUnlocked = false;
 
     // Chat Folder Tabs customization
@@ -156,8 +159,8 @@ public class KronoConfig {
     public static int cloudBackupMode = CLOUD_BACKUP_ON_CHANGE;
     public static boolean cloudAutoIncludeTelegram = true;
     public static boolean cloudAutoIncludeTheme = true;
-    public static boolean cloudAutoIncludeNotifications = false;
-    public static boolean cloudAutoIncludeVault = false;
+    public static boolean cloudAutoIncludeNotifications = true;
+    public static boolean cloudAutoIncludeVault = true;
 
     static {
         loadConfig();
@@ -212,36 +215,17 @@ public class KronoConfig {
         disableTabsSwipe = preferences.getBoolean("disableTabsSwipe", false);
         infiniteFolderScroll = preferences.getBoolean("infiniteFolderScroll", true);
 
-        localPinnedDialogs.clear();
-        String pinnedRaw = preferences.getString("localPinnedDialogs", "");
-        if (!TextUtils.isEmpty(pinnedRaw)) {
-            String[] parts = pinnedRaw.split(",");
-            for (String p : parts) {
-                try {
-                    localPinnedDialogs.add(Long.parseLong(p.trim()));
-                } catch (Exception ignore) {}
-            }
-        }
-
-        favoriteDialogs.clear();
-        String favRaw = preferences.getString("favoriteDialogs", "");
-        if (!TextUtils.isEmpty(favRaw)) {
-            String[] parts = favRaw.split(",");
-            for (String p : parts) {
-                try {
-                    favoriteDialogs.add(Long.parseLong(p.trim()));
-                } catch (Exception ignore) {}
-            }
-        }
+        localPinnedDialogsByAccount.clear();
+        favoriteDialogsByAccount.clear();
 
         uiStyle = preferences.getInt("uiStyle", UI_STYLE_MATERIAL_YOU);
         disableTitleMarquee = preferences.getBoolean("disableTitleMarquee", false);
         if (preferences.contains("glassMode")) {
             glassMode = preferences.getInt("glassMode", GLASS_MODE_LIQUID);
+            pendingGlassModeMigrationFromLiteMode = false;
         } else {
-            boolean hasBlur = LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
-            boolean hasLiquid = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
-            glassMode = !hasBlur ? GLASS_MODE_OFF : (hasLiquid ? GLASS_MODE_LIQUID : GLASS_MODE_FROSTED);
+            glassMode = GLASS_MODE_LIQUID;
+            pendingGlassModeMigrationFromLiteMode = true;
         }
         if (glassMode < GLASS_MODE_LIQUID || glassMode > GLASS_MODE_OFF) {
             glassMode = GLASS_MODE_LIQUID;
@@ -276,7 +260,10 @@ public class KronoConfig {
         hiddenAutoLockOnBackground = preferences.getBoolean("hiddenAutoLockOnBackground", true);
         hiddenDialogsByAccount.clear();
         hiddenFiltersByAccount.clear();
+        favoriteDialogsByAccount.clear();
+        localPinnedDialogsByAccount.clear();
         customFilterOrderByAccount.clear();
+        lastRemoteFilterOrderByAccount.clear();
 
         cloudBackupMode = preferences.getInt("cloudBackupMode", CLOUD_BACKUP_ON_CHANGE);
         if (cloudBackupMode != CLOUD_BACKUP_MANUAL
@@ -287,8 +274,8 @@ public class KronoConfig {
         }
         cloudAutoIncludeTelegram = preferences.getBoolean("cloudAutoIncludeTelegram", true);
         cloudAutoIncludeTheme = preferences.getBoolean("cloudAutoIncludeTheme", true);
-        cloudAutoIncludeNotifications = preferences.getBoolean("cloudAutoIncludeNotifications", false);
-        cloudAutoIncludeVault = preferences.getBoolean("cloudAutoIncludeVault", false);
+        cloudAutoIncludeNotifications = preferences.getBoolean("cloudAutoIncludeNotifications", true);
+        cloudAutoIncludeVault = preferences.getBoolean("cloudAutoIncludeVault", true);
         loaded = true;
     }
 
@@ -296,6 +283,13 @@ public class KronoConfig {
         loaded = false;
         preferences = null;
         loadConfig();
+        if (postInitCompleted) {
+            syncInitialGlassModeIfNeeded();
+            if (preferences != null && preferences.contains("glassMode")) {
+                LiteMode.setGlassFlagsFromKrono(glassMode != GLASS_MODE_OFF, glassMode == GLASS_MODE_LIQUID);
+            }
+            org.telegram.utils.glass.GlassEngine.refreshFromSettings();
+        }
     }
 
     public static synchronized void resetKronoDefaults(boolean preserveVault) {
@@ -431,7 +425,7 @@ public class KronoConfig {
                     .putLong("cloudLastBackupTime_" + account, timestampMs)
                     .putString("cloudLastBackupHash_" + account, safeHash)
                     .putBoolean("cloudBackupPending_" + account, false)
-                    .apply();
+                    .commit();
         }
     }
 
@@ -447,20 +441,6 @@ public class KronoConfig {
         }
         if (preferences == null) {
             return;
-        }
-        StringBuilder pinnedBuilder = new StringBuilder();
-        for (Long did : localPinnedDialogs) {
-            if (pinnedBuilder.length() > 0) {
-                pinnedBuilder.append(",");
-            }
-            pinnedBuilder.append(did);
-        }
-        StringBuilder favBuilder = new StringBuilder();
-        for (Long did : favoriteDialogs) {
-            if (favBuilder.length() > 0) {
-                favBuilder.append(",");
-            }
-            favBuilder.append(did);
         }
         preferences.edit()
                 .putBoolean("ghostMode", ghostMode)
@@ -501,8 +481,6 @@ public class KronoConfig {
                 .putBoolean("folderNameInHeader", folderNameInHeader)
                 .putBoolean("disableTabsSwipe", disableTabsSwipe)
                 .putBoolean("infiniteFolderScroll", infiniteFolderScroll)
-                .putString("localPinnedDialogs", pinnedBuilder.toString())
-                .putString("favoriteDialogs", favBuilder.toString())
                 .putInt("uiStyle", uiStyle)
                 .putBoolean("disableTitleMarquee", disableTitleMarquee)
                 .putInt("glassMode", glassMode)
@@ -738,13 +716,38 @@ public class KronoConfig {
             mode = GLASS_MODE_LIQUID;
         }
         glassMode = mode;
+        pendingGlassModeMigrationFromLiteMode = false;
         saveConfig();
         LiteMode.setGlassFlagsFromKrono(mode != GLASS_MODE_OFF, mode == GLASS_MODE_LIQUID);
         org.telegram.utils.glass.GlassEngine.refreshFromSettings();
     }
 
+    public static synchronized void syncInitialGlassModeIfNeeded() {
+        postInitCompleted = true;
+        loadConfig();
+        if (!pendingGlassModeMigrationFromLiteMode || preferences == null) {
+            return;
+        }
+        pendingGlassModeMigrationFromLiteMode = false;
+        if (preferences.contains("glassMode")) {
+            return;
+        }
+        int oldMode = glassMode;
+        boolean hasBlur = LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
+        boolean hasLiquid = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
+        glassMode = !hasBlur ? GLASS_MODE_OFF : (hasLiquid ? GLASS_MODE_LIQUID : GLASS_MODE_FROSTED);
+        if (glassMode < GLASS_MODE_LIQUID || glassMode > GLASS_MODE_OFF) {
+            glassMode = GLASS_MODE_LIQUID;
+        }
+        preferences.edit().putInt("glassMode", glassMode).commit();
+        if (glassMode != oldMode) {
+            org.telegram.utils.glass.GlassEngine.refreshFromSettings();
+        }
+    }
+
     public static synchronized void syncGlassModeFromLiteMode() {
         loadConfig();
+        pendingGlassModeMigrationFromLiteMode = false;
         boolean blur = LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
         boolean liquid = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
         int derived = !blur ? GLASS_MODE_OFF : (liquid ? GLASS_MODE_LIQUID : GLASS_MODE_FROSTED);
@@ -927,34 +930,91 @@ public class KronoConfig {
         saveConfig();
     }
 
-    public static synchronized boolean isFavoriteDialog(long dialogId) {
+    private static Set<Long> getOrLoadFavoriteDialogsLocked(int account) {
         loadConfig();
-        return favoriteDialogs.contains(dialogId);
+        Set<Long> set = favoriteDialogsByAccount.get(account);
+        if (set != null) {
+            return set;
+        }
+        set = new HashSet<>();
+        if (preferences != null) {
+            String key = "favoriteDialogs_" + account;
+            String raw;
+            if (preferences.contains(key)) {
+                raw = preferences.getString(key, "");
+            } else if (account == 0) {
+                raw = preferences.getString("favoriteDialogs", "");
+            } else {
+                raw = "";
+            }
+            if (!TextUtils.isEmpty(raw)) {
+                String[] parts = raw.split(",");
+                for (String p : parts) {
+                    try {
+                        set.add(Long.parseLong(p.trim()));
+                    } catch (Exception ignore) {}
+                }
+            }
+        }
+        favoriteDialogsByAccount.put(account, set);
+        return set;
+    }
+
+    private static void saveFavoriteDialogsLocked(int account, Set<Long> set) {
+        if (preferences == null) {
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (Long did : set) {
+            if (sb.length() > 0) {
+                sb.append(",");
+            }
+            sb.append(did);
+        }
+        SharedPreferences.Editor editor = preferences.edit().putString("favoriteDialogs_" + account, sb.toString());
+        if (account == 0) {
+            editor.putString("favoriteDialogs", sb.toString());
+        }
+        editor.apply();
+    }
+
+    public static synchronized boolean isFavoriteDialog(int account, long dialogId) {
+        return getOrLoadFavoriteDialogsLocked(account).contains(dialogId);
+    }
+
+    public static synchronized boolean isFavoriteDialog(long dialogId) {
+        return isFavoriteDialog(UserConfig.selectedAccount, dialogId);
+    }
+
+    public static synchronized void setFavoriteDialog(int account, long dialogId, boolean favorite) {
+        Set<Long> set = getOrLoadFavoriteDialogsLocked(account);
+        boolean changed = favorite ? set.add(dialogId) : set.remove(dialogId);
+        if (changed) {
+            saveFavoriteDialogsLocked(account, set);
+        }
     }
 
     public static synchronized void setFavoriteDialog(long dialogId, boolean favorite) {
-        loadConfig();
-        boolean changed;
-        if (favorite) {
-            changed = favoriteDialogs.add(dialogId);
-        } else {
-            changed = favoriteDialogs.remove(dialogId);
-        }
-        if (changed) {
-            saveConfig();
-        }
+        setFavoriteDialog(UserConfig.selectedAccount, dialogId, favorite);
     }
 
-    public static synchronized boolean toggleFavoriteDialog(long dialogId) {
-        loadConfig();
-        boolean nowFavorite = !favoriteDialogs.contains(dialogId);
-        setFavoriteDialog(dialogId, nowFavorite);
+    public static synchronized boolean toggleFavoriteDialog(int account, long dialogId) {
+        Set<Long> set = getOrLoadFavoriteDialogsLocked(account);
+        boolean nowFavorite = !set.contains(dialogId);
+        setFavoriteDialog(account, dialogId, nowFavorite);
         return nowFavorite;
     }
 
+    public static synchronized boolean toggleFavoriteDialog(long dialogId) {
+        return toggleFavoriteDialog(UserConfig.selectedAccount, dialogId);
+    }
+
+    public static synchronized Set<Long> getFavoriteDialogs(int account) {
+        return new HashSet<>(getOrLoadFavoriteDialogsLocked(account));
+    }
+
     public static synchronized Set<Long> getFavoriteDialogs() {
-        loadConfig();
-        return new HashSet<>(favoriteDialogs);
+        return getFavoriteDialogs(UserConfig.selectedAccount);
     }
 
     // ==================== Hidden Chats & Folders Vault ====================
@@ -1214,6 +1274,66 @@ public class KronoConfig {
         }
     }
 
+    public static synchronized void clearCustomFilterOrder(int account) {
+        loadConfig();
+        customFilterOrderByAccount.put(account, new ArrayList<>());
+        if (preferences != null) {
+            preferences.edit().remove("customFilterOrder_" + account).apply();
+        }
+    }
+
+    private static ArrayList<Integer> getOrLoadLastRemoteFilterOrderLocked(int account) {
+        loadConfig();
+        ArrayList<Integer> list = lastRemoteFilterOrderByAccount.get(account);
+        if (list != null) {
+            return list;
+        }
+        list = new ArrayList<>();
+        if (preferences != null) {
+            String raw = preferences.getString("lastRemoteFilterOrder_" + account, "");
+            if (!TextUtils.isEmpty(raw)) {
+                String[] parts = raw.split(",");
+                for (String p : parts) {
+                    try {
+                        int id = Integer.parseInt(p.trim());
+                        if (!list.contains(id)) {
+                            list.add(id);
+                        }
+                    } catch (Exception ignore) {}
+                }
+            }
+        }
+        lastRemoteFilterOrderByAccount.put(account, list);
+        return list;
+    }
+
+    public static synchronized ArrayList<Integer> getLastRemoteFilterOrder(int account) {
+        return new ArrayList<>(getOrLoadLastRemoteFilterOrderLocked(account));
+    }
+
+    public static synchronized void saveLastRemoteFilterOrder(int account, List<Integer> orderIds) {
+        loadConfig();
+        ArrayList<Integer> list = new ArrayList<>();
+        if (orderIds != null) {
+            for (Integer id : orderIds) {
+                if (id != null && !list.contains(id)) {
+                    list.add(id);
+                }
+            }
+        }
+        lastRemoteFilterOrderByAccount.put(account, list);
+        if (preferences != null) {
+            StringBuilder sb = new StringBuilder();
+            for (Integer id : list) {
+                if (sb.length() > 0) {
+                    sb.append(",");
+                }
+                sb.append(id);
+            }
+            preferences.edit().putString("lastRemoteFilterOrder_" + account, sb.toString()).apply();
+        }
+    }
+
     public static boolean isDialogHiddenInHiddenFolder(int account, long dialogId) {
         if (dialogId == 0 || !hiddenHideFolderChatsEverywhere) {
             return false;
@@ -1261,10 +1381,22 @@ public class KronoConfig {
     }
 
     public static boolean isDialogOrFolderHidden(int account, long dialogId) {
+        return isDialogOrFolderHidden(account, dialogId, null);
+    }
+
+    public static boolean isDialogOrFolderHidden(int account, long dialogId, MessagesController.DialogFilter activeFilter) {
         if (dialogId == 0) {
             return false;
         }
-        return isDialogHiddenDirectly(account, dialogId) || isDialogHiddenInHiddenFolder(account, dialogId);
+        if (isDialogHiddenDirectly(account, dialogId)) {
+            return true;
+        }
+        if (activeFilter != null && !activeFilter.isDefault() && !isFilterHidden(account, activeFilter.id)) {
+            if (activeFilter.alwaysShow.contains(dialogId) || activeFilter.pinnedDialogs.indexOfKey(dialogId) >= 0) {
+                return false;
+            }
+        }
+        return isDialogHiddenInHiddenFolder(account, dialogId);
     }
 
     public static synchronized void syncGhostMasterState() {
@@ -1430,19 +1562,73 @@ public class KronoConfig {
         }
     }
 
-    public static synchronized boolean isLocallyPinned(long dialogId) {
+    private static Set<Long> getOrLoadLocalPinnedLocked(int account) {
         loadConfig();
-        return unlimitedPinnedChats && localPinnedDialogs.contains(dialogId);
+        Set<Long> set = localPinnedDialogsByAccount.get(account);
+        if (set != null) {
+            return set;
+        }
+        set = new HashSet<>();
+        if (preferences != null) {
+            String key = "localPinnedDialogs_" + account;
+            String raw;
+            if (preferences.contains(key)) {
+                raw = preferences.getString(key, "");
+            } else if (account == 0) {
+                raw = preferences.getString("localPinnedDialogs", "");
+            } else {
+                raw = "";
+            }
+            if (!TextUtils.isEmpty(raw)) {
+                String[] parts = raw.split(",");
+                for (String p : parts) {
+                    try {
+                        set.add(Long.parseLong(p.trim()));
+                    } catch (Exception ignore) {}
+                }
+            }
+        }
+        localPinnedDialogsByAccount.put(account, set);
+        return set;
+    }
+
+    private static void saveLocalPinnedLocked(int account, Set<Long> set) {
+        if (preferences == null) {
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (Long did : set) {
+            if (sb.length() > 0) {
+                sb.append(",");
+            }
+            sb.append(did);
+        }
+        SharedPreferences.Editor editor = preferences.edit().putString("localPinnedDialogs_" + account, sb.toString());
+        if (account == 0) {
+            editor.putString("localPinnedDialogs", sb.toString());
+        }
+        editor.apply();
+    }
+
+    public static synchronized boolean isLocallyPinned(int account, long dialogId) {
+        loadConfig();
+        return unlimitedPinnedChats && getOrLoadLocalPinnedLocked(account).contains(dialogId);
+    }
+
+    public static synchronized boolean isLocallyPinned(long dialogId) {
+        return isLocallyPinned(UserConfig.selectedAccount, dialogId);
+    }
+
+    public static synchronized void setLocallyPinned(int account, long dialogId, boolean pinned) {
+        Set<Long> set = getOrLoadLocalPinnedLocked(account);
+        boolean changed = pinned ? set.add(dialogId) : set.remove(dialogId);
+        if (changed) {
+            saveLocalPinnedLocked(account, set);
+        }
     }
 
     public static synchronized void setLocallyPinned(long dialogId, boolean pinned) {
-        loadConfig();
-        if (pinned) {
-            localPinnedDialogs.add(dialogId);
-        } else {
-            localPinnedDialogs.remove(dialogId);
-        }
-        saveConfig();
+        setLocallyPinned(UserConfig.selectedAccount, dialogId, pinned);
     }
 
     public static ArrayList<String> getSpoilerWordsList() {

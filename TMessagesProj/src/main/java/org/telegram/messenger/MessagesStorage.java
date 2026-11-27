@@ -2677,6 +2677,61 @@ public class MessagesStorage extends BaseController {
         return dialogs;
     }
 
+    public void loadMissingFilterDialogs(final ArrayList<Long> dialogIds, final Utilities.Callback4<TLRPC.messages_Dialogs, ArrayList<TLRPC.User>, ArrayList<TLRPC.Chat>, ArrayList<TLRPC.EncryptedChat>> callback) {
+        if (dialogIds == null || dialogIds.isEmpty() || callback == null) {
+            return;
+        }
+        storageQueue.postRunnable(() -> {
+            TLRPC.messages_Dialogs dialogs = new TLRPC.TL_messages_dialogs();
+            ArrayList<TLRPC.User> users = new ArrayList<>();
+            ArrayList<TLRPC.Chat> chats = new ArrayList<>();
+            ArrayList<TLRPC.EncryptedChat> encryptedChats = new ArrayList<>();
+            try {
+                ArrayList<Long> validIds = new ArrayList<>(dialogIds.size());
+                ArrayList<Long> usersToLoad = new ArrayList<>();
+                ArrayList<Long> chatsToLoad = new ArrayList<>();
+                ArrayList<Integer> encryptedToLoad = new ArrayList<>();
+                for (int i = 0, N = dialogIds.size(); i < N; i++) {
+                    long did = dialogIds.get(i);
+                    if (did == 0 || validIds.contains(did)) {
+                        continue;
+                    }
+                    validIds.add(did);
+                    if (DialogObject.isEncryptedDialog(did)) {
+                        int encId = DialogObject.getEncryptedChatId(did);
+                        if (!encryptedToLoad.contains(encId)) {
+                            encryptedToLoad.add(encId);
+                        }
+                    } else if (DialogObject.isChatDialog(did)) {
+                        long cid = -did;
+                        if (!chatsToLoad.contains(cid)) {
+                            chatsToLoad.add(cid);
+                        }
+                    } else if (DialogObject.isUserDialog(did)) {
+                        if (!usersToLoad.contains(did)) {
+                            usersToLoad.add(did);
+                        }
+                    }
+                }
+                if (!validIds.isEmpty()) {
+                    dialogs = loadDialogsByIds(TextUtils.join(",", validIds), usersToLoad, chatsToLoad, encryptedToLoad);
+                }
+                if (!encryptedToLoad.isEmpty()) {
+                    getEncryptedChatsInternal(TextUtils.join(",", encryptedToLoad), encryptedChats, usersToLoad);
+                }
+                if (!usersToLoad.isEmpty()) {
+                    getUsersInternal(usersToLoad, users);
+                }
+                if (!chatsToLoad.isEmpty()) {
+                    getChatsInternal(TextUtils.join(",", chatsToLoad), chats);
+                }
+            } catch (Exception e) {
+                checkSQLException(e);
+            }
+            callback.run(dialogs, users, chats, encryptedChats);
+        });
+    }
+
     private void loadDialogFilters() {
         storageQueue.postRunnable(() -> {
             SQLiteCursor filtersCursor = null;
@@ -2815,10 +2870,33 @@ public class MessagesStorage extends BaseController {
                         favoritesFilter.emoticon = "⭐";
                         favoritesFilter.locked = false;
                         favoritesFilter.alwaysShow.clear();
-                        favoritesFilter.alwaysShow.addAll(KronoConfig.getFavoriteDialogs());
+                        favoritesFilter.alwaysShow.addAll(KronoConfig.getFavoriteDialogs(currentAccount));
                         favoritesFilter.neverShow.clear();
                         favoritesFilter.pendingUnreadCount = -1;
                         updateCounters = true;
+                    }
+                    for (int i = 0, N = favoritesFilter.alwaysShow.size(); i < N; i++) {
+                        long did = favoritesFilter.alwaysShow.get(i);
+                        if (did == 0) {
+                            continue;
+                        }
+                        if (!dialogsToLoad.contains(did)) {
+                            dialogsToLoad.add(did);
+                        }
+                        if (DialogObject.isEncryptedDialog(did)) {
+                            int encryptedChatId = DialogObject.getEncryptedChatId(did);
+                            if (!encryptedToLoad.contains(encryptedChatId)) {
+                                encryptedToLoad.add(encryptedChatId);
+                            }
+                        } else if (DialogObject.isChatDialog(did)) {
+                            if (!chatsToLoad.contains(-did)) {
+                                chatsToLoad.add(-did);
+                            }
+                        } else if (DialogObject.isUserDialog(did)) {
+                            if (!usersToLoad.contains(did)) {
+                                usersToLoad.add(did);
+                            }
+                        }
                     }
                 } else if (favoritesFilter != null) {
                     deleteDialogFilterInternal(favoritesFilter);
@@ -3475,7 +3553,7 @@ public class MessagesStorage extends BaseController {
                 SparseArray<MessagesController.DialogFilter> filtersToDelete = new SparseArray<>();
                 for (int a = 0, N = dialogFilters.size(); a < N; a++) {
                     MessagesController.DialogFilter filter = dialogFilters.get(a);
-                    if (filter.isLocalFavorites()) {
+                    if (filter.isDefault() || filter.isLocalFavorites()) {
                         continue;
                     }
                     filtersToDelete.put(filter.id, filter);
@@ -3488,12 +3566,32 @@ public class MessagesStorage extends BaseController {
                 HashMap<Long, TLRPC.InputPeer> chatsToLoadMap = new HashMap<>();
                 ArrayList<Long> dialogsToLoad = new ArrayList<>();
                 HashMap<Long, TLRPC.InputPeer> dialogsToLoadMap = new HashMap<>();
+                ArrayList<Integer> encryptedToLoad = new ArrayList<>();
 
                 ArrayList<MessagesController.DialogFilter> filtersToSave = new ArrayList<>();
                 HashMap<Integer, HashSet<Long>> filterDialogRemovals = new HashMap<>();
                 HashSet<Integer> filtersUnreadCounterReset = new HashSet<>();
                 for (int a = 0, N = vector.size(); a < N; a++) {
                     TLRPC.DialogFilter newFilter = (TLRPC.DialogFilter) vector.get(a);
+                    if (newFilter == null) {
+                        continue;
+                    }
+                    if (newFilter instanceof TLRPC.TL_dialogFilterDefault) {
+                        filtersOrder.add(0);
+                        MessagesController.DialogFilter defaultFilter = dialogFiltersMap.get(0);
+                        if (defaultFilter != null) {
+                            filtersToDelete.remove(0);
+                        } else {
+                            defaultFilter = new MessagesController.DialogFilter();
+                            defaultFilter.id = 0;
+                            defaultFilter.order = 0;
+                            defaultFilter.color = -1;
+                            defaultFilter.name = "ALL_CHATS";
+                            defaultFilter.pendingUnreadCount = -1;
+                            filtersToSave.add(defaultFilter);
+                        }
+                        continue;
+                    }
                     filtersOrder.add(newFilter.id);
                     int newFlags = 0;
                     if (newFilter.contacts) {
@@ -3527,15 +3625,18 @@ public class MessagesStorage extends BaseController {
                         }
                     }
 
+                    final String newTitleText = newFilter.title != null && newFilter.title.text != null ? newFilter.title.text : "";
+                    final ArrayList<TLRPC.MessageEntity> newTitleEntities = newFilter.title != null && newFilter.title.entities != null ? newFilter.title.entities : new ArrayList<>();
+
                     MessagesController.DialogFilter filter = dialogFiltersMap.get(newFilter.id);
                     if (filter != null) {
                         filtersToDelete.remove(newFilter.id);
                         boolean changed = false;
                         boolean unreadChanged = false;
-                        if (!TextUtils.equals(filter.name, newFilter.title.text) || !MediaDataController.entitiesEqual(filter.entities, newFilter.title.entities)) {
+                        if (!TextUtils.equals(filter.name, newTitleText) || !MediaDataController.entitiesEqual(filter.entities, newTitleEntities)) {
                             changed = true;
-                            filter.name = newFilter.title.text;
-                            filter.entities = newFilter.title.entities;
+                            filter.name = newTitleText;
+                            filter.entities = newTitleEntities;
                         }
                         if (filter.title_noanimate != newFilter.title_noanimate) {
                             changed = true;
@@ -3597,6 +3698,13 @@ public class MessagesStorage extends BaseController {
                         for (int c = 0, N2 = filter.pinnedDialogs.size(); c < N2; c++) {
                             long did = filter.pinnedDialogs.keyAt(c);
                             if (DialogObject.isEncryptedDialog(did)) {
+                                int encId = DialogObject.getEncryptedChatId(did);
+                                if (!encryptedToLoad.contains(encId)) {
+                                    encryptedToLoad.add(encId);
+                                }
+                                if (!dialogsToLoad.contains(did)) {
+                                    dialogsToLoad.add(did);
+                                }
                                 continue;
                             }
                             existingDialogsIds.add(did);
@@ -3694,8 +3802,8 @@ public class MessagesStorage extends BaseController {
                         filter = new MessagesController.DialogFilter();
                         filter.id = newFilter.id;
                         filter.flags = newFlags;
-                        filter.name = newFilter.title.text;
-                        filter.entities = newFilter.title.entities;
+                        filter.name = newTitleText;
+                        filter.entities = newTitleEntities;
                         filter.title_noanimate = newFilter.title_noanimate;
                         filter.color = (newFilter.flags & 134217728) != 0 ? newFilter.color : -1;
                         filter.emoticon = (newFilter.flags & TLRPC.TL_dialogFilter.FLAG_25) != 0 ? newFilter.emoticon : null;
@@ -3720,7 +3828,7 @@ public class MessagesStorage extends BaseController {
                                     if (!filter.alwaysShow.contains(id)) {
                                         filter.alwaysShow.add(id);
                                     }
-                                    filter.pinnedDialogs.put(id, filter.pinnedDialogs.size() + 1);
+                                    filter.pinnedDialogs.put(id, filter.pinnedDialogs.size());
                                     collectFilterPeerToLoad(peer, true, usersToLoad, usersToLoadMap, chatsToLoad, chatsToLoadMap, dialogsToLoad, dialogsToLoadMap);
                                 }
                             }
@@ -3753,13 +3861,17 @@ public class MessagesStorage extends BaseController {
 
                 TLRPC.messages_Dialogs dialogs;
                 if (!dialogsToLoad.isEmpty()) {
-                    dialogs = loadDialogsByIds(TextUtils.join(",", dialogsToLoad), usersToLoad, chatsToLoad, new ArrayList<>());
+                    dialogs = loadDialogsByIds(TextUtils.join(",", dialogsToLoad), usersToLoad, chatsToLoad, encryptedToLoad);
                     for (int a = 0, N = dialogs.dialogs.size(); a < N; a++) {
                         TLRPC.Dialog dialog = dialogs.dialogs.get(a);
                         dialogsToLoadMap.remove(dialog.id);
                     }
                 } else {
                     dialogs = new TLRPC.TL_messages_dialogs();
+                }
+                ArrayList<TLRPC.EncryptedChat> encryptedChats = new ArrayList<>();
+                if (!encryptedToLoad.isEmpty()) {
+                    getEncryptedChatsInternal(TextUtils.join(",", encryptedToLoad), encryptedChats, usersToLoad);
                 }
                 ArrayList<TLRPC.User> users = new ArrayList<>();
                 if (!usersToLoad.isEmpty()) {
@@ -3774,14 +3886,24 @@ public class MessagesStorage extends BaseController {
                     getChatsInternal(TextUtils.join(",", chatsToLoad), chats);
                     for (int a = 0, N = chats.size(); a < N; a++) {
                         TLRPC.Chat chat = chats.get(a);
-                        chatsToLoadMap.remove(chat.id);
+                        if (chat == null) {
+                            continue;
+                        }
+                        if (chat instanceof TLRPC.TL_channelForbidden || chat.left || ChatObject.isNotInChat(chat)) {
+                            TLRPC.InputPeer stalePeer = chatsToLoadMap.get(chat.id);
+                            if (stalePeer != null && dialogsToLoad.contains(-chat.id) && !dialogsToLoadMap.containsKey(-chat.id)) {
+                                dialogsToLoadMap.put(-chat.id, stalePeer);
+                            }
+                        } else {
+                            chatsToLoadMap.remove(chat.id);
+                        }
                     }
                 }
 
                 if (usersToLoadMap.isEmpty() && chatsToLoadMap.isEmpty() && dialogsToLoadMap.isEmpty()) {
-                    processLoadedFilterPeersInternal(dialogs, null, users, chats, filtersToSave, filtersToDelete, filtersOrder, filterDialogRemovals, filtersUnreadCounterReset, onDone);
+                    processLoadedFilterPeersInternal(dialogs, null, users, chats, encryptedChats, filtersToSave, filtersToDelete, filtersOrder, filterDialogRemovals, filtersUnreadCounterReset, onDone);
                 } else {
-                    getMessagesController().loadFilterPeers(dialogsToLoadMap, usersToLoadMap, chatsToLoadMap, dialogs, new TLRPC.TL_messages_dialogs(), users, chats, filtersToSave, filtersToDelete, filtersOrder, filterDialogRemovals, filtersUnreadCounterReset, onDone);
+                    getMessagesController().loadFilterPeers(dialogsToLoadMap, usersToLoadMap, chatsToLoadMap, dialogs, new TLRPC.TL_messages_dialogs(), users, chats, encryptedChats, filtersToSave, filtersToDelete, filtersOrder, filterDialogRemovals, filtersUnreadCounterReset, onDone);
                 }
             } catch (Exception e) {
                 checkSQLException(e);
@@ -3795,7 +3917,7 @@ public class MessagesStorage extends BaseController {
         });
     }
 
-    private void processLoadedFilterPeersInternal(TLRPC.messages_Dialogs pinnedDialogs, TLRPC.messages_Dialogs pinnedRemoteDialogs, ArrayList<TLRPC.User> users, ArrayList<TLRPC.Chat> chats, ArrayList<MessagesController.DialogFilter> filtersToSave, SparseArray<MessagesController.DialogFilter> filtersToDelete, ArrayList<Integer> filtersOrder, HashMap<Integer, HashSet<Long>> filterDialogRemovals, HashSet<Integer> filtersUnreadCounterReset, Runnable onDone) {
+    private void processLoadedFilterPeersInternal(TLRPC.messages_Dialogs pinnedDialogs, TLRPC.messages_Dialogs pinnedRemoteDialogs, ArrayList<TLRPC.User> users, ArrayList<TLRPC.Chat> chats, ArrayList<TLRPC.EncryptedChat> encryptedChats, ArrayList<MessagesController.DialogFilter> filtersToSave, SparseArray<MessagesController.DialogFilter> filtersToDelete, ArrayList<Integer> filtersOrder, HashMap<Integer, HashSet<Long>> filterDialogRemovals, HashSet<Integer> filtersUnreadCounterReset, Runnable onDone) {
         boolean anythingChanged = false;
         putUsersAndChats(users, chats, true, false);
         for (int a = 0, N = filtersToDelete.size(); a < N; a++) {
@@ -3826,26 +3948,51 @@ public class MessagesStorage extends BaseController {
         }
         KronoConfig.loadConfig();
         boolean orderChanged = false;
+        boolean remoteHasDefault = filtersOrder.contains(0);
+        ArrayList<Integer> remoteCanonicalOrder = new ArrayList<>(filtersOrder.size());
+        for (int i = 0; i < filtersOrder.size(); i++) {
+            Integer fid = filtersOrder.get(i);
+            if (fid != null && fid != MessagesController.DIALOG_FILTER_FAVORITES_ID && !remoteCanonicalOrder.contains(fid)) {
+                remoteCanonicalOrder.add(fid);
+            }
+        }
+        ArrayList<Integer> prevRemoteOrder = KronoConfig.getLastRemoteFilterOrder(currentAccount);
+        boolean remoteOrderChangedFromLastSync = !prevRemoteOrder.isEmpty() && !prevRemoteOrder.equals(remoteCanonicalOrder);
+        KronoConfig.saveLastRemoteFilterOrder(currentAccount, remoteCanonicalOrder);
+
         MessagesController.DialogFilter favoritesFilter = null;
+        int prevFavoritesIndex = -1;
+        ArrayList<Integer> currentCustomOrder = KronoConfig.getCustomFilterOrder(currentAccount);
+        if (!currentCustomOrder.isEmpty()) {
+            prevFavoritesIndex = currentCustomOrder.indexOf(MessagesController.DIALOG_FILTER_FAVORITES_ID);
+        }
         for (int a = 0, N = dialogFilters.size(); a < N; a++) {
             MessagesController.DialogFilter filter = dialogFilters.get(a);
             if (filter.isLocalFavorites()) {
                 favoritesFilter = filter;
-                int preservedOrder = Math.max(0, filter.order);
-                if (filter.order != preservedOrder) {
-                    filter.order = preservedOrder;
-                    orderChanged = true;
+                if (prevFavoritesIndex < 0) {
+                    prevFavoritesIndex = Math.max(1, filter.order);
                 }
                 filter.name = "Favoritos";
                 filter.emoticon = "⭐";
                 filter.locked = false;
                 filter.alwaysShow.clear();
-                filter.alwaysShow.addAll(KronoConfig.getFavoriteDialogs());
+                filter.alwaysShow.addAll(KronoConfig.getFavoriteDialogs(currentAccount));
                 filter.neverShow.clear();
                 filter.pendingUnreadCount = -1;
                 continue;
             }
-            int order = filtersOrder.indexOf(filter.id);
+            int order;
+            if (filter.isDefault()) {
+                order = remoteHasDefault ? filtersOrder.indexOf(0) : 0;
+            } else {
+                int idx = filtersOrder.indexOf(filter.id);
+                if (idx >= 0) {
+                    order = remoteHasDefault ? idx : (idx + 1);
+                } else {
+                    order = dialogFilters.size() + 1;
+                }
+            }
             if (filter.order != order) {
                 filter.order = order;
                 anythingChanged = true;
@@ -3861,16 +4008,15 @@ public class MessagesStorage extends BaseController {
             }
         } else if (favoritesFilter != null) {
             deleteDialogFilterInternal(favoritesFilter);
+            favoritesFilter = null;
             anythingChanged = true;
             orderChanged = true;
         }
-        if (KronoConfig.hasCustomFilterOrder(currentAccount)) {
-            if (applyCustomFilterOrderInternal() || orderChanged) {
-                saveDialogFiltersOrderInternal();
-                anythingChanged = true;
-            }
-        } else if (orderChanged) {
+        if (remoteOrderChangedFromLastSync) {
             Collections.sort(dialogFilters, (o1, o2) -> {
+                if (o1.isLocalFavorites() != o2.isLocalFavorites()) {
+                    return o1.isLocalFavorites() ? 1 : -1;
+                }
                 if (o1.order > o2.order) {
                     return 1;
                 } else if (o1.order < o2.order) {
@@ -3879,23 +4025,68 @@ public class MessagesStorage extends BaseController {
                 if (o1.isDefault() != o2.isDefault()) {
                     return o1.isDefault() ? -1 : 1;
                 }
+                return 0;
+            });
+            if (favoritesFilter != null) {
+                dialogFilters.remove(favoritesFilter);
+                int targetIndex = prevFavoritesIndex >= 0 ? Math.min(prevFavoritesIndex, dialogFilters.size()) : Math.min(1, dialogFilters.size());
+                dialogFilters.add(targetIndex, favoritesFilter);
+            }
+            ArrayList<Integer> normalizedIds = new ArrayList<>(dialogFilters.size());
+            for (int i = 0; i < dialogFilters.size(); i++) {
+                MessagesController.DialogFilter f = dialogFilters.get(i);
+                f.order = i;
+                normalizedIds.add(f.id);
+            }
+            if (KronoConfig.hasCustomFilterOrder(currentAccount)) {
+                KronoConfig.saveCustomFilterOrder(currentAccount, normalizedIds);
+            }
+            saveDialogFiltersOrderInternal();
+            anythingChanged = true;
+        } else if (KronoConfig.hasCustomFilterOrder(currentAccount)) {
+            if (applyCustomFilterOrderInternal() || orderChanged) {
+                saveDialogFiltersOrderInternal();
+                anythingChanged = true;
+            }
+        } else if (orderChanged) {
+            Collections.sort(dialogFilters, (o1, o2) -> {
                 if (o1.isLocalFavorites() != o2.isLocalFavorites()) {
-                    return o1.isLocalFavorites() ? -1 : 1;
+                    return o1.isLocalFavorites() ? 1 : -1;
+                }
+                if (o1.order > o2.order) {
+                    return 1;
+                } else if (o1.order < o2.order) {
+                    return -1;
+                }
+                if (o1.isDefault() != o2.isDefault()) {
+                    return o1.isDefault() ? -1 : 1;
                 }
                 return 0;
             });
+            if (favoritesFilter != null) {
+                dialogFilters.remove(favoritesFilter);
+                int targetIndex = prevFavoritesIndex >= 0 ? Math.min(prevFavoritesIndex, dialogFilters.size()) : Math.min(1, dialogFilters.size());
+                dialogFilters.add(targetIndex, favoritesFilter);
+            }
+            for (int i = 0; i < dialogFilters.size(); i++) {
+                dialogFilters.get(i).order = i;
+            }
             saveDialogFiltersOrderInternal();
         }
-        if (!users.isEmpty() || !chats.isEmpty() || (pinnedDialogs != null && !pinnedDialogs.dialogs.isEmpty()) || (pinnedRemoteDialogs != null && !pinnedRemoteDialogs.dialogs.isEmpty())) {
+        if (!users.isEmpty() || !chats.isEmpty() || (encryptedChats != null && !encryptedChats.isEmpty()) || (pinnedDialogs != null && !pinnedDialogs.dialogs.isEmpty()) || (pinnedRemoteDialogs != null && !pinnedRemoteDialogs.dialogs.isEmpty())) {
             anythingChanged = true;
         }
         int remote = anythingChanged ? 1 : 2;
         calcUnreadCounters(true);
-        getMessagesController().processLoadedDialogFilters(new ArrayList<>(dialogFilters), pinnedDialogs, pinnedRemoteDialogs, users, chats, null, remote, onDone);
+        getMessagesController().processLoadedDialogFilters(new ArrayList<>(dialogFilters), pinnedDialogs, pinnedRemoteDialogs, users, chats, encryptedChats, remote, onDone);
     }
 
     protected void processLoadedFilterPeers(TLRPC.messages_Dialogs pinnedDialogs, TLRPC.messages_Dialogs pinnedRemoteDialogs, ArrayList<TLRPC.User> users, ArrayList<TLRPC.Chat> chats, ArrayList<MessagesController.DialogFilter> filtersToSave, SparseArray<MessagesController.DialogFilter> filtersToDelete, ArrayList<Integer> filtersOrder, HashMap<Integer, HashSet<Long>> filterDialogRemovals, HashSet<Integer> filtersUnreadCounterReset, Runnable onDone) {
-        storageQueue.postRunnable(() -> processLoadedFilterPeersInternal(pinnedDialogs, pinnedRemoteDialogs, users, chats, filtersToSave, filtersToDelete, filtersOrder, filterDialogRemovals, filtersUnreadCounterReset, onDone));
+        processLoadedFilterPeers(pinnedDialogs, pinnedRemoteDialogs, users, chats, null, filtersToSave, filtersToDelete, filtersOrder, filterDialogRemovals, filtersUnreadCounterReset, onDone);
+    }
+
+    protected void processLoadedFilterPeers(TLRPC.messages_Dialogs pinnedDialogs, TLRPC.messages_Dialogs pinnedRemoteDialogs, ArrayList<TLRPC.User> users, ArrayList<TLRPC.Chat> chats, ArrayList<TLRPC.EncryptedChat> encryptedChats, ArrayList<MessagesController.DialogFilter> filtersToSave, SparseArray<MessagesController.DialogFilter> filtersToDelete, ArrayList<Integer> filtersOrder, HashMap<Integer, HashSet<Long>> filterDialogRemovals, HashSet<Integer> filtersUnreadCounterReset, Runnable onDone) {
+        storageQueue.postRunnable(() -> processLoadedFilterPeersInternal(pinnedDialogs, pinnedRemoteDialogs, users, chats, encryptedChats, filtersToSave, filtersToDelete, filtersOrder, filterDialogRemovals, filtersUnreadCounterReset, onDone));
     }
 
     private void deleteDialogFilterInternal(MessagesController.DialogFilter filter) {
@@ -10630,7 +10821,7 @@ public class MessagesStorage extends BaseController {
                 cursor = database.queryFinalized(String.format(Locale.US, "SELECT did FROM shortcut_widget WHERE id = %d ORDER BY ord ASC", widgetId));
                 while (cursor.next()) {
                     long id = cursor.longValue(0);
-                    if (id == -1) {
+                    if (id == -1 || KronoConfig.isDialogOrFolderHidden(currentAccount, id)) {
                         continue;
                     }
                     dids.add(id);
@@ -10643,14 +10834,20 @@ public class MessagesStorage extends BaseController {
                 cursor.dispose();
                 cursor = null;
                 if (dids.isEmpty() && type == EditWidgetActivity.TYPE_CONTACTS) {
-                    cursor = getMessagesStorage().getDatabase().queryFinalized("SELECT did FROM chat_hints WHERE type = 0 ORDER BY rating DESC LIMIT 4");
+                    cursor = getMessagesStorage().getDatabase().queryFinalized("SELECT did FROM chat_hints WHERE type = 0 ORDER BY rating DESC LIMIT 20");
                     while (cursor.next()) {
                         long dialogId = cursor.longValue(0);
+                        if (KronoConfig.isDialogOrFolderHidden(currentAccount, dialogId)) {
+                            continue;
+                        }
                         dids.add(dialogId);
                         if (DialogObject.isUserDialog(dialogId)) {
                             usersToLoad.add(dialogId);
                         } else {
                             chatsToLoad.add(-dialogId);
+                        }
+                        if (dids.size() >= 4) {
+                            break;
                         }
                     }
                     cursor.dispose();
@@ -10658,16 +10855,19 @@ public class MessagesStorage extends BaseController {
                 }
                 if (dids.isEmpty()) {
                     add = true;
-                    cursor = database.queryFinalized("SELECT d.did, d.last_mid, d.unread_count, d.date, m.data, m.read_state, m.mid, m.send_state, m.date FROM dialogs as d LEFT JOIN messages_v2 as m ON d.last_mid = m.mid AND d.did = m.uid WHERE d.folder_id = 0 ORDER BY d.pinned DESC, d.date DESC LIMIT 0,10");
+                    cursor = database.queryFinalized("SELECT d.did, d.last_mid, d.unread_count, d.date, m.data, m.read_state, m.mid, m.send_state, m.date FROM dialogs as d LEFT JOIN messages_v2 as m ON d.last_mid = m.mid AND d.did = m.uid WHERE d.folder_id = 0 ORDER BY d.pinned DESC, d.date DESC LIMIT 0,30");
                 } else {
                     cursor = database.queryFinalized(String.format(Locale.US, "SELECT d.did, d.last_mid, d.unread_count, d.date, m.data, m.read_state, m.mid, m.send_state, m.date FROM dialogs as d LEFT JOIN messages_v2 as m ON d.last_mid = m.mid AND d.did = m.uid WHERE d.did IN(%s)", TextUtils.join(",", dids)));
                 }
                 while (cursor.next()) {
                     long dialogId = cursor.longValue(0);
-                    if (DialogObject.isFolderDialogId(dialogId)) {
+                    if (DialogObject.isFolderDialogId(dialogId) || KronoConfig.isDialogOrFolderHidden(currentAccount, dialogId)) {
                         continue;
                     }
                     if (add) {
+                        if (dids.size() >= 10) {
+                            break;
+                        }
                         dids.add(dialogId);
                     }
                     TLRPC.Dialog dialog = new TLRPC.TL_dialog();
@@ -15063,6 +15263,7 @@ public class MessagesStorage extends BaseController {
                     state.dispose();
                     state = null;
                 }
+                final LongSparseArray<int[]> updatedDialogCounters = new LongSparseArray<>();
                 for (int a = 0; a < dialogsToUpdate.size(); a++) {
                     long did = dialogsToUpdate.keyAt(a);
                     Integer[] counts = dialogsToUpdate.valueAt(a);
@@ -15079,10 +15280,13 @@ public class MessagesStorage extends BaseController {
                     cursor.dispose();
                     cursor = null;
                     dialogsIds.add(did);
+                    int newUnreadCount = Math.max(0, old_unread_count - counts[0]);
+                    int newMentionsCount = Math.max(0, old_mentions_count - counts[1]);
+                    updatedDialogCounters.put(did, new int[]{newUnreadCount, newMentionsCount});
                     state = database.executeFast("UPDATE dialogs SET unread_count = ?, unread_count_i = ? WHERE did = ?");
                     state.requery();
-                    state.bindInteger(1, Math.max(0, old_unread_count - counts[0]));
-                    state.bindInteger(2, Math.max(0, old_mentions_count - counts[1]));
+                    state.bindInteger(1, newUnreadCount);
+                    state.bindInteger(2, newMentionsCount);
                     state.bindLong(3, did);
                     state.step();
                     state.dispose();
@@ -15142,6 +15346,21 @@ public class MessagesStorage extends BaseController {
                 database.commitTransaction();
                 if (dialogsToUpdate.size() != 0) {
                     resetAllUnreadCounters(false);
+                }
+                if (updatedDialogCounters.size() != 0) {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        MessagesController mc = getMessagesController();
+                        for (int a = 0, n = updatedDialogCounters.size(); a < n; a++) {
+                            long did = updatedDialogCounters.keyAt(a);
+                            int[] newCounts = updatedDialogCounters.valueAt(a);
+                            TLRPC.Dialog dialog = mc.dialogs_dict.get(did);
+                            if (dialog != null) {
+                                dialog.unread_count = newCounts[0];
+                                dialog.unread_mentions_count = newCounts[1];
+                            }
+                        }
+                        getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_READ_DIALOG_MESSAGE | MessagesController.UPDATE_MASK_MESSAGE_TEXT);
+                    });
                 }
                 if (topicUpdatesInUi != null) {
                     getMessagesController().getTopicsController().processUpdate(topicUpdatesInUi);
@@ -17738,6 +17957,14 @@ public class MessagesStorage extends BaseController {
                     }
                     cursor.dispose();
                     cursor = null;
+
+                    if (a == 0 && folderId == 0 && offset == 0 && !foldersToLoad.contains(1)) {
+                        SQLiteCursor archiveCheckCursor = database.queryFinalized("SELECT 1 FROM dialogs WHERE folder_id = 1 LIMIT 1");
+                        if (archiveCheckCursor.next()) {
+                            foldersToLoad.add(1);
+                        }
+                        archiveCheckCursor.dispose();
+                    }
 
                     if (!dialogsToLoadGroupMessages.isEmpty()) {
                         StringBuilder whereClause = new StringBuilder();
