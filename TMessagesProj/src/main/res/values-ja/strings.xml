@@ -517,4 +517,46 @@
     <string name="KronoThemeEditorOpacity">不透明度</string>
     <string name="KronoThemeEditorBrightness">明るさ</string>
     <string name="KronoThemeEditorApply">適用</string>
+    <string name="KronoThemeEditorHoldToCompare">長押しで比較</string>
+
+    <!-- KronoGram Audit Localization -->
+    <string name="KronoGlassLiquidSpecular">Liquid Glass（鏡面）</string>
+    <string name="KronoBackupCatThemes">テーマ</string>
+    <string name="KronoBackupCatNotifications">通知</string>
+    <string name="KronoBackupCatNone">なし</string>
+    <string name="KronoBackupNever">なし</string>
+    <string name="KronoBackupSavedCaption">KronoGramバックアップ\n日時: %1$s\n端末: %2$s\n内容: %3$s\nこのファイルをタップして設定を復元します。</string>
+    <string name="KronoBackupResetRestartHint">一部の変更を完全に反映するにはアプリの再起動が必要です。</string>
+    <string name="KronoBackupErrWriteFailed">バックアップファイルを書き込めませんでした</string>
+    <string name="KronoBackupErrNoCategory">バックアップするカテゴリを1つ以上選択してください。</string>
+    <string name="KronoBackupErrEmpty">バックアップファイルが空です。</string>
+    <string name="KronoBackupErrInvalidFile">有効なKronoGramバックアップファイルではありません。</string>
+    <string name="KronoBackupErrUnsupportedVersion">未対応のバックアップバージョン（%1$d）です。KronoGramを更新してください。</string>
+    <string name="KronoBackupErrNoSections">復元可能な項目が含まれていません。</string>
+    <string name="KronoBackupErrReadFailed">選択したファイルを開けないか読み込めませんでした。</string>
+    <string name="KronoBackupErrLoginRequired">保存済みメッセージに送信するにはログインが必要です。</string>
+    <string name="KronoBackupErrCloudCorrupted">クラウドバックアップのメタデータが破損しています。</string>
+    <string name="KronoBackupErrCloudOperation">クラウドバックアップ操作に失敗しました。</string>
+    <string name="KronoBackupErrCloudTooLarge">バックアップがCloudStorageの上限を超えています。ファイルとして書き出してください。</string>
+    <string name="KronoBackupErrCloudNone">このアカウントのクラウドバックアップが見つかりません。</string>
+    <string name="KronoBackupErrCloudMissingChunk">クラウドバックアップが不完全です（チャンク %1$d が欠落）。</string>
+    <string name="KronoBackupErrIntegrity">整合性チェックに失敗しました（データが破損しています）。</string>
+    <string name="KronoBackupErrBotNotFound">クラウドバックアップ用の @%1$s が見つかりません。</string>
+    <string name="KronoBackupErrConnection">Telegramへの接続エラーが発生しました。</string>
+    <string name="KronoBackupErrBotUnsupported">@%1$s はCloudStorageに対応していません。</string>
+    <string name="KronoBackupErrFloodWait">リクエストが多すぎます。しばらくしてから再試行してください。</string>
+    <string name="KronoBackupErrTelegram">Telegramエラー: %1$s</string>
+    <string name="KronoBackupErrFileTooLarge">バックアップファイルが最大サイズを超えています。</string>
+    <string name="KronoVoiceErrUnsupportedLang">選択された文字起こし言語はサポートされていません。</string>
+    <string name="KronoVoiceModelReady">音声モデルの準備完了（%1$s）</string>
+    <string name="KronoVoiceErrDownloadModel">オフライン音声モデルをダウンロードできませんでした。</string>
+    <string name="KronoVoiceErrDownloadAudio">文字起こし用の音声ファイルをダウンロードできませんでした。</string>
+    <string name="KronoVoiceDownloadingOnce">オフライン音声モデルを初回のみダウンロード中（%1$s、%2$s）…</string>
+    <string name="KronoVoiceErrTranscribe">この音声メッセージを文字起こしできませんでした。</string>
+    <string name="KronoVoiceErrStorage">音声モデルの準備中にストレージエラーが発生しました。</string>
+    <string name="KronoVoiceErrDownloadHttp">ダウンロードに失敗しました（HTTP %1$d）。</string>
+    <string name="KronoVoicePreparingModel">オフライン音声モデルを準備中（%1$s）…</string>
+    <string name="KronoVoiceErrModelCorrupt">ダウンロードした音声モデルが破損しています。もう一度お試しください。</string>
+    <string name="KronoVoiceErrDecodeAudio">音声ストリームをデコードできませんでした。</string>
+    <string name="KronoVoiceErrDecodeTimeout">音声のデコードがタイムアウトしました。</string>
 </resources>

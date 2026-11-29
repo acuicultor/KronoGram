@@ -1602,4 +1602,46 @@
     <string name="KronoThemeEditorOpacity">Dekking</string>
     <string name="KronoThemeEditorBrightness">Helderheid</string>
     <string name="KronoThemeEditorApply">Toepassen</string>
+    <string name="KronoThemeEditorHoldToCompare">Ingedrukt: Voor</string>
+
+    <!-- KronoGram Audit Localization -->
+    <string name="KronoGlassLiquidSpecular">Liquid Glass (Spiegelend)</string>
+    <string name="KronoBackupCatThemes">Thema’s</string>
+    <string name="KronoBackupCatNotifications">Meldingen</string>
+    <string name="KronoBackupCatNone">Geen</string>
+    <string name="KronoBackupNever">Nooit</string>
+    <string name="KronoBackupSavedCaption">KronoGram-back-up\nDatum: %1$s\nApparaat: %2$s\nBevat: %3$s\nTik op dit bestand om je instellingen te herstellen.</string>
+    <string name="KronoBackupResetRestartHint">Sommige wijzigingen vereisen het herstarten van de app.</string>
+    <string name="KronoBackupErrWriteFailed">Kon back-upbestand niet schrijven</string>
+    <string name="KronoBackupErrNoCategory">Selecteer minstens één categorie voor de back-up.</string>
+    <string name="KronoBackupErrEmpty">Het back-upbestand is leeg.</string>
+    <string name="KronoBackupErrInvalidFile">Dit bestand is geen geldige KronoGram-back-up.</string>
+    <string name="KronoBackupErrUnsupportedVersion">Niet-ondersteunde back-upversie (%1$d). Werk KronoGram bij.</string>
+    <string name="KronoBackupErrNoSections">Deze back-up bevat geen herstelbare onderdelen.</string>
+    <string name="KronoBackupErrReadFailed">Kon het geselecteerde bestand niet openen of lezen.</string>
+    <string name="KronoBackupErrLoginRequired">Log in om een back-up naar Opgeslagen berichten te sturen.</string>
+    <string name="KronoBackupErrCloudCorrupted">Metadata van cloudback-up is beschadigd.</string>
+    <string name="KronoBackupErrCloudOperation">Cloudback-up mislukt.</string>
+    <string name="KronoBackupErrCloudTooLarge">Back-up is te groot voor CloudStorage. Exporteer als bestand.</string>
+    <string name="KronoBackupErrCloudNone">Geen cloudback-up gevonden voor dit account.</string>
+    <string name="KronoBackupErrCloudMissingChunk">Onvolledige cloudback-up (deel %1$d ontbreekt).</string>
+    <string name="KronoBackupErrIntegrity">Integriteitscontrole mislukt (beschadigde gegevens).</string>
+    <string name="KronoBackupErrBotNotFound">Kon @%1$s niet vinden voor cloudback-up.</string>
+    <string name="KronoBackupErrConnection">Verbindingsfout met Telegram.</string>
+    <string name="KronoBackupErrBotUnsupported">@%1$s ondersteunt geen CloudStorage.</string>
+    <string name="KronoBackupErrFloodWait">Te veel verzoeken. Wacht even en probeer opnieuw.</string>
+    <string name="KronoBackupErrTelegram">Telegram-fout: %1$s</string>
+    <string name="KronoBackupErrFileTooLarge">Back-upbestand overschrijdt de maximale grootte.</string>
+    <string name="KronoVoiceErrUnsupportedLang">Geselecteerde transcriptietaal wordt niet ondersteund.</string>
+    <string name="KronoVoiceModelReady">Spraakmodel gereed (%1$s)</string>
+    <string name="KronoVoiceErrDownloadModel">Kon het offline spraakmodel niet downloaden.</string>
+    <string name="KronoVoiceErrDownloadAudio">Kon de audio niet downloaden voor transcriptie.</string>
+    <string name="KronoVoiceDownloadingOnce">Offline spraakmodel eenmalig downloaden (%1$s, %2$s)…</string>
+    <string name="KronoVoiceErrTranscribe">Kon dit spraakbericht niet transcriberen.</string>
+    <string name="KronoVoiceErrStorage">Opslagfout bij het voorbereiden van het spraakmodel.</string>
+    <string name="KronoVoiceErrDownloadHttp">Download mislukt (HTTP %1$d).</string>
+    <string name="KronoVoicePreparingModel">Offline spraakmodel voorbereiden (%1$s)…</string>
+    <string name="KronoVoiceErrModelCorrupt">Gedownload spraakmodel is beschadigd. Probeer opnieuw.</string>
+    <string name="KronoVoiceErrDecodeAudio">Kon de audiostroom niet decoderen.</string>
+    <string name="KronoVoiceErrDecodeTimeout">Time-out bij het decoderen van audio.</string>
 </resources>

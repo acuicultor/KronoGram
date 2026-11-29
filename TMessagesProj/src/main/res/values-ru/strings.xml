@@ -781,4 +781,46 @@
     <string name="KronoThemeEditorOpacity">Непрозрачность</string>
     <string name="KronoThemeEditorBrightness">Яркость</string>
     <string name="KronoThemeEditorApply">Применить</string>
+    <string name="KronoThemeEditorHoldToCompare">Удерж.: До</string>
+
+    <!-- KronoGram Audit Localization -->
+    <string name="KronoGlassLiquidSpecular">Liquid Glass (Зеркальный)</string>
+    <string name="KronoBackupCatThemes">Темы</string>
+    <string name="KronoBackupCatNotifications">Уведомления</string>
+    <string name="KronoBackupCatNone">Нет</string>
+    <string name="KronoBackupNever">Никогда</string>
+    <string name="KronoBackupSavedCaption">Резервная копия KronoGram\nДата: %1$s\nУстройство: %2$s\nВключает: %3$s\nНажмите на файл для восстановления настроек.</string>
+    <string name="KronoBackupResetRestartHint">Для применения некоторых изменений требуется перезапуск приложения.</string>
+    <string name="KronoBackupErrWriteFailed">Не удалось записать файл резервной копии</string>
+    <string name="KronoBackupErrNoCategory">Выберите хотя бы одну категорию для резервного копирования.</string>
+    <string name="KronoBackupErrEmpty">Файл резервной копии пуст.</string>
+    <string name="KronoBackupErrInvalidFile">Этот файл не является допустимой резервной копией KronoGram.</string>
+    <string name="KronoBackupErrUnsupportedVersion">Неподдерживаемая версия копии (%1$d). Обновите KronoGram.</string>
+    <string name="KronoBackupErrNoSections">Резервная копия не содержит разделов для восстановления.</string>
+    <string name="KronoBackupErrReadFailed">Не удалось открыть или прочитать выбранный файл.</string>
+    <string name="KronoBackupErrLoginRequired">Войдите в аккаунт, чтобы отправить копию в Избранное.</string>
+    <string name="KronoBackupErrCloudCorrupted">Метаданные облачной копии повреждены.</string>
+    <string name="KronoBackupErrCloudOperation">Ошибка операции облачного резервного копирования.</string>
+    <string name="KronoBackupErrCloudTooLarge">Копия слишком велика для CloudStorage. Экспортируйте её в файл.</string>
+    <string name="KronoBackupErrCloudNone">Для этого аккаунта нет облачной копии.</string>
+    <string name="KronoBackupErrCloudMissingChunk">Неполная облачная копия (отсутствует часть %1$d).</string>
+    <string name="KronoBackupErrIntegrity">Ошибка проверки целостности (данные повреждены).</string>
+    <string name="KronoBackupErrBotNotFound">Не удалось найти @%1$s для облачного копирования.</string>
+    <string name="KronoBackupErrConnection">Ошибка соединения с Telegram.</string>
+    <string name="KronoBackupErrBotUnsupported">@%1$s не поддерживает CloudStorage.</string>
+    <string name="KronoBackupErrFloodWait">Слишком много запросов. Подождите немного и повторите.</string>
+    <string name="KronoBackupErrTelegram">Ошибка Telegram: %1$s</string>
+    <string name="KronoBackupErrFileTooLarge">Файл резервной копии превышает допустимый размер.</string>
+    <string name="KronoVoiceErrUnsupportedLang">Выбранный язык расшифровки не поддерживается.</string>
+    <string name="KronoVoiceModelReady">Голосовая модель готова (%1$s)</string>
+    <string name="KronoVoiceErrDownloadModel">Не удалось загрузить офлайн-модель распознавания речи.</string>
+    <string name="KronoVoiceErrDownloadAudio">Не удалось загрузить аудиофайл для расшифровки.</string>
+    <string name="KronoVoiceDownloadingOnce">Однократная загрузка офлайн-модели (%1$s, %2$s)…</string>
+    <string name="KronoVoiceErrTranscribe">Не удалось расшифровать голосовое сообщение.</string>
+    <string name="KronoVoiceErrStorage">Ошибка хранилища при подготовке голосовой модели.</string>
+    <string name="KronoVoiceErrDownloadHttp">Ошибка загрузки (HTTP %1$d).</string>
+    <string name="KronoVoicePreparingModel">Подготовка офлайн-модели речи (%1$s)…</string>
+    <string name="KronoVoiceErrModelCorrupt">Загруженная модель повреждена. Попробуйте ещё раз.</string>
+    <string name="KronoVoiceErrDecodeAudio">Не удалось декодировать аудиопоток.</string>
+    <string name="KronoVoiceErrDecodeTimeout">Превышено время декодирования аудио.</string>
 </resources>

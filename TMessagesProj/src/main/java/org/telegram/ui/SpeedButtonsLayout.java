@@ -24,6 +24,7 @@ public class SpeedButtonsLayout extends LinearLayout {
     private static final float[] COMPACT_SPEEDS = new float[]{0.5f, 1.0f, 1.5f, 2.0f};
     private static final String[] COMPACT_LABELS = new String[]{"0.5x", "1x", "1.5x", "2x"};
     private boolean compactMode;
+    private int lastCompactActiveIndex = -2;
 
     public SpeedButtonsLayout(Context context, Callback callback) {
         super(context);
@@ -137,14 +138,26 @@ public class SpeedButtonsLayout extends LinearLayout {
                 speedItems[a].setColors(0xfffafafa, 0xfffafafa);
             }
         }
-        for (int i = 0; i < compactButtons.length; i++) {
-            boolean active = isFinal && Math.abs(currentVideoSpeed - COMPACT_SPEEDS[i]) < 0.08f;
-            compactButtons[i].setTextColor(active ? 0xff6BB6F9 : 0xfffafafa);
-            compactButtons[i].setBackground(Theme.createSimpleSelectorRoundRectDrawable(
-                    AndroidUtilities.dp(8),
-                    active ? 0x336BB6F9 : 0x16ffffff,
-                    0x446BB6F9
-            ));
+        int activeIndex = -1;
+        if (isFinal) {
+            for (int i = 0; i < COMPACT_SPEEDS.length; i++) {
+                if (Math.abs(currentVideoSpeed - COMPACT_SPEEDS[i]) < 0.08f) {
+                    activeIndex = i;
+                    break;
+                }
+            }
+        }
+        if (activeIndex != lastCompactActiveIndex) {
+            lastCompactActiveIndex = activeIndex;
+            for (int i = 0; i < compactButtons.length; i++) {
+                boolean active = i == activeIndex;
+                compactButtons[i].setTextColor(active ? 0xff6BB6F9 : 0xfffafafa);
+                compactButtons[i].setBackground(Theme.createSimpleSelectorRoundRectDrawable(
+                        AndroidUtilities.dp(8),
+                        active ? 0x336BB6F9 : 0x16ffffff,
+                        0x446BB6F9
+                ));
+            }
         }
     }
 

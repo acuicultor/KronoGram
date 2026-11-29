@@ -1893,4 +1893,46 @@
     <string name="KronoThemeEditorOpacity">Deckkraft</string>
     <string name="KronoThemeEditorBrightness">Helligkeit</string>
     <string name="KronoThemeEditorApply">Anwenden</string>
+    <string name="KronoThemeEditorHoldToCompare">Halten: Vorher</string>
+
+    <!-- KronoGram Audit Localization -->
+    <string name="KronoGlassLiquidSpecular">Liquid Glass (Spiegelnd)</string>
+    <string name="KronoBackupCatThemes">Designs</string>
+    <string name="KronoBackupCatNotifications">Benachrichtigungen</string>
+    <string name="KronoBackupCatNone">Keine</string>
+    <string name="KronoBackupNever">Nie</string>
+    <string name="KronoBackupSavedCaption">KronoGram-Backup\nDatum: %1$s\nGerät: %2$s\nEnthält: %3$s\nTippe auf diese Datei, um Einstellungen wiederherzustellen.</string>
+    <string name="KronoBackupResetRestartHint">Einige Änderungen erfordern einen Neustart der App.</string>
+    <string name="KronoBackupErrWriteFailed">Backup-Datei konnte nicht geschrieben werden</string>
+    <string name="KronoBackupErrNoCategory">Wähle mindestens eine Kategorie für das Backup aus.</string>
+    <string name="KronoBackupErrEmpty">Die Backup-Datei ist leer.</string>
+    <string name="KronoBackupErrInvalidFile">Diese Datei ist kein gültiges KronoGram-Backup.</string>
+    <string name="KronoBackupErrUnsupportedVersion">Nicht unterstützte Backup-Version (%1$d). Bitte aktualisiere KronoGram.</string>
+    <string name="KronoBackupErrNoSections">Dieses Backup enthält keine wiederherstellbaren Bereiche.</string>
+    <string name="KronoBackupErrReadFailed">Die ausgewählte Datei konnte nicht gelesen werden.</string>
+    <string name="KronoBackupErrLoginRequired">Melde dich an, um ein Backup an Gespeichertes zu senden.</string>
+    <string name="KronoBackupErrCloudCorrupted">Cloud-Backup-Metadaten sind beschädigt.</string>
+    <string name="KronoBackupErrCloudOperation">Cloud-Backup-Vorgang fehlgeschlagen.</string>
+    <string name="KronoBackupErrCloudTooLarge">Backup zu groß für Telegram CloudStorage. Exportiere es als Datei.</string>
+    <string name="KronoBackupErrCloudNone">Kein Cloud-Backup für dieses Konto gefunden.</string>
+    <string name="KronoBackupErrCloudMissingChunk">Unvollständiges Cloud-Backup (Teil %1$d fehlt).</string>
+    <string name="KronoBackupErrIntegrity">Integritätsprüfung fehlgeschlagen (beschädigte Daten).</string>
+    <string name="KronoBackupErrBotNotFound">@%1$s für Cloud-Backup nicht gefunden.</string>
+    <string name="KronoBackupErrConnection">Verbindungsfehler zu Telegram.</string>
+    <string name="KronoBackupErrBotUnsupported">@%1$s unterstützt kein CloudStorage.</string>
+    <string name="KronoBackupErrFloodWait">Zu viele Anfragen. Bitte warte kurz und versuche es erneut.</string>
+    <string name="KronoBackupErrTelegram">Telegram-Fehler: %1$s</string>
+    <string name="KronoBackupErrFileTooLarge">Die Backup-Datei überschreitet die zulässige Größe.</string>
+    <string name="KronoVoiceErrUnsupportedLang">Die gewählte Transkriptionssprache wird nicht unterstützt.</string>
+    <string name="KronoVoiceModelReady">Sprachmodell bereit (%1$s)</string>
+    <string name="KronoVoiceErrDownloadModel">Offline-Sprachmodell konnte nicht heruntergeladen werden.</string>
+    <string name="KronoVoiceErrDownloadAudio">Audiodatei konnte nicht heruntergeladen werden.</string>
+    <string name="KronoVoiceDownloadingOnce">Offline-Sprachmodell wird einmalig geladen (%1$s, %2$s)…</string>
+    <string name="KronoVoiceErrTranscribe">Sprachnachricht konnte nicht transkribiert werden.</string>
+    <string name="KronoVoiceErrStorage">Speicherfehler beim Vorbereiten des Sprachmodells.</string>
+    <string name="KronoVoiceErrDownloadHttp">Download fehlgeschlagen (HTTP %1$d).</string>
+    <string name="KronoVoicePreparingModel">Offline-Sprachmodell wird vorbereitet (%1$s)…</string>
+    <string name="KronoVoiceErrModelCorrupt">Heruntergeladenes Sprachmodell ist beschädigt. Bitte erneut versuchen.</string>
+    <string name="KronoVoiceErrDecodeAudio">Audiostream konnte nicht dekodiert werden.</string>
+    <string name="KronoVoiceErrDecodeTimeout">Zeitüberschreitung beim Dekodieren des Audios.</string>
 </resources>

@@ -865,14 +865,16 @@ public class FileLoadOperation {
                 totalBytesCount > 0 && key == null && !encryptFile && !isPreloadVideoOperation && preloadPrefixSize == 0;
         if (useDownloadByteBudget) {
             boolean premium = UserConfig.getInstance(currentAccount).isPremium();
+            int perfClass = SharedConfig.getDevicePerformanceClass();
             if (speedBoost == KronoConfig.DOWNLOAD_SPEED_BOOST_EXTREME) {
                 downloadConnectionsCount = ConnectionsManager.DownloadConnectionsCount;
-                int byteBudget = 32 * 1024 * 1024;
-                currentMaxDownloadRequests = Math.min(64, Math.max(1, byteBudget / currentDownloadChunkSize));
+                int byteBudget = (perfClass >= SharedConfig.PERFORMANCE_CLASS_HIGH ? 24 : 16) * 1024 * 1024;
+                int maxReqs = perfClass >= SharedConfig.PERFORMANCE_CLASS_HIGH ? 48 : 32;
+                currentMaxDownloadRequests = Math.min(maxReqs, Math.max(1, byteBudget / currentDownloadChunkSize));
             } else if (speedBoost == KronoConfig.DOWNLOAD_SPEED_BOOST_FAST || premium) {
                 downloadConnectionsCount = ConnectionsManager.DownloadConnectionsCount;
                 int byteBudget = 16 * 1024 * 1024;
-                currentMaxDownloadRequests = Math.min(64, Math.max(1, byteBudget / currentDownloadChunkSize));
+                currentMaxDownloadRequests = Math.min(32, Math.max(1, byteBudget / currentDownloadChunkSize));
             } else {
                 downloadConnectionsCount = 2;
                 int byteBudget = 2 * 1024 * 1024;

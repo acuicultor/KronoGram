@@ -1103,6 +1103,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private SimpleTextView videoPlayerTime;
     private FrameLayout videoSpeedButtonContainer;
     private TextView videoSpeedButton;
+    private int lastSpeedButtonHighlightState = -1;
     private ImageView exitFullscreenButton;
     private VideoPlayerSeekBar videoPlayerSeekbar;
     private View videoPlayerSeekbarView;
@@ -3522,12 +3523,26 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
         private int lastTimeWidth;
         private FloatValueHolder timeValue = new FloatValueHolder(0);
+        private int getSpeedButtonWidth() {
+            if (videoSpeedButtonContainer == null || videoSpeedButtonContainer.getVisibility() != VISIBLE) {
+                return 0;
+            }
+            int measured = videoSpeedButtonContainer.getMeasuredWidth();
+            if (videoSpeedButton != null) {
+                CharSequence text = videoSpeedButton.getText();
+                int textW = text != null ? (int) Math.ceil(videoSpeedButton.getPaint().measureText(text, 0, text.length())) : 0;
+                int desired = textW + videoSpeedButton.getPaddingLeft() + videoSpeedButton.getPaddingRight() + dp(8);
+                measured = Math.max(measured, desired);
+            }
+            return Math.max(dp(48), measured);
+        }
+
         private int getRightExtraWidth() {
-            final boolean hasSpeed = videoSpeedButtonContainer != null && videoSpeedButtonContainer.getVisibility() == VISIBLE;
+            final int speedW = getSpeedButtonWidth();
             if (parentWidth > parentHeight) {
-                return dp(48) + (hasSpeed ? dp(46) : 0);
+                return dp(48) + (speedW > 0 ? Math.max(dp(46), speedW - dp(2)) : 0);
             } else {
-                return hasSpeed ? dp(44) : 0;
+                return speedW > 0 ? Math.max(dp(44), speedW - dp(4)) : 0;
             }
         }
 
@@ -3577,7 +3592,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             ignoreLayout = true;
-            final boolean hasSpeed = videoSpeedButtonContainer != null && videoSpeedButtonContainer.getVisibility() == VISIBLE;
+            final int speedW = getSpeedButtonWidth();
+            final boolean hasSpeed = speedW > 0;
             LayoutParams layoutParams = (LayoutParams) videoPlayerTime.getLayoutParams();
             if (parentWidth > parentHeight) {
                 if (exitFullscreenButton.getVisibility() != VISIBLE) {
@@ -3587,7 +3603,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     LayoutParams speedLp = (LayoutParams) videoSpeedButtonContainer.getLayoutParams();
                     speedLp.rightMargin = dp(44);
                 }
-                layoutParams.rightMargin = hasSpeed ? dp(94) : dp(47);
+                layoutParams.rightMargin = hasSpeed ? (dp(46) + speedW) : dp(47);
             } else {
                 if (exitFullscreenButton.getVisibility() != INVISIBLE) {
                     exitFullscreenButton.setVisibility(INVISIBLE);
@@ -3596,7 +3612,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     LayoutParams speedLp = (LayoutParams) videoSpeedButtonContainer.getLayoutParams();
                     speedLp.rightMargin = dp(4);
                 }
-                layoutParams.rightMargin = hasSpeed ? dp(54) : dp(12);
+                layoutParams.rightMargin = hasSpeed ? (dp(6) + speedW) : dp(12);
             }
             int extraWidth = getRightExtraWidth();
             ignoreLayout = false;
@@ -8594,13 +8610,23 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             menuSpeedItem.setText(getString(R.string.VideoPlayerSpeed) + " · " + speedLabel);
         }
         if (videoSpeedButton != null) {
-            videoSpeedButton.setText(speedLabel);
-            videoSpeedButton.setTextColor(nonDefaultSpeed ? 0xff73B4EC : 0xffffffff);
-            videoSpeedButton.setBackground(Theme.createSimpleSelectorRoundRectDrawable(
-                    dp(12),
-                    nonDefaultSpeed ? 0x406BB6F9 : 0x26ffffff,
-                    0x506BB6F9
-            ));
+            boolean textChanged = !TextUtils.equals(videoSpeedButton.getText(), speedLabel);
+            if (textChanged) {
+                videoSpeedButton.setText(speedLabel);
+            }
+            int highlightState = nonDefaultSpeed ? 1 : 0;
+            if (highlightState != lastSpeedButtonHighlightState) {
+                lastSpeedButtonHighlightState = highlightState;
+                videoSpeedButton.setTextColor(nonDefaultSpeed ? 0xff73B4EC : 0xffffffff);
+                videoSpeedButton.setBackground(Theme.createSimpleSelectorRoundRectDrawable(
+                        dp(12),
+                        nonDefaultSpeed ? 0x406BB6F9 : 0x26ffffff,
+                        0x506BB6F9
+                ));
+            }
+            if (textChanged && videoPlayerControlFrameLayout != null) {
+                videoPlayerControlFrameLayout.requestLayout();
+            }
         }
         speedItem.setSpeed(currentVideoSpeed, animated);
         chooseSpeedLayout.update(currentVideoSpeed, isFinal);
@@ -9785,6 +9811,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         videoSpeedButtonContainer = new FrameLayout(containerView.getContext());
         videoSpeedButtonContainer.setContentDescription(getString(R.string.VideoPlayerSpeed));
         videoSpeedButtonContainer.setVisibility(View.GONE);
+        videoSpeedButtonContainer.setMinimumWidth(dp(48));
+        videoSpeedButtonContainer.setPadding(dp(4), 0, dp(4), 0);
+        lastSpeedButtonHighlightState = 0;
         videoSpeedButton = new TextView(containerView.getContext());
         videoSpeedButton.setText("1x");
         videoSpeedButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
@@ -9809,7 +9838,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             chooseSpeed(nextSpeed, true, false);
             return true;
         });
-        videoPlayerControlFrameLayout.addView(videoSpeedButtonContainer, LayoutHelper.createFrame(48, 48, Gravity.TOP | Gravity.RIGHT, 0, 0, 4, 0));
+        videoPlayerControlFrameLayout.addView(videoSpeedButtonContainer, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 48, Gravity.TOP | Gravity.RIGHT, 0, 0, 4, 0));
 
         exitFullscreenButton = new ImageView(containerView.getContext());
         exitFullscreenButton.setImageResource(R.drawable.msg_minvideo);
