@@ -517,4 +517,5 @@
     <string name="KronoThemeEditorOpacity">不透明度</string>
     <string name="KronoThemeEditorBrightness">亮度</string>
     <string name="KronoThemeEditorApply">应用</string>
+    <string name="KronoThemeEditorHoldToCompare">长按对比原色</string>
 </resources>

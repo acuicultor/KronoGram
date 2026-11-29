@@ -76,12 +76,15 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
     private final boolean opaqueOnly;
     private final Callback callback;
     private final int initialColor;
+    private final int themeKey;
+    private final String rawKeyName;
     private int currentColor;
     private final float[] hsv = new float[]{0f, 0f, 1f};
     private int alphaVal = 255;
     private boolean updatingInputs = false;
     private boolean actionCommitted = false;
 
+    private final KronoThemeLivePreviewView livePreview;
     private final ColorWheelView wheelView;
     private final GradientSliderView valueSlider;
     private final GradientSliderView alphaSlider;
@@ -103,9 +106,26 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
             ArrayList<Integer> paletteColors,
             Callback callback
     ) {
+        this(context, -1, false, title, subtitle, initialColor, opaqueOnly, showReset, paletteColors, callback);
+    }
+
+    public KronoThemeColorPickerSheet(
+            Context context,
+            int themeKey,
+            boolean accentHarmonyPreview,
+            String title,
+            String subtitle,
+            int initialColor,
+            boolean opaqueOnly,
+            boolean showReset,
+            ArrayList<Integer> paletteColors,
+            Callback callback
+    ) {
         super(context, true);
         this.opaqueOnly = opaqueOnly;
         this.callback = callback;
+        this.themeKey = themeKey;
+        this.rawKeyName = subtitle != null ? subtitle : "";
         this.initialColor = opaqueOnly ? (initialColor | 0xFF000000) : initialColor;
         this.currentColor = this.initialColor;
         Color.colorToHSV(this.currentColor, hsv);
@@ -165,6 +185,21 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
             subTv.setMaxLines(2);
             subTv.setEllipsize(TextUtils.TruncateAt.END);
             content.addView(subTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 3, 0, 10));
+        }
+
+        // Contextual Live Preview Stage (shows the exact UI element being edited in real time)
+        if (accentHarmonyPreview || themeKey >= 0) {
+            livePreview = new KronoThemeLivePreviewView(context);
+            livePreview.setDesiredHeightDp(114);
+            livePreview.setShowHeaderInChat(false);
+            if (accentHarmonyPreview) {
+                livePreview.setAccentHarmonyPreview(this.initialColor, this.currentColor, true);
+            } else {
+                livePreview.setKeyPreview(themeKey, this.rawKeyName, this.initialColor, this.currentColor, true);
+            }
+            content.addView(livePreview, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 114, 0, 0, 0, 10));
+        } else {
+            livePreview = null;
         }
 
         // Before / After + WCAG Contrast row
@@ -416,6 +451,9 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
             alphaSlider.setFraction(alphaVal / 255f);
         }
         setRoundedSwatch(afterSwatch, currentColor, 8);
+        if (livePreview != null) {
+            livePreview.updatePreviewColor(currentColor);
+        }
         updateContrastBadge();
 
         if (updateTextInputs) {
@@ -431,7 +469,9 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
     }
 
     private void updateContrastBadge() {
-        int bgRef = Theme.getColor(Theme.key_windowBackgroundWhite) | 0xFF000000;
+        int bgRef = themeKey >= 0
+                ? KronoThemeLivePreviewView.getPairedContrastColor(themeKey, rawKeyName)
+                : (KronoThemeLivePreviewView.safeThemeColor(Theme.key_windowBackgroundWhite, Theme.isCurrentThemeDark() ? 0xFF1C2128 : 0xFFFFFFFF) | 0xFF000000);
         int fgComp = ColorUtils.compositeColors(currentColor, bgRef);
         double ratio = ColorUtils.calculateContrast(fgComp, bgRef);
         String lowLabel = LocaleController.getString(R.string.KronoThemeEditorContrastLow);

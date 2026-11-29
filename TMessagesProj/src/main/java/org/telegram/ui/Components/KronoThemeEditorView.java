@@ -378,6 +378,8 @@ public class KronoThemeEditorView {
 
         KronoThemeColorPickerSheet picker = new KronoThemeColorPickerSheet(
                 parentActivity,
+                key,
+                false,
                 title,
                 rawName,
                 oldColor,

@@ -1893,4 +1893,5 @@
     <string name="KronoThemeEditorOpacity">Deckkraft</string>
     <string name="KronoThemeEditorBrightness">Helligkeit</string>
     <string name="KronoThemeEditorApply">Anwenden</string>
+    <string name="KronoThemeEditorHoldToCompare">Halten: Vorher</string>
 </resources>

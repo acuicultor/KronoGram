@@ -12198,4 +12198,5 @@
     <string name="KronoThemeEditorOpacity">Opacity</string>
     <string name="KronoThemeEditorBrightness">Brightness</string>
     <string name="KronoThemeEditorApply">Apply</string>
+    <string name="KronoThemeEditorHoldToCompare">Hold: Before</string>
 </resources>

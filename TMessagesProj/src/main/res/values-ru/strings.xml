@@ -781,4 +781,5 @@
     <string name="KronoThemeEditorOpacity">Непрозрачность</string>
     <string name="KronoThemeEditorBrightness">Яркость</string>
     <string name="KronoThemeEditorApply">Применить</string>
+    <string name="KronoThemeEditorHoldToCompare">Удерж.: До</string>
 </resources>

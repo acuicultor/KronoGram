@@ -517,4 +517,5 @@
     <string name="KronoThemeEditorOpacity">不透明度</string>
     <string name="KronoThemeEditorBrightness">明るさ</string>
     <string name="KronoThemeEditorApply">適用</string>
+    <string name="KronoThemeEditorHoldToCompare">長押しで比較</string>
 </resources>

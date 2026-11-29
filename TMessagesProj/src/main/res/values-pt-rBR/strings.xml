@@ -1767,4 +1767,5 @@
     <string name="KronoThemeEditorOpacity">Opacidade</string>
     <string name="KronoThemeEditorBrightness">Brilho</string>
     <string name="KronoThemeEditorApply">Aplicar</string>
+    <string name="KronoThemeEditorHoldToCompare">Segure: Antes</string>
 </resources>

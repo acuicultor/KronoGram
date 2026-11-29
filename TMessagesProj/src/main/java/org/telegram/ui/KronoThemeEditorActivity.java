@@ -51,6 +51,7 @@ import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Components.KronoThemeColorPickerSheet;
 import org.telegram.ui.Components.KronoThemeEditorView;
+import org.telegram.ui.Components.KronoThemeLivePreviewView;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.WallpaperUpdater;
@@ -634,6 +635,9 @@ public class KronoThemeEditorActivity extends BaseFragment {
             chip.setBackground(gd);
             chip.setOnClickListener(v -> {
                 selectedCategory = catId;
+                if (previewCard != null) {
+                    previewCard.syncCategory(catId);
+                }
                 rebuildCategoryChips(context);
                 applyFilters();
             });
@@ -770,6 +774,8 @@ public class KronoThemeEditorActivity extends BaseFragment {
 
         KronoThemeColorPickerSheet sheet = new KronoThemeColorPickerSheet(
                 getParentActivity(),
+                item.key,
+                false,
                 item.localizedTitle,
                 item.rawName,
                 oldColor,
@@ -948,6 +954,8 @@ public class KronoThemeEditorActivity extends BaseFragment {
         int seed = Theme.getColor(Theme.key_actionBarDefault);
         KronoThemeColorPickerSheet sheet = new KronoThemeColorPickerSheet(
                 activity,
+                -1,
+                true,
                 LocaleController.getString(R.string.KronoThemeEditorAccentTool),
                 LocaleController.getString(R.string.KronoThemeEditorAccentToolDesc),
                 seed,
@@ -1466,108 +1474,99 @@ public class KronoThemeEditorActivity extends BaseFragment {
     }
 
     private class LivePreviewCard extends LinearLayout {
-        private final LinearLayout miniBar;
-        private final TextView miniTitle;
-        private final TextView miniSub;
-        private final LinearLayout chatArea;
-        private final TextView inBubble;
-        private final TextView outBubble;
-        private final TextView accentPill;
+        private final KronoThemeLivePreviewView previewCanvas;
+        private final LinearLayout sceneTabsRow;
+        private int manualScene = KronoThemeLivePreviewView.SCENE_CHAT;
+
+        private final int[] quickScenes = new int[]{
+                KronoThemeLivePreviewView.SCENE_CHAT,
+                KronoThemeLivePreviewView.SCENE_CHAT_LIST,
+                KronoThemeLivePreviewView.SCENE_WINDOW_SETTINGS,
+                KronoThemeLivePreviewView.SCENE_CONTROLS
+        };
+        private final int[] quickSceneLabels = new int[]{
+                R.string.Message,
+                R.string.Chats,
+                R.string.Settings,
+                R.string.KronoThemeEditorCatControls
+        };
 
         LivePreviewCard(Context context) {
             super(context);
             setOrientation(VERTICAL);
-            setClipToOutline(true);
 
-            miniBar = new LinearLayout(context);
-            miniBar.setOrientation(VERTICAL);
-            miniBar.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(8), AndroidUtilities.dp(14), AndroidUtilities.dp(8));
+            previewCanvas = new KronoThemeLivePreviewView(context);
+            previewCanvas.setDesiredHeightDp(122);
+            previewCanvas.setShowHeaderInChat(true);
+            previewCanvas.setScene(manualScene);
+            addView(previewCanvas, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 122));
 
-            miniTitle = new TextView(context);
-            miniTitle.setText(LocaleController.getString(R.string.KronoThemeEditorPreviewTitle));
-            miniTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-            miniTitle.setTypeface(AndroidUtilities.bold());
-            miniBar.addView(miniTitle, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
-
-            miniSub = new TextView(context);
-            miniSub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
-            miniBar.addView(miniSub, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
-
-            addView(miniBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-            chatArea = new LinearLayout(context);
-            chatArea.setOrientation(VERTICAL);
-            chatArea.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(8), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
-
-            inBubble = new TextView(context);
-            inBubble.setText(LocaleController.getString(R.string.KronoThemeEditorPreviewIncoming));
-            inBubble.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-            inBubble.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(6), AndroidUtilities.dp(10), AndroidUtilities.dp(6));
-            chatArea.addView(inBubble, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.START, 0, 0, 24, 6));
-
-            LinearLayout bottomRow = new LinearLayout(context);
-            bottomRow.setOrientation(HORIZONTAL);
-            bottomRow.setGravity(Gravity.CENTER_VERTICAL);
-
-            accentPill = new TextView(context);
-            accentPill.setText("HEX");
-            accentPill.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
-            accentPill.setTypeface(AndroidUtilities.bold());
-            accentPill.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(3), AndroidUtilities.dp(8), AndroidUtilities.dp(3));
-            bottomRow.addView(accentPill, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 8, 0));
-
-            View spacer = new View(context);
-            bottomRow.addView(spacer, LayoutHelper.createLinear(0, 1, 1f));
-
-            outBubble = new TextView(context);
-            outBubble.setText(LocaleController.getString(R.string.KronoThemeEditorPreviewOutgoing));
-            outBubble.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-            outBubble.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(6), AndroidUtilities.dp(10), AndroidUtilities.dp(6));
-            bottomRow.addView(outBubble, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
-
-            chatArea.addView(bottomRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-            addView(chatArea, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            sceneTabsRow = new LinearLayout(context);
+            sceneTabsRow.setOrientation(HORIZONTAL);
+            sceneTabsRow.setGravity(Gravity.CENTER);
+            sceneTabsRow.setPadding(AndroidUtilities.dp(4), AndroidUtilities.dp(6), AndroidUtilities.dp(4), AndroidUtilities.dp(2));
+            addView(sceneTabsRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
             refreshColors();
         }
 
+        void syncCategory(int category) {
+            boolean showQuickTabs = category == KronoThemeColorPickerSheet.CAT_ALL
+                    || category == KronoThemeColorPickerSheet.CAT_MODIFIED
+                    || category == KronoThemeColorPickerSheet.CAT_OTHER;
+            sceneTabsRow.setVisibility(showQuickTabs ? VISIBLE : GONE);
+            int targetScene = showQuickTabs ? manualScene : KronoThemeLivePreviewView.resolveSceneForCategory(category);
+            previewCanvas.setScene(targetScene);
+            rebuildQuickTabs();
+        }
+
         void refreshColors() {
-            GradientDrawable cardBg = new GradientDrawable();
-            cardBg.setCornerRadius(AndroidUtilities.dp(14));
-            cardBg.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
-            cardBg.setStroke(AndroidUtilities.dp(1), Theme.getColor(Theme.key_divider));
-            setBackground(cardBg);
-
-            miniBar.setBackgroundColor(Theme.getColor(Theme.key_actionBarDefault));
-            miniTitle.setTextColor(Theme.getColor(Theme.key_actionBarDefaultTitle));
-            miniSub.setTextColor(Theme.getColor(Theme.key_actionBarDefaultSubtitle));
-            miniSub.setText(LocaleController.formatString(R.string.KronoThemeEditorPreviewSubtitle, allKeys.size()));
-
-            int chatBg = Theme.getColor(Theme.key_chat_wallpaper);
-            if (chatBg == 0) {
-                chatBg = Theme.getColor(Theme.key_windowBackgroundGray);
+            boolean showQuickTabs = selectedCategory == KronoThemeColorPickerSheet.CAT_ALL
+                    || selectedCategory == KronoThemeColorPickerSheet.CAT_MODIFIED
+                    || selectedCategory == KronoThemeColorPickerSheet.CAT_OTHER;
+            sceneTabsRow.setVisibility(showQuickTabs ? VISIBLE : GONE);
+            int targetScene = showQuickTabs ? manualScene : KronoThemeLivePreviewView.resolveSceneForCategory(selectedCategory);
+            if (previewCanvas.getScene() != targetScene) {
+                previewCanvas.setScene(targetScene);
+            } else {
+                previewCanvas.invalidate();
             }
-            chatArea.setBackgroundColor(chatBg | 0xFF000000);
+            rebuildQuickTabs();
+        }
 
-            GradientDrawable inBg = new GradientDrawable();
-            inBg.setCornerRadius(AndroidUtilities.dp(12));
-            inBg.setColor(Theme.getColor(Theme.key_chat_inBubble));
-            inBubble.setBackground(inBg);
-            inBubble.setTextColor(Theme.getColor(Theme.key_chat_messageTextIn));
+        private void rebuildQuickTabs() {
+            Context ctx = getContext();
+            if (ctx == null || sceneTabsRow.getVisibility() != VISIBLE) {
+                return;
+            }
+            sceneTabsRow.removeAllViews();
+            int accent = KronoThemeLivePreviewView.safeThemeColor(Theme.key_featuredStickers_addButton, 0xFF3390EC);
+            int textNormal = KronoThemeLivePreviewView.safeThemeColor(Theme.key_windowBackgroundWhiteGrayText2, Theme.isCurrentThemeDark() ? 0xFF9AA3AF : 0xFF707579);
+            int activeText = ColorUtils.calculateLuminance(accent | 0xFF000000) > 0.55 ? 0xFF111111 : 0xFFFFFFFF;
+            int inactiveBg = Theme.isCurrentThemeDark() ? 0x16FFFFFF : 0x0F000000;
 
-            GradientDrawable outBg = new GradientDrawable();
-            outBg.setCornerRadius(AndroidUtilities.dp(12));
-            outBg.setColor(Theme.getColor(Theme.key_chat_outBubble));
-            outBubble.setBackground(outBg);
-            outBubble.setTextColor(Theme.getColor(Theme.key_chat_messageTextOut));
-
-            int accent = Theme.getColor(Theme.key_chats_actionBackground);
-            GradientDrawable pillBg = new GradientDrawable();
-            pillBg.setCornerRadius(AndroidUtilities.dp(10));
-            pillBg.setColor(accent);
-            accentPill.setBackground(pillBg);
-            accentPill.setTextColor(Theme.getColor(Theme.key_chats_actionIcon));
-            accentPill.setText(KronoThemeColorPickerSheet.formatHex(accent, false));
+            for (int i = 0; i < quickScenes.length; i++) {
+                final int sc = quickScenes[i];
+                boolean active = manualScene == sc;
+                TextView pill = new TextView(ctx);
+                pill.setText(LocaleController.getString(quickSceneLabels[i]));
+                pill.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
+                pill.setTypeface(active ? AndroidUtilities.bold() : null);
+                pill.setTextColor(active ? activeText : textNormal);
+                pill.setSingleLine(true);
+                pill.setGravity(Gravity.CENTER);
+                pill.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(4), AndroidUtilities.dp(10), AndroidUtilities.dp(4));
+                GradientDrawable bg = new GradientDrawable();
+                bg.setCornerRadius(AndroidUtilities.dp(12));
+                bg.setColor(active ? (accent | 0xFF000000) : inactiveBg);
+                pill.setBackground(bg);
+                pill.setOnClickListener(v -> {
+                    manualScene = sc;
+                    previewCanvas.setScene(sc);
+                    rebuildQuickTabs();
+                });
+                sceneTabsRow.addView(pill, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, i == 0 ? 0 : 3, 0, i == quickScenes.length - 1 ? 0 : 3, 0));
+            }
         }
     }
 

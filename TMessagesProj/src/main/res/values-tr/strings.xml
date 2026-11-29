@@ -517,4 +517,5 @@
     <string name="KronoThemeEditorOpacity">Opaklık</string>
     <string name="KronoThemeEditorBrightness">Parlaklık</string>
     <string name="KronoThemeEditorApply">Uygula</string>
+    <string name="KronoThemeEditorHoldToCompare">Basılı tut: Önce</string>
 </resources>

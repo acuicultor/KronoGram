@@ -1602,4 +1602,5 @@
     <string name="KronoThemeEditorOpacity">Dekking</string>
     <string name="KronoThemeEditorBrightness">Helderheid</string>
     <string name="KronoThemeEditorApply">Toepassen</string>
+    <string name="KronoThemeEditorHoldToCompare">Ingedrukt: Voor</string>
 </resources>

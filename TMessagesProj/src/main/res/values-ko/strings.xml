@@ -1654,4 +1654,5 @@
     <string name="KronoThemeEditorOpacity">불투명도</string>
     <string name="KronoThemeEditorBrightness">밝기</string>
     <string name="KronoThemeEditorApply">적용</string>
+    <string name="KronoThemeEditorHoldToCompare">길게 눌러 비교</string>
 </resources>

@@ -2055,4 +2055,5 @@
     <string name="KronoThemeEditorOpacity">Opacità</string>
     <string name="KronoThemeEditorBrightness">Luminosità</string>
     <string name="KronoThemeEditorApply">Applica</string>
+    <string name="KronoThemeEditorHoldToCompare">Tieni: Prima</string>
 </resources>

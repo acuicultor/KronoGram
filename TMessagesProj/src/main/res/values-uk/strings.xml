@@ -794,4 +794,5 @@
     <string name="KronoThemeEditorOpacity">Непрозорість</string>
     <string name="KronoThemeEditorBrightness">Яскравість</string>
     <string name="KronoThemeEditorApply">Застосувати</string>
+    <string name="KronoThemeEditorHoldToCompare">Утрим.: До</string>
 </resources>

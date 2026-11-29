@@ -1761,4 +1761,5 @@
     <string name="KronoThemeEditorOpacity">الشفافية</string>
     <string name="KronoThemeEditorBrightness">السطوع</string>
     <string name="KronoThemeEditorApply">تطبيق</string>
+    <string name="KronoThemeEditorHoldToCompare">اضغط مطولاً: قبل</string>
 </resources>

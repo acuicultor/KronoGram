@@ -1838,4 +1838,5 @@
     <string name="KronoThemeEditorOpacity">Opacidad</string>
     <string name="KronoThemeEditorBrightness">Brillo</string>
     <string name="KronoThemeEditorApply">Aplicar</string>
+    <string name="KronoThemeEditorHoldToCompare">Mantén: Antes</string>
 </resources>
