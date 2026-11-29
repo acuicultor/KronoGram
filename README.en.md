@@ -23,7 +23,7 @@
 
 ## What is KronoGram?
 
-**KronoGram** is an Android messaging client built on the official **Telegram** source code. It preserves all the speed, stability, and compatibility of Telegram while adding a comprehensive suite of features designed for **advanced privacy, a locked hidden vault, visual customization, offline voice transcription, cloud backups, and everyday productivity**.
+**KronoGram** is an Android messaging client built on the official **Telegram** source code. It preserves all the speed, stability, and compatibility of Telegram while adding a comprehensive suite of features designed for **advanced privacy, a locked hidden vault, a Liquid Glass visual engine, an integrated Theme Studio, offline voice transcription, portable cloud backups, and everyday productivity**.
 
 ---
 
@@ -81,13 +81,25 @@
 
 ### Design, Appearance & Customization
 
+- **Liquid Glass & Frosted Glass Visual Engine (`GlassEngine`):**
+  - **Three selectable modes:** **Liquid Glass** (real-time refraction and specular highlights on Android 13+, with an optimized specular mode on earlier versions), **Frosted Glass** (classic translucent frosted blur), or **Off** for maximum battery life and performance.
+  - **Per-component granular toggles:** Independently enable or disable glass effects on the **Settings bar**, **Search bars**, **Bottom bar**, and **Chat bars**, automatically synchronized with Telegram's power-saving (`LiteMode`) flags.
+- **KronoGram Theme Studio (Built-in Full-Screen & Floating Live Theme Editor):**
+  - Accessible directly from *KronoGram Settings → Appearance → Theme Editor*, with **safe built-in theme cloning** so factory themes are never overwritten.
+  - **860+ color keys with natural descriptions in 15 languages** (2-line wrapped labels without clipping, `#HEX` badges, and a toggle to show or hide technical key names).
+  - **Full-Screen Theme Studio:** Live mini-preview card, category filters (*All*, *Modified*, *Top Bar*, *Chat List*, *Bubbles*, *Windows*, *Dialogs*, etc.), and instant search.
+  - **Advanced Color Picker:** HSV color wheel, brightness and opacity sliders, direct **HEX & RGBA** input, one-tap **Copy / Paste HEX**, real-time **WCAG contrast badge**, **theme color palette**, and **recent colors**, paired with an explicit confirmation bar (*Cancel / Apply*).
+  - **Power editing tools:** **Undo / Redo** (up to 50 single or batch steps), **Accent Palette harmonizer**, **Find & Replace color** (exact or similar), wallpaper picker, and full `.attheme` management (**import, export, duplicate, rename, reset, and delete**).
+  - **Floating Live Editor:** Minimizable floating bubble to tweak and preview colors live over any real screen in the app.
 - **Monet (Material You) Themes:** Choose between *Monet Light*, *Monet Dark*, and *Monet AMOLED* (pure black for OLED displays). On Android 12+, themes adapt dynamically to your system tonal palettes (`system_accent` / `system_neutral`), with a harmonious slate-blue fallback on earlier Android versions and avatar color harmonization.
 - **Three Visual Interface Styles:** Instantly switch the overall UI look between:
   - **Material You (Material 3 / Monet):** Modern rounded cards and Material 3 switches.
   - **iOS Style:** Centered headers, pills, and Cupertino-inspired toggles.
   - **Classic Style:** Clean, flat, borderless lists.
+- **Smooth Splash Animation:** Toggle the smooth startup launch animation directly from Appearance settings.
 - **Disable title marquee:** Stops continuous horizontal scrolling on long titles in headers and the media viewer.
 - **Custom Adaptive KronoGram Icons:** Choose from multiple exclusive app icons (*Default*, *Vintage*, *Aqua*, *Premium*, *Turbo*, and *Nox*) with full adaptive and monochrome themed icon support.
+- **Full 15-Language Localization:** KronoGram Settings, Hidden Vault, Backup, and Theme Editor natively translated into **English, Spanish, Russian, Chinese (Simplified & Traditional), Italian, French, Portuguese (and Brazilian Portuguese), German, Arabic, Ukrainian, Turkish, Korean, Japanese, and Dutch**.
 
 ---
 
@@ -99,6 +111,7 @@
   - Subtle active-tab stroke outline, option to hide unread counters on tabs, and option to display the active folder name in the top header.
   - **Infinite folder scroll:** Loops smoothly between the first and last folder instead of jumping to Contacts (or disable horizontal swipe between folders altogether).
   - **Local "Favorites" (⭐) folder** and an option to hide the "All Chats" tab whenever custom folders exist.
+  - **Persistent custom folder order & optional sync diagnostics:** Preserves your manual folder ordering across Telegram server syncs, plus optional folder sync diagnostics (manual log export to Saved Messages and an auto-send switch disabled by default).
   - Quickly add or remove chats from any folder by long-pressing a chat in the list.
 - **Chat gestures & productivity enhancements:**
   - **Customizable message swipe action:** *Reply*, *Edit (if own) / Reply*, *Save to Saved Messages*, *Translate*, *Forward*, *Copy text*, or *Disabled*.
@@ -135,14 +148,15 @@
 - **Telegram CloudStorage Backup (`@KronoGramCloudBot`):** Stores your settings in Telegram's native `CloudStorage` over MTProto (using chunked GZIP + Base64 encoding), with no third-party servers or hardcoded tokens.
 - **Four sync modes:** *Automatic (on settings change, with 20-second smart debounce and offline retry)*, *Daily*, *Weekly*, and *Manual*.
 - **Granular category selection (for both backup and restore):** Choose exactly what to include:
-  - KronoGram settings (including custom folder icons).
-  - Main Telegram settings.
-  - Theme & appearance.
-  - Telegram notifications.
-  - Hidden Vault list *(unchecked by default for privacy)*.
+  - **KronoGram settings:** Includes custom folder icons & ordering, Liquid/Frosted Glass mode & per-bar toggles, Smooth Splash Animation, Theme Editor preferences (recent colors & technical keys toggle), and multi-account entries.
+  - **Main Telegram settings** (including multi-account support).
+  - **Theme, appearance & portable custom `.attheme` themes:** Backs up day/night theme settings together with the color palettes of custom `.attheme` themes created or edited in the Theme Editor, automatically remapping file paths when restoring on a fresh install or another device.
+  - **Telegram notifications.**
+  - **Hidden Vault list** *(unchecked by default for privacy)*.
+- **Pre-apply validation & atomic rollback:** Validates every section before writing to disk and automatically rolls back both preferences and `.attheme` files if any error occurs during restore.
 - **Saved Messages & local `.kronogram` files:** Send backups directly to *Saved Messages* — tap any `.kronogram` file in a chat to restore immediately — or export/import locally via Android's Storage Access Framework (SAF).
-- **Private & secure by design:** Never exports active login sessions, app passcodes, tokens, or your Hidden Vault PIN/password.
-- **Safe defaults reset:** Reset only KronoGram settings back to defaults with an option to keep your Hidden Vault untouched.
+- **Private & secure by design:** Never exports active login sessions, app passcodes, tokens, screen-dependent overlay coordinates, or your Hidden Vault PIN/password.
+- **Safe defaults reset:** Reset only KronoGram settings (including Theme Editor preferences and Glass defaults) with an option to keep your Hidden Vault untouched.
 
 ---
 
