@@ -62,6 +62,10 @@ public class KronoConfig {
 
     // 2. Chats, Folders & Files
     public static boolean keepOriginalFilename = false;
+    public static final int DOWNLOAD_SPEED_BOOST_OFF = 0;
+    public static final int DOWNLOAD_SPEED_BOOST_FAST = 1;
+    public static final int DOWNLOAD_SPEED_BOOST_EXTREME = 2;
+    public static int downloadSpeedBoost = DOWNLOAD_SPEED_BOOST_OFF;
     public static boolean deleteForAllByDefault = false;
     public static boolean showTimeWithSeconds = false;
     public static boolean spoilerWordsEnabled = false;
@@ -199,6 +203,10 @@ public class KronoConfig {
         persistentForegroundService = preferences.getBoolean("persistentForegroundService", false);
 
         keepOriginalFilename = preferences.getBoolean("keepOriginalFilename", false);
+        downloadSpeedBoost = preferences.getInt("downloadSpeedBoost", DOWNLOAD_SPEED_BOOST_OFF);
+        if (downloadSpeedBoost < DOWNLOAD_SPEED_BOOST_OFF || downloadSpeedBoost > DOWNLOAD_SPEED_BOOST_EXTREME) {
+            downloadSpeedBoost = DOWNLOAD_SPEED_BOOST_OFF;
+        }
         deleteForAllByDefault = preferences.getBoolean("deleteForAllByDefault", false);
         showTimeWithSeconds = preferences.getBoolean("showTimeWithSeconds", false);
         spoilerWordsEnabled = preferences.getBoolean("spoilerWordsEnabled", false);
@@ -491,6 +499,7 @@ public class KronoConfig {
                 .putBoolean("disableFirebasePush", disableFirebasePush)
                 .putBoolean("persistentForegroundService", persistentForegroundService)
                 .putBoolean("keepOriginalFilename", keepOriginalFilename)
+                .putInt("downloadSpeedBoost", downloadSpeedBoost)
                 .putBoolean("deleteForAllByDefault", deleteForAllByDefault)
                 .putBoolean("showTimeWithSeconds", showTimeWithSeconds)
                 .putBoolean("spoilerWordsEnabled", spoilerWordsEnabled)
@@ -933,6 +942,30 @@ public class KronoConfig {
         loadConfig();
         keepOriginalFilename = value;
         saveConfig();
+    }
+
+    public static synchronized void setDownloadSpeedBoost(int mode) {
+        loadConfig();
+        if (mode < DOWNLOAD_SPEED_BOOST_OFF || mode > DOWNLOAD_SPEED_BOOST_EXTREME) {
+            mode = DOWNLOAD_SPEED_BOOST_OFF;
+        }
+        downloadSpeedBoost = mode;
+        saveConfig();
+    }
+
+    public static int getDownloadSpeedBoost() {
+        loadConfig();
+        return downloadSpeedBoost;
+    }
+
+    public static String getDownloadSpeedBoostName() {
+        loadConfig();
+        if (downloadSpeedBoost == DOWNLOAD_SPEED_BOOST_FAST) {
+            return LocaleController.getString(R.string.KronoDownloadSpeedBoostFast);
+        } else if (downloadSpeedBoost == DOWNLOAD_SPEED_BOOST_EXTREME) {
+            return LocaleController.getString(R.string.KronoDownloadSpeedBoostExtreme);
+        }
+        return LocaleController.getString(R.string.KronoDisabled);
     }
 
     public static synchronized void setFreeVoiceTranscription(boolean value) {

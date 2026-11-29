@@ -186,6 +186,13 @@
     <string name="KronoSpoilerWordsSaved">關鍵字已儲存（請在上方開啟過濾器以生效）</string>
     <string name="KronoKeepOriginalFilename">儲存檔案時保留原檔名</string>
     <string name="KronoKeepOriginalFilenameDesc">儲存文件時避免加上數字前綴</string>
+    <string name="KronoDownloadSpeedBoost">下載加速</string>
+    <string name="KronoDownloadSpeedBoostFast">快速</string>
+    <string name="KronoDownloadSpeedBoostExtreme">極速</string>
+    <string name="KronoDownloadSpeedBoostOffDesc">標準 Telegram 下載速度</string>
+    <string name="KronoDownloadSpeedBoostFastDesc">透過更大的分塊與更多並行連線加快下載速度</string>
+    <string name="KronoDownloadSpeedBoostExtremeDesc">更高並發以獲得最快下載速度（可能消耗更多電量與流量）</string>
+    <string name="KronoDownloadSpeedBoostApplied">下載加速：%1$s</string>
     <string name="KronoClearCacheNow">立即清除快取檔案</string>
     <string name="KronoClearCacheDialogMsg">要刪除所有暫存與快取媒體檔案（%1$s）嗎？您的聊天與「下載」中的檔案不會被移除。</string>
     <string name="KronoClearing">正在清除...</string>

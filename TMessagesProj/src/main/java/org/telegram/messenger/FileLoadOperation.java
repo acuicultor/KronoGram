@@ -299,7 +299,13 @@ public class FileLoadOperation {
     }
 
     private void updateParams() {
-        if ((preloadPrefixSize > 0 || MessagesController.getInstance(currentAccount).getfileExperimentalParams) && !forceSmallChunk) {
+        int speedBoost = KronoConfig.getDownloadSpeedBoost();
+        if (!forceSmallChunk && speedBoost != KronoConfig.DOWNLOAD_SPEED_BOOST_OFF) {
+            downloadChunkSizeBig = 1024 * 512;
+            int boostedRequests = speedBoost == KronoConfig.DOWNLOAD_SPEED_BOOST_EXTREME ? 16 : 8;
+            maxDownloadRequests = boostedRequests;
+            maxDownloadRequestsBig = boostedRequests;
+        } else if ((preloadPrefixSize > 0 || MessagesController.getInstance(currentAccount).getfileExperimentalParams) && !forceSmallChunk) {
             downloadChunkSizeBig = 1024 * 512;
             maxDownloadRequests = 8;
             maxDownloadRequestsBig = 8;
@@ -853,13 +859,25 @@ public class FileLoadOperation {
     // Snapshot the policy for this operation, including its connection pool.
     // Streams use it too, like TDLib, which shares one downloader between streaming and downloads.
     private void updateDownloadByteBudget() {
-        useDownloadByteBudget = !MessagesController.getInstance(currentAccount).downloadImprovementKillswitch &&
+        int speedBoost = KronoConfig.getDownloadSpeedBoost();
+        boolean boostEnabled = speedBoost != KronoConfig.DOWNLOAD_SPEED_BOOST_OFF;
+        useDownloadByteBudget = (boostEnabled || !MessagesController.getInstance(currentAccount).downloadImprovementKillswitch) &&
                 totalBytesCount > 0 && key == null && !encryptFile && !isPreloadVideoOperation && preloadPrefixSize == 0;
         if (useDownloadByteBudget) {
             boolean premium = UserConfig.getInstance(currentAccount).isPremium();
-            downloadConnectionsCount = premium ? ConnectionsManager.DownloadConnectionsCount : 2;
-            int byteBudget = (premium ? 16 : 2) * 1024 * 1024;
-            currentMaxDownloadRequests = byteBudget / currentDownloadChunkSize;
+            if (speedBoost == KronoConfig.DOWNLOAD_SPEED_BOOST_EXTREME) {
+                downloadConnectionsCount = ConnectionsManager.DownloadConnectionsCount;
+                int byteBudget = 32 * 1024 * 1024;
+                currentMaxDownloadRequests = Math.min(64, Math.max(1, byteBudget / currentDownloadChunkSize));
+            } else if (speedBoost == KronoConfig.DOWNLOAD_SPEED_BOOST_FAST || premium) {
+                downloadConnectionsCount = ConnectionsManager.DownloadConnectionsCount;
+                int byteBudget = 16 * 1024 * 1024;
+                currentMaxDownloadRequests = Math.min(64, Math.max(1, byteBudget / currentDownloadChunkSize));
+            } else {
+                downloadConnectionsCount = 2;
+                int byteBudget = 2 * 1024 * 1024;
+                currentMaxDownloadRequests = Math.max(1, byteBudget / currentDownloadChunkSize);
+            }
         }
     }
 
@@ -885,7 +903,8 @@ public class FileLoadOperation {
                 currentDownloadChunkSize = downloadChunkSizeAnimation;
                 currentMaxDownloadRequests = maxDownloadRequestsAnimation;
             } else {
-                boolean bigChunk = totalBytesCount >= bigFileSizeFrom;
+                boolean bigChunk = totalBytesCount >= bigFileSizeFrom
+                        || (KronoConfig.getDownloadSpeedBoost() != KronoConfig.DOWNLOAD_SPEED_BOOST_OFF && totalBytesCount >= 1024 * 1024);
                 currentDownloadChunkSize = bigChunk ? downloadChunkSizeBig : downloadChunkSize;
                 currentMaxDownloadRequests = bigChunk ? maxDownloadRequestsBig : maxDownloadRequests;
                 updateDownloadByteBudget();

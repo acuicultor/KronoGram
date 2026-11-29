@@ -186,6 +186,13 @@
     <string name="KronoSpoilerWordsSaved">ワードを保存しました（上のフィルターを有効にして適用）</string>
     <string name="KronoKeepOriginalFilename">元のファイル名で保存</string>
     <string name="KronoKeepOriginalFilenameDesc">ドキュメント保存時の数字プレフィックスを付けません</string>
+    <string name="KronoDownloadSpeedBoost">ダウンロード高速化</string>
+    <string name="KronoDownloadSpeedBoostFast">高速</string>
+    <string name="KronoDownloadSpeedBoostExtreme">最高速</string>
+    <string name="KronoDownloadSpeedBoostOffDesc">Telegram 標準のダウンロード速度</string>
+    <string name="KronoDownloadSpeedBoostFastDesc">より大きなチャンクと並列接続でダウンロードを高速化します</string>
+    <string name="KronoDownloadSpeedBoostExtremeDesc">より高い並列処理で最大速度を引き出します（バッテリーと通信量が増える場合があります）</string>
+    <string name="KronoDownloadSpeedBoostApplied">ダウンロード高速化: %1$s</string>
     <string name="KronoClearCacheNow">キャッシュファイルを今すぐ削除</string>
     <string name="KronoClearCacheDialogMsg">一時ファイルとキャッシュメディア（%1$s）をすべて削除しますか？チャットやダウンロード済みファイルは残ります。</string>
     <string name="KronoClearing">削除中...</string>

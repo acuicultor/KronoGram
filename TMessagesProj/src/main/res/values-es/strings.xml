@@ -1507,6 +1507,13 @@
     <string name="KronoSpoilerWordsSaved">Palabras guardadas (activa el filtro arriba para aplicarlas)</string>
     <string name="KronoKeepOriginalFilename">Guardar archivos con nombre original</string>
     <string name="KronoKeepOriginalFilenameDesc">Evita prefijos numéricos al guardar documentos</string>
+    <string name="KronoDownloadSpeedBoost">Acelerar descargas</string>
+    <string name="KronoDownloadSpeedBoostFast">Rápido</string>
+    <string name="KronoDownloadSpeedBoostExtreme">Extremo</string>
+    <string name="KronoDownloadSpeedBoostOffDesc">Velocidad de descarga estándar de Telegram</string>
+    <string name="KronoDownloadSpeedBoostFastDesc">Descargas más rápidas con bloques más grandes y más conexiones paralelas</string>
+    <string name="KronoDownloadSpeedBoostExtremeDesc">Velocidad máxima con mayor concurrencia (puede consumir más batería y datos)</string>
+    <string name="KronoDownloadSpeedBoostApplied">Acelerador de descargas: %1$s</string>
     <string name="KronoClearCacheNow">Borrar archivos del caché ahora</string>
     <string name="KronoClearCacheDialogMsg">¿Deseas borrar todos los archivos temporales y multimedia en caché (%1$s)? Tus chats y tus archivos guardados en Descargas no se eliminarán.</string>
     <string name="KronoClearing">Limpiando...</string>

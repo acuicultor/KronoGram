@@ -123,7 +123,9 @@
   - **Context menu on long-press in search & shared media** for instant *Go to message*, *Select*, and *Forward* actions.
   - **Disable pull-to-next-channel / topic** when scrolling to the bottom.
   - **Spoiler Word Filter:** Automatically masks custom comma- or newline-separated words under Telegram spoilers (great for avoiding TV, movie, or sports spoilers).
-- **Files & granular cache control:**
+- **Files, downloads & media player:**
+  - **Download Speed Boost without Premium (Off / Fast / Extreme):** Unlocks larger 512 KB chunks, up to 8 parallel connections, and higher download concurrency without requiring a Telegram Premium subscription (available in *Chats & Folders → Storage & Files*).
+  - **Enhanced video playback speed controls:** Quick `1x` speed pill button in the player bar (tap to open the speed selector, long-press to toggle `1x ↔ 2x`), a *Speed* shortcut inside the `⋮` overflow menu, compact one-tap presets (`0.5x / 1x / 1.5x / 2x`) kept visible on multi-quality HLS videos, and a unified long-press speed gesture across all videos (including videos longer than 3 minutes, Instant View, inline bots, and local videos).
   - **Keep original filenames:** Saves documents with their original name instead of adding numeric prefixes.
   - **Per-message & per-album cache deletion:** Remove cached media for a specific message or album directly from the message context menu or media viewer, showing the exact space freed.
   - **One-tap cache cleaner:** Displays current cache size and clears temporary files without touching chats or your Downloads folder, plus a shortcut to Telegram's advanced Storage Usage manager.

@@ -1271,6 +1271,13 @@
     <string name="KronoSpoilerWordsSaved">Woorden opgeslagen (zet het filter hierboven aan)</string>
     <string name="KronoKeepOriginalFilename">Bestanden met originele naam opslaan</string>
     <string name="KronoKeepOriginalFilenameDesc">Voorkomt cijfervoorvoegsels bij het opslaan van documenten</string>
+    <string name="KronoDownloadSpeedBoost">Downloadsnelheid verhogen</string>
+    <string name="KronoDownloadSpeedBoostFast">Snel</string>
+    <string name="KronoDownloadSpeedBoostExtreme">Extreem</string>
+    <string name="KronoDownloadSpeedBoostOffDesc">Standaard downloadsnelheid van Telegram</string>
+    <string name="KronoDownloadSpeedBoostFastDesc">Snellere downloads met grotere blokken en meer parallelle verbindingen</string>
+    <string name="KronoDownloadSpeedBoostExtremeDesc">Maximale snelheid met hogere gelijktijdigheid (kan meer batterij en data verbruiken)</string>
+    <string name="KronoDownloadSpeedBoostApplied">Downloadsnelheid verhogen: %1$s</string>
     <string name="KronoClearCacheNow">Cachebestanden nu wissen</string>
     <string name="KronoClearCacheDialogMsg">Alle tijdelijke bestanden en mediacache (%1$s) verwijderen? Je chats en downloads blijven behouden.</string>
     <string name="KronoClearing">Bezig met wissen...</string>
