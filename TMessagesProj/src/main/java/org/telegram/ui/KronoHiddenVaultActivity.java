@@ -92,7 +92,9 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
         getNotificationCenter().addObserver(this, NotificationCenter.dialogsNeedReload);
         getNotificationCenter().addObserver(this, NotificationCenter.dialogFiltersUpdated);
         getNotificationCenter().addObserver(this, NotificationCenter.updateInterfaces);
-        rebuildData();
+        if (KronoConfig.isHiddenVaultUnlocked()) {
+            rebuildData();
+        }
         return true;
     }
 
@@ -123,6 +125,10 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
             }
         }
         if (!KronoConfig.isHiddenVaultUnlocked()) {
+            items.clear();
+            if (listAdapter != null) {
+                listAdapter.notifyDataSetChanged();
+            }
             if (activity != null && !KronoHiddenLockHelper.isProtectionConfigured(activity)) {
                 KronoConfig.setHiddenVaultUnlocked(true);
             } else if (!authPromptInFlight) {
@@ -162,6 +168,16 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
 
     @Override
     public View createView(Context context) {
+        Activity activity = getParentActivity();
+        if (activity != null) {
+            Window window = activity.getWindow();
+            if (window != null) {
+                if (flagSecure == null) {
+                    flagSecure = new FlagSecureReason(window, () -> true);
+                }
+                flagSecure.attach();
+            }
+        }
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
 
@@ -184,8 +200,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
                 if (id == -1) {
                     finishFragment();
                 } else if (id == MENU_LOCK) {
-                    KronoConfig.setHiddenVaultUnlocked(false);
-                    finishFragment();
+                    lockAndCloseVaultStack();
                 } else if (id == MENU_SETTINGS) {
                     presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY));
                 }
@@ -317,8 +332,29 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
         showDialog(builder.create());
     }
 
+    private void lockAndCloseVaultStack() {
+        KronoConfig.setHiddenVaultUnlocked(false);
+        items.clear();
+        if (listAdapter != null) {
+            listAdapter.notifyDataSetChanged();
+        }
+        if (parentLayout != null && parentLayout.getFragmentStack() != null) {
+            List<BaseFragment> stack = new ArrayList<>(parentLayout.getFragmentStack());
+            for (int i = stack.size() - 1; i >= 0; i--) {
+                BaseFragment frag = stack.get(i);
+                if (frag instanceof KronoHiddenVaultActivity && frag != this) {
+                    frag.removeSelfFromStack(true);
+                }
+            }
+        }
+        finishFragment();
+    }
+
     private void rebuildData() {
         items.clear();
+        if (!KronoConfig.isHiddenVaultUnlocked()) {
+            return;
+        }
         MessagesController mc = getMessagesController();
         ArrayList<TLRPC.Dialog> allDialogs = mc.getAllDialogs();
 
@@ -395,6 +431,15 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
         if (id == NotificationCenter.dialogsNeedReload || id == NotificationCenter.dialogFiltersUpdated || id == NotificationCenter.updateInterfaces) {
+            if (!KronoConfig.isHiddenVaultUnlocked()) {
+                if (!items.isEmpty()) {
+                    items.clear();
+                    if (listAdapter != null) {
+                        listAdapter.notifyDataSetChanged();
+                    }
+                }
+                return;
+            }
             rebuildData();
             if (listAdapter != null) {
                 listAdapter.notifyDataSetChanged();

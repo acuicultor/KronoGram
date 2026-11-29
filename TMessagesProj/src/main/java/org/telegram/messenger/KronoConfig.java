@@ -30,6 +30,9 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
+
 public class KronoConfig {
 
     private static final String PREFS_NAME = "kronoconfig";
@@ -39,11 +42,11 @@ public class KronoConfig {
     private static volatile boolean postInitCompleted = false;
 
     // 1. Ghost Mode & Privacy
-    public static boolean ghostMode = false;
-    public static boolean dontReadMessages = false;
-    public static boolean dontReadStories = false;
-    public static boolean dontSendTyping = false;
-    public static boolean dontSendOnline = false;
+    public static volatile boolean ghostMode = false;
+    public static volatile boolean dontReadMessages = false;
+    public static volatile boolean dontReadStories = false;
+    public static volatile boolean dontSendTyping = false;
+    public static volatile boolean dontSendOnline = false;
     public static boolean hidePhoneNumber = false;
     public static boolean hideChatListNamesAvatars = false;
     public static boolean blockSecretChats = false;
@@ -52,24 +55,26 @@ public class KronoConfig {
     public static boolean unlimitedViewOnce = false;
     public static boolean viewOnceAllowSaveAndScreenshots = false;
     public static boolean allowRestrictedContentBypass = true;
-    public static boolean zeroTelemetry = false;
-    public static boolean blockTelegramTelemetry = false;
-    public static boolean disableFirebaseAnalytics = false;
-    public static boolean blockSponsoredMessages = false;
-    public static boolean stripUrlTrackers = false;
-    public static boolean disableFirebasePush = false;
-    public static boolean persistentForegroundService = false;
+    public static volatile boolean zeroTelemetry = false;
+    public static volatile boolean blockTelegramTelemetry = false;
+    public static volatile boolean disableFirebaseAnalytics = false;
+    public static volatile boolean blockSponsoredMessages = false;
+    public static volatile boolean stripUrlTrackers = false;
+    public static volatile boolean disableFirebasePush = false;
+    public static volatile boolean persistentForegroundService = false;
 
     // 2. Chats, Folders & Files
     public static boolean keepOriginalFilename = false;
     public static final int DOWNLOAD_SPEED_BOOST_OFF = 0;
     public static final int DOWNLOAD_SPEED_BOOST_FAST = 1;
     public static final int DOWNLOAD_SPEED_BOOST_EXTREME = 2;
-    public static int downloadSpeedBoost = DOWNLOAD_SPEED_BOOST_OFF;
+    public static volatile int downloadSpeedBoost = DOWNLOAD_SPEED_BOOST_OFF;
     public static boolean deleteForAllByDefault = false;
     public static boolean showTimeWithSeconds = false;
-    public static boolean spoilerWordsEnabled = false;
-    public static String spoilerWordsRaw = "";
+    public static volatile boolean spoilerWordsEnabled = false;
+    public static volatile String spoilerWordsRaw = "";
+    private static volatile String cachedSpoilerPatternSource = null;
+    private static volatile Pattern cachedSpoilerPattern = null;
     public static boolean hideAllChatsTab = false;
     public static boolean showFavoritesFolder = true;
     public static boolean unlimitedPinnedChats = false;
@@ -166,7 +171,7 @@ public class KronoConfig {
     public static boolean cloudAutoIncludeTelegram = true;
     public static boolean cloudAutoIncludeTheme = true;
     public static boolean cloudAutoIncludeNotifications = true;
-    public static boolean cloudAutoIncludeVault = true;
+    public static boolean cloudAutoIncludeVault = false;
 
     static {
         loadConfig();
@@ -231,9 +236,6 @@ public class KronoConfig {
         disableTabsSwipe = preferences.getBoolean("disableTabsSwipe", false);
         infiniteFolderScroll = preferences.getBoolean("infiniteFolderScroll", true);
         autoSendFolderSyncLogs = preferences.getBoolean("autoSendFolderSyncLogs", false);
-
-        localPinnedDialogsByAccount.clear();
-        favoriteDialogsByAccount.clear();
 
         uiStyle = preferences.getInt("uiStyle", UI_STYLE_MATERIAL_YOU);
         if (uiStyle < UI_STYLE_MATERIAL_YOU || uiStyle > UI_STYLE_TELEGRAM_X) {
@@ -302,7 +304,9 @@ public class KronoConfig {
         cloudAutoIncludeTelegram = preferences.getBoolean("cloudAutoIncludeTelegram", true);
         cloudAutoIncludeTheme = preferences.getBoolean("cloudAutoIncludeTheme", true);
         cloudAutoIncludeNotifications = preferences.getBoolean("cloudAutoIncludeNotifications", true);
-        cloudAutoIncludeVault = preferences.getBoolean("cloudAutoIncludeVault", true);
+        cloudAutoIncludeVault = preferences.getBoolean("cloudAutoIncludeVault", false);
+        cachedSpoilerPatternSource = null;
+        cachedSpoilerPattern = null;
         loaded = true;
     }
 
@@ -362,6 +366,7 @@ public class KronoConfig {
                 context.getSharedPreferences("krono_theme_editor", Context.MODE_PRIVATE).edit().clear().commit();
             } catch (Throwable ignore) {
             }
+            setHiddenVaultUnlocked(false);
             reloadConfigFromDisk();
         } finally {
             KronoBackupManager.releaseSuppressObserverAfterMainDrain();
@@ -935,6 +940,8 @@ public class KronoConfig {
     public static synchronized void setSpoilerWordsRaw(String raw) {
         loadConfig();
         spoilerWordsRaw = raw != null ? raw : "";
+        cachedSpoilerPatternSource = null;
+        cachedSpoilerPattern = null;
         saveConfig();
     }
 
@@ -1106,6 +1113,10 @@ public class KronoConfig {
         return hiddenLockType != HIDDEN_LOCK_NONE && !TextUtils.isEmpty(hiddenLockHash);
     }
 
+    private static final String PBKDF2_PREFIX = "pbkdf2$";
+    private static final int PBKDF2_ITERATIONS = 100000;
+    private static final int PBKDF2_KEY_BITS = 256;
+
     public static synchronized void setHiddenPasscode(int type, String rawSecret) {
         loadConfig();
         if (type == HIDDEN_LOCK_NONE || TextUtils.isEmpty(rawSecret)) {
@@ -1117,6 +1128,13 @@ public class KronoConfig {
         byte[] salt = new byte[16];
         Utilities.random.nextBytes(salt);
         String saltHex = Utilities.bytesToHex(salt);
+        String pbkdf2Hex = pbkdf2Hex(rawSecret, salt, PBKDF2_ITERATIONS);
+        if (!TextUtils.isEmpty(pbkdf2Hex)) {
+            hiddenLockType = type;
+            hiddenLockHash = PBKDF2_PREFIX + PBKDF2_ITERATIONS + "$" + saltHex + "$" + pbkdf2Hex;
+            saveConfig();
+            return;
+        }
         String digestHex = sha256Hex(saltHex + ":" + rawSecret);
         if (!TextUtils.isEmpty(digestHex)) {
             hiddenLockType = type;
@@ -1137,6 +1155,28 @@ public class KronoConfig {
         if (!hasHiddenPasscode() || TextUtils.isEmpty(input)) {
             return false;
         }
+        if (hiddenLockHash.startsWith(PBKDF2_PREFIX)) {
+            String[] parts = hiddenLockHash.split("\\$");
+            if (parts.length != 4) {
+                return false;
+            }
+            int iterations;
+            try {
+                iterations = Integer.parseInt(parts[1]);
+            } catch (Exception e) {
+                return false;
+            }
+            if (iterations < 1000 || iterations > 500000) {
+                return false;
+            }
+            byte[] salt = Utilities.hexToBytes(parts[2]);
+            if (salt == null || salt.length == 0) {
+                return false;
+            }
+            String actualHex = pbkdf2Hex(input, salt, iterations);
+            return constantTimeEquals(actualHex, parts[3]);
+        }
+        // Legacy SHA-256 format (saltHex:digestHex) — migrate silently on success
         int sep = hiddenLockHash.indexOf(':');
         if (sep <= 0 || sep >= hiddenLockHash.length() - 1) {
             return false;
@@ -1144,14 +1184,38 @@ public class KronoConfig {
         String saltHex = hiddenLockHash.substring(0, sep);
         String expectedHex = hiddenLockHash.substring(sep + 1);
         String actualHex = sha256Hex(saltHex + ":" + input);
-        if (actualHex == null || actualHex.length() != expectedHex.length()) {
+        if (constantTimeEquals(actualHex, expectedHex)) {
+            setHiddenPasscode(hiddenLockType, input);
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean constantTimeEquals(String a, String b) {
+        if (a == null || b == null || a.length() != b.length()) {
             return false;
         }
         int diff = 0;
-        for (int i = 0; i < actualHex.length(); i++) {
-            diff |= actualHex.charAt(i) ^ expectedHex.charAt(i);
+        for (int i = 0; i < a.length(); i++) {
+            diff |= a.charAt(i) ^ b.charAt(i);
         }
         return diff == 0;
+    }
+
+    private static String pbkdf2Hex(String secret, byte[] salt, int iterations) {
+        try {
+            PBEKeySpec spec = new PBEKeySpec(secret.toCharArray(), salt, iterations, PBKDF2_KEY_BITS);
+            try {
+                SecretKeyFactory skf = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+                byte[] derived = skf.generateSecret(spec).getEncoded();
+                return Utilities.bytesToHex(derived);
+            } finally {
+                spec.clearPassword();
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+            return null;
+        }
     }
 
     private static String sha256Hex(String value) {
@@ -1721,36 +1785,91 @@ public class KronoConfig {
         return list;
     }
 
+    private static Pattern getCompiledSpoilerPattern() {
+        String raw = spoilerWordsRaw;
+        if (TextUtils.isEmpty(raw)) {
+            return null;
+        }
+        if (raw.equals(cachedSpoilerPatternSource) && cachedSpoilerPattern != null) {
+            return cachedSpoilerPattern;
+        }
+        ArrayList<String> words = getSpoilerWordsList();
+        if (words.isEmpty()) {
+            cachedSpoilerPatternSource = raw;
+            cachedSpoilerPattern = null;
+            return null;
+        }
+        StringBuilder regex = new StringBuilder();
+        for (String word : words) {
+            if (TextUtils.isEmpty(word)) {
+                continue;
+            }
+            if (regex.length() > 0) {
+                regex.append('|');
+            }
+            regex.append(Pattern.quote(word));
+        }
+        if (regex.length() == 0) {
+            return null;
+        }
+        Pattern compiled = Pattern.compile(regex.toString(), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+        cachedSpoilerPatternSource = raw;
+        cachedSpoilerPattern = compiled;
+        return compiled;
+    }
+
     public static void applySpoilerFilterIfNeeded(CharSequence text, ArrayList<TLRPC.MessageEntity> entities) {
         loadConfig();
         if (!spoilerWordsEnabled || TextUtils.isEmpty(text)) {
             return;
         }
-        ArrayList<String> words = getSpoilerWordsList();
-        if (words.isEmpty()) {
+        Pattern pattern = getCompiledSpoilerPattern();
+        if (pattern == null) {
             return;
         }
-        for (String word : words) {
-            if (TextUtils.isEmpty(word)) {
+        Matcher matcher = pattern.matcher(text);
+        while (matcher.find()) {
+            int index = matcher.start();
+            int len = matcher.end() - index;
+            if (len <= 0) {
                 continue;
             }
-            Matcher matcher = Pattern.compile(Pattern.quote(word), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(text);
-            while (matcher.find()) {
-                int index = matcher.start();
-                int len = matcher.end() - index;
-                if (len <= 0) {
-                    continue;
+            if (entities != null) {
+                boolean alreadyEntity = false;
+                for (int i = 0; i < entities.size(); i++) {
+                    TLRPC.MessageEntity existing = entities.get(i);
+                    if (existing instanceof TLRPC.TL_messageEntitySpoiler
+                            && existing.offset <= index
+                            && existing.offset + existing.length >= index + len) {
+                        alreadyEntity = true;
+                        break;
+                    }
                 }
-                if (entities != null) {
+                if (!alreadyEntity) {
                     TLRPC.TL_messageEntitySpoiler spoiler = new TLRPC.TL_messageEntitySpoiler();
                     spoiler.offset = index;
                     spoiler.length = len;
                     entities.add(spoiler);
                 }
-                if (text instanceof Spannable) {
+            }
+            if (text instanceof Spannable) {
+                Spannable spannable = (Spannable) text;
+                TextStyleSpan[] existingSpans = spannable.getSpans(index, index + len, TextStyleSpan.class);
+                boolean alreadySpanned = false;
+                if (existingSpans != null) {
+                    for (TextStyleSpan span : existingSpans) {
+                        if (span != null && span.isSpoiler()
+                                && spannable.getSpanStart(span) <= index
+                                && spannable.getSpanEnd(span) >= index + len) {
+                            alreadySpanned = true;
+                            break;
+                        }
+                    }
+                }
+                if (!alreadySpanned) {
                     TextStyleSpan.TextStyleRun run = new TextStyleSpan.TextStyleRun();
                     run.flags |= TextStyleSpan.FLAG_STYLE_SPOILER;
-                    ((Spannable) text).setSpan(new TextStyleSpan(run), index, index + len, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    spannable.setSpan(new TextStyleSpan(run), index, index + len, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
                 }
             }
         }
@@ -2084,7 +2203,7 @@ public class KronoConfig {
         try {
             if (!TextUtils.isEmpty(msg.messageOwner.attachPath)) {
                 File f = new File(msg.messageOwner.attachPath);
-                if (f.exists() && f.isFile()) {
+                if (f.exists() && f.isFile() && isInsideAppManagedStorage(f)) {
                     return true;
                 }
             }
@@ -2102,6 +2221,42 @@ public class KronoConfig {
         return false;
     }
 
+    private static boolean isInsideAppManagedStorage(File file) {
+        if (file == null) {
+            return false;
+        }
+        try {
+            String targetPath = file.getCanonicalPath();
+            for (File dir : getClearableCacheDirs()) {
+                if (dir == null) {
+                    continue;
+                }
+                String dirPath = dir.getCanonicalPath();
+                if (targetPath.startsWith(dirPath + File.separator)) {
+                    return true;
+                }
+            }
+            Context context = ApplicationLoader.applicationContext;
+            if (context != null) {
+                File filesDir = context.getFilesDir();
+                if (filesDir != null) {
+                    String filesPath = filesDir.getCanonicalPath();
+                    if (targetPath.startsWith(filesPath + File.separator)) {
+                        return true;
+                    }
+                }
+                File extFilesDir = context.getExternalFilesDir(null);
+                if (extFilesDir != null) {
+                    String extFilesPath = extFilesDir.getCanonicalPath();
+                    if (targetPath.startsWith(extFilesPath + File.separator)) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Exception ignore) {}
+        return false;
+    }
+
     public static long deleteSingleMessageFromCache(int currentAccount, MessageObject msg) {
         if (msg == null || msg.messageOwner == null) {
             return 0;
@@ -2109,7 +2264,7 @@ public class KronoConfig {
         long freed = 0;
         try {
             File f1 = FileLoader.getInstance(currentAccount).getPathToMessage(msg.messageOwner);
-            if (f1 != null && f1.exists() && f1.isFile()) {
+            if (f1 != null && f1.exists() && f1.isFile() && isInsideAppManagedStorage(f1)) {
                 long len = f1.length();
                 if (f1.delete()) {
                     freed += len;
@@ -2117,14 +2272,14 @@ public class KronoConfig {
             }
             if (msg.getDocument() != null) {
                 File f2 = FileLoader.getInstance(currentAccount).getPathToAttach(msg.getDocument(), true);
-                if (f2 != null && f2.exists() && f2.isFile()) {
+                if (f2 != null && f2.exists() && f2.isFile() && isInsideAppManagedStorage(f2)) {
                     long len = f2.length();
                     if (f2.delete()) {
                         freed += len;
                     }
                 }
                 File f3 = FileLoader.getInstance(currentAccount).getPathToAttach(msg.getDocument(), false);
-                if (f3 != null && f3.exists() && f3.isFile()) {
+                if (f3 != null && f3.exists() && f3.isFile() && isInsideAppManagedStorage(f3)) {
                     long len = f3.length();
                     if (f3.delete()) {
                         freed += len;
@@ -2134,7 +2289,7 @@ public class KronoConfig {
             if (msg.messageOwner.media != null && msg.messageOwner.media.photo != null && msg.messageOwner.media.photo.sizes != null) {
                 for (TLRPC.PhotoSize size : msg.messageOwner.media.photo.sizes) {
                     File pf = FileLoader.getInstance(currentAccount).getPathToAttach(size, true);
-                    if (pf != null && pf.exists() && pf.isFile()) {
+                    if (pf != null && pf.exists() && pf.isFile() && isInsideAppManagedStorage(pf)) {
                         long len = pf.length();
                         if (pf.delete()) {
                             freed += len;
@@ -2144,13 +2299,13 @@ public class KronoConfig {
             }
             if (!TextUtils.isEmpty(msg.messageOwner.attachPath)) {
                 File attach = new File(msg.messageOwner.attachPath);
-                if (attach.exists() && attach.isFile()) {
+                if (attach.exists() && attach.isFile() && isInsideAppManagedStorage(attach)) {
                     long len = attach.length();
                     if (attach.delete()) {
                         freed += len;
                     }
+                    msg.messageOwner.attachPath = "";
                 }
-                msg.messageOwner.attachPath = "";
             }
             msg.mediaExists = false;
             msg.checkMediaExistance();
@@ -2401,10 +2556,32 @@ public class KronoConfig {
     }
 
     private static String translateWithGoogleGtx(String text, String sl, String tl) throws Exception {
+        final int maxChunk = 1200;
+        StringBuilder combined = new StringBuilder();
+        int pos = 0;
+        while (pos < text.length()) {
+            int end = Math.min(text.length(), pos + maxChunk);
+            if (end < text.length()) {
+                int split = text.lastIndexOf('\n', end);
+                if (split <= pos) split = text.lastIndexOf(' ', end);
+                if (split > pos) end = split + 1;
+            }
+            String chunk = text.substring(pos, end);
+            pos = end;
+            String chunkResult = translateSingleChunkWithGoogleGtx(chunk, sl, tl);
+            if (chunkResult == null) {
+                return null;
+            }
+            combined.append(chunkResult);
+        }
+        return combined.length() > 0 ? combined.toString() : null;
+    }
+
+    private static String translateSingleChunkWithGoogleGtx(String chunk, String sl, String tl) throws Exception {
         String urlStr = "https://translate.googleapis.com/translate_a/single?client=gtx&sl="
                 + URLEncoder.encode(sl, "UTF-8")
                 + "&tl=" + URLEncoder.encode(tl, "UTF-8")
-                + "&dt=t&q=" + URLEncoder.encode(text, "UTF-8");
+                + "&dt=t&q=" + URLEncoder.encode(chunk, "UTF-8");
         HttpURLConnection conn = null;
         try {
             conn = (HttpURLConnection) new URL(urlStr).openConnection();

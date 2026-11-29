@@ -117,6 +117,10 @@ public final class KronoHiddenLockHelper {
     }
 
     public static void authenticate(BaseFragment fragment, String title, String subtitle, Runnable onSuccess, Runnable onCancel) {
+        authenticate(fragment, title, subtitle, false, onSuccess, onCancel);
+    }
+
+    public static void authenticate(BaseFragment fragment, String title, String subtitle, boolean forceReauth, Runnable onSuccess, Runnable onCancel) {
         if (fragment == null || fragment.getParentActivity() == null) {
             if (onCancel != null) {
                 onCancel.run();
@@ -136,7 +140,7 @@ public final class KronoHiddenLockHelper {
             return;
         }
 
-        if (KronoConfig.isHiddenVaultUnlocked()) {
+        if (!forceReauth && KronoConfig.isHiddenVaultUnlocked()) {
             if (onSuccess != null) {
                 onSuccess.run();
             }

@@ -2055,4 +2055,46 @@
     <string name="KronoThemeEditorOpacity">Opacità</string>
     <string name="KronoThemeEditorBrightness">Luminosità</string>
     <string name="KronoThemeEditorApply">Applica</string>
+    <string name="KronoThemeEditorHoldToCompare">Tieni: Prima</string>
+
+    <!-- KronoGram Audit Localization -->
+    <string name="KronoGlassLiquidSpecular">Liquid Glass (Speculare)</string>
+    <string name="KronoBackupCatThemes">Temi</string>
+    <string name="KronoBackupCatNotifications">Notifiche</string>
+    <string name="KronoBackupCatNone">Nessuna</string>
+    <string name="KronoBackupNever">Mai</string>
+    <string name="KronoBackupSavedCaption">Backup KronoGram\nData: %1$s\nDispositivo: %2$s\nInclude: %3$s\nTocca questo file per ripristinare le impostazioni.</string>
+    <string name="KronoBackupResetRestartHint">Alcune modifiche richiedono il riavvio dell’app.</string>
+    <string name="KronoBackupErrWriteFailed">Impossibile scrivere il file di backup</string>
+    <string name="KronoBackupErrNoCategory">Seleziona almeno una categoria per il backup.</string>
+    <string name="KronoBackupErrEmpty">Il file di backup è vuoto.</string>
+    <string name="KronoBackupErrInvalidFile">Questo file non è un backup KronoGram valido.</string>
+    <string name="KronoBackupErrUnsupportedVersion">Versione backup non supportata (%1$d). Aggiorna KronoGram.</string>
+    <string name="KronoBackupErrNoSections">Questo backup non contiene sezioni ripristinabili.</string>
+    <string name="KronoBackupErrReadFailed">Impossibile aprire o leggere il file selezionato.</string>
+    <string name="KronoBackupErrLoginRequired">Accedi per inviare un backup nei Messaggi salvati.</string>
+    <string name="KronoBackupErrCloudCorrupted">I metadati del backup cloud sono danneggiati.</string>
+    <string name="KronoBackupErrCloudOperation">Operazione di backup cloud non riuscita.</string>
+    <string name="KronoBackupErrCloudTooLarge">Backup troppo grande per CloudStorage. Esportalo come file.</string>
+    <string name="KronoBackupErrCloudNone">Nessun backup cloud trovato per questo account.</string>
+    <string name="KronoBackupErrCloudMissingChunk">Backup cloud incompleto (parte %1$d mancante).</string>
+    <string name="KronoBackupErrIntegrity">Verifica integrità non riuscita (dati danneggiati).</string>
+    <string name="KronoBackupErrBotNotFound">Impossibile trovare @%1$s per il backup cloud.</string>
+    <string name="KronoBackupErrConnection">Errore di connessione con Telegram.</string>
+    <string name="KronoBackupErrBotUnsupported">@%1$s non supporta CloudStorage.</string>
+    <string name="KronoBackupErrFloodWait">Troppe richieste. Attendi e riprova.</string>
+    <string name="KronoBackupErrTelegram">Errore Telegram: %1$s</string>
+    <string name="KronoBackupErrFileTooLarge">Il file di backup supera la dimensione massima consentita.</string>
+    <string name="KronoVoiceErrUnsupportedLang">La lingua di trascrizione selezionata non è supportata.</string>
+    <string name="KronoVoiceModelReady">Modello vocale pronto (%1$s)</string>
+    <string name="KronoVoiceErrDownloadModel">Impossibile scaricare il modello vocale offline.</string>
+    <string name="KronoVoiceErrDownloadAudio">Impossibile scaricare l’audio da trascrivere.</string>
+    <string name="KronoVoiceDownloadingOnce">Download unico del modello vocale offline (%1$s, %2$s)…</string>
+    <string name="KronoVoiceErrTranscribe">Impossibile trascrivere questo messaggio vocale.</string>
+    <string name="KronoVoiceErrStorage">Errore di archiviazione durante la preparazione del modello vocale.</string>
+    <string name="KronoVoiceErrDownloadHttp">Download non riuscito (HTTP %1$d).</string>
+    <string name="KronoVoicePreparingModel">Preparazione modello vocale offline (%1$s)…</string>
+    <string name="KronoVoiceErrModelCorrupt">Il modello vocale scaricato è danneggiato. Riprova.</string>
+    <string name="KronoVoiceErrDecodeAudio">Impossibile decodificare l’audio.</string>
+    <string name="KronoVoiceErrDecodeTimeout">Timeout durante la decodifica audio.</string>
 </resources>

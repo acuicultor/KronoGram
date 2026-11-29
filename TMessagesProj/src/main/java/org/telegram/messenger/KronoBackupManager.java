@@ -105,7 +105,7 @@ public class KronoBackupManager {
         public boolean includeTelegramMain = true;
         public boolean includeTelegramTheme = true;
         public boolean includeTelegramNotifications = true;
-        public boolean includeHiddenVault = true;
+        public boolean includeHiddenVault = false;
 
         public boolean hasAnySelected() {
             return includeKrono || includeTelegramMain || includeTelegramTheme || includeTelegramNotifications || includeHiddenVault;
@@ -130,9 +130,9 @@ public class KronoBackupManager {
             ArrayList<String> list = new ArrayList<>();
             if (includeKrono) list.add("KronoGram");
             if (includeTelegramMain) list.add("Telegram");
-            if (includeTelegramTheme) list.add("Temas");
-            if (includeTelegramNotifications) list.add("Notificaciones");
-            if (includeHiddenVault) list.add("Bóveda");
+            if (includeTelegramTheme) list.add(LocaleController.getString(R.string.KronoBackupCatThemes));
+            if (includeTelegramNotifications) list.add(LocaleController.getString(R.string.KronoBackupCatNotifications));
+            if (includeHiddenVault) list.add(LocaleController.getString(R.string.KronoBackupCatVault));
             return TextUtils.join(", ", list);
         }
     }
@@ -141,6 +141,7 @@ public class KronoBackupManager {
         public int schemaVersion = BACKUP_SCHEMA_VERSION;
         public long timestamp;
         public String deviceModel = "";
+        public String generation = "";
         public int chunkCount;
         public int rawByteSize;
         public String sha256 = "";
@@ -154,10 +155,10 @@ public class KronoBackupManager {
             ArrayList<String> list = new ArrayList<>();
             if (hasKrono) list.add("KronoGram");
             if (hasTelegramMain) list.add("Telegram");
-            if (hasTelegramTheme) list.add("Temas");
-            if (hasTelegramNotifications) list.add("Notificaciones");
-            if (hasHiddenVault) list.add("Bóveda");
-            return list.isEmpty() ? "Sin categorías" : TextUtils.join(", ", list);
+            if (hasTelegramTheme) list.add(LocaleController.getString(R.string.KronoBackupCatThemes));
+            if (hasTelegramNotifications) list.add(LocaleController.getString(R.string.KronoBackupCatNotifications));
+            if (hasHiddenVault) list.add(LocaleController.getString(R.string.KronoBackupCatVault));
+            return list.isEmpty() ? LocaleController.getString(R.string.KronoBackupCatNone) : TextUtils.join(", ", list);
         }
     }
 
@@ -261,7 +262,7 @@ public class KronoBackupManager {
                 }
             } catch (IOException e) {
                 tmp.delete();
-                throw new IOException("No se pudo escribir el archivo en disco (" + label + "): " + e.getMessage(), e);
+                throw new IOException(LocaleController.getString(R.string.KronoBackupErrWriteFailed) + " (" + label + "): " + e.getMessage(), e);
             }
         }
 
@@ -270,7 +271,7 @@ public class KronoBackupManager {
                 return;
             }
             if (!editor.commit()) {
-                throw new IOException("No se pudieron guardar los ajustes en disco (" + label + ")");
+                throw new IOException(LocaleController.getString(R.string.KronoBackupErrWriteFailed) + " (" + label + ")");
             }
         }
 
@@ -356,7 +357,7 @@ public class KronoBackupManager {
             throw new IllegalStateException("Contexto de aplicación no disponible");
         }
         if (options == null || !options.hasAnySelected()) {
-            throw new IllegalArgumentException("Debes seleccionar al menos una categoría");
+            throw new IllegalArgumentException(LocaleController.getString(R.string.KronoBackupErrNoCategory));
         }
         KronoConfig.loadConfig();
 
@@ -614,7 +615,7 @@ public class KronoBackupManager {
 
     public static ParsedBackup parseBackupJson(String rawJson) throws Exception {
         if (TextUtils.isEmpty(rawJson)) {
-            throw new IllegalArgumentException("El contenido de la copia está vacío");
+            throw new IllegalArgumentException(LocaleController.getString(R.string.KronoBackupErrEmpty));
         }
         String sanitized = rawJson.trim();
         if (sanitized.startsWith("\uFEFF")) {
@@ -623,15 +624,15 @@ public class KronoBackupManager {
         JSONObject root = new JSONObject(sanitized);
         String format = root.optString("format", "");
         if (!BACKUP_FORMAT_ID.equals(format)) {
-            throw new IllegalArgumentException("El archivo no es una copia de seguridad válida de KronoGram");
+            throw new IllegalArgumentException(LocaleController.getString(R.string.KronoBackupErrInvalidFile));
         }
         int schema = root.optInt("schema", 0);
         if (schema <= 0 || schema > BACKUP_SCHEMA_VERSION) {
-            throw new IllegalArgumentException("Versión de copia no compatible (v" + schema + ")");
+            throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrUnsupportedVersion, schema));
         }
         JSONObject sections = root.optJSONObject("sections");
         if (sections == null || sections.length() == 0) {
-            throw new IllegalArgumentException("La copia no contiene ninguna sección de ajustes");
+            throw new IllegalArgumentException(LocaleController.getString(R.string.KronoBackupErrNoSections));
         }
 
         BackupMetadata meta = new BackupMetadata();
@@ -674,14 +675,14 @@ public class KronoBackupManager {
      */
     private static void validateBackupForApply(ParsedBackup backup, BackupOptions options) throws Exception {
         if (backup == null || backup.root == null) {
-            throw new IllegalArgumentException("Copia de seguridad inválida");
+            throw new IllegalArgumentException(LocaleController.getString(R.string.KronoBackupErrInvalidFile));
         }
         if (options == null || !options.hasAnySelected()) {
-            throw new IllegalArgumentException("Debes seleccionar al menos una categoría");
+            throw new IllegalArgumentException(LocaleController.getString(R.string.KronoBackupErrNoCategory));
         }
         JSONObject sections = backup.root.optJSONObject("sections");
         if (sections == null || sections.length() == 0) {
-            throw new IllegalArgumentException("La copia no contiene datos restaurables");
+            throw new IllegalArgumentException(LocaleController.getString(R.string.KronoBackupErrNoSections));
         }
 
         if (options.includeKrono && sections.has("krono")) {
@@ -2515,7 +2516,7 @@ public class KronoBackupManager {
                 byte[] bytes = formatted.getBytes(StandardCharsets.UTF_8);
                 try (java.io.OutputStream os = context.getContentResolver().openOutputStream(uri, "wt")) {
                     if (os == null) {
-                        throw new IllegalStateException("No se pudo abrir el archivo de destino");
+                        throw new IllegalStateException(LocaleController.getString(R.string.KronoBackupErrWriteFailed));
                     }
                     os.write(bytes);
                     os.flush();
@@ -2525,7 +2526,7 @@ public class KronoBackupManager {
                 });
             } catch (Exception e) {
                 FileLog.e(e);
-                String msg = e.getMessage() != null ? e.getMessage() : "Error al exportar archivo";
+                String msg = e.getMessage() != null ? e.getMessage() : LocaleController.getString(R.string.KronoBackupErrWriteFailed);
                 AndroidUtilities.runOnUIThread(() -> {
                     if (onError != null) onError.run(msg);
                 });
@@ -2537,7 +2538,7 @@ public class KronoBackupManager {
         Utilities.globalQueue.postRunnable(() -> {
             try (InputStream is = context.getContentResolver().openInputStream(uri)) {
                 if (is == null) {
-                    throw new IllegalStateException("No se pudo leer el archivo seleccionado");
+                    throw new IllegalStateException(LocaleController.getString(R.string.KronoBackupErrReadFailed));
                 }
                 String content = readStreamUtf8OrGzipBounded(is);
                 ParsedBackup parsed = parseBackupJson(content);
@@ -2546,7 +2547,7 @@ public class KronoBackupManager {
                 });
             } catch (Exception e) {
                 FileLog.e(e);
-                String msg = e.getMessage() != null ? e.getMessage() : "Archivo de copia inválido";
+                String msg = e.getMessage() != null ? e.getMessage() : LocaleController.getString(R.string.KronoBackupErrInvalidFile);
                 AndroidUtilities.runOnUIThread(() -> {
                     if (onError != null) onError.run(msg);
                 });
@@ -2558,7 +2559,7 @@ public class KronoBackupManager {
         Utilities.globalQueue.postRunnable(() -> {
             try {
                 if (file == null || !file.exists() || !file.canRead()) {
-                    throw new IllegalStateException("El archivo todavía no está descargado o no se puede leer");
+                    throw new IllegalStateException(LocaleController.getString(R.string.KronoBackupErrReadFailed));
                 }
                 try (InputStream is = new FileInputStream(file)) {
                     String content = readStreamUtf8OrGzipBounded(is);
@@ -2569,7 +2570,7 @@ public class KronoBackupManager {
                 }
             } catch (Exception e) {
                 FileLog.e(e);
-                String msg = e.getMessage() != null ? e.getMessage() : "No se pudo leer la copia de KronoGram";
+                String msg = e.getMessage() != null ? e.getMessage() : LocaleController.getString(R.string.KronoBackupErrReadFailed);
                 AndroidUtilities.runOnUIThread(() -> {
                     if (onError != null) onError.run(msg);
                 });
@@ -2582,7 +2583,7 @@ public class KronoBackupManager {
             try {
                 long selfId = UserConfig.getInstance(account).getClientUserId();
                 if (selfId == 0) {
-                    throw new IllegalStateException("Debes iniciar sesión en una cuenta de Telegram");
+                    throw new IllegalStateException(LocaleController.getString(R.string.KronoBackupErrLoginRequired));
                 }
                 JSONObject json = buildBackupJson(account, options);
                 String formatted = json.toString(2);
@@ -2598,11 +2599,12 @@ public class KronoBackupManager {
                     fos.flush();
                 }
                 String dateText = formatTimestamp(System.currentTimeMillis());
-                String caption = "Copia de seguridad de KronoGram\n"
-                        + "Fecha: " + dateText + "\n"
-                        + "Dispositivo: " + getDeviceModelLabel() + "\n"
-                        + "Categorías: " + options.buildCategoriesSummary() + "\n"
-                        + "Toca este archivo para restaurar tus ajustes.";
+                String caption = LocaleController.formatString(
+                        R.string.KronoBackupSavedCaption,
+                        dateText,
+                        getDeviceModelLabel(),
+                        options.buildCategoriesSummary()
+                );
                 final String path = outFile.getAbsolutePath();
                 AndroidUtilities.runOnUIThread(() -> {
                     SendMessagesHelper.prepareSendingDocument(
@@ -2630,7 +2632,7 @@ public class KronoBackupManager {
                 });
             } catch (Exception e) {
                 FileLog.e(e);
-                String msg = e.getMessage() != null ? e.getMessage() : "Error al enviar copia a Mensajes Guardados";
+                String msg = e.getMessage() != null ? e.getMessage() : LocaleController.getString(R.string.KronoBackupErrWriteFailed);
                 AndroidUtilities.runOnUIThread(() -> {
                     if (onError != null) onError.run(msg);
                 });
@@ -2666,14 +2668,14 @@ public class KronoBackupManager {
                     } catch (Exception e) {
                         FileLog.e(e);
                         AndroidUtilities.runOnUIThread(() -> {
-                            if (onError != null) onError.run("Metadatos de copia en la nube inválidos");
+                            if (onError != null) onError.run(LocaleController.getString(R.string.KronoBackupErrCloudCorrupted));
                         });
                     }
                 }, onError);
             } catch (Exception e) {
                 FileLog.e(e);
                 AndroidUtilities.runOnUIThread(() -> {
-                    if (onError != null) onError.run("Error al consultar la nube");
+                    if (onError != null) onError.run(LocaleController.getString(R.string.KronoBackupErrCloudOperation));
                 });
             }
         }, onError);
@@ -2688,12 +2690,19 @@ public class KronoBackupManager {
                 uploadPreparedBackupToCloud(account, options, backupJson, sectionsHash, false, onSuccess, onError);
             } catch (Exception e) {
                 FileLog.e(e);
-                String msg = e.getMessage() != null ? e.getMessage() : "Error al preparar copia en la nube";
+                String msg = e.getMessage() != null ? e.getMessage() : LocaleController.getString(R.string.KronoBackupErrCloudOperation);
                 AndroidUtilities.runOnUIThread(() -> {
                     if (onError != null) onError.run(msg);
                 });
             }
         });
+    }
+
+    private static String getChunkKey(String generation, int index) {
+        if (TextUtils.isEmpty(generation)) {
+            return CLOUD_CHUNK_PREFIX + index;
+        }
+        return CLOUD_KEY_PREFIX + "g" + generation + "_c" + index;
     }
 
     private static void uploadPreparedBackupToCloud(int account, BackupOptions options, JSONObject backupJson, String sectionsHash, boolean isAutoUpload, Utilities.Callback<BackupMetadata> onSuccess, Utilities.Callback<String> onError) {
@@ -2703,13 +2712,15 @@ public class KronoBackupManager {
             String compressed = compressToBase64(rawJson);
             List<String> chunks = splitIntoChunksUtf8Safe(compressed, CLOUD_CHUNK_SIZE, CLOUD_MAX_CHUNK_UTF8_BYTES);
             if (chunks.size() > CLOUD_MAX_CHUNKS) {
-                throw new IllegalStateException("La copia supera el límite máximo permitido por Telegram CloudStorage");
+                throw new IllegalStateException(LocaleController.getString(R.string.KronoBackupErrCloudTooLarge));
             }
 
+            final String generation = Long.toString(System.currentTimeMillis(), 36);
             BackupMetadata meta = new BackupMetadata();
             meta.schemaVersion = BACKUP_SCHEMA_VERSION;
             meta.timestamp = backupJson.optLong("timestamp", System.currentTimeMillis());
             meta.deviceModel = backupJson.optString("device", getDeviceModelLabel());
+            meta.generation = generation;
             meta.chunkCount = chunks.size();
             meta.rawByteSize = rawJson.getBytes(StandardCharsets.UTF_8).length;
             meta.sha256 = sha256;
@@ -2722,8 +2733,9 @@ public class KronoBackupManager {
             String metaJsonStr = serializeCloudMetadataJson(meta);
 
             resolveBackupBot(account, botUser -> {
-                // Save all chunks sequentially with retries, then commit metadata atomically last, then clean up stale chunks
-                saveChunksSequentially(account, botUser, chunks, 0, () -> {
+                // Save all chunks under a fresh generation prefix so an aborted upload never corrupts the existing backup,
+                // then commit metadata atomically last, then clean up stale keys from older generations.
+                saveChunksSequentially(account, botUser, generation, chunks, 0, () -> {
                     try {
                         JSONObject metaParams = new JSONObject();
                         metaParams.put("key", CLOUD_META_KEY);
@@ -2732,7 +2744,7 @@ public class KronoBackupManager {
                             if (!isAutoUpload || !dirtyDuringUpload.get()) {
                                 KronoConfig.recordCloudBackupCompleted(account, meta.timestamp, sectionsHash);
                             }
-                            cleanupStaleCloudChunks(account, botUser, chunks.size());
+                            cleanupStaleCloudChunks(account, botUser, generation, chunks.size());
                             AndroidUtilities.runOnUIThread(() -> {
                                 if (onSuccess != null) onSuccess.run(meta);
                             });
@@ -2740,14 +2752,14 @@ public class KronoBackupManager {
                     } catch (Exception e) {
                         FileLog.e(e);
                         AndroidUtilities.runOnUIThread(() -> {
-                            if (onError != null) onError.run("Error al guardar metadatos en la nube");
+                            if (onError != null) onError.run(LocaleController.getString(R.string.KronoBackupErrCloudOperation));
                         });
                     }
                 }, onError);
             }, onError);
         } catch (Exception e) {
             FileLog.e(e);
-            String msg = e.getMessage() != null ? e.getMessage() : "Error al preparar copia en la nube";
+            String msg = e.getMessage() != null ? e.getMessage() : LocaleController.getString(R.string.KronoBackupErrCloudOperation);
             AndroidUtilities.runOnUIThread(() -> {
                 if (onError != null) onError.run(msg);
             });
@@ -2758,25 +2770,25 @@ public class KronoBackupManager {
         resolveBackupBot(account, botUser -> fetchCloudMetadata(account, meta -> {
             if (meta == null || meta.chunkCount <= 0) {
                 AndroidUtilities.runOnUIThread(() -> {
-                    if (onError != null) onError.run("No existe ninguna copia de seguridad guardada en la nube");
+                    if (onError != null) onError.run(LocaleController.getString(R.string.KronoBackupErrCloudNone));
                 });
                 return;
             }
             if (meta.chunkCount > CLOUD_MAX_CHUNKS) {
                 AndroidUtilities.runOnUIThread(() -> {
-                    if (onError != null) onError.run("La copia en la nube está dañada (demasiados bloques)");
+                    if (onError != null) onError.run(LocaleController.getString(R.string.KronoBackupErrCloudCorrupted));
                 });
                 return;
             }
             Map<String, String> collected = new HashMap<>();
-            downloadChunksInBatches(account, botUser, meta.chunkCount, 0, collected, () -> {
+            downloadChunksInBatches(account, botUser, meta.generation, meta.chunkCount, 0, collected, () -> {
                 Utilities.globalQueue.postRunnable(() -> {
                     try {
                         StringBuilder b64 = new StringBuilder();
                         for (int i = 0; i < meta.chunkCount; i++) {
-                            String part = collected.get(CLOUD_CHUNK_PREFIX + i);
+                            String part = collected.get(getChunkKey(meta.generation, i));
                             if (TextUtils.isEmpty(part)) {
-                                throw new IllegalStateException("Falta el bloque " + (i + 1) + " de la copia en la nube");
+                                throw new IllegalStateException(LocaleController.formatString(R.string.KronoBackupErrCloudMissingChunk, i + 1));
                             }
                             b64.append(part);
                         }
@@ -2784,7 +2796,7 @@ public class KronoBackupManager {
                         if (!TextUtils.isEmpty(meta.sha256)) {
                             String actualHash = sha256Hex(rawJson);
                             if (!meta.sha256.equalsIgnoreCase(actualHash)) {
-                                throw new IllegalStateException("Error de integridad (SHA-256 no coincide)");
+                                throw new IllegalStateException(LocaleController.getString(R.string.KronoBackupErrIntegrity));
                             }
                         }
                         ParsedBackup parsed = parseBackupJson(rawJson);
@@ -2794,7 +2806,7 @@ public class KronoBackupManager {
                         });
                     } catch (Exception e) {
                         FileLog.e(e);
-                        String msg = e.getMessage() != null ? e.getMessage() : "Error al decodificar copia de la nube";
+                        String msg = e.getMessage() != null ? e.getMessage() : LocaleController.getString(R.string.KronoBackupErrCloudCorrupted);
                         AndroidUtilities.runOnUIThread(() -> {
                             if (onError != null) onError.run(msg);
                         });
@@ -2825,7 +2837,7 @@ public class KronoBackupManager {
                 } catch (Exception e) {
                     FileLog.e(e);
                     AndroidUtilities.runOnUIThread(() -> {
-                        if (onError != null) onError.run("Error al eliminar la copia de la nube");
+                        if (onError != null) onError.run(LocaleController.getString(R.string.KronoBackupErrCloudOperation));
                     });
                 }
             }, onError);
@@ -3238,7 +3250,7 @@ public class KronoBackupManager {
     private static void resolveBackupBot(int account, Utilities.Callback<TLRPC.User> onSuccess, Utilities.Callback<String> onError) {
         if (!UserConfig.getInstance(account).isClientActivated()) {
             AndroidUtilities.runOnUIThread(() -> {
-                if (onError != null) onError.run("Debes iniciar sesión en Telegram para usar la copia en la nube");
+                if (onError != null) onError.run(LocaleController.getString(R.string.KronoBackupErrLoginRequired));
             });
             return;
         }
@@ -3281,7 +3293,7 @@ public class KronoBackupManager {
                 }
             }
             AndroidUtilities.runOnUIThread(() -> {
-                if (onError != null) onError.run("No se encontró el bot @" + CLOUD_BACKUP_BOT_USERNAME);
+                if (onError != null) onError.run(LocaleController.formatString(R.string.KronoBackupErrBotNotFound, CLOUD_BACKUP_BOT_USERNAME));
             });
         });
     }
@@ -3347,7 +3359,7 @@ public class KronoBackupManager {
                     return;
                 }
                 AndroidUtilities.runOnUIThread(() -> {
-                    if (onError != null) onError.run("Respuesta inesperada del servidor de Telegram");
+                    if (onError != null) onError.run(LocaleController.getString(R.string.KronoBackupErrConnection));
                 });
             }
         });
@@ -3379,38 +3391,38 @@ public class KronoBackupManager {
         return -1L;
     }
 
-    private static void saveChunksSequentially(int account, TLRPC.User botUser, List<String> chunks, int index, Runnable onDone, Utilities.Callback<String> onError) {
+    private static void saveChunksSequentially(int account, TLRPC.User botUser, String generation, List<String> chunks, int index, Runnable onDone, Utilities.Callback<String> onError) {
         if (index >= chunks.size()) {
             onDone.run();
             return;
         }
         try {
             JSONObject params = new JSONObject();
-            params.put("key", CLOUD_CHUNK_PREFIX + index);
+            params.put("key", getChunkKey(generation, index));
             params.put("value", chunks.get(index));
             invokeCloudMethodWithRetry(account, botUser, "saveStorageValue", params, 0, ignored ->
-                    saveChunksSequentially(account, botUser, chunks, index + 1, onDone, onError), onError);
+                    saveChunksSequentially(account, botUser, generation, chunks, index + 1, onDone, onError), onError);
         } catch (Exception e) {
             FileLog.e(e);
             AndroidUtilities.runOnUIThread(() -> {
-                if (onError != null) onError.run("Error al subir bloque " + (index + 1));
+                if (onError != null) onError.run(LocaleController.getString(R.string.KronoBackupErrCloudOperation));
             });
         }
     }
 
-    private static void cleanupStaleCloudChunks(int account, TLRPC.User botUser, int currentChunkCount) {
+    private static void cleanupStaleCloudChunks(int account, TLRPC.User botUser, String activeGeneration, int currentChunkCount) {
         invokeCloudMethodWithRetry(account, botUser, "getStorageKeys", new JSONObject(), 0, resultJson -> {
             try {
                 List<String> allKeys = extractKronoBackupKeys(resultJson);
+                Set<String> keepKeys = new HashSet<>();
+                keepKeys.add(CLOUD_META_KEY);
+                for (int i = 0; i < currentChunkCount; i++) {
+                    keepKeys.add(getChunkKey(activeGeneration, i));
+                }
                 List<String> stale = new ArrayList<>();
                 for (String k : allKeys) {
-                    if (k.startsWith(CLOUD_CHUNK_PREFIX)) {
-                        try {
-                            int idx = Integer.parseInt(k.substring(CLOUD_CHUNK_PREFIX.length()));
-                            if (idx >= currentChunkCount) {
-                                stale.add(k);
-                            }
-                        } catch (Exception ignore) {}
+                    if (!keepKeys.contains(k)) {
+                        stale.add(k);
                     }
                 }
                 if (!stale.isEmpty()) {
@@ -3420,7 +3432,7 @@ public class KronoBackupManager {
         }, err -> {});
     }
 
-    private static void downloadChunksInBatches(int account, TLRPC.User botUser, int totalChunks, int startIndex, Map<String, String> collected, Runnable onDone, Utilities.Callback<String> onError) {
+    private static void downloadChunksInBatches(int account, TLRPC.User botUser, String generation, int totalChunks, int startIndex, Map<String, String> collected, Runnable onDone, Utilities.Callback<String> onError) {
         if (startIndex >= totalChunks) {
             onDone.run();
             return;
@@ -3430,28 +3442,28 @@ public class KronoBackupManager {
             JSONObject params = new JSONObject();
             JSONArray keys = new JSONArray();
             for (int i = startIndex; i < endIndex; i++) {
-                keys.put(CLOUD_CHUNK_PREFIX + i);
+                keys.put(getChunkKey(generation, i));
             }
             params.put("keys", keys);
             invokeCloudMethodWithRetry(account, botUser, "getStorageValues", params, 0, resultJson -> {
                 try {
                     JSONObject map = new JSONObject(resultJson);
                     for (int i = startIndex; i < endIndex; i++) {
-                        String key = CLOUD_CHUNK_PREFIX + i;
+                        String key = getChunkKey(generation, i);
                         collected.put(key, map.optString(key, ""));
                     }
-                    downloadChunksInBatches(account, botUser, totalChunks, endIndex, collected, onDone, onError);
+                    downloadChunksInBatches(account, botUser, generation, totalChunks, endIndex, collected, onDone, onError);
                 } catch (Exception e) {
                     FileLog.e(e);
                     AndroidUtilities.runOnUIThread(() -> {
-                        if (onError != null) onError.run("Error al leer bloques de la nube");
+                        if (onError != null) onError.run(LocaleController.getString(R.string.KronoBackupErrCloudOperation));
                     });
                 }
             }, onError);
         } catch (Exception e) {
             FileLog.e(e);
             AndroidUtilities.runOnUIThread(() -> {
-                if (onError != null) onError.run("Error al solicitar bloques a Telegram");
+                if (onError != null) onError.run(LocaleController.getString(R.string.KronoBackupErrCloudOperation));
             });
         }
     }
@@ -3474,7 +3486,7 @@ public class KronoBackupManager {
         } catch (Exception e) {
             FileLog.e(e);
             AndroidUtilities.runOnUIThread(() -> {
-                if (onError != null) onError.run("Error al eliminar claves de la nube");
+                if (onError != null) onError.run(LocaleController.getString(R.string.KronoBackupErrCloudOperation));
             });
         }
     }
@@ -3507,6 +3519,9 @@ public class KronoBackupManager {
         o.put("v", meta.schemaVersion);
         o.put("ts", meta.timestamp);
         o.put("dev", meta.deviceModel);
+        if (!TextUtils.isEmpty(meta.generation)) {
+            o.put("gen", meta.generation);
+        }
         o.put("chunks", meta.chunkCount);
         o.put("size", meta.rawByteSize);
         o.put("sha256", meta.sha256);
@@ -3524,6 +3539,7 @@ public class KronoBackupManager {
         meta.schemaVersion = o.optInt("v", BACKUP_SCHEMA_VERSION);
         meta.timestamp = o.optLong("ts", 0L);
         meta.deviceModel = o.optString("dev", "");
+        meta.generation = o.optString("gen", "");
         meta.chunkCount = o.optInt("chunks", 0);
         meta.rawByteSize = o.optInt("size", 0);
         meta.sha256 = o.optString("sha256", "");
@@ -3537,18 +3553,18 @@ public class KronoBackupManager {
 
     private static String formatTelegramError(String errorText) {
         if (TextUtils.isEmpty(errorText)) {
-            return "Error de conexión con Telegram";
+            return LocaleController.getString(R.string.KronoBackupErrConnection);
         }
         if (errorText.contains("USERNAME_NOT_OCCUPIED") || errorText.contains("USERNAME_INVALID")) {
-            return "No se encontró el bot @" + CLOUD_BACKUP_BOT_USERNAME + " en Telegram";
+            return LocaleController.formatString(R.string.KronoBackupErrBotNotFound, CLOUD_BACKUP_BOT_USERNAME);
         }
         if (errorText.contains("BOT_INVALID")) {
-            return "El bot @" + CLOUD_BACKUP_BOT_USERNAME + " no admite CloudStorage en este momento";
+            return LocaleController.formatString(R.string.KronoBackupErrBotUnsupported, CLOUD_BACKUP_BOT_USERNAME);
         }
         if (errorText.startsWith("FLOOD_WAIT")) {
-            return "Demasiadas peticiones seguidas. Espera un momento e inténtalo de nuevo.";
+            return LocaleController.getString(R.string.KronoBackupErrFloodWait);
         }
-        return "Error de Telegram: " + errorText;
+        return LocaleController.formatString(R.string.KronoBackupErrTelegram, errorText);
     }
 
     // -------------------------------------------------------------------------
@@ -3573,7 +3589,7 @@ public class KronoBackupManager {
             while ((read = gzip.read(buf)) != -1) {
                 total += read;
                 if (total > MAX_BACKUP_FILE_BYTES) {
-                    throw new IllegalStateException("La copia descomprimida excede el límite máximo permitido");
+                    throw new IllegalStateException(LocaleController.getString(R.string.KronoBackupErrFileTooLarge));
                 }
                 out.write(buf, 0, read);
             }
@@ -3606,7 +3622,7 @@ public class KronoBackupManager {
         while ((read = is.read(buf)) != -1) {
             total += read;
             if (total > MAX_BACKUP_FILE_BYTES) {
-                throw new IllegalStateException("El archivo supera el límite de 8 MB");
+                throw new IllegalStateException(LocaleController.getString(R.string.KronoBackupErrFileTooLarge));
             }
             baos.write(buf, 0, read);
         }
@@ -3618,7 +3634,7 @@ public class KronoBackupManager {
                 while ((read = gzip.read(buf)) != -1) {
                     decTotal += read;
                     if (decTotal > MAX_BACKUP_FILE_BYTES) {
-                        throw new IllegalStateException("La copia descomprimida supera el límite de 8 MB");
+                        throw new IllegalStateException(LocaleController.getString(R.string.KronoBackupErrFileTooLarge));
                     }
                     decompressed.write(buf, 0, read);
                 }
@@ -3652,7 +3668,7 @@ public class KronoBackupManager {
 
     public static String formatTimestamp(long timestampMs) {
         if (timestampMs <= 0L) {
-            return "Nunca";
+            return LocaleController.getString(R.string.KronoBackupNever);
         }
         return new SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(new Date(timestampMs));
     }

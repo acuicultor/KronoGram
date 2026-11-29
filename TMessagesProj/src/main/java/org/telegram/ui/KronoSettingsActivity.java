@@ -231,6 +231,8 @@ public class KronoSettingsActivity extends BaseFragment {
         super.onResume();
         if ((currentSection == SECTION_NOTIFICATIONS || currentSection == SECTION_PRIVACY || currentSection == SECTION_APPEARANCE) && listAdapter != null) {
             listAdapter.notifyDataSetChanged();
+        } else if (currentSection == SECTION_CHATS) {
+            refreshCacheSize();
         } else if (currentSection == SECTION_AI) {
             refreshVoiceModelsStatus();
         }
@@ -616,12 +618,28 @@ public class KronoSettingsActivity extends BaseFragment {
                 if (!KronoHiddenLockHelper.canUseBiometrics(getParentActivity())) {
                     BulletinFactory.of(this).createSimpleBulletin(R.drawable.fingerprint, LocaleController.getString(R.string.KronoVaultNoBioDevice)).show();
                 } else {
-                    KronoConfig.setHiddenUseBiometric(!KronoConfig.hiddenUseBiometric);
-                    if (view instanceof TextCheckCell) {
-                        ((TextCheckCell) view).setChecked(KronoConfig.hiddenUseBiometric);
-                    }
-                    if (listAdapter != null && hiddenVaultLockMethodRow >= 0) {
-                        listAdapter.notifyItemChanged(hiddenVaultLockMethodRow);
+                    Runnable toggleBio = () -> {
+                        KronoConfig.setHiddenUseBiometric(!KronoConfig.hiddenUseBiometric);
+                        if (listAdapter != null) {
+                            if (hiddenVaultBiometricRow >= 0) {
+                                listAdapter.notifyItemChanged(hiddenVaultBiometricRow);
+                            }
+                            if (hiddenVaultLockMethodRow >= 0) {
+                                listAdapter.notifyItemChanged(hiddenVaultLockMethodRow);
+                            }
+                        }
+                    };
+                    if (KronoHiddenLockHelper.isProtectionConfigured(getParentActivity())) {
+                        KronoHiddenLockHelper.authenticate(
+                                this,
+                                LocaleController.getString(R.string.KronoVaultTitle),
+                                LocaleController.getString(R.string.KronoVaultBiometric),
+                                true,
+                                toggleBio,
+                                null
+                        );
+                    } else {
+                        toggleBio.run();
                     }
                 }
             } else if (position == hiddenVaultMuteNotifRow) {
@@ -1082,7 +1100,9 @@ public class KronoSettingsActivity extends BaseFragment {
         }
         final CharSequence[] items = new CharSequence[]{
                 (KronoConfig.glassMode == KronoConfig.GLASS_MODE_LIQUID ? "✓ " : "")
-                        + (Build.VERSION.SDK_INT >= 33 ? LocaleController.getString(R.string.KronoGlassLiquidDesc) : "Liquid Glass (Specular)"),
+                        + (Build.VERSION.SDK_INT >= 33
+                                ? LocaleController.getString(R.string.KronoGlassLiquidDesc)
+                                : LocaleController.getString(R.string.KronoGlassLiquidSpecular)),
                 (KronoConfig.glassMode == KronoConfig.GLASS_MODE_FROSTED ? "✓ " : "") + LocaleController.getString(R.string.KronoGlassFrostedDesc),
                 (KronoConfig.glassMode == KronoConfig.GLASS_MODE_OFF ? "✓ " : "") + LocaleController.getString(R.string.KronoGlassOff)
         };
@@ -1564,7 +1584,7 @@ public class KronoSettingsActivity extends BaseFragment {
                 LocaleController.getString(R.string.KronoDiagRefreshingFcm)
         ).show();
         AndroidUtilities.runOnUIThread(() -> {
-            if (listAdapter != null && currentSection == SECTION_NOTIFICATIONS) {
+            if (!isFinishing() && fragmentView != null && listAdapter != null && currentSection == SECTION_NOTIFICATIONS) {
                 listAdapter.notifyDataSetChanged();
             }
         }, 2500);

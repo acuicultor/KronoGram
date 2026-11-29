@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.KronoBackupManager;
 import org.telegram.messenger.KronoConfig;
@@ -489,7 +490,7 @@ public class KronoBackupActivity extends BaseFragment {
             progress.setCanCancel(false);
             showDialog(progress);
 
-            KronoBackupManager.exportToUri(getParentActivity(), currentAccount, uri, opts, meta -> {
+            KronoBackupManager.exportToUri(ApplicationLoader.applicationContext, currentAccount, uri, opts, meta -> {
                 try {
                     progress.dismiss();
                 } catch (Exception ignore) {}
@@ -510,7 +511,7 @@ public class KronoBackupActivity extends BaseFragment {
             progress.setCanCancel(false);
             showDialog(progress);
 
-            KronoBackupManager.parseFromUri(getParentActivity(), uri, parsed -> {
+            KronoBackupManager.parseFromUri(ApplicationLoader.applicationContext, uri, parsed -> {
                 try {
                     progress.dismiss();
                 } catch (Exception ignore) {}
@@ -564,14 +565,24 @@ public class KronoBackupActivity extends BaseFragment {
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         builder.setPositiveButton(LocaleController.getString(R.string.KronoReset), (dialog, which) -> {
             KronoConfig.resetKronoDefaults(preserveVault[0]);
+            Theme.refreshThemeColors();
+            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewTheme, false, true);
+            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogsNeedReload, true);
             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.mainUserInfoChanged);
             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogFiltersUpdated);
             if (!isFragmentAlive()) return;
+            if (parentLayout != null) {
+                parentLayout.rebuildAllFragmentViews(false, false);
+            }
             if (listAdapter != null) {
                 listAdapter.notifyDataSetChanged();
             }
-            BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(R.string.KronoBackupResetDone)).show();
+            BulletinFactory.of(this).createSimpleBulletin(
+                    R.raw.contact_check,
+                    LocaleController.getString(R.string.KronoBackupResetDone),
+                    LocaleController.getString(R.string.KronoBackupResetRestartHint)
+            ).show();
         });
         AlertDialog alert = builder.create();
         showDialog(alert);

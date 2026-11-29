@@ -120,6 +120,8 @@ public class KronoThemeEditorView {
     private Activity parentActivity;
     private boolean windowAttached;
     private boolean hidden;
+    private AnimatorSet bubbleAnimator;
+    private boolean hidingBubble;
 
     private final int editorWidth = AndroidUtilities.dp(54);
     private final int editorHeight = AndroidUtilities.dp(54);
@@ -378,6 +380,8 @@ public class KronoThemeEditorView {
 
         KronoThemeColorPickerSheet picker = new KronoThemeColorPickerSheet(
                 parentActivity,
+                key,
+                false,
                 title,
                 rawName,
                 oldColor,
@@ -503,6 +507,13 @@ public class KronoThemeEditorView {
     }
 
     public void destroy() {
+        AndroidUtilities.cancelRunOnUIThread(refreshEditedThemeColors);
+        themeColorsRefreshPosted = false;
+        hidingBubble = false;
+        if (bubbleAnimator != null) {
+            bubbleAnimator.cancel();
+            bubbleAnimator = null;
+        }
         if (wallpaperUpdater != null) {
             try {
                 wallpaperUpdater.cleanup();
@@ -568,14 +579,28 @@ public class KronoThemeEditorView {
         if (windowView == null) {
             return;
         }
+        hidingBubble = false;
+        if (bubbleAnimator != null) {
+            bubbleAnimator.cancel();
+            bubbleAnimator = null;
+        }
         windowView.setBackgroundResource(R.drawable.theme_picker);
-        AnimatorSet animatorSet = new AnimatorSet();
+        final AnimatorSet animatorSet = new AnimatorSet();
         animatorSet.playTogether(
                 ObjectAnimator.ofFloat(windowView, View.ALPHA, 0.0f, 1.0f),
                 ObjectAnimator.ofFloat(windowView, View.SCALE_X, 0.0f, 1.0f),
                 ObjectAnimator.ofFloat(windowView, View.SCALE_Y, 0.0f, 1.0f));
         animatorSet.setInterpolator(decelerateInterpolator);
         animatorSet.setDuration(150);
+        animatorSet.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (bubbleAnimator == animation) {
+                    bubbleAnimator = null;
+                }
+            }
+        });
+        bubbleAnimator = animatorSet;
         animatorSet.start();
     }
 
@@ -584,7 +609,12 @@ public class KronoThemeEditorView {
             return;
         }
         try {
-            AnimatorSet animatorSet = new AnimatorSet();
+            if (bubbleAnimator != null) {
+                bubbleAnimator.cancel();
+                bubbleAnimator = null;
+            }
+            hidingBubble = true;
+            final AnimatorSet animatorSet = new AnimatorSet();
             animatorSet.playTogether(
                     ObjectAnimator.ofFloat(windowView, View.ALPHA, 1.0f, 0.0f),
                     ObjectAnimator.ofFloat(windowView, View.SCALE_X, 1.0f, 0.0f),
@@ -594,6 +624,11 @@ public class KronoThemeEditorView {
             animatorSet.addListener(new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationEnd(Animator animation) {
+                    if (!hidingBubble || bubbleAnimator != animation) {
+                        return;
+                    }
+                    hidingBubble = false;
+                    bubbleAnimator = null;
                     if (windowView != null && windowAttached && windowManager != null) {
                         try {
                             windowView.setBackground(null);
@@ -603,19 +638,27 @@ public class KronoThemeEditorView {
                     }
                 }
             });
+            bubbleAnimator = animatorSet;
             animatorSet.start();
             hidden = true;
         } catch (Exception ignore) { }
     }
 
     private void showBubble() {
-        if (parentActivity == null || parentActivity.isFinishing() || windowView == null || windowAttached) {
+        if (parentActivity == null || parentActivity.isFinishing() || windowView == null) {
             return;
         }
         try {
-            AndroidUtilities.setPreferredMaxRefreshRate(windowManager, windowView, windowLayoutParams);
-            windowManager.addView(windowView, windowLayoutParams);
-            windowAttached = true;
+            hidingBubble = false;
+            if (bubbleAnimator != null) {
+                bubbleAnimator.cancel();
+                bubbleAnimator = null;
+            }
+            if (!windowAttached) {
+                AndroidUtilities.setPreferredMaxRefreshRate(windowManager, windowView, windowLayoutParams);
+                windowManager.addView(windowView, windowLayoutParams);
+                windowAttached = true;
+            }
             hidden = false;
             showWithAnimation();
         } catch (Exception ignore) { }

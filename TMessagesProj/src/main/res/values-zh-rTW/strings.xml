@@ -517,4 +517,46 @@
     <string name="KronoThemeEditorOpacity">不透明度</string>
     <string name="KronoThemeEditorBrightness">亮度</string>
     <string name="KronoThemeEditorApply">套用</string>
+    <string name="KronoThemeEditorHoldToCompare">長按對比原色</string>
+
+    <!-- KronoGram Audit Localization -->
+    <string name="KronoGlassLiquidSpecular">Liquid Glass（高光）</string>
+    <string name="KronoBackupCatThemes">主題</string>
+    <string name="KronoBackupCatNotifications">通知</string>
+    <string name="KronoBackupCatNone">無</string>
+    <string name="KronoBackupNever">從未</string>
+    <string name="KronoBackupSavedCaption">KronoGram 備份\n日期：%1$s\n裝置：%2$s\n包含：%3$s\n點擊此檔案即可還原您的設定。</string>
+    <string name="KronoBackupResetRestartHint">部分變更需要重新啟動應用程式才能完全生效。</string>
+    <string name="KronoBackupErrWriteFailed">無法寫入備份檔案</string>
+    <string name="KronoBackupErrNoCategory">請至少選擇一個要備份的類別。</string>
+    <string name="KronoBackupErrEmpty">備份檔案為空。</string>
+    <string name="KronoBackupErrInvalidFile">此檔案不是有效的 KronoGram 備份。</string>
+    <string name="KronoBackupErrUnsupportedVersion">不支援的備份版本（%1$d）。請更新 KronoGram。</string>
+    <string name="KronoBackupErrNoSections">此備份不包含可還原的資料項目。</string>
+    <string name="KronoBackupErrReadFailed">無法開啟或讀取所選檔案。</string>
+    <string name="KronoBackupErrLoginRequired">您必須先登入才能將備份傳送至已儲存訊息。</string>
+    <string name="KronoBackupErrCloudCorrupted">雲端備份中繼資料已損毀。</string>
+    <string name="KronoBackupErrCloudOperation">雲端備份作業失敗。</string>
+    <string name="KronoBackupErrCloudTooLarge">備份大小超過 Telegram CloudStorage 上限，請改用檔案匯出。</string>
+    <string name="KronoBackupErrCloudNone">找不到此帳號的雲端備份。</string>
+    <string name="KronoBackupErrCloudMissingChunk">雲端備份不完整（缺少第 %1$d 區塊）。</string>
+    <string name="KronoBackupErrIntegrity">備份完整性驗證失敗（資料已損毀）。</string>
+    <string name="KronoBackupErrBotNotFound">找不到用於雲端備份的 @%1$s。</string>
+    <string name="KronoBackupErrConnection">連線至 Telegram 時發生錯誤。</string>
+    <string name="KronoBackupErrBotUnsupported">@%1$s 不支援 CloudStorage。</string>
+    <string name="KronoBackupErrFloodWait">請求過於頻繁，請稍後再試。</string>
+    <string name="KronoBackupErrTelegram">Telegram 錯誤：%1$s</string>
+    <string name="KronoBackupErrFileTooLarge">備份檔案超出允許的最大大小。</string>
+    <string name="KronoVoiceErrUnsupportedLang">不支援所選的語音轉文字語言。</string>
+    <string name="KronoVoiceModelReady">語音模型已就緒（%1$s）</string>
+    <string name="KronoVoiceErrDownloadModel">無法下載離線語音模型。</string>
+    <string name="KronoVoiceErrDownloadAudio">無法下載待轉錄的音訊檔案。</string>
+    <string name="KronoVoiceDownloadingOnce">正在首次下載離線語音模型（%1$s，%2$s）…</string>
+    <string name="KronoVoiceErrTranscribe">無法轉錄此語音訊息。</string>
+    <string name="KronoVoiceErrStorage">準備離線語音模型時發生儲存錯誤。</string>
+    <string name="KronoVoiceErrDownloadHttp">下載失敗（HTTP %1$d）。</string>
+    <string name="KronoVoicePreparingModel">正在準備離線語音模型（%1$s）…</string>
+    <string name="KronoVoiceErrModelCorrupt">下載的語音模型已損毀，請重試。</string>
+    <string name="KronoVoiceErrDecodeAudio">無法解碼音訊串流。</string>
+    <string name="KronoVoiceErrDecodeTimeout">音訊解碼逾時。</string>
 </resources>
