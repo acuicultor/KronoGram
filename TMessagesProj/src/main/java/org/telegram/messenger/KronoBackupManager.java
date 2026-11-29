@@ -913,6 +913,7 @@ public class KronoBackupManager {
         final int prevTabMode = KronoConfig.tabMode;
         final int prevTabStyle = KronoConfig.tabStyle;
         final boolean prevHideAllChatsTab = KronoConfig.hideAllChatsTab;
+        final boolean prevHideContactsTab = KronoConfig.hideContactsTab;
 
         RollbackSession rollback = new RollbackSession();
         setSuppressObserver(true);
@@ -1429,6 +1430,9 @@ public class KronoBackupManager {
                     }
                 }
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
+                if (KronoConfig.hideContactsTab != prevHideContactsTab) {
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.contactsTabVisibleToggled);
+                }
                 if (shouldNotifyEmoji) {
                     NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.emojiLoaded);
                 }
