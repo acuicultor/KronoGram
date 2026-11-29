@@ -504,6 +504,7 @@
     <string name="KronoThemeEditorBefore">修改前</string>
     <string name="KronoThemeEditorAfter">修改后</string>
     <string name="KronoThemeEditorContrast">对比度</string>
+    <string name="KronoThemeEditorContrastLow">低</string>
     <string name="KronoThemeEditorRecentColors">最近使用的颜色</string>
     <string name="KronoThemeEditorThemePalette">当前主题色板</string>
     <string name="KronoThemeEditorOpacity">不透明度</string>

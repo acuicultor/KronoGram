@@ -853,8 +853,12 @@ public class KronoThemeEditorView {
                     openColorPickerForKey(group.get(0).getCurrentKey(), group);
                 }
             });
-            int maxListHeight = Math.max(AndroidUtilities.dp(260), (int) (AndroidUtilities.displaySize.y * 0.48f));
-            root.addView(listView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, maxListHeight));
+            int availableHeight = Math.max(
+                    AndroidUtilities.dp(420),
+                    AndroidUtilities.displaySize.y - AndroidUtilities.statusBarHeight - AndroidUtilities.navigationBarHeight
+            );
+            int maxListPx = Math.max(AndroidUtilities.dp(220), (int) (availableHeight * 0.50f));
+            root.addView(listView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, maxListPx));
 
             View divider = new View(context);
             divider.setBackgroundColor(dividerColor);
@@ -969,19 +973,33 @@ public class KronoThemeEditorView {
                 title.setTag("title");
                 title.setTextColor(textColor);
                 title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-                title.setSingleLine(true);
+                title.setSingleLine(false);
+                title.setMaxLines(2);
                 title.setEllipsize(TextUtils.TruncateAt.END);
+                title.setLineSpacing(AndroidUtilities.dp(1.5f), 1.0f);
                 col.addView(title, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
                 TextView sub = new TextView(mContext);
                 sub.setTag("sub");
                 sub.setTextColor(subTextColor);
-                sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-                sub.setSingleLine(true);
+                sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
+                sub.setSingleLine(false);
+                sub.setMaxLines(2);
                 sub.setEllipsize(TextUtils.TruncateAt.END);
                 col.addView(sub, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
 
-                row.addView(col, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+                row.addView(col, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 10, 0));
+
+                TextView hexBadge = new TextView(mContext);
+                hexBadge.setTag("hex");
+                hexBadge.setTextColor(subTextColor);
+                hexBadge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+                hexBadge.setTypeface(AndroidUtilities.bold());
+                hexBadge.setSingleLine(true);
+                hexBadge.setGravity(Gravity.CENTER);
+                hexBadge.setPadding(AndroidUtilities.dp(7), AndroidUtilities.dp(3), AndroidUtilities.dp(7), AndroidUtilities.dp(3));
+                row.addView(hexBadge, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+
                 return new RecyclerListView.Holder(row);
             }
 
@@ -1004,7 +1022,16 @@ public class KronoThemeEditorView {
                 title.setText(localized);
 
                 TextView sub = holder.itemView.findViewWithTag("sub");
-                sub.setText(raw + " · " + KronoThemeColorPickerSheet.formatHex(color, true));
+                sub.setText(raw);
+
+                TextView hexBadge = holder.itemView.findViewWithTag("hex");
+                if (hexBadge != null) {
+                    hexBadge.setText(KronoThemeColorPickerSheet.formatHex(color, true));
+                    GradientDrawable pill = new GradientDrawable();
+                    pill.setCornerRadius(AndroidUtilities.dp(6));
+                    pill.setColor(Theme.isCurrentThemeDark() ? 0x1AFFFFFF : 0x10000000);
+                    hexBadge.setBackground(pill);
+                }
             }
         }
     }

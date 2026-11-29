@@ -12185,6 +12185,7 @@
     <string name="KronoThemeEditorBefore">Before</string>
     <string name="KronoThemeEditorAfter">After</string>
     <string name="KronoThemeEditorContrast">Contrast</string>
+    <string name="KronoThemeEditorContrastLow">Low</string>
     <string name="KronoThemeEditorRecentColors">Recent colors</string>
     <string name="KronoThemeEditorThemePalette">Theme palette</string>
     <string name="KronoThemeEditorOpacity">Opacity</string>

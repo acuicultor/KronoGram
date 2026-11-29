@@ -504,6 +504,7 @@
     <string name="KronoThemeEditorBefore">Avant</string>
     <string name="KronoThemeEditorAfter">Après</string>
     <string name="KronoThemeEditorContrast">Contraste</string>
+    <string name="KronoThemeEditorContrastLow">Faible</string>
     <string name="KronoThemeEditorRecentColors">Couleurs récentes</string>
     <string name="KronoThemeEditorThemePalette">Palette du thème</string>
     <string name="KronoThemeEditorOpacity">Opacité</string>

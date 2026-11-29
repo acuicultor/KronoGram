@@ -252,6 +252,277 @@ public final class ThemeKeyLocalizer {
                 "Text der Hauptschaltfläche", "نص الزر الرئيسي", "Текст основної кнопки", "Ana düğme metni",
                 "기본 버튼 텍스트", "メインボタンテキスト", "Hoofdknoptekst");
 
+        // ActionBar & Selection mode (complete natural coverage)
+        ex("actionBarActionModeDefault",
+                "Selection bar background", "Barra de selección: fondo", "Панель выбора: фон", "选择栏背景", "選取列背景",
+                "Barra selezione: sfondo", "Barre de sélection : fond", "Barra de seleção: fundo",
+                "Auswahlleiste: Hintergrund", "شريط التحديد: الخلفية", "Панель вибору: фон", "Seçim çubuğu arka planı",
+                "선택 바 배경", "選択バーの背景", "Selectiebalk achtergrond");
+        ex("actionBarActionModeDefaultTop",
+                "Selection bar status bar", "Barra de selección: barra de estado", "Панель выбора: строка состояния", "选择栏状态栏", "選取列狀態列",
+                "Barra selezione: barra di stato", "Barre de sélection : barre d'état", "Barra de seleção: barra de status",
+                "Auswahlleiste: Statusleiste", "شريط التحديد: شريط الحالة", "Панель вибору: рядок стану", "Seçim çubuğu durum çubuğu",
+                "선택 바 상태 표시줄", "選択バーのステータスバー", "Selectiebalk statusbalk");
+        ex("actionBarActionModeDefaultIcon",
+                "Selection bar icons", "Barra de selección: iconos", "Панель выбора: иконки", "选择栏图标", "選取列圖示",
+                "Barra selezione: icone", "Barre de sélection : icônes", "Barra de seleção: ícones",
+                "Auswahlleiste: Symbole", "شريط التحديد: الأيقونات", "Панель вибору: іконки", "Seçim çubuğu simgeleri",
+                "선택 바 아이콘", "選択バーのアイコン", "Selectiebalk pictogrammen");
+        ex("actionBarActionModeDefaultSelector",
+                "Selection bar tap highlight", "Barra de selección: efecto al pulsar", "Панель выбора: подсветка нажатия", "选择栏点击高亮", "選取列點擊高亮",
+                "Barra selezione: effetto tocco", "Barre de sélection : appui", "Barra de seleção: destaque ao tocar",
+                "Auswahlleiste: Tipp-Effekt", "شريط التحديد: تمييز الضغط", "Панель вибору: підсвітка натискання", "Seçim çubuğu dokunma vurgusu",
+                "선택 바 터치 강조", "選択バーのタップ強調", "Selectiebalk tikaccent");
+        ex("actionBarActionModeReaction",
+                "Selection bar reaction background", "Barra de selección: fondo de reacción", "Панель выбора: фон реакции", "选择栏回应背景", "選取列回應背景",
+                "Barra selezione: sfondo reazione", "Barre de sélection : fond réaction", "Barra de seleção: fundo de reação",
+                "Auswahlleiste: Reaktionshintergrund", "شريط التحديد: خلفية التفاعل", "Панель вибору: фон реакції", "Seçim çubuğu tepki arka planı",
+                "선택 바 반응 배경", "選択バーのリアクション背景", "Selectiebalk reactie-achtergrond");
+        ex("actionBarActionModeReactionText",
+                "Selection bar reaction text", "Barra de selección: texto de reacción", "Панель выбора: текст реакции", "选择栏回应文字", "選取列回應文字",
+                "Barra selezione: testo reazione", "Barre de sélection : texte réaction", "Barra de seleção: texto de reação",
+                "Auswahlleiste: Reaktionstext", "شريط التحديد: نص التفاعل", "Панель вибору: текст реакції", "Seçim çubuğu tepki metni",
+                "선택 바 반응 텍스트", "選択バーのリアクション文字", "Selectiebalk reactietekst");
+        ex("actionBarActionModeReactionDot",
+                "Selection bar reaction dot", "Barra de selección: punto de reacción", "Панель выбора: точка реакции", "选择栏回应圆点", "選取列回應圓點",
+                "Barra selezione: punto reazione", "Barre de sélection : point réaction", "Barra de seleção: ponto de reação",
+                "Auswahlleiste: Reaktionspunkt", "شريط التحديد: نقطة التفاعل", "Панель вибору: крапка реакції", "Seçim çubuğu tepki noktası",
+                "선택 바 반응 점", "選択バーのリアクション点", "Selectiebalk reactiestip");
+        ex("actionBarWhiteSelector",
+                "White top bar tap highlight", "Barra superior blanca: efecto al pulsar", "Светлая верхняя панель: нажатие", "浅色顶部栏点击高亮", "淺色頂部列點擊高亮",
+                "Barra chiara: effetto tocco", "Barre claire : effet d'appui", "Barra clara: destaque ao tocar",
+                "Helle Aktionsleiste: Tipp-Effekt", "الشريط الفاتح: تمييز الضغط", "Світла верхня панель: натискання", "Açık üst çubuk dokunma vurgusu",
+                "밝은 상단 바 터치 강조", "明るい上部バーのタップ強調", "Lichte bovenbalk tikaccent");
+        ex("actionBarDefaultSubmenuBackground",
+                "Top bar menu background", "Menú superior: fondo", "Меню верхней панели: фон", "顶部栏菜单背景", "頂部列選單背景",
+                "Menu superiore: sfondo", "Menu supérieur : fond", "Menu superior: fundo",
+                "Aktionsmenü: Hintergrund", "قائمة الشريط العلوي: الخلفية", "Меню верхньої панелі: фон", "Üst menü arka planı",
+                "상단 메뉴 배경", "上部メニューの背景", "Bovenmenu achtergrond");
+        ex("actionBarDefaultSubmenuItem",
+                "Top bar menu item text", "Menú superior: texto de opción", "Меню верхней панели: текст", "顶部栏菜单项文字", "頂部列選單項文字",
+                "Menu superiore: testo voce", "Menu supérieur : texte", "Menu superior: texto do item",
+                "Aktionsmenü: Eintragstext", "قائمة الشريط العلوي: نص العنصر", "Меню верхньої панелі: текст", "Üst menü öğe metni",
+                "상단 메뉴 항목 텍스트", "上部メニュー項目の文字", "Bovenmenu itemtekst");
+        ex("actionBarDefaultSubmenuItemIcon",
+                "Top bar menu item icon", "Menú superior: icono de opción", "Меню верхней панели: иконка", "顶部栏菜单项图标", "頂部列選單項圖示",
+                "Menu superiore: icona voce", "Menu supérieur : icône", "Menu superior: ícone do item",
+                "Aktionsmenü: Eintragssymbol", "قائمة الشريط العلوي: أيقونة العنصر", "Меню верхньої панелі: іконка", "Üst menü öğe simgesi",
+                "상단 메뉴 항목 아이콘", "上部メニュー項目のアイコン", "Bovenmenu itempictogram");
+        ex("actionBarDefaultSubmenuSeparator",
+                "Top bar menu divider", "Menú superior: separador", "Меню верхней панели: разделитель", "顶部栏菜单分隔线", "頂部列選單分隔線",
+                "Menu superiore: divisore", "Menu supérieur : séparateur", "Menu superior: separador",
+                "Aktionsmenü: Trennlinie", "قائمة الشريط العلوي: الفاصل", "Меню верхньої панелі: роздільник", "Üst menü ayırıcısı",
+                "상단 메뉴 구분선", "上部メニューの区切り線", "Bovenmenu scheidingslijn");
+        ex("actionBarTabActiveText",
+                "Top bar active tab text", "Pestañas superiores: texto activo", "Верхние вкладки: активный текст", "顶部标签页激活文字", "頂部分頁啟用文字",
+                "Schede superiori: testo attivo", "Onglets supérieurs : texte actif", "Abas superiores: texto ativo",
+                "Obere Tabs: aktiver Text", "التبويبات العلوية: النص النشط", "Верхні вкладки: активний текст", "Üst sekmeler: etkin metin",
+                "상단 탭 활성 텍스트", "上部タブのアクティブ文字", "Boventabbladen actieve tekst");
+        ex("actionBarTabUnactiveText",
+                "Top bar inactive tab text", "Pestañas superiores: texto inactivo", "Верхние вкладки: неактивный текст", "顶部标签页未激活文字", "頂部分頁未啟用文字",
+                "Schede superiori: testo inattivo", "Onglets supérieurs : texte inactif", "Abas superiores: texto inativo",
+                "Obere Tabs: inaktiver Text", "التبويبات العلوية: النص غير النشط", "Верхні вкладки: неактивний текст", "Üst sekmeler: pasif metin",
+                "상단 탭 비활성 텍스트", "上部タブの非アクティブ文字", "Boventabbladen inactieve tekst");
+        ex("actionBarTabLine",
+                "Top bar active tab indicator", "Pestañas superiores: línea indicadora", "Верхние вкладки: полоса индикатора", "顶部标签页指示线", "頂部分頁指示線",
+                "Schede superiori: linea attiva", "Onglets supérieurs : ligne active", "Abas superiores: linha indicadora",
+                "Obere Tabs: Indikatorlinie", "التبويبات العلوية: خط المؤشر", "Верхні вкладки: лінія індикатора", "Üst sekmeler: gösterge çizgisi",
+                "상단 탭 표시선", "上部タブのインジケーター線", "Boventabbladen indicatorlijn");
+        ex("actionBarTabSelector",
+                "Top bar tab tap highlight", "Pestañas superiores: efecto al pulsar", "Верхние вкладки: подсветка нажатия", "顶部标签页点击高亮", "頂部分頁點擊高亮",
+                "Schede superiori: effetto tocco", "Onglets supérieurs : effet d'appui", "Abas superiores: destaque ao tocar",
+                "Obere Tabs: Tipp-Effekt", "التبويبات العلوية: تمييز الضغط", "Верхні вкладки: підсвітка натискання", "Üst sekmeler: dokunma vurgusu",
+                "상단 탭 터치 강조", "上部タブのタップ強調", "Boventabbladen tikaccent");
+        ex("actionBarDefaultArchived",
+                "Archived top bar background", "Barra de archivados: fondo", "Панель архива: фон", "归档顶部栏背景", "封存頂部列背景",
+                "Barra archivio: sfondo", "Barre archives : fond", "Barra de arquivados: fundo",
+                "Archiv-Aktionsleiste: Hintergrund", "شريط الأرشيف: الخلفية", "Панель архіву: фон", "Arşiv üst çubuğu arka planı",
+                "보관함 상단 바 배경", "アーカイブ上部バー背景", "Archief bovenbalk achtergrond");
+        ex("actionBarDefaultArchivedIcon",
+                "Archived top bar icons", "Barra de archivados: iconos", "Панель архива: иконки", "归档顶部栏图标", "封存頂部列圖示",
+                "Barra archivio: icone", "Barre archives : icônes", "Barra de arquivados: ícones",
+                "Archiv-Aktionsleiste: Symbole", "شريط الأرشيف: الأيقونات", "Панель архіву: іконки", "Arşiv üst çubuğu simgeleri",
+                "보관함 상단 바 아이콘", "アーカイブ上部バーアイコン", "Archief bovenbalk pictogrammen");
+        ex("actionBarDefaultArchivedTitle",
+                "Archived top bar title", "Barra de archivados: título", "Панель архива: заголовок", "归档顶部栏标题", "封存頂部列標題",
+                "Barra archivio: titolo", "Barre archives : titre", "Barra de arquivados: título",
+                "Archiv-Aktionsleiste: Titel", "شريط الأرشيف: العنوان", "Панель архіву: заголовок", "Arşiv üst çubuğu başlığı",
+                "보관함 상단 바 제목", "アーカイブ上部バータイトル", "Archief bovenbalk titel");
+        ex("actionBarDefaultArchivedSelector",
+                "Archived top bar tap highlight", "Barra de archivados: efecto al pulsar", "Панель архива: нажатие", "归档顶部栏点击高亮", "封存頂部列點擊高亮",
+                "Barra archivio: effetto tocco", "Barre archives : appui", "Barra de arquivados: destaque",
+                "Archiv-Aktionsleiste: Tipp-Effekt", "شريط الأرشيف: تمييز الضغط", "Панель архіву: натискання", "Arşiv üst çubuğu dokunma vurgusu",
+                "보관함 상단 바 터치 강조", "アーカイブ上部バータップ強調", "Archief bovenbalk tikaccent");
+        ex("actionBarDefaultArchivedSearch",
+                "Archived top bar search text", "Barra de archivados: texto de búsqueda", "Панель архива: текст поиска", "归档顶部栏搜索文字", "封存頂部列搜尋文字",
+                "Barra archivio: testo ricerca", "Barre archives : texte recherche", "Barra de arquivados: texto de busca",
+                "Archiv-Aktionsleiste: Suchtext", "شريط الأرشيف: نص البحث", "Панель архіву: текст пошуку", "Arşiv üst çubuğu arama metni",
+                "보관함 상단 바 검색 텍스트", "アーカイブ上部バー検索文字", "Archief bovenbalk zoektekst");
+        ex("actionBarDefaultSearchArchivedPlaceholder",
+                "Archived top bar search hint", "Barra de archivados: sugerencia de búsqueda", "Панель архива: подсказка поиска", "归档顶部栏搜索提示", "封存頂部列搜尋提示",
+                "Barra archivio: suggerimento ricerca", "Barre archives : indice recherche", "Barra de arquivados: dica de busca",
+                "Archiv-Aktionsleiste: Suchhinweis", "شريط الأرشيف: تلميح البحث", "Панель архіву: підказка пошуку", "Arşiv üst çubuğu arama ipucu",
+                "보관함 상단 바 검색 힌트", "アーカイブ上部バー検索ヒント", "Archief bovenbalk zoekhint");
+        ex("actionBarBrowser",
+                "In-app browser top bar", "Navegador interno: barra superior", "Встроенный браузер: верхняя панель", "内置浏览器顶部栏", "內建瀏覽器頂部列",
+                "Browser interno: barra superiore", "Navigateur intégré : barre supérieure", "Navegador interno: barra superior",
+                "In-App-Browser: Aktionsleiste", "المتصفح الداخلي: الشريط العلوي", "Вбудований браузер: верхня панель", "Uygulama içi tarayıcı üst çubuğu",
+                "인앱 브라우저 상단 바", "アプリ内ブラウザ上部バー", "In-app browser bovenbalk");
+
+        // High-frequency Chat incoming/outgoing reply, time, bubble, and text keys
+        ex("chat_messageTextIn",
+                "Chat (incoming): message text", "Chat (recibido): texto del mensaje", "Чат (входящие): текст сообщения", "聊天（收到）：消息文字", "聊天（收到）：訊息文字",
+                "Chat (ricevuti): testo messaggio", "Chat (reçus) : texte du message", "Chat (recebidas): texto da mensagem",
+                "Chat (eingehend): Nachrichtentext", "المحادثة (وارد): نص الرسالة", "Чат (вхідні): текст повідомлення", "Sohbet (gelen): mesaj metni",
+                "채팅 (수신): 메시지 텍스트", "チャット（受信）：メッセージ文字", "Chat (inkomend): berichttekst");
+        ex("chat_messageTextOut",
+                "Chat (outgoing): message text", "Chat (enviado): texto del mensaje", "Чат (исходящие): текст сообщения", "聊天（发送）：消息文字", "聊天（傳送）：訊息文字",
+                "Chat (inviati): testo messaggio", "Chat (envoyés) : texte du message", "Chat (enviadas): texto da mensagem",
+                "Chat (ausgehend): Nachrichtentext", "المحادثة (صادر): نص الرسالة", "Чат (вихідні): текст повідомлення", "Sohbet (giden): mesaj metni",
+                "채팅 (발신): 메시지 텍스트", "チャット（送信）：メッセージ文字", "Chat (uitgaand): berichttekst");
+        ex("chat_messageLinkIn",
+                "Chat (incoming): link text", "Chat (recibido): texto de enlace", "Чат (входящие): ссылка", "聊天（收到）：链接文字", "聊天（收到）：連結文字",
+                "Chat (ricevuti): testo link", "Chat (reçus) : lien", "Chat (recebidas): texto do link",
+                "Chat (eingehend): Link-Text", "المحادثة (وارد): نص الرابط", "Чат (вхідні): посилання", "Sohbet (gelen): bağlantı metni",
+                "채팅 (수신): 링크 텍스트", "チャット（受信）：リンク文字", "Chat (inkomend): linktekst");
+        ex("chat_messageLinkOut",
+                "Chat (outgoing): link text", "Chat (enviado): texto de enlace", "Чат (исходящие): ссылка", "聊天（发送）：链接文字", "聊天（傳送）：連結文字",
+                "Chat (inviati): testo link", "Chat (envoyés) : lien", "Chat (enviadas): texto do link",
+                "Chat (ausgehend): Link-Text", "المحادثة (صادر): نص الرابط", "Чат (вихідні): посилання", "Sohbet (giden): bağlantı metni",
+                "채팅 (발신): 링크 텍스트", "チャット（送信）：リンク文字", "Chat (uitgaand): linktekst");
+        ex("chat_inBubbleSelected",
+                "Chat (incoming): selected bubble", "Chat (recibido): burbuja seleccionada", "Чат (входящие): выбранный пузырь", "聊天（收到）：选中气泡", "聊天（收到）：選取氣泡",
+                "Chat (ricevuti): fumetto selezionato", "Chat (reçus) : bulle sélectionnée", "Chat (recebidas): balão selecionado",
+                "Chat (eingehend): ausgewählte Blase", "المحادثة (وارد): الفقاعة المحددة", "Чат (вхідні): вибрана бульбашка", "Sohbet (gelen): seçili balon",
+                "채팅 (수신): 선택된 말풍선", "チャット（受信）：選択中の吹き出し", "Chat (inkomend): geselecteerde ballon");
+        ex("chat_outBubbleSelected",
+                "Chat (outgoing): selected bubble", "Chat (enviado): burbuja seleccionada", "Чат (исходящие): выбранный пузырь", "聊天（发送）：选中气泡", "聊天（傳送）：選取氣泡",
+                "Chat (inviati): fumetto selezionato", "Chat (envoyés) : bulle sélectionnée", "Chat (enviadas): balão selecionado",
+                "Chat (ausgehend): ausgewählte Blase", "المحادثة (صادر): الفقاعة المحددة", "Чат (вихідні): вибрана бульбашка", "Sohbet (giden): seçili balon",
+                "채팅 (발신): 선택된 말풍선", "チャット（送信）：選択中の吹き出し", "Chat (uitgaand): geselecteerde ballon");
+        ex("chat_inReplyLine",
+                "Chat (incoming): reply vertical line", "Chat (recibido): línea de respuesta", "Чат (входящие): линия ответа", "聊天（收到）：回复竖线", "聊天（收到）：回覆直線",
+                "Chat (ricevuti): linea di risposta", "Chat (reçus) : ligne de réponse", "Chat (recebidas): linha de resposta",
+                "Chat (eingehend): Antwortlinie", "المحادثة (وارد): خط الرد", "Чат (вхідні): лінія відповіді", "Sohbet (gelen): yanıt çizgisi",
+                "채팅 (수신): 답장 세로선", "チャット（受信）：返信ライン", "Chat (inkomend): antwoordlijn");
+        ex("chat_outReplyLine",
+                "Chat (outgoing): reply vertical line", "Chat (enviado): línea de respuesta", "Чат (исходящие): линия ответа", "聊天（发送）：回复竖线", "聊天（傳送）：回覆直線",
+                "Chat (inviati): linea di risposta", "Chat (envoyés) : ligne de réponse", "Chat (enviadas): linha de resposta",
+                "Chat (ausgehend): Antwortlinie", "المحادثة (صادر): خط الرد", "Чат (вихідні): лінія відповіді", "Sohbet (giden): yanıt çizgisi",
+                "채팅 (발신): 답장 세로선", "チャット（送信）：返信ライン", "Chat (uitgaand): antwoordlijn");
+        ex("chat_outReplyLine2",
+                "Chat (outgoing): reply secondary line", "Chat (enviado): línea de respuesta 2", "Чат (исходящие): вторая линия ответа", "聊天（发送）：回复次竖线", "聊天（傳送）：回覆次直線",
+                "Chat (inviati): linea di risposta 2", "Chat (envoyés) : ligne de réponse 2", "Chat (enviadas): linha de resposta 2",
+                "Chat (ausgehend): Antwortlinie 2", "المحادثة (صادر): خط الرد 2", "Чат (вихідні): друга лінія відповіді", "Sohbet (giden): 2. yanıt çizgisi",
+                "채팅 (발신): 답장 보조 선", "チャット（送信）：返信ライン2", "Chat (uitgaand): tweede antwoordlijn");
+        ex("chat_inReplyNameText",
+                "Chat (incoming): reply sender name", "Chat (recibido): nombre en respuesta", "Чат (входящие): имя в ответе", "聊天（收到）：回复发送者名称", "聊天（收到）：回覆傳送者名稱",
+                "Chat (ricevuti): nome nella risposta", "Chat (reçus) : nom dans la réponse", "Chat (recebidas): nome na resposta",
+                "Chat (eingehend): Name in Antwort", "المحادثة (وارد): اسم المرسل في الرد", "Чат (вхідні): ім'я у відповіді", "Sohbet (gelen): yanıttaki ad",
+                "채팅 (수신): 답장 발신자 이름", "チャット（受信）：返信の送信者名", "Chat (inkomend): naam in antwoord");
+        ex("chat_outReplyNameText",
+                "Chat (outgoing): reply sender name", "Chat (enviado): nombre en respuesta", "Чат (исходящие): имя в ответе", "聊天（发送）：回复发送者名称", "聊天（傳送）：回覆傳送者名稱",
+                "Chat (inviati): nome nella risposta", "Chat (envoyés) : nom dans la réponse", "Chat (enviadas): nome na resposta",
+                "Chat (ausgehend): Name in Antwort", "المحادثة (صادر): اسم المرسل في الرد", "Чат (вихідні): ім'я у відповіді", "Sohbet (giden): yanıttaki ad",
+                "채팅 (발신): 답장 발신자 이름", "チャット（送信）：返信の送信者名", "Chat (uitgaand): naam in antwoord");
+        ex("chat_inReplyMessageText",
+                "Chat (incoming): reply message text", "Chat (recibido): texto de respuesta", "Чат (входящие): текст ответа", "聊天（收到）：回复消息文字", "聊天（收到）：回覆訊息文字",
+                "Chat (ricevuti): testo della risposta", "Chat (reçus) : texte de la réponse", "Chat (recebidas): texto da resposta",
+                "Chat (eingehend): Antworttext", "المحادثة (وارد): نص الرسالة في الرد", "Чат (вхідні): текст відповіді", "Sohbet (gelen): yanıt mesaj metni",
+                "채팅 (수신): 답장 메시지 텍스트", "チャット（受信）：返信メッセージ文字", "Chat (inkomend): antwoordtekst");
+        ex("chat_outReplyMessageText",
+                "Chat (outgoing): reply message text", "Chat (enviado): texto de respuesta", "Чат (исходящие): текст ответа", "聊天（发送）：回复消息文字", "聊天（傳送）：回覆訊息文字",
+                "Chat (inviati): testo della risposta", "Chat (envoyés) : texte de la réponse", "Chat (enviadas): texto da resposta",
+                "Chat (ausgehend): Antworttext", "المحادثة (صادر): نص الرسالة في الرد", "Чат (вихідні): текст відповіді", "Sohbet (giden): yanıt mesaj metni",
+                "채팅 (발신): 답장 메시지 텍스트", "チャット（送信）：返信メッセージ文字", "Chat (uitgaand): antwoordtekst");
+        ex("chat_inReplyMediaMessageText",
+                "Chat (incoming): reply media label", "Chat (recibido): multimedia en respuesta", "Чат (входящие): медиа в ответе", "聊天（收到）：回复媒体文字", "聊天（收到）：回覆媒體文字",
+                "Chat (ricevuti): media nella risposta", "Chat (reçus) : média dans la réponse", "Chat (recebidas): mídia na resposta",
+                "Chat (eingehend): Medientext in Antwort", "المحادثة (وارد): نص الوسائط في الرد", "Чат (вхідні): медіа у відповіді", "Sohbet (gelen): yanıttaki medya metni",
+                "채팅 (수신): 답장 미디어 텍스트", "チャット（受信）：返信メディア文字", "Chat (inkomend): mediatekst in antwoord");
+        ex("chat_outReplyMediaMessageText",
+                "Chat (outgoing): reply media label", "Chat (enviado): multimedia en respuesta", "Чат (исходящие): медиа в ответе", "聊天（发送）：回复媒体文字", "聊天（傳送）：回覆媒體文字",
+                "Chat (inviati): media nella risposta", "Chat (envoyés) : média dans la réponse", "Chat (enviadas): mídia na resposta",
+                "Chat (ausgehend): Medientext in Antwort", "المحادثة (صادر): نص الوسائط في الرد", "Чат (вихідні): медіа у відповіді", "Sohbet (giden): yanıttaki medya metni",
+                "채팅 (발신): 답장 미디어 텍스트", "チャット（送信）：返信メディア文字", "Chat (uitgaand): mediatekst in antwoord");
+        ex("chat_inReplyMediaMessageSelectedText",
+                "Chat (incoming): reply media (selected)", "Chat (recibido): multimedia en respuesta (seleccionado)", "Чат (входящие): медиа в ответе (выбрано)", "聊天（收到）：回复媒体文字（选中）", "聊天（收到）：回覆媒體文字（選取）",
+                "Chat (ricevuti): media risposta (selezionato)", "Chat (reçus) : média réponse (sélectionné)", "Chat (recebidas): mídia na resposta (selecionado)",
+                "Chat (eingehend): Antwort-Medien (ausgewählt)", "المحادثة (وارد): وسائط الرد (محدد)", "Чат (вхідні): медіа у відповіді (вибрано)", "Sohbet (gelen): yanıttaki medya (seçili)",
+                "채팅 (수신): 답장 미디어 (선택됨)", "チャット（受信）：返信メディア（選択中）", "Chat (inkomend): antwoordmedia (geselecteerd)");
+        ex("chat_outReplyMediaMessageSelectedText",
+                "Chat (outgoing): reply media (selected)", "Chat (enviado): multimedia en respuesta (seleccionado)", "Чат (исходящие): медиа в ответе (выбрано)", "聊天（发送）：回复媒体文字（选中）", "聊天（傳送）：回覆媒體文字（選取）",
+                "Chat (inviati): media risposta (selezionato)", "Chat (envoyés) : média réponse (sélectionné)", "Chat (enviadas): mídia na resposta (selecionado)",
+                "Chat (ausgehend): Antwort-Medien (ausgewählt)", "المحادثة (صادر): وسائط الرد (محدد)", "Чат (вихідні): медіа у відповіді (вибрано)", "Sohbet (giden): yanıttaki medya (seçili)",
+                "채팅 (발신): 답장 미디어 (선택됨)", "チャット（送信）：返信メディア（選択中）", "Chat (uitgaand): antwoordmedia (geselecteerd)");
+        ex("chat_inTimeText",
+                "Chat (incoming): message time", "Chat (recibido): hora del mensaje", "Чат (входящие): время сообщения", "聊天（收到）：消息时间", "聊天（收到）：訊息時間",
+                "Chat (ricevuti): ora del messaggio", "Chat (reçus) : heure du message", "Chat (recebidas): hora da mensagem",
+                "Chat (eingehend): Uhrzeit", "المحادثة (وارد): وقت الرسالة", "Чат (вхідні): час повідомлення", "Sohbet (gelen): mesaj saati",
+                "채팅 (수신): 메시지 시간", "チャット（受信）：メッセージ時刻", "Chat (inkomend): berichttijd");
+        ex("chat_outTimeText",
+                "Chat (outgoing): message time", "Chat (enviado): hora del mensaje", "Чат (исходящие): время сообщения", "聊天（发送）：消息时间", "聊天（傳送）：訊息時間",
+                "Chat (inviati): ora del messaggio", "Chat (envoyés) : heure du message", "Chat (enviadas): hora da mensagem",
+                "Chat (ausgehend): Uhrzeit", "المحادثة (صادر): وقت الرسالة", "Чат (вихідні): час повідомлення", "Sohbet (giden): mesaj saati",
+                "채팅 (발신): 메시지 시간", "チャット（送信）：メッセージ時刻", "Chat (uitgaand): berichttijd");
+        ex("chat_inTimeSelectedText",
+                "Chat (incoming): time (selected)", "Chat (recibido): hora (seleccionado)", "Чат (входящие): время (выбрано)", "聊天（收到）：消息时间（选中）", "聊天（收到）：訊息時間（選取）",
+                "Chat (ricevuti): ora (selezionato)", "Chat (reçus) : heure (sélectionné)", "Chat (recebidas): hora (selecionado)",
+                "Chat (eingehend): Uhrzeit (ausgewählt)", "المحادثة (وارد): الوقت (محدد)", "Чат (вхідні): час (вибрано)", "Sohbet (gelen): saat (seçili)",
+                "채팅 (수신): 시간 (선택됨)", "チャット（受信）：時刻（選択中）", "Chat (inkomend): tijd (geselecteerd)");
+        ex("chat_outTimeSelectedText",
+                "Chat (outgoing): time (selected)", "Chat (enviado): hora (seleccionado)", "Чат (исходящие): время (выбрано)", "聊天（发送）：消息时间（选中）", "聊天（傳送）：訊息時間（選取）",
+                "Chat (inviati): ora (selezionato)", "Chat (envoyés) : heure (sélectionné)", "Chat (enviadas): hora (selecionado)",
+                "Chat (ausgehend): Uhrzeit (ausgewählt)", "المحادثة (صادر): الوقت (محدد)", "Чат (вихідні): час (вибрано)", "Sohbet (giden): saat (seçili)",
+                "채팅 (발신): 시간 (선택됨)", "チャット（送信）：時刻（選択中）", "Chat (uitgaand): tijd (geselecteerd)");
+
+        // Chat list high-frequency keys
+        ex("chats_name",
+                "Chat list: chat name", "Lista de chats: nombre del chat", "Список чатов: название чата", "聊天列表：会话名称", "聊天列表：對話名稱",
+                "Elenco chat: nome chat", "Liste des chats : nom du chat", "Lista de chats: nome do chat",
+                "Chatliste: Chatname", "قائمة المحادثات: اسم المحادثة", "Список чатів: назва чату", "Sohbet listesi: sohbet adı",
+                "채팅 목록: 채팅 이름", "チャット一覧：チャット名", "Chatlijst: chatnaam");
+        ex("chats_message",
+                "Chat list: message preview", "Lista de chats: vista previa del mensaje", "Список чатов: текст сообщения", "聊天列表：消息预览", "聊天列表：訊息預覽",
+                "Elenco chat: anteprima messaggio", "Liste des chats : aperçu du message", "Lista de chats: prévia da mensagem",
+                "Chatliste: Nachrichtenvorschau", "قائمة المحادثات: معاينة الرسالة", "Список чатів: текст повідомлення", "Sohbet listesi: mesaj önizlemesi",
+                "채팅 목록: 메시지 미리보기", "チャット一覧：メッセージプレビュー", "Chatlijst: berichtvoorbeeld");
+        ex("chats_date",
+                "Chat list: message date", "Lista de chats: fecha y hora", "Список чатов: дата и время", "聊天列表：日期时间", "聊天列表：日期時間",
+                "Elenco chat: data e ora", "Liste des chats : date et heure", "Lista de chats: data e hora",
+                "Chatliste: Datum und Uhrzeit", "قائمة المحادثات: التاريخ والوقت", "Список чатів: дата та час", "Sohbet listesi: tarih ve saat",
+                "채팅 목록: 날짜 및 시간", "チャット一覧：日時", "Chatlijst: datum en tijd");
+        ex("chats_unreadCounter",
+                "Chat list: unread counter badge", "Lista de chats: contador de no leídos", "Список чатов: счётчик непрочитанных", "聊天列表：未读角标", "聊天列表：未讀角標",
+                "Elenco chat: contatore non letti", "Liste des chats : compteur non lus", "Lista de chats: contador não lidas",
+                "Chatliste: Ungelesen-Zähler", "قائمة المحادثات: عداد غير المقروءة", "Список чатів: лічильник непрочитаних", "Sohbet listesi: okunmamış sayacı",
+                "채팅 목록: 읽지 않음 배지", "チャット一覧：未読バッジ", "Chatlijst: ongelezen teller");
+        ex("chats_unreadCounterMuted",
+                "Chat list: unread counter (muted)", "Lista de chats: contador (silenciado)", "Список чатов: счётчик (без звука)", "聊天列表：未读角标（静音）", "聊天列表：未讀角標（靜音）",
+                "Elenco chat: contatore (silenziato)", "Liste des chats : compteur (muet)", "Lista de chats: contador (silenciado)",
+                "Chatliste: Zähler (stumm)", "قائمة المحادثات: العداد (مكتوم)", "Список чатів: лічильник (без звуку)", "Sohbet listesi: sayaç (sessiz)",
+                "채팅 목록: 읽지 않음 배지 (음소거)", "チャット一覧：未読バッジ（ミュート）", "Chatlijst: teller (gedempt)");
+        ex("chats_unreadCounterText",
+                "Chat list: unread counter text", "Lista de chats: texto del contador", "Список чатов: текст счётчика", "聊天列表：未读数字", "聊天列表：未讀數字",
+                "Elenco chat: testo contatore", "Liste des chats : texte du compteur", "Lista de chats: texto do contador",
+                "Chatliste: Zählertext", "قائمة المحادثات: نص العداد", "Список чатів: текст лічильника", "Sohbet listesi: sayaç metni",
+                "채팅 목록: 배지 숫자", "チャット一覧：未読バッジ文字", "Chatlijst: tellertekst");
+        ex("chats_onlineCircle",
+                "Chat list: online indicator dot", "Lista de chats: indicador en línea", "Список чатов: индикатор «в сети»", "聊天列表：在线状态点", "聊天列表：線上狀態點",
+                "Elenco chat: indicatore online", "Liste des chats : indicateur en ligne", "Lista de chats: indicador online",
+                "Chatliste: Online-Indikator", "قائمة المحادثات: نقطة متصل الآن", "Список чатів: індикатор «у мережі»", "Sohbet listesi: çevrimiçi göstergesi",
+                "채팅 목록: 온라인 표시 점", "チャット一覧：オンライン表示", "Chatlijst: online-indicator");
+        ex("chats_draft",
+                "Chat list: draft label", "Lista de chats: etiqueta de borrador", "Список чатов: метка «Черновик»", "聊天列表：草稿标签", "聊天列表：草稿標籤",
+                "Elenco chat: etichetta bozza", "Liste des chats : étiquette brouillon", "Lista de chats: rótulo de rascunho",
+                "Chatliste: Entwurf-Markierung", "قائمة المحادثات: تسمية المسودة", "Список чатів: мітка «Чернетка»", "Sohbet listesi: taslak etiketi",
+                "채팅 목록: 임시저장 표시", "チャット一覧：下書きラベル", "Chatlijst: conceptlabel");
+        ex("chats_secretName",
+                "Chat list: secret chat name", "Lista de chats: nombre de chat secreto", "Список чатов: имя секретного чата", "聊天列表：私密聊天名称", "聊天列表：私密聊天名稱",
+                "Elenco chat: nome chat segreta", "Liste des chats : nom chat secret", "Lista de chats: nome do chat secreto",
+                "Chatliste: Geheimer Chatname", "قائمة المحادثات: اسم المحادثة السرية", "Список чатів: назва секретного чату", "Sohbet listesi: gizli sohbet adı",
+                "채팅 목록: 비밀 채팅 이름", "チャット一覧：シークレットチャット名", "Chatlijst: geheime chatnaam");
+
         // Comprehensive token dictionary covering all 341 tokens across ThemeColors.java
         tk("chat", "Chat", "Chat", "Чат", "聊天", "聊天", "Chat", "Chat", "Chat", "Chat", "المحادثة", "Чат", "Sohbet", "채팅", "チャット", "Chat");
         tk("chats", "Chat list", "Lista de chats", "Список чатов", "聊天列表", "聊天列表", "Elenco chat", "Liste des chats", "Lista de chats", "Chatliste", "قائمة المحادثات", "Список чатів", "Sohbet listesi", "채팅 목록", "チャット一覧", "Chatlijst");
@@ -587,6 +858,119 @@ public final class ThemeKeyLocalizer {
         tk("sdk", "SDK", "SDK", "SDK", "SDK", "SDK", "SDK", "SDK", "SDK", "SDK", "SDK", "SDK", "SDK", "SDK", "SDK", "SDK");
     }
 
+    // Compound prefix definitions (ordered longest-first so multi-word prefixes match before single words)
+    private static final String[][] COMPOUND_PREFIXES = new String[][]{
+            {"actionBarActionMode", "Selection bar", "Barra de selección", "Панель выбора", "选择栏", "選取列", "Barra selezione", "Barre de sélection", "Barra de seleção", "Auswahlleiste", "شريط التحديد", "Панель вибору", "Seçim çubuğu", "선택 바", "選択バー", "Selectiebalk"},
+            {"actionBarDefaultArchived", "Archived top bar", "Barra de archivados", "Панель архива", "归档顶部栏", "封存頂部列", "Barra archivio", "Barre archives", "Barra de arquivados", "Archivleiste", "شريط الأرشيف", "Панель архіву", "Arşiv üst çubuğu", "보관함 상단 바", "アーカイブ上部バー", "Archief bovenbalk"},
+            {"actionBarDefaultSubmenu", "Top bar menu", "Menú superior", "Верхнее меню", "顶部菜单", "頂部選單", "Menu superiore", "Menu supérieur", "Menu superior", "Aktionsmenü", "قائمة الشريط العلوي", "Верхнє меню", "Üst menü", "상단 메뉴", "上部メニュー", "Bovenmenu"},
+            {"actionBarDefault", "Top bar", "Barra superior", "Верхняя панель", "顶部栏", "頂部列", "Barra superiore", "Barre supérieure", "Barra superior", "Aktionsleiste", "الشريط العلوي", "Верхня панель", "Üst çubuk", "상단 바", "上部バー", "Bovenbalk"},
+            {"actionBarTab", "Top bar tabs", "Pestañas superiores", "Верхние вкладки", "顶部标签页", "頂部分頁", "Schede superiori", "Onglets supérieurs", "Abas superiores", "Obere Tabs", "التبويبات العلوية", "Верхні вкладки", "Üst sekmeler", "상단 탭", "上部タブ", "Boventabbladen"},
+            {"actionBar", "Top bar", "Barra superior", "Верхняя панель", "顶部栏", "頂部列", "Barra superiore", "Barre supérieure", "Barra superior", "Aktionsleiste", "الشريط العلوي", "Верхня панель", "Üst çubuk", "상단 바", "上部バー", "Bovenbalk"},
+            {"windowBackgroundWhite", "Main screen", "Pantalla principal", "Главный экран", "主界面", "主畫面", "Schermata principale", "Écran principal", "Tela principal", "Hauptbildschirm", "الشاشة الرئيسية", "Головний екран", "Ana ekran", "기본 화면", "メイン画面", "Hoofdscherm"},
+            {"windowBackgroundGray", "Secondary background", "Fondo secundario", "Вторичный фон", "次级背景", "次級背景", "Sfondo secondario", "Fond secondaire", "Fundo secundário", "Sekundärer Hintergrund", "الخلفية الثانوية", "Вторинний фон", "İkincil arka plan", "보조 배경", "サブ背景", "Secundaire achtergrond"},
+            {"windowBackground", "Window", "Ventana", "Окно", "窗口", "視窗", "Finestra", "Fenêtre", "Janela", "Fenster", "النافذة", "Вікно", "Pencere", "창", "ウィンドウ", "Venster"},
+            {"dialogCheckboxSquare", "Dialog checkbox", "Diálogo (casilla)", "Диалог (флажок)", "弹窗复选框", "彈窗核取方塊", "Dialogo (casella)", "Dialogue (case)", "Diálogo (caixa)", "Dialog-Kontrollkästchen", "حوار (مربع اختيار)", "Діалог (прапорець)", "İletişim kutusu (onay)", "대화상자 체크박스", "ダイアログ チェックボックス", "Dialoog selectievakje"},
+            {"dialogRoundCheckBox", "Dialog round checkbox", "Diálogo (casilla redonda)", "Диалог (круглый флажок)", "弹窗圆形复选框", "彈窗圓形核取方塊", "Dialogo (casella rotonda)", "Dialogue (case ronde)", "Diálogo (caixa redonda)", "Dialog-Rundkästchen", "حوار (مربع دائري)", "Діалог (круглий прапорець)", "İletişim kutusu (yuvarlak onay)", "대화상자 원형 체크박스", "ダイアログ 丸チェックボックス", "Dialoog rond vakje"},
+            {"dialogRadio", "Dialog radio button", "Diálogo (botón de opción)", "Диалог (радиокнопка)", "弹窗单选按钮", "彈窗單選按鈕", "Dialogo (opzione)", "Dialogue (bouton radio)", "Diálogo (opção)", "Dialog-Optionsfeld", "حوار (زر اختيار)", "Діалог (перемикач)", "İletişim kutusu (seçenek)", "대화상자 라디오 버튼", "ダイアログ ラジオボタン", "Dialoog keuzerondje"},
+            {"dialogSearch", "Dialog search", "Diálogo (búsqueda)", "Диалог (поиск)", "弹窗搜索", "彈窗搜尋", "Dialogo (ricerca)", "Dialogue (recherche)", "Diálogo (busca)", "Dialog-Suche", "حوار (بحث)", "Діалог (пошук)", "İletişim kutusu (arama)", "대화상자 검색", "ダイアログ検索", "Dialoog zoeken"},
+            {"dialogInputField", "Dialog input field", "Diálogo (campo de texto)", "Диалог (поле ввода)", "弹窗输入框", "彈窗輸入框", "Dialogo (campo testo)", "Dialogue (champ saisie)", "Diálogo (campo de texto)", "Dialog-Eingabefeld", "حوار (حقل إدخال)", "Діалог (поле введення)", "İletişim kutusu (metin alanı)", "대화상자 입력 필드", "ダイアログ入力欄", "Dialoog invoerveld"},
+            {"dialogFloating", "Dialog floating button", "Diálogo (botón flotante)", "Диалог (плавающая кнопка)", "弹窗悬浮按钮", "彈窗懸浮按鈕", "Dialogo (pulsante fluttuante)", "Dialogue (bouton flottant)", "Diálogo (botão flutuante)", "Dialog-Schwebetaste", "حوار (زر عائم)", "Діалог (плаваюча кнопка)", "İletişim kutusu (yüzen düğme)", "대화상자 플로팅 버튼", "ダイアログ浮遊ボタン", "Dialoog zwevende knop"},
+            {"dialogLineProgress", "Dialog progress bar", "Diálogo (barra de progreso)", "Диалог (прогресс)", "弹窗进度条", "彈窗進度條", "Dialogo (barra progresso)", "Dialogue (progression)", "Diálogo (progresso)", "Dialog-Fortschritt", "حوار (شريط التقدم)", "Діалог (прогрес)", "İletişim kutusu (ilerleme)", "대화상자 진행 바", "ダイアログ進捗バー", "Dialoog voortgang"},
+            {"dialogText", "Dialog", "Diálogo", "Диалог", "弹窗", "彈窗", "Dialogo", "Dialogue", "Diálogo", "Dialog", "الحوار", "Діалог", "İletişim kutusu", "대화상자", "ダイアログ", "Dialoog"},
+            {"dialog_", "Dialog", "Diálogo", "Диалог", "弹窗", "彈窗", "Dialogo", "Dialogue", "Diálogo", "Dialog", "الحوار", "Діалог", "İletişim kutusu", "대화상자", "ダイアログ", "Dialoog"},
+            {"dialog", "Dialog", "Diálogo", "Диалог", "弹窗", "彈窗", "Dialogo", "Dialogue", "Diálogo", "Dialog", "الحوار", "Діалог", "İletişim kutusu", "대화상자", "ダイアログ", "Dialoog"},
+            {"switchTrack", "Switch", "Interruptor", "Переключатель", "开关", "開關", "Interruttore", "Interrupteur", "Interruptor", "Schalter", "المفتاح", "Перемикач", "Anahtar", "스위치", "スイッチ", "Schakelaar"},
+            {"switch2Track", "Secondary switch", "Interruptor secundario", "Переключатель 2", "次级开关", "次級開關", "Interruttore 2", "Interrupteur 2", "Interruptor 2", "Schalter 2", "المفتاح 2", "Перемикач 2", "İkincil anahtar", "보조 스위치", "サブスイッチ", "Schakelaar 2"},
+            {"checkboxSquare", "Checkbox", "Casilla", "Флажок", "复选框", "核取方塊", "Casella", "Case à cocher", "Caixa de seleção", "Kontrollkästchen", "مربع الاختيار", "Прапорець", "Onay kutusu", "체크박스", "チェックボックス", "Selectievakje"},
+            {"radioBackground", "Radio button", "Botón de opción", "Радиокнопка", "单选按钮", "單選按鈕", "Pulsante radio", "Bouton radio", "Botão de opção", "Optionsfeld", "زر الاختيار", "Перемикач", "Radyo düğmesi", "라디오 버튼", "ラジオボタン", "Keuzerondje"},
+            {"contextProgress", "Loading indicator", "Indicador de carga", "Индикатор загрузки", "加载指示器", "載入指示器", "Indicatore caricamento", "Indicateur de chargement", "Indicador de carregamento", "Ladeanzeige", "مؤشر التحميل", "Індикатор завантаження", "Yükleme göstergesi", "로딩 표시기", "読み込みインジケーター", "Laadindicator"},
+            {"fastScroll", "Fast scroll", "Desplazamiento rápido", "Быстрая прокрутка", "快速滚动", "快速捲動", "Scorrimento rapido", "Défilement rapide", "Rolagem rápida", "Schnelllauf", "التمرير السريع", "Швидка прокрутка", "Hızlı kaydırma", "빠른 스크롤", "高速スクロール", "Snel scrollen"},
+            {"inappPlayer", "Mini player", "Mini reproductor", "Мини-плеер", "迷你播放器", "迷你播放器", "Mini lettore", "Mini lecteur", "Mini player", "Mini-Player", "المشغّل المصغّر", "Мініплеєр", "Mini oynatıcı", "미니 플레이어", "ミニプレーヤー", "Minispeler"},
+            {"premiumGradient", "Premium gradient", "Degradado Premium", "Градиент Premium", "Premium 渐变", "Premium 漸層", "Sfumatura Premium", "Dégradé Premium", "Gradiente Premium", "Premium-Verlauf", "تدرج بريميوم", "Градієнт Premium", "Premium gradyan", "프리미엄 그라데이션", "プレミアムグラデーション", "Premium-verloop"},
+            {"statisticChartLine_", "Statistics chart", "Gráfico de estadísticas", "График статистики", "统计图表", "統計圖表", "Grafico statistiche", "Graphique statistiques", "Gráfico de estatísticas", "Statistikdiagramm", "مخطط الإحصائيات", "Графік статистики", "İstatistik grafiği", "통계 차트", "統計グラフ", "Statistiekgrafiek"},
+            {"statisticChart", "Statistics chart", "Gráfico de estadísticas", "График статистики", "统计图表", "統計圖表", "Grafico statistiche", "Graphique statistiques", "Gráfico de estatísticas", "Statistikdiagramm", "مخطط الإحصائيات", "Графік статистики", "İstatistik grafiği", "통계 차트", "統計グラフ", "Statistiekgrafiek"},
+            {"featuredStickers_", "Featured stickers", "Stickers destacados", "Популярные стикеры", "精选贴纸", "精選貼圖", "Sticker in evidenza", "Autocollants en vedette", "Stickers em destaque", "Empfohlene Sticker", "الملصقات المميزة", "Популярні стікери", "Öne çıkan çıkartmalar", "추천 스티커", "注目スタンプ", "Uitgelichte stickers"},
+            {"botKeyboard_", "Bot keyboard", "Teclado de bot", "Клавиатура бота", "机器人键盘", "機器人鍵盤", "Tastiera bot", "Clavier bot", "Teclado de bot", "Bot-Tastatur", "لوحة مفاتيح البوت", "Клавіатура бота", "Bot klavyesi", "봇 키보드", "ボットキーボード", "Bot-toetsenbord"},
+            {"sharedMedia_", "Shared media", "Multimedia compartida", "Общие медиа", "共享媒体", "共享媒體", "Media condivisi", "Médias partagés", "Mídia compartilhada", "Geteilte Medien", "الوسائط المشتركة", "Спільні медіа", "Paylaşılan medya", "공유 미디어", "共有メディア", "Gedeelde media"},
+            {"groupcreate_", "Create group", "Crear grupo", "Создание группы", "创建群组", "建立群組", "Crea gruppo", "Créer un groupe", "Criar grupo", "Gruppe erstellen", "إنشاء مجموعة", "Створення групи", "Grup oluştur", "그룹 만들기", "グループ作成", "Groep maken"},
+            {"voipgroup_", "Voice chat", "Chat de voz", "Голосовой чат", "语音聊天", "語音聊天", "Chat vocale", "Chat vocal", "Chat de voz", "Sprachchat", "المحادثة الصوتية", "Голосовий чат", "Sesli sohbet", "음성 채팅", "ボイスチャット", "Spraakchat"},
+            {"chats_", "Chat list", "Lista de chats", "Список чатов", "聊天列表", "聊天列表", "Elenco chat", "Liste des chats", "Lista de chats", "Chatliste", "قائمة المحادثات", "Список чатів", "Sohbet listesi", "채팅 목록", "チャット一覧", "Chatlijst"},
+            {"profile_", "Profile", "Perfil", "Профиль", "个人资料", "個人資料", "Profilo", "Profil", "Perfil", "Profil", "الملف الشخصي", "Профіль", "Profil", "프로필", "プロフィール", "Profiel"},
+            {"avatar_", "Avatar", "Avatar", "Аватар", "头像", "頭像", "Avatar", "Avatar", "Avatar", "Avatar", "الصورة الرمزية", "Аватар", "Avatar", "아바타", "アバター", "Avatar"},
+            {"player_", "Player", "Reproductor", "Плеер", "播放器", "播放器", "Lettore", "Lecteur", "Player", "Player", "المشغّل", "Плеєр", "Oynatıcı", "플레이어", "プレーヤー", "Speler"},
+            {"stories_", "Stories", "Historias", "Истории", "动态", "限時動態", "Storie", "Stories", "Stories", "Stories", "القصص", "Історії", "Hikayeler", "스토리", "ストーリー", "Verhalen"},
+            {"location_", "Location", "Ubicación", "Геолокация", "位置", "位置", "Posizione", "Localisation", "Localização", "Standort", "الموقع", "Геолокація", "Konum", "위치", "位置情報", "Locatie"},
+            {"picker_", "Media picker", "Selector multimedia", "Выбор медиа", "媒体选择器", "媒體選擇器", "Selettore media", "Sélecteur média", "Seletor de mídia", "Medienauswahl", "منتقي الوسائط", "Вибір медіа", "Medya seçici", "미디어 선택기", "メディア選択", "Mediakiezer"},
+            {"files_", "Files", "Archivos", "Файлы", "文件", "檔案", "File", "Fichiers", "Arquivos", "Dateien", "الملفات", "Файли", "Dosyalar", "파일", "ファイル", "Bestanden"},
+            {"undo_", "Undo bar", "Barra de deshacer", "Панель отмены", "撤销栏", "復原列", "Barra annulla", "Barre annuler", "Barra desfazer", "Rückgängig-Leiste", "شريط التراجع", "Панель скасування", "Geri alma çubuğu", "실행 취소 바", "元に戻すバー", "Ongedaan maken"},
+            {"iv_", "Instant View", "Vista rápida", "Быстрый просмотр", "即时预览", "即時預覽", "Vista rapida", "Aperçu instantané", "Visualização rápida", "Instant View", "العرض الفوري", "Швидкий перегляд", "Anında Görünüm", "인스턴트 뷰", "インスタントビュー", "Directe weergave"},
+            {"passport_", "Passport", "Pasaporte", "Паспорт", "通行证", "護照", "Passaporto", "Passeport", "Passaporte", "Pass", "جواز السفر", "Паспорт", "Pasaport", "패스포트", "パスポート", "Paspoort"},
+            {"wallet_", "Wallet", "Billetera", "Кошелёк", "钱包", "錢包", "Portafoglio", "Portefeuille", "Carteira", "Wallet", "المحفظة", "Гаманець", "Cüzdan", "지갑", "ウォレット", "Portemonnee"},
+            {"share_", "Share", "Compartir", "Поделиться", "分享", "分享", "Condividi", "Partager", "Compartilhar", "Teilen", "مشاركة", "Поділитися", "Paylaş", "공유", "共有", "Delen"},
+            {"glass_", "Glass effect", "Efecto cristal", "Эффект стекла", "毛玻璃效果", "毛玻璃效果", "Effetto vetro", "Effet verre", "Efeito vidro", "Glaseffekt", "تأثير الزجاج", "Ефект скла", "Cam efekti", "글래스 효과", "ガラス効果", "Glaseffect"},
+            {"code_", "Code block", "Bloque de código", "Блок кода", "代码块", "程式碼區塊", "Blocco codice", "Bloc de code", "Bloco de código", "Codeblock", "كتلة الكود", "Блок коду", "Kod bloğu", "코드 블록", "コードブロック", "Codeblok"},
+            {"returnTo", "Return bar", "Barra de retorno", "Панель возврата", "返回栏", "返回列", "Barra ritorno", "Barre retour", "Barra de retorno", "Rückkehrleiste", "شريط الرجوع", "Панель повернення", "Dönüş çubuğu", "돌아가기 바", "戻るバー", "Terugkeer-balk"},
+            {"graySection", "Section header", "Cabecera de sección", "Заголовок секции", "分组标题", "分組標題", "Intestazione sezione", "En-tête de section", "Cabeçalho de seção", "Abschnittskopf", "رأس القسم", "Заголовок секції", "Bölüm başlığı", "섹션 헤더", "セクション見出し", "Sectiekop"},
+            {"emptyList", "Empty list", "Lista vacía", "Пустой список", "空列表", "空列表", "Elenco vuoto", "Liste vide", "Lista vazia", "Leere Liste", "قائمة فارغة", "Порожній список", "Boş liste", "빈 목록", "空のリスト", "Lege lijst"},
+            {"pollCreate", "Create poll", "Crear encuesta", "Создание опроса", "创建投票", "建立投票", "Crea sondaggio", "Créer un sondage", "Criar enquete", "Umfrage erstellen", "إنشاء استطلاع", "Створення опитування", "Anket oluştur", "설문 만들기", "アンケート作成", "Peiling maken"},
+            {"settings_", "Settings", "Ajustes", "Настройки", "设置", "設定", "Impostazioni", "Paramètres", "Configurações", "Einstellungen", "الإعدادات", "Налаштування", "Ayarlar", "설정", "設定", "Instellingen"},
+            {"stickers_", "Stickers", "Stickers", "Стикеры", "贴纸", "貼圖", "Sticker", "Autocollants", "Stickers", "Sticker", "الملصقات", "Стікери", "Çıkartmalar", "스티커", "スタンプ", "Stickers"},
+            {"emoji_", "Emoji", "Emoji", "Эмодзи", "表情", "表情", "Emoji", "Émoji", "Emoji", "Emoji", "الإيموجي", "Емодзі", "Emoji", "이모지", "絵文字", "Emoji"},
+            {"calls_", "Calls", "Llamadas", "Звонки", "通话", "通話", "Chiamate", "Appels", "Chamadas", "Anrufe", "المكالمات", "Дзвінки", "Aramalar", "통화", "通話", "Oproepen"}
+    };
+
+    // Direction labels for incoming/outgoing context tags
+    private static final String[] DIR_IN = new String[]{
+            "incoming", "recibido", "входящие", "收到", "收到", "ricevuti", "reçus", "recebidas", "eingehend", "وارد", "вхідні", "gelen", "수신", "受信", "inkomend"
+    };
+    private static final String[] DIR_OUT = new String[]{
+            "outgoing", "enviado", "исходящие", "发送", "傳送", "inviati", "envoyés", "enviadas", "ausgehend", "صادر", "вихідні", "giden", "발신", "送信", "uitgaand"
+    };
+    private static final String[] IV_LABEL = new String[]{
+            "Instant View", "Vista rápida", "Быстрый просмотр", "即时预览", "即時預覽", "Vista rapida", "Aperçu instantané", "Visualização rápida", "Instant View", "العرض الفوري", "Швидкий перегляд", "Anında Görünüm", "인스턴트 뷰", "インスタントビュー", "Directe weergave"
+    };
+    private static final String[] PRESSED_LABEL = new String[]{
+            "pressed", "al pulsar", "при нажатии", "按下", "按下", "alla pressione", "appuyé", "ao tocar", "gedrückt", "عند الضغط", "при натисканні", "basılı", "눌림", "押下時", "ingedrukt"
+    };
+    private static final String[] OF_CONNECTOR = new String[]{
+            " ", " de ", " ", "", "", " di ", " de ", " de ", " ", " ", " ", " ", " ", "", " "
+    };
+
+    private static final HashMap<String, Boolean> STATE_TOKENS = new HashMap<>();
+    private static final HashMap<String, Boolean> HEAD_NOUNS = new HashMap<>();
+    private static final HashMap<String, Boolean> PURE_ADJECTIVES = new HashMap<>();
+
+    static {
+        for (String s : new String[]{
+                "pressed", "selected", "unselected", "disabled", "enabled", "checked", "unchecked",
+                "activated", "active", "inactive", "unactive", "muted", "unmuted", "archived",
+                "pinned", "unread", "read", "scrolled", "unscrolled", "soldout", "hidden", "cached", "recorded"
+        }) {
+            STATE_TOKENS.put(s, Boolean.TRUE);
+        }
+        for (String n : new String[]{
+                "text", "background", "icon", "icons", "button", "line", "lines", "shadow", "border",
+                "color", "title", "subtitle", "badge", "counter", "circle", "bar", "panel", "header",
+                "overlay", "selector", "ripple", "check", "clock", "error", "dot", "thumb", "track",
+                "fill", "outline", "arrow", "cursor", "link", "name", "bubble", "loader", "progress",
+                "waveform", "seekbar", "hint", "placeholder", "separator", "divider", "card", "glow",
+                "ribbon", "tag", "date", "time", "duration", "views", "field", "scrollbar", "chevron",
+                "hairline", "avatar", "gradient", "reaction", "mention", "draft", "signature", "quote"
+        }) {
+            HEAD_NOUNS.put(n, Boolean.TRUE);
+        }
+        for (String a : new String[]{
+                "blue", "white", "gray", "black", "red", "green", "orange", "yellow", "cyan", "pink",
+                "violet", "purple", "indigo", "golden", "lightblue", "lightgreen", "dark", "darker",
+                "light", "small", "round", "square", "floating", "inline", "primary", "secondary",
+                "compact", "bold", "normal", "regular", "main", "neutral", "default", "secret",
+                "top", "bottom", "inner", "outer", "side", "middle", "last", "new", "animated",
+                "fast", "slow", "live", "danger", "success"
+        }) {
+            PURE_ADJECTIVES.put(a, Boolean.TRUE);
+        }
+    }
+
     private ThemeKeyLocalizer() {
     }
 
@@ -661,45 +1045,313 @@ public final class ThemeKeyLocalizer {
             return exactArr[lang];
         }
 
-        int underscoreIdx = rawKey.indexOf('_');
-        String prefixPart = null;
-        String bodyPart = rawKey;
-        if (underscoreIdx > 0 && underscoreIdx < rawKey.length() - 1) {
-            prefixPart = rawKey.substring(0, underscoreIdx);
-            bodyPart = rawKey.substring(underscoreIdx + 1);
+        // Dedicated structured formatter for all 30 chat_msgIvButton* keys
+        if (rawKey.startsWith("chat_msgIvButton")) {
+            return translateInstantViewButton(rawKey.substring("chat_msgIvButton".length()), lang);
         }
 
-        String translatedBody = translateSegment(bodyPart, lang);
-        if (prefixPart != null) {
-            String translatedPrefix = translateSegment(prefixPart, lang);
-            if (!TextUtils.isEmpty(translatedPrefix)) {
-                String sep = (lang == LANG_ZH || lang == LANG_ZH_TW || lang == LANG_JA) ? "：" : ": ";
-                return capitalize(translatedPrefix) + sep + translatedBody;
+        boolean cjk = (lang == LANG_ZH || lang == LANG_ZH_TW || lang == LANG_JA);
+        String colonSep = cjk ? "：" : (lang == LANG_FR ? " : " : ": ");
+
+        // Special handling for chat_ keys: extract incoming/outgoing direction cleanly
+        if (rawKey.startsWith("chat_")) {
+            String rest = rawKey.substring(5);
+            ArrayList<String> tokens = splitTokens(rest);
+            int dir = 0; // 1 = in, 2 = out
+            if (!tokens.isEmpty()) {
+                String first = tokens.get(0).toLowerCase(Locale.US);
+                if ("in".equals(first)) {
+                    dir = 1;
+                    tokens.remove(0);
+                } else if ("out".equals(first)) {
+                    dir = 2;
+                    tokens.remove(0);
+                }
+            }
+            if (dir == 0 && !tokens.isEmpty()) {
+                String last = tokens.get(tokens.size() - 1).toLowerCase(Locale.US);
+                if ("in".equals(last)) {
+                    dir = 1;
+                    tokens.remove(tokens.size() - 1);
+                } else if ("out".equals(last)) {
+                    dir = 2;
+                    tokens.remove(tokens.size() - 1);
+                }
+            }
+            String chatLabel = lookupToken("chat", lang);
+            String prefix = dir == 0 ? chatLabel : formatWithParen(chatLabel, dir == 1 ? DIR_IN[lang] : DIR_OUT[lang], cjk);
+            String body = buildNaturalBody(tokens, lang);
+            if (TextUtils.isEmpty(body)) {
+                return capitalize(prefix);
+            }
+            return capitalize(prefix) + colonSep + body;
+        }
+
+        // Longest-match compound prefix recognition (prevents "Acción barra Acción modo...")
+        for (int i = 0; i < COMPOUND_PREFIXES.length; i++) {
+            String keyPrefix = COMPOUND_PREFIXES[i][0];
+            if (rawKey.startsWith(keyPrefix) && rawKey.length() > keyPrefix.length()) {
+                char next = rawKey.charAt(keyPrefix.length());
+                if (keyPrefix.endsWith("_") || Character.isUpperCase(next) || Character.isDigit(next) || next == '_') {
+                    String section = COMPOUND_PREFIXES[i][lang + 1];
+                    String remainder = rawKey.substring(keyPrefix.length());
+                    if (remainder.startsWith("_")) {
+                        remainder = remainder.substring(1);
+                    }
+                    ArrayList<String> tokens = splitTokens(remainder);
+                    String body = buildNaturalBody(tokens, lang);
+                    if (TextUtils.isEmpty(body)) {
+                        return capitalize(section);
+                    }
+                    return capitalize(section) + colonSep + body;
+                }
             }
         }
-        return capitalize(translatedBody);
+
+        // Generic underscore prefix fallback
+        int underscoreIdx = rawKey.indexOf('_');
+        if (underscoreIdx > 0 && underscoreIdx < rawKey.length() - 1) {
+            String prefixPart = rawKey.substring(0, underscoreIdx);
+            String bodyPart = rawKey.substring(underscoreIdx + 1);
+            if ("key".equalsIgnoreCase(prefixPart)) {
+                return capitalize(buildNaturalBody(splitTokens(bodyPart), lang));
+            }
+            String translatedPrefix = buildNaturalBody(splitTokens(prefixPart), lang);
+            String translatedBody = buildNaturalBody(splitTokens(bodyPart), lang);
+            if (!TextUtils.isEmpty(translatedPrefix) && !TextUtils.isEmpty(translatedBody)) {
+                return capitalize(translatedPrefix) + colonSep + translatedBody;
+            }
+        }
+
+        return capitalize(buildNaturalBody(splitTokens(rawKey), lang));
     }
 
-    private static String translateSegment(String segment, int lang) {
-        ArrayList<String> rawTokens = splitTokens(segment);
-        boolean noSpaces = (lang == LANG_ZH || lang == LANG_ZH_TW || lang == LANG_JA);
-        StringBuilder sb = new StringBuilder();
+    private static String translateInstantViewButton(String suffix, int lang) {
+        ArrayList<String> tokens = splitTokens(suffix);
+        int dir = 0; // 1 = in, 2 = out
+        boolean pressed = false;
+        boolean isText = false;
+        boolean isInline = false;
+        String variant = "default";
+
+        for (int i = 0; i < tokens.size(); i++) {
+            String low = tokens.get(i).toLowerCase(Locale.US);
+            if ("in".equals(low)) {
+                dir = 1;
+            } else if ("out".equals(low)) {
+                dir = 2;
+            } else if ("pressed".equals(low)) {
+                pressed = true;
+            } else if ("text".equals(low)) {
+                isText = true;
+            } else if ("inline".equals(low)) {
+                isInline = true;
+            } else if ("danger".equals(low) || "primary".equals(low) || "success".equals(low)) {
+                variant = low;
+            }
+        }
+
+        boolean cjk = (lang == LANG_ZH || lang == LANG_ZH_TW || lang == LANG_JA);
+        String colonSep = cjk ? "：" : (lang == LANG_FR ? " : " : ": ");
+        String prefix = IV_LABEL[lang];
+        if (dir != 0) {
+            prefix = formatWithParen(prefix, dir == 1 ? DIR_IN[lang] : DIR_OUT[lang], cjk);
+        }
+
+        String btnWord = lookupToken("button", lang);
+        String textWord = lookupToken("text", lang);
+        String varWord = isInline
+                ? lookupToken("inline", lang)
+                : ("default".equals(variant) ? lookupToken("default", lang) : lookupToken(variant, lang));
+
+        String body;
+        if (isRomance(lang)) {
+            String btnPhrase;
+            if ("danger".equals(variant) || "success".equals(variant)) {
+                btnPhrase = btnWord + OF_CONNECTOR[lang] + varWord;
+            } else {
+                btnPhrase = btnWord + " " + varWord;
+            }
+            if (isText) {
+                body = textWord + OF_CONNECTOR[lang] + btnPhrase;
+            } else if (pressed) {
+                body = btnPhrase + " (" + PRESSED_LABEL[lang] + ")";
+            } else {
+                body = btnPhrase;
+            }
+        } else if (cjk) {
+            String btnPhrase = varWord + btnWord;
+            if (isText) {
+                body = btnPhrase + textWord;
+            } else if (pressed) {
+                body = btnPhrase + "（" + PRESSED_LABEL[lang] + "）";
+            } else {
+                body = btnPhrase;
+            }
+        } else {
+            String btnPhrase = varWord + " " + btnWord;
+            if (isText) {
+                body = btnPhrase + " " + textWord;
+            } else if (pressed) {
+                body = btnPhrase + " (" + PRESSED_LABEL[lang] + ")";
+            } else {
+                body = btnPhrase;
+            }
+        }
+
+        return capitalize(prefix) + colonSep + body;
+    }
+
+    private static String buildNaturalBody(ArrayList<String> rawTokens, int lang) {
+        if (rawTokens == null || rawTokens.isEmpty()) {
+            return "";
+        }
+        boolean cjk = (lang == LANG_ZH || lang == LANG_ZH_TW || lang == LANG_JA);
+        ArrayList<String> core = new ArrayList<>();
+        ArrayList<String> states = new ArrayList<>();
+        String trailingNumber = null;
+
+        // Clean technical tokens and separate state modifiers
         for (int i = 0; i < rawTokens.size(); i++) {
             String tok = rawTokens.get(i);
             String lower = tok.toLowerCase(Locale.US);
-            // Skip technical SDK suffix like "SDK21"
             if ("sdk".equals(lower) && i + 1 < rawTokens.size() && "21".equals(rawTokens.get(i + 1))) {
                 i++;
                 continue;
             }
-            String piece;
-            String[] map = TOKENS.get(lower);
-            if (map != null && lang < map.length) {
-                piece = map[lang];
-            } else {
-                piece = tok;
+            if (lower.matches("\\d+") && i == rawTokens.size() - 1) {
+                trailingNumber = tok;
+                continue;
             }
+            if (STATE_TOKENS.containsKey(lower) && rawTokens.size() > 1) {
+                if ("pressed".equals(lower)) {
+                    states.add(PRESSED_LABEL[lang]);
+                } else {
+                    states.add(lookupToken(lower, lang));
+                }
+                continue;
+            }
+            core.add(lower);
+        }
+
+        // If everything went to states, keep them as the core phrase
+        if (core.isEmpty() && !states.isEmpty()) {
+            String joined = joinUnique(states, cjk);
+            return trailingNumber != null ? joined + " " + trailingNumber : joined;
+        }
+
+        // Remove redundant "default" when other descriptive tokens are present
+        if (core.size() > 1) {
+            core.remove("default");
+        }
+
+        String corePhrase;
+        if (isRomance(lang) && core.size() >= 2) {
+            corePhrase = composeRomancePhrase(core, lang);
+        } else {
+            ArrayList<String> translated = new ArrayList<>(core.size());
+            for (int i = 0; i < core.size(); i++) {
+                String tok = core.get(i);
+                if ("in".equals(tok)) {
+                    translated.add(DIR_IN[lang]);
+                } else if ("out".equals(tok)) {
+                    translated.add(DIR_OUT[lang]);
+                } else {
+                    translated.add(lookupToken(tok, lang));
+                }
+            }
+            corePhrase = joinUnique(translated, cjk);
+        }
+
+        if (trailingNumber != null) {
+            corePhrase = corePhrase + " " + trailingNumber;
+        }
+        if (!states.isEmpty()) {
+            String stateStr = joinUnique(states, cjk);
+            if (!TextUtils.isEmpty(stateStr)) {
+                corePhrase = formatWithParen(corePhrase, stateStr, cjk);
+            }
+        }
+        return corePhrase.trim();
+    }
+
+    private static String composeRomancePhrase(ArrayList<String> tokens, int lang) {
+        // Check if the last token is a head noun (English modifier-noun order -> Romance noun-modifier order)
+        int lastIdx = tokens.size() - 1;
+        String lastTok = tokens.get(lastIdx);
+        if (HEAD_NOUNS.containsKey(lastTok)) {
+            String head = lookupToken(lastTok, lang);
+            ArrayList<String> adjs = new ArrayList<>();
+            ArrayList<String> nouns = new ArrayList<>();
+            for (int i = 0; i < lastIdx; i++) {
+                String t = tokens.get(i);
+                if (PURE_ADJECTIVES.containsKey(t)) {
+                    adjs.add(lookupToken(t, lang));
+                } else if ("in".equals(t)) {
+                    adjs.add(DIR_IN[lang]);
+                } else if ("out".equals(t)) {
+                    adjs.add(DIR_OUT[lang]);
+                } else {
+                    nouns.add(lookupToken(t, lang));
+                }
+            }
+            StringBuilder sb = new StringBuilder(head);
+            if (!nouns.isEmpty()) {
+                // Reverse inner noun chain lightly if 2+ nouns (e.g., reply + name -> nombre de respuesta)
+                ArrayList<String> orderedNouns = new ArrayList<>();
+                for (int i = nouns.size() - 1; i >= 0; i--) {
+                    orderedNouns.add(nouns.get(i));
+                }
+                String modStr = joinUnique(orderedNouns, false);
+                if (!TextUtils.isEmpty(modStr) && !modStr.equalsIgnoreCase(head)) {
+                    sb.append(OF_CONNECTOR[lang]).append(modStr);
+                }
+            }
+            if (!adjs.isEmpty()) {
+                String adjStr = joinUnique(adjs, false);
+                if (!TextUtils.isEmpty(adjStr) && !sb.toString().toLowerCase(Locale.ROOT).contains(adjStr.toLowerCase(Locale.ROOT))) {
+                    sb.append(' ').append(adjStr);
+                }
+            }
+            return sb.toString().trim();
+        }
+
+        // Fallback: translate in order while deduplicating adjacent words
+        ArrayList<String> translated = new ArrayList<>(tokens.size());
+        for (int i = 0; i < tokens.size(); i++) {
+            String t = tokens.get(i);
+            if ("in".equals(t)) {
+                translated.add(DIR_IN[lang]);
+            } else if ("out".equals(t)) {
+                translated.add(DIR_OUT[lang]);
+            } else {
+                translated.add(lookupToken(t, lang));
+            }
+        }
+        return joinUnique(translated, false);
+    }
+
+    private static boolean isRomance(int lang) {
+        return lang == LANG_ES || lang == LANG_IT || lang == LANG_FR || lang == LANG_PT;
+    }
+
+    private static String lookupToken(String lowerToken, int lang) {
+        String[] map = TOKENS.get(lowerToken);
+        if (map != null && lang < map.length) {
+            return map[lang];
+        }
+        return lowerToken;
+    }
+
+    private static String joinUnique(ArrayList<String> parts, boolean noSpaces) {
+        StringBuilder sb = new StringBuilder();
+        String prev = null;
+        for (int i = 0; i < parts.size(); i++) {
+            String piece = parts.get(i);
             if (TextUtils.isEmpty(piece)) {
+                continue;
+            }
+            if (prev != null && prev.equalsIgnoreCase(piece)) {
                 continue;
             }
             if (sb.length() > 0) {
@@ -708,8 +1360,19 @@ public final class ThemeKeyLocalizer {
                 }
             }
             sb.append(piece);
+            prev = piece;
         }
         return sb.toString().trim();
+    }
+
+    private static String formatWithParen(String base, String paren, boolean cjk) {
+        if (TextUtils.isEmpty(paren)) {
+            return base;
+        }
+        if (TextUtils.isEmpty(base)) {
+            return paren;
+        }
+        return cjk ? (base + "（" + paren + "）") : (base + " (" + paren + ")");
     }
 
     private static ArrayList<String> splitTokens(String input) {

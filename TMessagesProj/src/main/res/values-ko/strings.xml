@@ -1641,6 +1641,7 @@
     <string name="KronoThemeEditorBefore">이전</string>
     <string name="KronoThemeEditorAfter">이후</string>
     <string name="KronoThemeEditorContrast">대비</string>
+    <string name="KronoThemeEditorContrastLow">낮음</string>
     <string name="KronoThemeEditorRecentColors">최근 색상</string>
     <string name="KronoThemeEditorThemePalette">테마 팔레트</string>
     <string name="KronoThemeEditorOpacity">불투명도</string>

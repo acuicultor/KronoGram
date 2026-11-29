@@ -24,6 +24,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -123,19 +124,36 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
         LinearLayout outer = new LinearLayout(context);
         outer.setOrientation(LinearLayout.VERTICAL);
 
-        ScrollView scrollView = new ScrollView(context);
-        scrollView.setFillViewport(true);
+        int availableHeight = Math.max(
+                AndroidUtilities.dp(420),
+                AndroidUtilities.displaySize.y - AndroidUtilities.statusBarHeight - AndroidUtilities.navigationBarHeight
+        );
+        final int maxScrollPx = Math.max(
+                AndroidUtilities.dp(240),
+                Math.min((int) (availableHeight * 0.66f), availableHeight - AndroidUtilities.dp(116))
+        );
+
+        ScrollView scrollView = new ScrollView(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cappedHeightSpec = MeasureSpec.makeMeasureSpec(maxScrollPx, MeasureSpec.AT_MOST);
+                super.onMeasure(widthMeasureSpec, cappedHeightSpec);
+            }
+        };
+        scrollView.setFillViewport(false);
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(14), AndroidUtilities.dp(18), AndroidUtilities.dp(12));
+        content.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(16), AndroidUtilities.dp(18), AndroidUtilities.dp(12));
 
         TextView titleTv = new TextView(context);
         titleTv.setText(title != null ? title : "");
         titleTv.setTextColor(textColor);
         titleTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
         titleTv.setTypeface(AndroidUtilities.bold());
-        titleTv.setSingleLine(true);
+        titleTv.setSingleLine(false);
+        titleTv.setMaxLines(2);
         titleTv.setEllipsize(TextUtils.TruncateAt.END);
+        titleTv.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
         content.addView(titleTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         if (!TextUtils.isEmpty(subtitle)) {
@@ -143,9 +161,10 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
             subTv.setText(subtitle);
             subTv.setTextColor(subTextColor);
             subTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-            subTv.setSingleLine(true);
+            subTv.setSingleLine(false);
+            subTv.setMaxLines(2);
             subTv.setEllipsize(TextUtils.TruncateAt.END);
-            content.addView(subTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 10));
+            content.addView(subTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 3, 0, 10));
         }
 
         // Before / After + WCAG Contrast row
@@ -180,7 +199,7 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
             hsv[1] = s;
             applyFromHsvAlpha(true, true);
         });
-        content.addView(wheelView, LayoutHelper.createLinear(188, 188, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 12));
+        content.addView(wheelView, LayoutHelper.createLinear(168, 168, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 10));
 
         // Brightness slider
         content.addView(makeSliderLabel(context, LocaleController.getString(R.string.KronoThemeEditorBrightness), subTextColor),
@@ -294,22 +313,22 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
         }
 
         scrollView.addView(content, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-        int maxScrollHeight = Math.max(AndroidUtilities.dp(300), (int) (AndroidUtilities.displaySize.y * 0.68f));
-        outer.addView(scrollView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, maxScrollHeight));
+        outer.addView(scrollView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         View divider = new View(context);
         divider.setBackgroundColor(dividerColor);
         outer.addView(divider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1));
 
-        // Bottom actions bar
+        // Pinned bottom actions bar (always visible)
         LinearLayout bottomBar = new LinearLayout(context);
         bottomBar.setOrientation(LinearLayout.HORIZONTAL);
         bottomBar.setGravity(Gravity.CENTER_VERTICAL);
-        bottomBar.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(4), AndroidUtilities.dp(8), AndroidUtilities.dp(4));
+        bottomBar.setBackgroundColor(bgColor);
+        bottomBar.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
 
         TextView cancelBtn = makeBottomAction(context, LocaleController.getString(R.string.Cancel).toUpperCase(), subTextColor);
         cancelBtn.setOnClickListener(v -> dismiss());
-        bottomBar.addView(cancelBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 44));
+        bottomBar.addView(cancelBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 40));
 
         if (showReset) {
             TextView resetBtn = makeBottomAction(context, LocaleController.getString(R.string.KronoThemeEditorResetKey).toUpperCase(), Theme.getColor(Theme.key_text_RedRegular));
@@ -320,13 +339,29 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
                 }
                 dismiss();
             });
-            bottomBar.addView(resetBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 44));
+            bottomBar.addView(resetBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 40, 2, 0, 0, 0));
         }
 
         View spacer = new View(context);
         bottomBar.addView(spacer, LayoutHelper.createLinear(0, 1, 1f));
 
-        TextView applyBtn = makeBottomAction(context, LocaleController.getString(R.string.KronoThemeEditorApply).toUpperCase(), accentColor);
+        int confirmBg = accentColor;
+        if (Color.alpha(confirmBg) < 0x80) {
+            confirmBg = Theme.getColor(Theme.key_featuredStickers_addButton);
+        }
+        int confirmTextColor = ColorUtils.calculateLuminance(confirmBg | 0xFF000000) > 0.55 ? 0xFF111111 : 0xFFFFFFFF;
+        TextView applyBtn = new TextView(context);
+        applyBtn.setText(LocaleController.getString(R.string.KronoThemeEditorApply).toUpperCase());
+        applyBtn.setTextColor(confirmTextColor);
+        applyBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        applyBtn.setTypeface(AndroidUtilities.bold());
+        applyBtn.setGravity(Gravity.CENTER);
+        applyBtn.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), 0);
+        applyBtn.setBackground(Theme.createSimpleSelectorRoundRectDrawable(
+                AndroidUtilities.dp(20),
+                confirmBg | 0xFF000000,
+                Theme.blendOver(confirmBg | 0xFF000000, 0x22000000)
+        ));
         applyBtn.setOnClickListener(v -> {
             actionCommitted = true;
             saveRecentColor(currentColor);
@@ -335,7 +370,7 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
             }
             dismiss();
         });
-        bottomBar.addView(applyBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 44));
+        bottomBar.addView(applyBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 40, 8, 0, 0, 0));
 
         outer.addView(bottomBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         setCustomView(outer);
@@ -399,7 +434,8 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
         int bgRef = Theme.getColor(Theme.key_windowBackgroundWhite) | 0xFF000000;
         int fgComp = ColorUtils.compositeColors(currentColor, bgRef);
         double ratio = ColorUtils.calculateContrast(fgComp, bgRef);
-        String grade = ratio >= 7.0 ? "AAA" : (ratio >= 4.5 ? "AA" : (ratio >= 3.0 ? "AA+" : "Low"));
+        String lowLabel = LocaleController.getString(R.string.KronoThemeEditorContrastLow);
+        String grade = ratio >= 7.0 ? "AAA" : (ratio >= 4.5 ? "AA" : (ratio >= 3.0 ? "AA+" : lowLabel));
         contrastBadge.setText(String.format(Locale.US, "%s %.1f:1 (%s)",
                 LocaleController.getString(R.string.KronoThemeEditorContrast), ratio, grade));
         int badgeBg = ratio >= 4.5 ? 0xFF2E7D32 : (ratio >= 3.0 ? 0xFFEF6C00 : 0xFFC62828);

@@ -1880,6 +1880,7 @@
     <string name="KronoThemeEditorBefore">Vorher</string>
     <string name="KronoThemeEditorAfter">Nachher</string>
     <string name="KronoThemeEditorContrast">Kontrast</string>
+    <string name="KronoThemeEditorContrastLow">Niedrig</string>
     <string name="KronoThemeEditorRecentColors">Zuletzt verwendet</string>
     <string name="KronoThemeEditorThemePalette">Theme-Palette</string>
     <string name="KronoThemeEditorOpacity">Deckkraft</string>

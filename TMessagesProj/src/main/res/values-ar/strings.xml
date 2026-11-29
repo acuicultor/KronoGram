@@ -1748,6 +1748,7 @@
     <string name="KronoThemeEditorBefore">قبل</string>
     <string name="KronoThemeEditorAfter">بعد</string>
     <string name="KronoThemeEditorContrast">التباين</string>
+    <string name="KronoThemeEditorContrastLow">منخفض</string>
     <string name="KronoThemeEditorRecentColors">الألوان الأخيرة</string>
     <string name="KronoThemeEditorThemePalette">لوحة السمة</string>
     <string name="KronoThemeEditorOpacity">الشفافية</string>

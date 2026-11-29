@@ -1589,6 +1589,7 @@
     <string name="KronoThemeEditorBefore">Voor</string>
     <string name="KronoThemeEditorAfter">Na</string>
     <string name="KronoThemeEditorContrast">Contrast</string>
+    <string name="KronoThemeEditorContrastLow">Laag</string>
     <string name="KronoThemeEditorRecentColors">Recente kleuren</string>
     <string name="KronoThemeEditorThemePalette">Themapalet</string>
     <string name="KronoThemeEditorOpacity">Dekking</string>

@@ -178,6 +178,7 @@ public class KronoThemeEditorActivity extends BaseFragment {
     private boolean showTechKeys = true;
     private boolean hasUnsavedChanges = false;
     private boolean refreshPosted = false;
+    private boolean isSearching = false;
 
     private LinearLayout readOnlyBanner;
     private LinearLayout categoryChipsRow;
@@ -189,6 +190,7 @@ public class KronoThemeEditorActivity extends BaseFragment {
     private ActionBarMenuItem undoItem;
     private ActionBarMenuItem redoItem;
     private ActionBarMenuItem saveItem;
+    private ActionBarMenuItem moreItem;
     private ActionBarMenuSubItem deleteSubItem;
 
     private WallpaperUpdater wallpaperUpdater;
@@ -281,8 +283,22 @@ public class KronoThemeEditorActivity extends BaseFragment {
         ActionBarMenuItem searchItem = menu.addItem(MENU_SEARCH, R.drawable.msg_search).setIsSearchField(true)
                 .setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
                     @Override
+                    public void onSearchExpand() {
+                        isSearching = true;
+                        if (undoItem != null) undoItem.setVisibility(View.GONE);
+                        if (redoItem != null) redoItem.setVisibility(View.GONE);
+                        if (saveItem != null) saveItem.setVisibility(View.GONE);
+                        if (moreItem != null) moreItem.setVisibility(View.GONE);
+                    }
+
+                    @Override
                     public void onSearchCollapse() {
+                        isSearching = false;
                         searchQuery = "";
+                        if (undoItem != null) undoItem.setVisibility(View.VISIBLE);
+                        if (redoItem != null) redoItem.setVisibility(View.VISIBLE);
+                        if (moreItem != null) moreItem.setVisibility(View.VISIBLE);
+                        updateStateUi();
                         applyFilters();
                     }
 
@@ -303,7 +319,7 @@ public class KronoThemeEditorActivity extends BaseFragment {
         saveItem = menu.addItem(MENU_SAVE, R.drawable.ic_ab_done);
         saveItem.setContentDescription(LocaleController.getString(R.string.KronoThemeEditorSave));
 
-        ActionBarMenuItem moreItem = menu.addItem(MENU_MORE, R.drawable.ic_ab_other);
+        moreItem = menu.addItem(MENU_MORE, R.drawable.ic_ab_other);
         moreItem.setContentDescription(LocaleController.getString(R.string.KronoThemeEditorTools));
         moreItem.addSubItem(SUB_FLOATING, R.drawable.msg_theme, LocaleController.getString(R.string.KronoThemeEditorFloatingMode));
         moreItem.addSubItem(SUB_ACCENT, R.drawable.msg_palette, LocaleController.getString(R.string.KronoThemeEditorAccentTool));
@@ -539,14 +555,19 @@ public class KronoThemeEditorActivity extends BaseFragment {
             boolean canUndo = !undoStack.isEmpty();
             undoItem.setEnabled(canUndo);
             undoItem.setAlpha(canUndo ? 1f : 0.35f);
+            undoItem.setVisibility(isSearching ? View.GONE : View.VISIBLE);
         }
         if (redoItem != null) {
             boolean canRedo = !redoStack.isEmpty();
             redoItem.setEnabled(canRedo);
             redoItem.setAlpha(canRedo ? 1f : 0.35f);
+            redoItem.setVisibility(isSearching ? View.GONE : View.VISIBLE);
         }
         if (saveItem != null) {
-            saveItem.setVisibility(editable ? View.VISIBLE : View.GONE);
+            saveItem.setVisibility(editable && !isSearching ? View.VISIBLE : View.GONE);
+        }
+        if (moreItem != null) {
+            moreItem.setVisibility(isSearching ? View.GONE : View.VISIBLE);
         }
         if (actionBar != null) {
             String name = active != null && !TextUtils.isEmpty(active.name)
@@ -1592,18 +1613,31 @@ public class KronoThemeEditorActivity extends BaseFragment {
             TextView title = new TextView(mContext);
             title.setTag("title");
             title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-            title.setSingleLine(true);
+            title.setSingleLine(false);
+            title.setMaxLines(2);
             title.setEllipsize(TextUtils.TruncateAt.END);
+            title.setLineSpacing(AndroidUtilities.dp(1.5f), 1.0f);
             col.addView(title, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
             TextView sub = new TextView(mContext);
             sub.setTag("sub");
-            sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-            sub.setSingleLine(true);
+            sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
+            sub.setSingleLine(false);
+            sub.setMaxLines(2);
             sub.setEllipsize(TextUtils.TruncateAt.END);
             col.addView(sub, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
 
-            row.addView(col, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+            row.addView(col, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 10, 0));
+
+            TextView hexBadge = new TextView(mContext);
+            hexBadge.setTag("hex");
+            hexBadge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+            hexBadge.setTypeface(AndroidUtilities.bold());
+            hexBadge.setSingleLine(true);
+            hexBadge.setGravity(Gravity.CENTER);
+            hexBadge.setPadding(AndroidUtilities.dp(7), AndroidUtilities.dp(3), AndroidUtilities.dp(7), AndroidUtilities.dp(3));
+            row.addView(hexBadge, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+
             return new RecyclerListView.Holder(row);
         }
 
@@ -1640,9 +1674,19 @@ public class KronoThemeEditorActivity extends BaseFragment {
             if (showTechKeys) {
                 sub.setVisibility(View.VISIBLE);
                 sub.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
-                sub.setText(item.rawName + " · " + KronoThemeColorPickerSheet.formatHex(color, true));
+                sub.setText(item.rawName);
             } else {
                 sub.setVisibility(View.GONE);
+            }
+
+            TextView hexBadge = holder.itemView.findViewWithTag("hex");
+            if (hexBadge != null) {
+                hexBadge.setText(KronoThemeColorPickerSheet.formatHex(color, true));
+                hexBadge.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+                GradientDrawable pill = new GradientDrawable();
+                pill.setCornerRadius(AndroidUtilities.dp(6));
+                pill.setColor(Theme.isCurrentThemeDark() ? 0x1AFFFFFF : 0x10000000);
+                hexBadge.setBackground(pill);
             }
         }
     }

@@ -504,6 +504,7 @@
     <string name="KronoThemeEditorBefore">Önce</string>
     <string name="KronoThemeEditorAfter">Sonra</string>
     <string name="KronoThemeEditorContrast">Kontrast</string>
+    <string name="KronoThemeEditorContrastLow">Düşük</string>
     <string name="KronoThemeEditorRecentColors">Son renkler</string>
     <string name="KronoThemeEditorThemePalette">Tema paleti</string>
     <string name="KronoThemeEditorOpacity">Opaklık</string>

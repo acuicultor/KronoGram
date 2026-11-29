@@ -768,6 +768,7 @@
     <string name="KronoThemeEditorBefore">Было</string>
     <string name="KronoThemeEditorAfter">Стало</string>
     <string name="KronoThemeEditorContrast">Контраст</string>
+    <string name="KronoThemeEditorContrastLow">Низкий</string>
     <string name="KronoThemeEditorRecentColors">Недавние цвета</string>
     <string name="KronoThemeEditorThemePalette">Палитра темы</string>
     <string name="KronoThemeEditorOpacity">Непрозрачность</string>
