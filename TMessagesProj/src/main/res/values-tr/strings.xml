@@ -186,6 +186,13 @@
     <string name="KronoSpoilerWordsSaved">Kelimeler kaydedildi (uygulamak için yukarıdaki filtreyi açın)</string>
     <string name="KronoKeepOriginalFilename">Dosyaları orijinal adıyla kaydet</string>
     <string name="KronoKeepOriginalFilenameDesc">Belgeleri kaydederken sayısal ön ekleri kaldırır</string>
+    <string name="KronoDownloadSpeedBoost">İndirme hızı artırma</string>
+    <string name="KronoDownloadSpeedBoostFast">Hızlı</string>
+    <string name="KronoDownloadSpeedBoostExtreme">Ekstrem</string>
+    <string name="KronoDownloadSpeedBoostOffDesc">Standart Telegram indirme hızı</string>
+    <string name="KronoDownloadSpeedBoostFastDesc">Daha büyük veri blokları ve daha fazla paralel bağlantıyla daha hızlı indirmeler</string>
+    <string name="KronoDownloadSpeedBoostExtremeDesc">Daha yüksek eşzamanlılıkla maksimum indirme hızı (daha fazla pil ve veri tüketebilir)</string>
+    <string name="KronoDownloadSpeedBoostApplied">İndirme hızı artırma: %1$s</string>
     <string name="KronoClearCacheNow">Önbellek dosyalarını şimdi temizle</string>
     <string name="KronoClearCacheDialogMsg">Tüm geçici ve önbellekteki medya dosyaları (%1$s) silinsin mi? Sohbetleriniz ve İndirilenler silinmez.</string>
     <string name="KronoClearing">Temizleniyor...</string>

@@ -463,6 +463,13 @@
     <string name="KronoSpoilerWordsSaved">Слова збережено (увімкніть фільтр вище)</string>
     <string name="KronoKeepOriginalFilename">Зберігати файли з оригінальною назвою</string>
     <string name="KronoKeepOriginalFilenameDesc">Уникає числових префіксів при збереженні документів</string>
+    <string name="KronoDownloadSpeedBoost">Прискорення завантажень</string>
+    <string name="KronoDownloadSpeedBoostFast">Швидко</string>
+    <string name="KronoDownloadSpeedBoostExtreme">Максимум</string>
+    <string name="KronoDownloadSpeedBoostOffDesc">Стандартна швидкість завантаження Telegram</string>
+    <string name="KronoDownloadSpeedBoostFastDesc">Швидші завантаження завдяки більшим блокам і більшій кількості паралельних з\'єднань</string>
+    <string name="KronoDownloadSpeedBoostExtremeDesc">Максимальна швидкість із вищою паралельністю (може витрачати більше заряду та трафіку)</string>
+    <string name="KronoDownloadSpeedBoostApplied">Прискорення завантажень: %1$s</string>
     <string name="KronoClearCacheNow">Очистити кеш зараз</string>
     <string name="KronoClearCacheDialogMsg">Видалити всі тимчасові та кешовані медіа (%1$s)? Чати й файли в Завантаженнях збережуться.</string>
     <string name="KronoClearing">Очищення...</string>

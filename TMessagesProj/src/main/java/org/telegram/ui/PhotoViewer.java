@@ -902,6 +902,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private ActionBarMenuItem menuItem;
     private ActionBarMenuItem videoItem;
     private ActionBarMenuSubItem allMediaItem;
+    private ActionBarMenuSubItem menuSpeedItem;
     private ActionBarMenuSlider.SpeedSlider speedItem;
     private ActionBarMenuSubItem loopItem;
     private ActionBarMenuSubItem galleryButton;
@@ -1100,6 +1101,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private int[] videoPlayerCurrentTime = new int[2];
     private int[] videoPlayerTotalTime = new int[2];
     private SimpleTextView videoPlayerTime;
+    private FrameLayout videoSpeedButtonContainer;
+    private TextView videoSpeedButton;
     private ImageView exitFullscreenButton;
     private VideoPlayerSeekBar videoPlayerSeekbar;
     private View videoPlayerSeekbarView;
@@ -3519,19 +3522,22 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
         private int lastTimeWidth;
         private FloatValueHolder timeValue = new FloatValueHolder(0);
+        private int getRightExtraWidth() {
+            final boolean hasSpeed = videoSpeedButtonContainer != null && videoSpeedButtonContainer.getVisibility() == VISIBLE;
+            if (parentWidth > parentHeight) {
+                return dp(48) + (hasSpeed ? dp(46) : 0);
+            } else {
+                return hasSpeed ? dp(44) : 0;
+            }
+        }
+
         private SpringAnimation timeSpring = new SpringAnimation(timeValue)
                 .setSpring(new SpringForce(0)
                         .setStiffness(750f)
                         .setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY))
                 .addUpdateListener((animation, value, velocity) -> {
-                    int extraWidth;
-                    if (parentWidth > parentHeight) {
-                        extraWidth = dp(48);
-                    } else {
-                        extraWidth = 0;
-                    }
-
-                    videoPlayerSeekbar.setSize((int) (getMeasuredWidth() - dp(2 + 14) - value - extraWidth), getMeasuredHeight());
+                    int extraWidth = getRightExtraWidth();
+                    videoPlayerSeekbar.setSize(Math.max(0, (int) (getMeasuredWidth() - dp(2 + 14) - value - extraWidth)), getMeasuredHeight());
                 });
 
         public VideoPlayerControlFrameLayout(@NonNull Context context) {
@@ -3570,22 +3576,29 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            int extraWidth;
             ignoreLayout = true;
+            final boolean hasSpeed = videoSpeedButtonContainer != null && videoSpeedButtonContainer.getVisibility() == VISIBLE;
             LayoutParams layoutParams = (LayoutParams) videoPlayerTime.getLayoutParams();
             if (parentWidth > parentHeight) {
                 if (exitFullscreenButton.getVisibility() != VISIBLE) {
                     exitFullscreenButton.setVisibility(VISIBLE);
                 }
-                extraWidth = dp(48);
-                layoutParams.rightMargin = dp(47);
+                if (videoSpeedButtonContainer != null) {
+                    LayoutParams speedLp = (LayoutParams) videoSpeedButtonContainer.getLayoutParams();
+                    speedLp.rightMargin = dp(44);
+                }
+                layoutParams.rightMargin = hasSpeed ? dp(94) : dp(47);
             } else {
                 if (exitFullscreenButton.getVisibility() != INVISIBLE) {
                     exitFullscreenButton.setVisibility(INVISIBLE);
                 }
-                extraWidth = 0;
-                layoutParams.rightMargin = dp(12);
+                if (videoSpeedButtonContainer != null) {
+                    LayoutParams speedLp = (LayoutParams) videoSpeedButtonContainer.getLayoutParams();
+                    speedLp.rightMargin = dp(4);
+                }
+                layoutParams.rightMargin = hasSpeed ? dp(54) : dp(12);
             }
+            int extraWidth = getRightExtraWidth();
             ignoreLayout = false;
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
             long duration;
@@ -3614,7 +3627,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 timeSpring.getSpring().setFinalPosition(size);
                 timeSpring.start();
             } else {
-                videoPlayerSeekbar.setSize(getMeasuredWidth() - dp(2 + 14) - size - extraWidth, getMeasuredHeight());
+                videoPlayerSeekbar.setSize(Math.max(0, getMeasuredWidth() - dp(2 + 14) - size - extraWidth), getMeasuredHeight());
                 timeValue.setValue(size);
             }
             lastTimeWidth = size;
@@ -3647,11 +3660,22 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         private void onProgressChanged(float progress) {
             videoPlayerTime.setAlpha(progress);
             exitFullscreenButton.setAlpha(progress);
+            if (videoSpeedButtonContainer != null) {
+                videoSpeedButtonContainer.setAlpha(progress);
+                videoSpeedButtonContainer.setClickable(progress >= 0.5f);
+                videoSpeedButtonContainer.setEnabled(progress >= 0.5f);
+            }
             if (seekBarTransitionEnabled) {
                 videoPlayerTime.setPivotX(videoPlayerTime.getWidth());
                 videoPlayerTime.setPivotY(videoPlayerTime.getHeight());
                 videoPlayerTime.setScaleX(1f - 0.1f * (1f - progress));
                 videoPlayerTime.setScaleY(1f - 0.1f * (1f - progress));
+                if (videoSpeedButtonContainer != null) {
+                    videoSpeedButtonContainer.setPivotX(videoSpeedButtonContainer.getWidth() / 2f);
+                    videoSpeedButtonContainer.setPivotY(videoSpeedButtonContainer.getHeight() / 2f);
+                    videoSpeedButtonContainer.setScaleX(1f - 0.1f * (1f - progress));
+                    videoSpeedButtonContainer.setScaleY(1f - 0.1f * (1f - progress));
+                }
                 videoPlayerSeekbar.setTransitionProgress(1f - progress);
             } else {
                 if (translationYAnimationEnabled) {
@@ -3674,6 +3698,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 } else {
                     videoPlayerTime.setScaleX(1f);
                     videoPlayerTime.setScaleY(1f);
+                    if (videoSpeedButtonContainer != null) {
+                        videoSpeedButtonContainer.setScaleX(1f);
+                        videoSpeedButtonContainer.setScaleY(1f);
+                    }
                     videoPlayerSeekbar.setTransitionProgress(0f);
                 }
                 onProgressChanged(progress);
@@ -5757,6 +5785,15 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         menuItem.hideSubItem(gallery_menu_hide_translation);
                     }, 32);
                     updateCaptionTranslated();
+                } else if (id == gallery_menu_speed) {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (videoItem != null && videoItem.getVisibility() == View.VISIBLE) {
+                            if (!isActionBarVisible) {
+                                toggleActionBar(true, true);
+                            }
+                            videoItem.toggleSubMenu();
+                        }
+                    });
                 } else if (id == gallery_menu_loop) {
                     playerLooping = !playerLooping;
                     VideoPlayer.saveLooping(playerLooping, currentMessageObject);
@@ -5779,7 +5816,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
             @Override
             public boolean canOpenMenu() {
-                if (currentMessageObject != null || currentSecureDocument != null) {
+                if (currentMessageObject != null || currentSecureDocument != null || currentBotInlineResult != null) {
+                    return true;
+                } else if (sendPhotoType == SELECT_TYPE_NO_SELECT && !imagesArrLocals.isEmpty()) {
                     return true;
                 } else if (currentFileLocationVideo != null) {
                     File f = FileLoader.getInstance(currentAccount).getPathToAttach(getFileLocation(currentFileLocationVideo), getFileLocationExt(currentFileLocationVideo), avatarsDialogId != 0 || isEvent);
@@ -5866,6 +5905,22 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
         videoItem.redrawPopup(0xf9222222);
         videoItem.setOnMenuDismiss(byClick -> checkProgress(0, false, false));
+        videoItem.setSubMenuDelegate(new ActionBarMenuItem.ActionBarSubMenuItemDelegate() {
+            @Override
+            public void onShowSubMenu() {
+                if (videoPlayerControlVisible && isPlaying) {
+                    AndroidUtilities.cancelRunOnUIThread(hideActionBarRunnable);
+                }
+            }
+
+            @Override
+            public void onHideSubMenu() {
+                checkProgress(0, false, false);
+                if (videoPlayerControlVisible && isPlaying) {
+                    scheduleActionBarHide();
+                }
+            }
+        });
 
         menuItem = menu.addItem(0, R.drawable.media_more);
         menuItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
@@ -5922,6 +5977,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         galleryGap = menuItem.addColoredGap();
         galleryGap.setColor(0xff181818);
         menuItem.addSubItem(gallery_menu_openin, R.drawable.msg_openin, getString(R.string.OpenInExternalApp)).setColors(0xfffafafa, 0xfffafafa);
+        menuSpeedItem = menuItem.addSubItem(gallery_menu_speed, R.drawable.msg_speed_fast, getString(R.string.VideoPlayerSpeed));
+        menuSpeedItem.setColors(0xfffafafa, 0xfffafafa);
         pipItem = menuItem.addSubItem(gallery_menu_pip, R.drawable.menu_video_pip, getString(R.string.PipMinimize)).setColors(0xfffafafa, 0xfffafafa);
         allMediaItem = menuItem.addSubItem(gallery_menu_showall, R.drawable.msg_media, getString(R.string.ShowAllMedia));
         allMediaItem.setColors(0xfffafafa, 0xfffafafa);
@@ -8498,15 +8555,52 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         actionBarContainer.updateRightPadding(width, false);
     }
 
+    private void updateVideoSpeedControlsVisibility(boolean visible) {
+        if (visible) {
+            speedItem.setVisibility(View.VISIBLE);
+            videoItem.setVisibility(View.VISIBLE);
+            speedGap.setVisibility(View.VISIBLE);
+            menuItem.showSubItem(gallery_menu_speed);
+            if (videoSpeedButtonContainer != null) {
+                videoSpeedButtonContainer.setVisibility(View.VISIBLE);
+            }
+        } else {
+            speedItem.setVisibility(View.GONE);
+            videoItem.setVisibility(View.GONE);
+            speedGap.setVisibility(View.GONE);
+            menuItem.hideSubItem(gallery_menu_speed);
+            if (videoSpeedButtonContainer != null) {
+                videoSpeedButtonContainer.setVisibility(View.GONE);
+            }
+        }
+        if (videoPlayerControlFrameLayout != null) {
+            videoPlayerControlFrameLayout.requestLayout();
+        }
+    }
+
     private void setMenuItemIcon(boolean animated, boolean isFinal) {
+        String speedLabel = SpeedIconDrawable.formatNumber(currentVideoSpeed) + "x";
+        boolean nonDefaultSpeed = Math.abs(currentVideoSpeed - 1f) >= 0.001f;
         if (speedItem.getVisibility() != View.VISIBLE) {
             videoItemIcon.topText.setText("", animated);
         } else {
-            if (Math.abs(currentVideoSpeed - 1f) < 0.001f) {
+            if (!nonDefaultSpeed) {
                 videoItemIcon.topText.setText("", animated);
             } else {
-                videoItemIcon.topText.setText(SpeedIconDrawable.formatNumber(currentVideoSpeed) + "x", animated);
+                videoItemIcon.topText.setText(speedLabel, animated);
             }
+        }
+        if (menuSpeedItem != null) {
+            menuSpeedItem.setText(getString(R.string.VideoPlayerSpeed) + " · " + speedLabel);
+        }
+        if (videoSpeedButton != null) {
+            videoSpeedButton.setText(speedLabel);
+            videoSpeedButton.setTextColor(nonDefaultSpeed ? 0xff73B4EC : 0xffffffff);
+            videoSpeedButton.setBackground(Theme.createSimpleSelectorRoundRectDrawable(
+                    dp(12),
+                    nonDefaultSpeed ? 0x406BB6F9 : 0x26ffffff,
+                    0x506BB6F9
+            ));
         }
         speedItem.setSpeed(currentVideoSpeed, animated);
         chooseSpeedLayout.update(currentVideoSpeed, isFinal);
@@ -8540,6 +8634,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private void updateQualityItems() {
         if (videoPlayer == null || videoPlayer.getQualitiesCount() <= 1) {
             videoQualityLayout.setVisibility(View.GONE);
+            chooseSpeedLayout.setCompactMode(false);
             chooseSpeedLayout.setVisibility(View.VISIBLE);
 //            videoItem.setVisibility(View.GONE);
             galleryButton.setRightIcon(0);
@@ -8549,7 +8644,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
         galleryButton.setRightIcon(R.drawable.msg_arrowright);
 //        videoItem.setVisibility(View.VISIBLE);
-        chooseSpeedLayout.setVisibility(View.GONE);
+        chooseSpeedLayout.setCompactMode(true);
+        chooseSpeedLayout.setVisibility(View.VISIBLE);
         videoQualityLayout.setVisibility(View.VISIBLE);
         final VideoPlayer.Quality currentQuality = videoPlayer.getCurrentQuality();
         final int qualityIndexSelected = videoPlayer.getCurrentQualityIndex();
@@ -9686,6 +9782,35 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         videoPlayerTime.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         videoPlayerControlFrameLayout.addView(videoPlayerTime, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.TOP, 0, 15, 12, 0));
 
+        videoSpeedButtonContainer = new FrameLayout(containerView.getContext());
+        videoSpeedButtonContainer.setContentDescription(getString(R.string.VideoPlayerSpeed));
+        videoSpeedButtonContainer.setVisibility(View.GONE);
+        videoSpeedButton = new TextView(containerView.getContext());
+        videoSpeedButton.setText("1x");
+        videoSpeedButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        videoSpeedButton.setTypeface(AndroidUtilities.bold());
+        videoSpeedButton.setTextColor(0xffffffff);
+        videoSpeedButton.setGravity(Gravity.CENTER);
+        videoSpeedButton.setSingleLine(true);
+        videoSpeedButton.setPadding(dp(7), 0, dp(7), 0);
+        videoSpeedButton.setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(12), 0x26ffffff, 0x506BB6F9));
+        videoSpeedButtonContainer.addView(videoSpeedButton, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 24, Gravity.CENTER));
+        videoSpeedButtonContainer.setOnClickListener(v -> {
+            AndroidUtilities.cancelRunOnUIThread(hideActionBarRunnable);
+            if (!isActionBarVisible) {
+                toggleActionBar(true, true);
+            }
+            if (videoItem != null && videoItem.getVisibility() == View.VISIBLE) {
+                videoItem.toggleSubMenu();
+            }
+        });
+        videoSpeedButtonContainer.setOnLongClickListener(v -> {
+            float nextSpeed = Math.abs(currentVideoSpeed - 1.0f) < 0.05f ? 2.0f : 1.0f;
+            chooseSpeed(nextSpeed, true, false);
+            return true;
+        });
+        videoPlayerControlFrameLayout.addView(videoSpeedButtonContainer, LayoutHelper.createFrame(48, 48, Gravity.TOP | Gravity.RIGHT, 0, 0, 4, 0));
+
         exitFullscreenButton = new ImageView(containerView.getContext());
         exitFullscreenButton.setImageResource(R.drawable.msg_minvideo);
         exitFullscreenButton.setContentDescription(getString("AccExitFullscreen", R.string.AccExitFullscreen));
@@ -10780,7 +10905,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (!isCurrentVideo) {
             scheduleActionBarHide(playerAutoStarted ? 3000 : 1000);
         }
-        if (currentMessageObject != null) {
+        if (videoPlayer != null) {
             videoPlayer.setPlaybackSpeed(currentVideoSpeed);
         }
 
@@ -14023,9 +14148,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         menuItem.hideSubItem(gallery_menu_set_as_main);
         menuItem.hideSubItem(gallery_menu_delete);
         menuItem.hideSubItem(gallery_menu_cancel_loading);
-        speedItem.setVisibility(View.GONE);
-        speedGap.setVisibility(View.GONE);
-        videoItem.setVisibility(View.GONE);
+        updateVideoSpeedControlsVisibility(false);
         actionBar.setTranslationY(0);
         dialogPhotos = null;
 
@@ -14629,10 +14752,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 menuItem.checkHideMenuItem();
                 boolean canPaint = !isLivePhoto && (newMessageObject.getDocument() == null || newMessageObject.canPreviewDocument() || newMessageObject.getMimeType().startsWith("video/")) && !(isEmbedVideo || newMessageObject.messageOwner.ttl != 0 && newMessageObject.messageOwner.ttl < 60 * 60 || noforwards) && canSendMediaToParentChatActivity() && !opennedFromMedia;
                 if (isEmbedVideo) {
+                    updateVideoSpeedControlsVisibility(true);
                     menuItem.showSubItem(gallery_menu_openin);
                     setItemVisible(editItem, false, false);
                     setItemVisible(pipItem, true, false);
                 } else if (isVideo && !isLivePhoto) {
+                    updateVideoSpeedControlsVisibility(true);
                     if (!noforwards || (slideshowMessageId == 0 ? MessageObject.getMedia(newMessageObject.messageOwner).webpage != null && MessageObject.getMedia(newMessageObject.messageOwner).webpage.url != null :
                             MessageObject.getMedia(imagesArr.get(0).messageOwner).webpage != null && MessageObject.getMedia(imagesArr.get(0).messageOwner).webpage.url != null)) {
                         menuItem.showSubItem(gallery_menu_openin);
@@ -14660,9 +14785,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     }
                     menuItem.checkHideMenuItem();
                 } else {
-                    speedItem.setVisibility(View.GONE);
-                    videoItem.setVisibility(View.GONE);
-                    speedGap.setVisibility(View.GONE);
+                    updateVideoSpeedControlsVisibility(false);
                     menuItem.hideSubItem(gallery_menu_openin);
                     menuItem.checkHideMenuItem();
                     final boolean pipItemVisible = pipItem.getVisibility() == View.VISIBLE;
@@ -15738,15 +15861,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 }
             }
             if (isVideo && !isLivePhoto || isEmbedVideo) {
-                speedItem.setVisibility(View.VISIBLE);
-                videoItem.setVisibility(View.VISIBLE);
-                menuItem.showSubItem(gallery_menu_speed);
+                updateVideoSpeedControlsVisibility(true);
                 menuItem.setSubItemShown(gallery_menu_create_sticker, false);
-                speedGap.setVisibility(menuItem.getVisibleSubItemsCount() > 1 ? View.VISIBLE : View.GONE);
             } else {
-                speedItem.setVisibility(View.GONE);
-                videoItem.setVisibility(View.GONE);
-                speedGap.setVisibility(View.GONE);
+                updateVideoSpeedControlsVisibility(false);
                 menuItem.setSubItemShown(gallery_menu_create_sticker, !noforwards && currentMessageObject != null && currentMessageObject.isPhoto() && !currentMessageObject.isLivePhoto());
                 menuItem.checkHideMenuItem();
             }
@@ -15757,6 +15875,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 return;
             }
             currentSecureDocument = secureDocuments.get(index);
+            updateVideoSpeedControlsVisibility(false);
             menuItem.setSubItemShown(gallery_menu_create_sticker, false);
         } else if (!imagesArrLocations.isEmpty()) {
             if (index < 0 || index >= imagesArrLocations.size()) {
@@ -15770,6 +15889,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
             currentFileLocation = imagesArrLocations.get(index);
             currentFileLocationVideo = imagesArrLocationsVideo.get(index);
+            updateVideoSpeedControlsVisibility(false);
             menuItem.setSubItemShown(gallery_menu_create_sticker, false);
         } else if (!imagesArrLocals.isEmpty()) {
             if (index < 0 || index >= imagesArrLocals.size()) {
@@ -15872,6 +15992,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 cropTransform.setViewTransform(false, previousCropPx, previousCropPy, previousCropRotation, previousCropOrientation, previousCropScale, 1.0f, 1.0f, previousCropPw, previousCropPh, 0, 0, previousCropMirrored);
             }
             menuItem.setSubItemShown(gallery_menu_create_sticker, false);
+            boolean showLocalVideoSpeed = isVideo && !isLivePhoto && (currentBotInlineResult != null || sendPhotoType == SELECT_TYPE_NO_SELECT);
+            updateVideoSpeedControlsVisibility(showLocalVideoSpeed);
+            if (showLocalVideoSpeed) {
+                updateQualityItems();
+            }
         } else if (pageBlocksAdapter != null) {
             if (currentIndex < 0 || currentIndex >= pageBlocksAdapter.getItemsCount()) {
                 closePhoto(false, false);
@@ -15882,7 +16007,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             currentPageBlock = pageBlock;
             isVideo = pageBlocksAdapter.isVideo(currentIndex) || pageBlocksAdapter.isHardwarePlayer(currentIndex);
             menuItem.setSubItemShown(gallery_menu_create_sticker, false);
+            updateVideoSpeedControlsVisibility(isVideo && !isLivePhoto);
+            if (isVideo && !isLivePhoto) {
+                updateQualityItems();
+            }
         } else {
+            updateVideoSpeedControlsVisibility(false);
             menuItem.setSubItemShown(gallery_menu_create_sticker, false);
         }
         setMenuItemIcon(false, true);
@@ -20812,28 +20942,29 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     public void onLongPress() {
-        if (videoPlayer != null && scale <= 1.35f) {
+        if (scale > 1.35f) {
+            return;
+        }
+        int width = getContainerViewWidth();
+        if (width <= 0) {
+            return;
+        }
+        float x = longPressX;
+        if (videoPlayer != null) {
             long current = videoPlayer.getCurrentPosition();
             long total = videoPlayer.getDuration();
-            if (current == C.TIME_UNSET || total < 8 * 1000) {
+            if (current == C.TIME_UNSET || total == C.TIME_UNSET || total < 3 * 1000) {
                 return;
             }
-            float x = longPressX;
-            int width = getContainerViewWidth();
-            if (total > 180 * 1000) {
-                boolean forward;
-                if (x >= width / 3 * 2) {
-                    forward = true;
-                } else if (x < width / 3) {
-                    forward = false;
-                } else {
-                    return;
-                }
-                longVideoPlayerRewinder.startRewind(videoPlayer, forward, currentVideoSpeed);
-            } else {
-                final boolean forward = x > width / 3;
-                videoPlayerRewinder.startRewind(videoPlayer, forward, longPressX, currentVideoSpeed, seekSpeedDrawable);
+            final boolean forward = x > width / 3f;
+            videoPlayerRewinder.startRewind(videoPlayer, forward, longPressX, currentVideoSpeed, seekSpeedDrawable);
+        } else if (photoViewerWebView != null && photoViewerWebView.isControllable()) {
+            long total = photoViewerWebView.getVideoDuration();
+            if (total < 3 * 1000) {
+                return;
             }
+            final boolean forward = x > width / 3f;
+            videoPlayerRewinder.startRewind(photoViewerWebView, forward, longPressX, currentVideoSpeed, seekSpeedDrawable);
         }
     }
 

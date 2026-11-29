@@ -1430,6 +1430,13 @@
     <string name="KronoSpoilerWordsSaved">تم حفظ الكلمات (فعّل الفلتر بالأعلى للتطبيق)</string>
     <string name="KronoKeepOriginalFilename">حفظ الملفات باسمها الأصلي</string>
     <string name="KronoKeepOriginalFilenameDesc">يتجنب البادئات الرقمية عند حفظ المستندات</string>
+    <string name="KronoDownloadSpeedBoost">تسريع التنزيلات</string>
+    <string name="KronoDownloadSpeedBoostFast">سريع</string>
+    <string name="KronoDownloadSpeedBoostExtreme">فائق</string>
+    <string name="KronoDownloadSpeedBoostOffDesc">سرعة التنزيل القياسية في تيليجرام</string>
+    <string name="KronoDownloadSpeedBoostFastDesc">تنزيلات أسرع بقطع أكبر واتصالات متوازية أكثر</string>
+    <string name="KronoDownloadSpeedBoostExtremeDesc">أقصى سرعة تنزيل بتزامن أعلى (قد يستهلك بطارية وبيانات أكثر)</string>
+    <string name="KronoDownloadSpeedBoostApplied">تسريع التنزيلات: %1$s</string>
     <string name="KronoClearCacheNow">مسح ملفات الذاكرة المؤقتة الآن</string>
     <string name="KronoClearCacheDialogMsg">هل تريد حذف جميع الملفات المؤقتة والوسائط المخزنة (%1$s)؟ لن تُحذف محادثاتك أو تنزيلاتك.</string>
     <string name="KronoClearing">جارٍ المسح...</string>
