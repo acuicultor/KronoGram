@@ -1161,6 +1161,7 @@ public class KronoThemeEditorActivity extends BaseFragment {
         }
         Theme.saveCurrentTheme(active, showToast, false, false);
         if (showToast) {
+            org.telegram.messenger.KronoBackupManager.notifyThemeFileChanged();
             hasUnsavedChanges = false;
             if (parentLayout != null) {
                 parentLayout.rebuildAllFragmentViews(false, false);

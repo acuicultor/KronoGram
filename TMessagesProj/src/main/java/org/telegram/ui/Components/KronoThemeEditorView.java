@@ -494,6 +494,7 @@ public class KronoThemeEditorView {
     private void saveAndClose() {
         if (themeInfo != null && !TextUtils.isEmpty(themeInfo.pathToFile)) {
             Theme.saveCurrentTheme(themeInfo, true, false, false);
+            org.telegram.messenger.KronoBackupManager.notifyThemeFileChanged();
         }
         if (parentActivity instanceof LaunchActivity) {
             ((LaunchActivity) parentActivity).rebuildAllFragments(false);

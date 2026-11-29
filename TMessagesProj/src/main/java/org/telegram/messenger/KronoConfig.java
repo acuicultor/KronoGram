@@ -210,7 +210,13 @@ public class KronoConfig {
         longClickMediaShowsMenu = preferences.getBoolean("longClickMediaShowsMenu", true);
         disablePullToNextChannel = preferences.getBoolean("disablePullToNextChannel", false);
         tabMode = preferences.getInt("tabMode", TAB_MODE_TEXT);
+        if (tabMode < TAB_MODE_TEXT || tabMode > TAB_MODE_ICON) {
+            tabMode = TAB_MODE_TEXT;
+        }
         tabStyle = preferences.getInt("tabStyle", TAB_STYLE_DEFAULT);
+        if (tabStyle < TAB_STYLE_DEFAULT || tabStyle > TAB_STYLE_TEXT_ONLY) {
+            tabStyle = TAB_STYLE_DEFAULT;
+        }
         tabStyleStroke = preferences.getBoolean("tabStyleStroke", false);
         hideTabsCounters = preferences.getBoolean("hideTabsCounters", false);
         folderNameInHeader = preferences.getBoolean("folderNameInHeader", false);
@@ -222,6 +228,9 @@ public class KronoConfig {
         favoriteDialogsByAccount.clear();
 
         uiStyle = preferences.getInt("uiStyle", UI_STYLE_MATERIAL_YOU);
+        if (uiStyle < UI_STYLE_MATERIAL_YOU || uiStyle > UI_STYLE_TELEGRAM_X) {
+            uiStyle = UI_STYLE_MATERIAL_YOU;
+        }
         disableTitleMarquee = preferences.getBoolean("disableTitleMarquee", false);
         smoothSplashAnimation = preferences.getBoolean("smoothSplashAnimation", true);
         if (preferences.contains("glassMode")) {
@@ -241,6 +250,9 @@ public class KronoConfig {
         freeVoiceTranscription = preferences.getBoolean("freeVoiceTranscription", true);
         freeChatTranslation = preferences.getBoolean("freeChatTranslation", true);
         voiceTranscriptionMode = preferences.getInt("voiceTranscriptionMode", VOICE_TRANSCRIBE_MODE_AUTO);
+        if (voiceTranscriptionMode != VOICE_TRANSCRIBE_MODE_AUTO && voiceTranscriptionMode != VOICE_TRANSCRIBE_MODE_LOCAL_ONLY) {
+            voiceTranscriptionMode = VOICE_TRANSCRIBE_MODE_AUTO;
+        }
         voiceTranscriptionLanguage = preferences.getString("voiceTranscriptionLanguage", "auto");
         if (TextUtils.isEmpty(voiceTranscriptionLanguage)) {
             voiceTranscriptionLanguage = "auto";
@@ -254,6 +266,9 @@ public class KronoConfig {
             preferences.edit().putInt("translationProvider", translationProvider).apply();
         }
         messageSwipeAction = preferences.getInt("messageSwipeAction", SWIPE_ACTION_REPLY);
+        if (messageSwipeAction < SWIPE_ACTION_REPLY || messageSwipeAction > SWIPE_ACTION_DISABLED) {
+            messageSwipeAction = SWIPE_ACTION_REPLY;
+        }
         swipeToEditOwnMessage = preferences.getBoolean("swipeToEditOwnMessage", true);
 
         hiddenLockType = preferences.getInt("hiddenLockType", HIDDEN_LOCK_NONE);
@@ -287,12 +302,15 @@ public class KronoConfig {
         loaded = false;
         preferences = null;
         loadConfig();
-        if (postInitCompleted) {
-            syncInitialGlassModeIfNeeded();
+        try {
+            if (postInitCompleted) {
+                syncInitialGlassModeIfNeeded();
+            }
             if (preferences != null && preferences.contains("glassMode")) {
                 LiteMode.setGlassFlagsFromKrono(glassMode != GLASS_MODE_OFF, glassMode == GLASS_MODE_LIQUID);
             }
             org.telegram.utils.glass.GlassEngine.refreshFromSettings();
+        } catch (Throwable ignore) {
         }
     }
 
@@ -314,6 +332,7 @@ public class KronoConfig {
             java.util.Map<String, ?> all = prefs.getAll();
             SharedPreferences.Editor editor = prefs.edit();
             editor.clear();
+            editor.putInt("glassMode", GLASS_MODE_LIQUID);
             if (preserveVault) {
                 editor.putInt("hiddenLockType", savedLockType);
                 editor.putString("hiddenLockHash", savedLockHash != null ? savedLockHash : "");
@@ -331,6 +350,10 @@ public class KronoConfig {
                 }
             }
             editor.commit();
+            try {
+                context.getSharedPreferences("krono_theme_editor", Context.MODE_PRIVATE).edit().clear().commit();
+            } catch (Throwable ignore) {
+            }
             reloadConfigFromDisk();
         } finally {
             KronoBackupManager.releaseSuppressObserverAfterMainDrain();

@@ -23,7 +23,7 @@
 
 ## ¿Qué es KronoGram?
 
-**KronoGram** es un cliente de mensajería para Android basado en el código fuente oficial de **Telegram**. Mantiene toda la velocidad, estabilidad y compatibilidad de Telegram, pero añade un conjunto completo de herramientas enfocadas en **privacidad avanzada, bóveda oculta, personalización visual, transcripción offline, copias de seguridad en la nube y productividad diaria**.
+**KronoGram** es un cliente de mensajería para Android basado en el código fuente oficial de **Telegram**. Mantiene toda la velocidad, estabilidad y compatibilidad de Telegram, pero añade un conjunto completo de herramientas enfocadas en **privacidad avanzada, bóveda oculta, motor visual Liquid Glass, editor de temas integrado, transcripción offline, copias de seguridad portables en la nube y productividad diaria**.
 
 ---
 
@@ -81,13 +81,25 @@
 
 ### Diseño, Apariencia y Personalización
 
+- **Motor Visual Liquid Glass y Frosted Glass (`GlassEngine`):**
+  - **Tres modos seleccionables:** **Liquid Glass** (refracción y brillo especular en tiempo real en Android 13+, con modo especular optimizado en versiones anteriores), **Frosted Glass** (desenfoque esmerilado translúcido) o **Desactivado** para máximo ahorro de batería.
+  - **Control independiente por componente:** Activa o desactiva el efecto cristal por separado en la **Barra de Ajustes**, **Barras de búsqueda**, **Barra inferior** y **Barras de chat**, sincronizado automáticamente con el modo de ahorro de energía (`LiteMode`) de Telegram.
+- **Editor de Temas de KronoGram (Estudio de Temas + Editor Flotante en vivo):**
+  - Integrado directamente en *Ajustes de KronoGram → Apariencia → Editor de temas*, con **clonado seguro** de temas de fábrica para evitar dañar los temas integrados.
+  - **Más de 860 claves de color con descripciones naturales en 15 idiomas** (mostradas en 2 líneas sin recortes, badge `#HEX` y opción para mostrar u ocultar los nombres técnicos de clave).
+  - **Estudio a pantalla completa:** Tarjeta de vista previa en vivo, filtros por categoría (*Todo*, *Modificadas*, *Barra superior*, *Lista de chats*, *Burbujas*, *Ventanas*, *Diálogos*, etc.) y búsqueda instantánea.
+  - **Selector de color avanzado:** Rueda HSV, deslizadores de brillo y opacidad, entrada directa **HEX y RGBA**, botones rápidos de **Copiar / Pegar HEX**, **indicador de contraste WCAG** en tiempo real, paleta de **colores del tema** y **colores recientes**, con barra fija de confirmación (*Cancelar / Aplicar*).
+  - **Herramientas avanzadas de edición:** **Deshacer / Rehacer** (hasta 50 pasos individuales o en lote), **Generador de acento armónico**, **Buscar y reemplazar color** (exacto o por similitud), selector de fondo de pantalla y gestión completa de archivos `.attheme` (**importar, exportar, duplicar, renombrar, restablecer y eliminar**).
+  - **Editor Flotante en vivo:** Burbuja minimizable para ajustar y previsualizar colores directamente sobre cualquier pantalla real de la aplicación.
 - **Temas Monet (Material You):** Elige entre *Monet Light*, *Monet Dark* y *Monet AMOLED* (negro puro ideal para pantallas OLED). En Android 12+ toma dinámicamente las paletas tonales del sistema (`system_accent` / `system_neutral`), con paleta armónica azul pizarra en versiones anteriores y armonización de colores en avatares.
 - **Tres estilos visuales de interfaz:** Cambia al instante el aspecto general de la aplicación entre:
   - **Material You (Material 3 / Monet):** Tarjetas modernas con bordes redondeados e interruptores Material 3.
   - **Estilo iOS:** Cabeceras centradas, píldoras e interruptores inspirados en Cupertino.
   - **Estilo Clásico:** Lista plana, limpia y sin bordes.
+- **Animación suave de pantalla de inicio:** Activa o desactiva la transición fluida de apertura desde Apariencia.
 - **Quitar efecto marquee en títulos:** Detiene el desplazamiento horizontal continuo en títulos largos de cabeceras y visor multimedia.
 - **Iconos adaptativos de KronoGram:** Selecciona entre varios iconos de aplicación exclusivos (*Predeterminado*, *Vintage*, *Aqua*, *Premium*, *Turbo* y *Nox*), compatibles con iconos adaptativos y temáticos monocromáticos de Android.
+- **Interfaz multilingüe completa (15 idiomas):** Ajustes de KronoGram, Bóveda Oculta, Copia de Seguridad y Editor de Temas traducidos de forma nativa a **Español, Inglés, Ruso, Chino (Simplificado y Tradicional), Italiano, Francés, Portugués (y Portugués de Brasil), Alemán, Árabe, Ucraniano, Turco, Coreano, Japonés y Neerlandés**.
 
 ---
 
@@ -99,6 +111,7 @@
   - Contorno sutil en la pestaña activa, opción para ocultar los contadores de no leídos y opción para mostrar el nombre de la carpeta actual en la barra superior.
   - **Scroll infinito entre carpetas:** Desliza en bucle entre la primera y la última carpeta en lugar de saltar a Contactos (o desactiva el deslizamiento horizontal entre carpetas si lo prefieres).
   - **Carpeta local «Favoritos» (⭐)** y opción para ocultar la pestaña «Todos» cuando tengas carpetas personalizadas.
+  - **Orden personalizado persistente de carpetas y diagnóstico opcional:** Conserva tu reordenación manual frente a sincronizaciones con los servidores de Telegram e incluye herramientas opcionales de diagnóstico de carpetas (envío manual de registros a Mensajes Guardados e interruptor de envío automático desactivado por defecto).
   - Añade o quita chats de cualquier carpeta rápidamente manteniendo pulsado un chat en la lista.
 - **Gestos y mejoras en conversaciones:**
   - **Gesto personalizable al deslizar mensajes:** *Responder*, *Editar (si es propio) / Responder*, *Guardar en Mensajes guardados*, *Traducir*, *Reenviar*, *Copiar texto* o *Desactivado*.
@@ -135,14 +148,15 @@
 - **Copia en la nube de Telegram (`@KronoGramCloudBot`):** Almacena tu configuración en el `CloudStorage` oficial de Telegram mediante MTProto (con compresión GZIP + Base64 fragmentado), sin servidores de terceros ni tokens en el código.
 - **Cuatro modos de sincronización:** *Automático (al realizar cambios, con espera inteligente de 20 s y reintento sin conexión)*, *Diario*, *Semanal* y *Manual*.
 - **Selección granular (al guardar y al restaurar):** Elige exactamente qué incluir:
-  - Ajustes de KronoGram (incluyendo iconos personalizados de carpetas).
-  - Ajustes principales de Telegram.
-  - Tema y apariencia.
-  - Notificaciones de Telegram.
-  - Lista de la Bóveda Oculta *(desmarcada por defecto por privacidad)*.
+  - **Ajustes de KronoGram:** Incluye iconos y orden personalizado de carpetas, motor Liquid/Frosted Glass y controles por barra, animación de inicio, preferencias del Editor de Temas (colores recientes y claves técnicas) y ajustes multi-cuenta.
+  - **Ajustes principales de Telegram** (incluyendo soporte multi-cuenta).
+  - **Tema, apariencia y temas personalizados `.attheme`:** Respalda tanto la configuración de temas día/noche como las paletas de color de tus temas locales `.attheme` creados o editados con el Editor de Temas, con remapeo automático de rutas al restaurar en otro dispositivo o tras reinstalar.
+  - **Notificaciones de Telegram.**
+  - **Lista de la Bóveda Oculta** *(desmarcada por defecto por privacidad)*.
+- **Validación previa y rollback atómico:** Verifica la integridad completa de la copia antes de aplicar cambios y revierte automáticamente tanto preferencias como archivos `.attheme` si ocurre cualquier error de escritura.
 - **Mensajes Guardados y archivos locales (`.kronogram`):** Envía tu copia directamente a *Mensajes Guardados* —toca cualquier archivo `.kronogram` dentro de un chat para restaurarlo al momento— o expórtalo e impórtalo desde el almacenamiento del dispositivo mediante el selector de archivos de Android (SAF).
-- **Privacidad y seguridad por diseño:** Nunca exporta sesiones iniciadas, códigos de bloqueo, tokens ni el PIN/contraseña de la Bóveda Oculta.
-- **Restablecimiento seguro:** Restaura únicamente los valores por defecto de KronoGram con opción para conservar intacta tu Bóveda Oculta.
+- **Privacidad y seguridad por diseño:** Nunca exporta sesiones iniciadas, códigos de bloqueo, tokens, coordenadas dependientes de pantalla ni el PIN/contraseña de la Bóveda Oculta.
+- **Restablecimiento seguro:** Restaura únicamente los valores por defecto de KronoGram (incluyendo el Editor de Temas y modo Glass) con opción para conservar intacta tu Bóveda Oculta.
 
 ---
 

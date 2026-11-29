@@ -65,6 +65,12 @@ public class KronoBackupManager {
     private static final long ON_CHANGE_DEBOUNCE_MS = 20L * 1000L;
     private static final long ON_CHANGE_MIN_COOLDOWN_MS = 2L * 60L * 1000L;
 
+    private static final String THEME_EDITOR_PREFS_NAME = "krono_theme_editor";
+    private static final int MAX_CUSTOM_THEMES_IN_BACKUP = 12;
+    private static final int MAX_CUSTOM_THEME_TEXT_BYTES = 128 * 1024;
+    private static final int MAX_TOTAL_CUSTOM_THEMES_BYTES = 512 * 1024;
+    private static final Pattern SAFE_ATTHEME_FILENAME_PATTERN = Pattern.compile("^[A-Za-z0-9._-]{1,96}\\.attheme$");
+
     private static final Pattern FLOOD_WAIT_PATTERN = Pattern.compile("FLOOD_WAIT_(\\d+)");
 
     private static final AtomicBoolean autoBackupInProgress = new AtomicBoolean(false);
@@ -86,6 +92,7 @@ public class KronoBackupManager {
     private static SharedPreferences.OnSharedPreferenceChangeListener mainPrefListener;
     private static SharedPreferences.OnSharedPreferenceChangeListener userConfPrefListener;
     private static SharedPreferences.OnSharedPreferenceChangeListener themePrefListener;
+    private static SharedPreferences.OnSharedPreferenceChangeListener themeEditorPrefListener;
     private static SharedPreferences.OnSharedPreferenceChangeListener notifPrefListener;
     private static SharedPreferences.OnSharedPreferenceChangeListener auxPrefListener;
     private static SharedPreferences.OnSharedPreferenceChangeListener systemPrefListener;
@@ -181,6 +188,7 @@ public class KronoBackupManager {
         }
 
         private final Map<SharedPreferences, PrefSnapshot> snapshots = new LinkedHashMap<>();
+        private final Map<File, byte[]> fileSnapshots = new LinkedHashMap<>();
 
         void captureIfNeeded(SharedPreferences prefs) {
             if (prefs == null || snapshots.containsKey(prefs)) {
@@ -205,6 +213,56 @@ public class KronoBackupManager {
                 }
             }
             snapshots.put(prefs, new PrefSnapshot(prefs, copy));
+        }
+
+        void writeFileAtomicOrThrow(File target, byte[] content, String label) throws IOException {
+            if (target == null || content == null) {
+                return;
+            }
+            if (!fileSnapshots.containsKey(target)) {
+                if (target.exists() && target.isFile()) {
+                    long len = target.length();
+                    if (len >= 0 && len <= MAX_BACKUP_FILE_BYTES) {
+                        ByteArrayOutputStream baos = new ByteArrayOutputStream((int) Math.min(len, 65536));
+                        try (FileInputStream fis = new FileInputStream(target)) {
+                            byte[] buf = new byte[4096];
+                            int read;
+                            while ((read = fis.read(buf)) != -1) {
+                                baos.write(buf, 0, read);
+                            }
+                        }
+                        fileSnapshots.put(target, baos.toByteArray());
+                    } else {
+                        fileSnapshots.put(target, new byte[0]);
+                    }
+                } else {
+                    fileSnapshots.put(target, null);
+                }
+            }
+            File parent = target.getParentFile();
+            if (parent != null && !parent.exists()) {
+                parent.mkdirs();
+            }
+            File tmp = new File(parent, target.getName() + ".bkp_tmp");
+            try {
+                try (FileOutputStream fos = new FileOutputStream(tmp)) {
+                    fos.write(content);
+                    fos.flush();
+                }
+                if (target.exists() && !target.delete()) {
+                    // Fallback overwrite directly below
+                }
+                if (!tmp.renameTo(target)) {
+                    try (FileOutputStream fos = new FileOutputStream(target)) {
+                        fos.write(content);
+                        fos.flush();
+                    }
+                    tmp.delete();
+                }
+            } catch (IOException e) {
+                tmp.delete();
+                throw new IOException("No se pudo escribir el archivo en disco (" + label + "): " + e.getMessage(), e);
+            }
         }
 
         void commitOrThrow(SharedPreferences prefs, SharedPreferences.Editor editor, String label) throws IOException {
@@ -243,6 +301,24 @@ public class KronoBackupManager {
                         }
                     }
                     editor.commit();
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
+            }
+            for (Map.Entry<File, byte[]> fileEntry : fileSnapshots.entrySet()) {
+                File f = fileEntry.getKey();
+                byte[] orig = fileEntry.getValue();
+                try {
+                    if (orig == null) {
+                        if (f.exists()) {
+                            f.delete();
+                        }
+                    } else if (orig.length > 0) {
+                        try (FileOutputStream fos = new FileOutputStream(f)) {
+                            fos.write(orig);
+                            fos.flush();
+                        }
+                    }
                 } catch (Throwable e) {
                     FileLog.e(e);
                 }
@@ -476,6 +552,14 @@ public class KronoBackupManager {
             }
         }
 
+        if (options.includeKrono || options.includeTelegramTheme) {
+            SharedPreferences themeEditorPrefs = context.getSharedPreferences(THEME_EDITOR_PREFS_NAME, Context.MODE_PRIVATE);
+            JSONObject themeEditorObj = serializePreferences(themeEditorPrefs, null, false);
+            if (themeEditorObj.length() > 0) {
+                sections.put("krono_theme_editor", themeEditorObj);
+            }
+        }
+
         if (options.includeTelegramTheme) {
             SharedPreferences themePrefs = context.getSharedPreferences("themeconfig", Context.MODE_PRIVATE);
             sections.put("tg_theme", serializePreferences(themePrefs, KronoBackupManager::isExcludedThemeConfigKey, false));
@@ -483,6 +567,10 @@ public class KronoBackupManager {
             JSONObject themeMainObj = serializePreferences(mainPrefs, key -> !isThemeMainConfigKey(key), false);
             if (themeMainObj.length() > 0) {
                 sections.put("tg_theme_main", themeMainObj);
+            }
+            JSONObject customThemesObj = serializeCustomThemesFromThemeConfig(themePrefs, mainPrefs);
+            if (customThemesObj.length() > 0) {
+                sections.put("tg_custom_themes", customThemesObj);
             }
         }
 
@@ -556,7 +644,8 @@ public class KronoBackupManager {
         meta.hasHiddenVault = sections.has("vault") && sections.optJSONObject("vault") != null;
         meta.hasTelegramMain = hasAnyTelegramMainSection(sections);
         meta.hasTelegramTheme = (sections.has("tg_theme") && sections.optJSONObject("tg_theme") != null)
-                || (sections.has("tg_theme_main") && sections.optJSONObject("tg_theme_main") != null);
+                || (sections.has("tg_theme_main") && sections.optJSONObject("tg_theme_main") != null)
+                || (sections.has("tg_custom_themes") && sections.optJSONObject("tg_custom_themes") != null);
         meta.hasTelegramNotifications = sections.has("tg_notifications") && sections.optJSONObject("tg_notifications") != null;
 
         ParsedBackup parsed = new ParsedBackup();
@@ -597,6 +686,26 @@ public class KronoBackupManager {
 
         if (options.includeKrono && sections.has("krono")) {
             validateTypedMapObject(sections.optJSONObject("krono"), "krono");
+            if (sections.has("krono_folder_icons")) {
+                JSONObject icons = sections.optJSONObject("krono_folder_icons");
+                if (icons == null) throw new IllegalArgumentException("Sección 'krono_folder_icons' inválida");
+            }
+            if (sections.has("krono_multi")) {
+                JSONObject km = sections.optJSONObject("krono_multi");
+                if (km == null) throw new IllegalArgumentException("Sección 'krono_multi' inválida");
+                Iterator<String> accKeys = km.keys();
+                while (accKeys.hasNext()) {
+                    String accStr = accKeys.next();
+                    JSONObject accObj = km.optJSONObject(accStr);
+                    if (accObj == null) throw new IllegalArgumentException("Entrada inválida en 'krono_multi." + accStr + "'");
+                    if (accObj.has("folder_icons") && accObj.optJSONObject("folder_icons") == null) {
+                        throw new IllegalArgumentException("Entrada inválida en 'krono_multi." + accStr + ".folder_icons'");
+                    }
+                }
+            }
+        }
+        if ((options.includeKrono || options.includeTelegramTheme) && sections.has("krono_theme_editor")) {
+            validateTypedMapObject(sections.optJSONObject("krono_theme_editor"), "krono_theme_editor");
         }
         if (options.includeHiddenVault && sections.has("vault")) {
             JSONObject vault = sections.optJSONObject("vault");
@@ -609,6 +718,22 @@ public class KronoBackupManager {
             for (String vk : vaultKeys) {
                 if (vault.has(vk)) {
                     validateTypedEntry(vk, vault.optJSONObject(vk));
+                }
+            }
+            if (vault.has("multi")) {
+                JSONObject vm = vault.optJSONObject("multi");
+                if (vm == null) throw new IllegalArgumentException("Sección 'vault.multi' dañada");
+                Iterator<String> accKeys = vm.keys();
+                while (accKeys.hasNext()) {
+                    String accStr = accKeys.next();
+                    JSONObject accVault = vm.optJSONObject(accStr);
+                    if (accVault == null) throw new IllegalArgumentException("Entrada inválida en 'vault.multi." + accStr + "'");
+                    if (accVault.has("hiddenDialogs")) {
+                        validateTypedEntry("vault.multi." + accStr + ".hiddenDialogs", accVault.optJSONObject("hiddenDialogs"));
+                    }
+                    if (accVault.has("hiddenFilters")) {
+                        validateTypedEntry("vault.multi." + accStr + ".hiddenFilters", accVault.optJSONObject("hiddenFilters"));
+                    }
                 }
             }
         }
@@ -639,6 +764,27 @@ public class KronoBackupManager {
                     if (pip.has("groupcall")) validateTypedMapObject(pip.optJSONObject("groupcall"), "tg_pip.groupcall");
                 }
             }
+            if (sections.has("tg_multi_accounts")) {
+                JSONObject ma = sections.optJSONObject("tg_multi_accounts");
+                if (ma == null) throw new IllegalArgumentException("Sección 'tg_multi_accounts' inválida");
+                Iterator<String> accKeys = ma.keys();
+                while (accKeys.hasNext()) {
+                    String accStr = accKeys.next();
+                    JSONObject ab = ma.optJSONObject(accStr);
+                    if (ab == null) throw new IllegalArgumentException("Entrada inválida en 'tg_multi_accounts." + accStr + "'");
+                    if (ab.has("main")) validateTypedMapObject(ab.optJSONObject("main"), "tg_multi_accounts." + accStr + ".main");
+                    if (ab.has("userconfig")) validateTypedMapObject(ab.optJSONObject("userconfig"), "tg_multi_accounts." + accStr + ".userconfig");
+                    if (ab.has("emoji")) validateTypedMapObject(ab.optJSONObject("emoji"), "tg_multi_accounts." + accStr + ".emoji");
+                    if (ab.has("save_gallery_exceptions")) {
+                        JSONObject ge = ab.optJSONObject("save_gallery_exceptions");
+                        if (ge != null) {
+                            if (ge.has("users")) validateTypedMapObject(ge.optJSONObject("users"), "tg_multi_accounts." + accStr + ".users");
+                            if (ge.has("groups")) validateTypedMapObject(ge.optJSONObject("groups"), "tg_multi_accounts." + accStr + ".groups");
+                            if (ge.has("channels")) validateTypedMapObject(ge.optJSONObject("channels"), "tg_multi_accounts." + accStr + ".channels");
+                        }
+                    }
+                }
+            }
         }
         if (options.includeTelegramTheme) {
             if (sections.has("tg_theme")) {
@@ -647,12 +793,49 @@ public class KronoBackupManager {
             if (sections.has("tg_theme_main")) {
                 validateTypedMapObject(sections.optJSONObject("tg_theme_main"), "tg_theme_main");
             }
+            if (sections.has("tg_custom_themes")) {
+                validateCustomThemesSection(sections.optJSONObject("tg_custom_themes"));
+            }
         }
         if (options.includeTelegramNotifications && sections.has("tg_notifications")) {
             JSONObject notif = sections.optJSONObject("tg_notifications");
             if (notif == null) throw new IllegalArgumentException("Sección 'tg_notifications' dañada");
             if (notif.has("global")) validateTypedMapObject(notif.optJSONObject("global"), "tg_notifications.global");
             if (notif.has("account")) validateTypedMapObject(notif.optJSONObject("account"), "tg_notifications.account");
+            if (notif.has("multi")) {
+                JSONObject nm = notif.optJSONObject("multi");
+                if (nm == null) throw new IllegalArgumentException("Sección 'tg_notifications.multi' dañada");
+                Iterator<String> accKeys = nm.keys();
+                while (accKeys.hasNext()) {
+                    String accStr = accKeys.next();
+                    validateTypedMapObject(nm.optJSONObject(accStr), "tg_notifications.multi." + accStr);
+                }
+            }
+        }
+    }
+
+    private static void validateCustomThemesSection(JSONObject customThemesObj) throws Exception {
+        if (customThemesObj == null) {
+            throw new IllegalArgumentException("Sección 'tg_custom_themes' inválida");
+        }
+        if (customThemesObj.length() > MAX_CUSTOM_THEMES_IN_BACKUP * 4) {
+            throw new IllegalArgumentException("Demasiados temas personalizados en la copia");
+        }
+        Iterator<String> keys = customThemesObj.keys();
+        while (keys.hasNext()) {
+            String fileName = keys.next();
+            String safeName = sanitizeCustomThemeFileName(fileName);
+            if (safeName == null || !safeName.equals(fileName)) {
+                throw new IllegalArgumentException("Nombre de tema personalizado inválido: " + fileName);
+            }
+            Object rawVal = customThemesObj.opt(fileName);
+            if (!(rawVal instanceof String)) {
+                throw new IllegalArgumentException("Contenido inválido en el tema personalizado: " + fileName);
+            }
+            String content = (String) rawVal;
+            if (content.getBytes(StandardCharsets.UTF_8).length > MAX_CUSTOM_THEME_TEXT_BYTES * 2) {
+                throw new IllegalArgumentException("Tema personalizado demasiado grande: " + fileName);
+            }
         }
     }
 
@@ -722,11 +905,21 @@ public class KronoBackupManager {
         final Set<Integer> affectedAccounts = new HashSet<>();
         affectedAccounts.add(account);
 
+        KronoConfig.loadConfig();
+        final int prevUiStyle = KronoConfig.uiStyle;
+        final int prevGlassMask = KronoConfig.getGlassTogglesMask();
+        final boolean prevSmoothSplash = KronoConfig.smoothSplashAnimation;
+        final int prevTabMode = KronoConfig.tabMode;
+        final int prevTabStyle = KronoConfig.tabStyle;
+        final boolean prevHideAllChatsTab = KronoConfig.hideAllChatsTab;
+
         RollbackSession rollback = new RollbackSession();
         setSuppressObserver(true);
         try {
             if (options.includeKrono && sections.has("krono")) {
                 SharedPreferences kronoPrefs = context.getSharedPreferences("kronoconfig", Context.MODE_PRIVATE);
+                // Capture mainconfig in rollback because reloadConfigFromDisk syncs LiteMode glass flags into mainconfig
+                rollback.captureIfNeeded(getMainConfigPrefs(context, 0));
                 int sourceAccount = backup.root.optInt("sourceAccount", -1);
                 JSONObject kronoObj = sections.optJSONObject("krono");
                 if (kronoObj != null) {
@@ -769,6 +962,7 @@ public class KronoBackupManager {
                         }
                         JSONObject accEntry = kronoMulti.optJSONObject(accStr);
                         if (accEntry == null) continue;
+                        affectedAccounts.add(targetAcc);
                         if (accEntry.has("folder_icons")) {
                             result.appliedKeysCount += deserializeAccountFolderIcons(kronoPrefs, targetAcc, accEntry.optJSONObject("folder_icons"), rollback);
                         }
@@ -785,6 +979,15 @@ public class KronoBackupManager {
                             rollback.commitOrThrow(kronoPrefs, orderEd, "kronoconfig.folder_order_" + targetAcc);
                         }
                     }
+                }
+            }
+
+            if ((options.includeKrono || options.includeTelegramTheme) && sections.has("krono_theme_editor")) {
+                JSONObject themeEditorObj = sections.optJSONObject("krono_theme_editor");
+                if (themeEditorObj != null) {
+                    SharedPreferences themeEditorPrefs = context.getSharedPreferences(THEME_EDITOR_PREFS_NAME, Context.MODE_PRIVATE);
+                    result.appliedKeysCount += deserializeIntoPreferences(
+                            themeEditorPrefs, themeEditorObj, null, true, rollback, THEME_EDITOR_PREFS_NAME);
                 }
             }
 
@@ -829,6 +1032,7 @@ public class KronoBackupManager {
                             }
                             JSONObject accVault = vaultMulti.optJSONObject(accStr);
                             if (accVault == null) continue;
+                            affectedAccounts.add(targetAcc);
                             if (accVault.has("hiddenDialogs")) {
                                 count += applyTypedEntry(editor, "hiddenDialogs_" + targetAcc, accVault.optJSONObject("hiddenDialogs"));
                             }
@@ -1035,8 +1239,17 @@ public class KronoBackupManager {
             }
 
             if (options.includeTelegramTheme) {
+                if (sections.has("tg_custom_themes")) {
+                    int restoredThemesCount = restoreCustomThemes(sections.optJSONObject("tg_custom_themes"), rollback);
+                    if (restoredThemesCount > 0) {
+                        result.appliedKeysCount += restoredThemesCount;
+                        restoredTheme = true;
+                        result.requiresRestart = true;
+                    }
+                }
                 JSONObject themeObj = sections.optJSONObject("tg_theme");
-                JSONObject sanitizedThemeObj = themeObj != null ? filterThemesJsonEntries(themeObj) : null;
+                JSONObject remappedThemeObj = themeObj != null ? remapThemesJsonPathsToLocalFilesDir(themeObj) : null;
+                JSONObject sanitizedThemeObj = remappedThemeObj != null ? filterThemesJsonEntries(remappedThemeObj) : null;
                 if (sanitizedThemeObj != null) {
                     SharedPreferences themePrefs = context.getSharedPreferences("themeconfig", Context.MODE_PRIVATE);
                     int c = deserializeIntoPreferences(themePrefs, sanitizedThemeObj,
@@ -1131,6 +1344,17 @@ public class KronoBackupManager {
             KronoConfig.applyFirebaseAnalyticsPreference(context);
             KronoConfig.applyFirebasePushPreference();
 
+            if (options.includeKrono) {
+                if (KronoConfig.uiStyle != prevUiStyle
+                        || KronoConfig.getGlassTogglesMask() != prevGlassMask
+                        || KronoConfig.smoothSplashAnimation != prevSmoothSplash
+                        || KronoConfig.tabMode != prevTabMode
+                        || KronoConfig.tabStyle != prevTabStyle
+                        || KronoConfig.hideAllChatsTab != prevHideAllChatsTab) {
+                    result.requiresRestart = true;
+                }
+            }
+
             if (restoredSystemLogs) {
                 SharedPreferences sysPrefs = context.getSharedPreferences("systemConfig", Context.MODE_PRIVATE);
                 BuildVars.LOGS_ENABLED = BuildVars.DEBUG_VERSION || sysPrefs.getBoolean("logsEnabled", BuildVars.DEBUG_VERSION);
@@ -1177,20 +1401,32 @@ public class KronoBackupManager {
         final boolean shouldReloadTheme = restoredTheme;
         final boolean shouldNotifyEmoji = restoredEmoji;
         final boolean shouldReloadPlayback = restoredPlaybackSpeed;
+        final Set<Integer> accountsSnapshot = new HashSet<>(affectedAccounts);
         AndroidUtilities.runOnUIThread(() -> {
             try {
                 if (shouldReloadTheme) {
+                    org.telegram.ui.Components.KronoThemeEditorView floating =
+                            org.telegram.ui.Components.KronoThemeEditorView.getInstance();
+                    if (floating != null) {
+                        floating.destroy();
+                    }
                     Theme.reloadThemesFromDisk();
                 }
+                org.telegram.utils.glass.GlassEngine.refreshFromSettings();
                 if (shouldReloadPlayback) {
                     syncMediaPlaybackSpeedsFromMainConfig();
                 }
                 ConnectionsManager.reloadProxySettingsFromDisk();
                 ApplicationLoader.startPushService();
-                MessagesController.getInstance(account).syncLocalFavoritesFilter(true);
-                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.dialogsNeedReload, true);
-                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.mainUserInfoChanged);
-                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.dialogFiltersUpdated);
+                for (int acc : accountsSnapshot) {
+                    if (acc >= 0 && acc < UserConfig.MAX_ACCOUNT_COUNT
+                            && (acc == account || UserConfig.getInstance(acc).isClientActivated())) {
+                        MessagesController.getInstance(acc).syncLocalFavoritesFilter(true);
+                        NotificationCenter.getInstance(acc).postNotificationName(NotificationCenter.dialogsNeedReload, true);
+                        NotificationCenter.getInstance(acc).postNotificationName(NotificationCenter.mainUserInfoChanged);
+                        NotificationCenter.getInstance(acc).postNotificationName(NotificationCenter.dialogFiltersUpdated);
+                    }
+                }
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
                 if (shouldNotifyEmoji) {
                     NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.emojiLoaded);
@@ -1876,7 +2112,233 @@ public class KronoBackupManager {
         return lower.equals("remote_version")
                 || lower.startsWith("2remotethemeshash")
                 || lower.startsWith("lastloadingthemestime")
-                || lower.startsWith("theme_file_");
+                || lower.startsWith("theme_file_")
+                || lower.equals("sidex")
+                || lower.equals("sidey")
+                || lower.equals("px")
+                || lower.equals("py");
+    }
+
+    private static String sanitizeCustomThemeFileName(String rawName) {
+        if (TextUtils.isEmpty(rawName)) {
+            return null;
+        }
+        String trimmed = rawName.trim();
+        if (trimmed.contains("/") || trimmed.contains("\\") || trimmed.contains("..")) {
+            return null;
+        }
+        if (!SAFE_ATTHEME_FILENAME_PATTERN.matcher(trimmed).matches()) {
+            return null;
+        }
+        return trimmed;
+    }
+
+    /**
+     * Reads only the UTF-8 color/WLS text portion of an .attheme file, stopping before any
+     * embedded binary wallpaper block ("WPS\n...JPEG...\nWPE\n") so backups stay compact and safe.
+     */
+    private static String readAtThemeTextOnlyBounded(File file, int maxBytes) {
+        if (file == null || !file.exists() || !file.isFile() || !file.canRead()) {
+            return null;
+        }
+        try (java.io.BufferedInputStream bis = new java.io.BufferedInputStream(new FileInputStream(file))) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            ByteArrayOutputStream lineBuf = new ByteArrayOutputStream();
+            int b;
+            while ((b = bis.read()) != -1) {
+                if (b == '\n') {
+                    byte[] lineBytes = lineBuf.toByteArray();
+                    String line = new String(lineBytes, StandardCharsets.UTF_8).trim();
+                    if ("WPS".equals(line)) {
+                        break;
+                    }
+                    if (out.size() + lineBytes.length + 1 > maxBytes) {
+                        return null;
+                    }
+                    out.write(lineBytes);
+                    out.write('\n');
+                    lineBuf.reset();
+                } else {
+                    if (lineBuf.size() > 4096) {
+                        // Unexpected binary line before WPS; abort cleanly
+                        return null;
+                    }
+                    lineBuf.write(b);
+                }
+            }
+            if (lineBuf.size() > 0) {
+                byte[] lineBytes = lineBuf.toByteArray();
+                String line = new String(lineBytes, StandardCharsets.UTF_8).trim();
+                if (!"WPS".equals(line)) {
+                    if (out.size() + lineBytes.length > maxBytes) {
+                        return null;
+                    }
+                    out.write(lineBytes);
+                }
+            }
+            String text = out.toString(StandardCharsets.UTF_8.name());
+            return TextUtils.isEmpty(text.trim()) ? null : text;
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return null;
+        }
+    }
+
+    private static JSONObject serializeCustomThemesFromThemeConfig(SharedPreferences themePrefs, SharedPreferences mainPrefs) {
+        JSONObject out = new JSONObject();
+        if (themePrefs == null) {
+            return out;
+        }
+        String themesJson = themePrefs.getString("themes2", null);
+        if (TextUtils.isEmpty(themesJson)) {
+            return out;
+        }
+        try {
+            Set<String> activeNames = new HashSet<>();
+            if (mainPrefs != null) {
+                String t = mainPrefs.getString("theme", null);
+                String nt = mainPrefs.getString("nighttheme", null);
+                if (!TextUtils.isEmpty(t)) activeNames.add(t);
+                if (!TextUtils.isEmpty(nt)) activeNames.add(nt);
+            }
+            String ld = themePrefs.getString("lastDayTheme", null);
+            String ln = themePrefs.getString("lastDarkTheme", null);
+            if (!TextUtils.isEmpty(ld)) activeNames.add(ld);
+            if (!TextUtils.isEmpty(ln)) activeNames.add(ln);
+
+            JSONArray arr = new JSONArray(themesJson);
+            List<JSONObject> prioritized = new ArrayList<>();
+            List<JSONObject> secondary = new ArrayList<>();
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject item = arr.optJSONObject(i);
+                if (item == null) continue;
+                String path = item.optString("path", "");
+                if (TextUtils.isEmpty(path)) continue;
+                String name = item.optString("name", "");
+                if (activeNames.contains(name)) {
+                    prioritized.add(item);
+                } else {
+                    secondary.add(item);
+                }
+            }
+            prioritized.addAll(secondary);
+
+            File filesDir = ApplicationLoader.getFilesDirFixed();
+            int count = 0;
+            int totalBytes = 0;
+            for (JSONObject item : prioritized) {
+                if (count >= MAX_CUSTOM_THEMES_IN_BACKUP) {
+                    break;
+                }
+                String path = item.optString("path", "");
+                if (TextUtils.isEmpty(path)) continue;
+                File srcFile = new File(path);
+                String safeName = sanitizeCustomThemeFileName(srcFile.getName());
+                if (safeName == null || out.has(safeName)) {
+                    continue;
+                }
+                if (!srcFile.exists() || !srcFile.isFile()) {
+                    if (filesDir != null) {
+                        File alt = new File(filesDir, safeName);
+                        if (alt.exists() && alt.isFile()) {
+                            srcFile = alt;
+                        } else {
+                            continue;
+                        }
+                    } else {
+                        continue;
+                    }
+                }
+                String content = readAtThemeTextOnlyBounded(srcFile, MAX_CUSTOM_THEME_TEXT_BYTES);
+                if (TextUtils.isEmpty(content)) {
+                    continue;
+                }
+                int len = content.getBytes(StandardCharsets.UTF_8).length;
+                if (totalBytes + len > MAX_TOTAL_CUSTOM_THEMES_BYTES) {
+                    continue;
+                }
+                out.put(safeName, content);
+                totalBytes += len;
+                count++;
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        return out;
+    }
+
+    private static int restoreCustomThemes(JSONObject customThemesObj, RollbackSession rollback) throws IOException {
+        if (customThemesObj == null || customThemesObj.length() == 0) {
+            return 0;
+        }
+        File filesDir = ApplicationLoader.getFilesDirFixed();
+        if (filesDir == null) {
+            return 0;
+        }
+        int restored = 0;
+        Iterator<String> keys = customThemesObj.keys();
+        while (keys.hasNext()) {
+            String fileName = keys.next();
+            String safeName = sanitizeCustomThemeFileName(fileName);
+            if (safeName == null || !safeName.equals(fileName)) {
+                continue;
+            }
+            String content = customThemesObj.optString(fileName, null);
+            if (TextUtils.isEmpty(content)) {
+                continue;
+            }
+            File targetFile = new File(filesDir, safeName);
+            rollback.writeFileAtomicOrThrow(targetFile, content.getBytes(StandardCharsets.UTF_8), "attheme:" + safeName);
+            restored++;
+        }
+        return restored;
+    }
+
+    private static JSONObject remapThemesJsonPathsToLocalFilesDir(JSONObject themeObj) {
+        if (themeObj == null || !themeObj.has("themes2")) {
+            return themeObj;
+        }
+        File filesDir = ApplicationLoader.getFilesDirFixed();
+        if (filesDir == null) {
+            return themeObj;
+        }
+        try {
+            JSONObject themes2Entry = themeObj.optJSONObject("themes2");
+            if (themes2Entry == null || !"s".equals(themes2Entry.optString("t"))) {
+                return themeObj;
+            }
+            JSONArray arr = new JSONArray(themes2Entry.optString("v", "[]"));
+            boolean modified = false;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject item = arr.optJSONObject(i);
+                if (item == null) continue;
+                String path = item.optString("path", "");
+                if (TextUtils.isEmpty(path)) continue;
+                File current = new File(path);
+                if (current.exists() && current.isFile()) {
+                    continue;
+                }
+                String safeName = sanitizeCustomThemeFileName(current.getName());
+                if (safeName != null) {
+                    File remapped = new File(filesDir, safeName);
+                    if (remapped.exists() && remapped.isFile()) {
+                        item.put("path", remapped.getAbsolutePath());
+                        modified = true;
+                    }
+                }
+            }
+            if (!modified) {
+                return themeObj;
+            }
+            JSONObject copy = new JSONObject(themeObj.toString());
+            JSONObject newEntry = new JSONObject();
+            newEntry.put("t", "s");
+            newEntry.put("v", arr.toString());
+            copy.put("themes2", newEntry);
+            return copy;
+        } catch (Exception e) {
+            return themeObj;
+        }
     }
 
     private static boolean isPreservedOrBrokenWallpaperOwpKey(String key, JSONObject sanitizedThemeObj) {
@@ -2456,6 +2918,11 @@ public class KronoBackupManager {
                 if (!KronoConfig.cloudAutoIncludeTheme || isExcludedThemeConfigKey(key)) return;
                 scheduleOnChangeBackup(observedAccount);
             };
+            themeEditorPrefListener = (prefs, key) -> {
+                if (suppressObserverDepth > 0 || TextUtils.isEmpty(key)) return;
+                if (KronoConfig.cloudBackupMode != KronoConfig.CLOUD_BACKUP_ON_CHANGE) return;
+                scheduleOnChangeBackup(observedAccount);
+            };
             notifPrefListener = (prefs, key) -> {
                 if (suppressObserverDepth > 0 || TextUtils.isEmpty(key)) return;
                 if (KronoConfig.cloudBackupMode != KronoConfig.CLOUD_BACKUP_ON_CHANGE) return;
@@ -2498,6 +2965,7 @@ public class KronoBackupManager {
             context.getSharedPreferences("mainconfig", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(mainPrefListener);
             context.getSharedPreferences("userconfing", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(userConfPrefListener);
             context.getSharedPreferences("themeconfig", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(themePrefListener);
+            context.getSharedPreferences(THEME_EDITOR_PREFS_NAME, Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(themeEditorPrefListener);
             context.getSharedPreferences("Notifications", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(notifPrefListener);
             context.getSharedPreferences("playback_speed", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(auxPrefListener);
             context.getSharedPreferences("camera", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(auxPrefListener);
@@ -2575,6 +3043,20 @@ public class KronoBackupManager {
         } catch (Exception e) {
             FileLog.e(e);
         }
+    }
+
+    public static void notifyThemeFileChanged() {
+        if (suppressObserverDepth > 0) {
+            return;
+        }
+        KronoConfig.loadConfig();
+        if (KronoConfig.cloudBackupMode != KronoConfig.CLOUD_BACKUP_ON_CHANGE) {
+            return;
+        }
+        if (!KronoConfig.cloudAutoIncludeTheme) {
+            return;
+        }
+        scheduleOnChangeBackup(observedAccount);
     }
 
     private static void scheduleOnChangeBackup(int account) {

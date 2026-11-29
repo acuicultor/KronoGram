@@ -4474,7 +4474,7 @@ public class Theme {
     }
 
     public static void reloadThemesFromDisk() {
-        AndroidUtilities.runOnUIThread(() -> {
+        Runnable task = () -> {
             try {
                 initOrReloadThemes(true);
                 if (ApplicationLoader.applicationContext != null) {
@@ -4483,7 +4483,12 @@ public class Theme {
             } catch (Throwable e) {
                 FileLog.e(e);
             }
-        });
+        };
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            task.run();
+        } else {
+            AndroidUtilities.runOnUIThread(task);
+        }
     }
 
     private static void sortAccents(ThemeInfo info) {
