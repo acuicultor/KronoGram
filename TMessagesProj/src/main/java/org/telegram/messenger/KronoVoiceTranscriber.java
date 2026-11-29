@@ -67,6 +67,9 @@ public final class KronoVoiceTranscriber {
     private static final int TARGET_SAMPLE_RATE_INT = 16000;
     private static final String MODELS_ROOT_DIR = "vosk-models";
     private static final String READY_MARKER = ".ready";
+    private static final long MAX_MODEL_EXTRACTED_BYTES = 256L * 1024L * 1024L;
+    private static final int MAX_AUDIO_STAGING_BYTES = 16 * 1024 * 1024;
+    private static final int MAX_PLATFORM_IDLE_ITERATIONS = 5000;
 
     public interface TranscriptionCallback {
         void onResult(boolean success, @Nullable String text, @Nullable String errorMessage);
@@ -306,18 +309,19 @@ public final class KronoVoiceTranscriber {
             LanguageModelSpec spec = getModelSpec(langCode);
             if (spec == null) {
                 if (done != null) {
-                    AndroidUtilities.runOnUIThread(() -> done.run(false, "Idioma de modelo no soportado."));
+                    AndroidUtilities.runOnUIThread(() -> done.run(false, LocaleController.getString(R.string.KronoVoiceErrUnsupportedLang)));
                 }
                 return;
             }
             try {
                 ensureModelDownloaded(spec, null);
                 if (done != null) {
-                    AndroidUtilities.runOnUIThread(() -> done.run(true, "Modelo listo: " + spec.displayName));
+                    String localizedName = getLocalizedSingleLanguageName(spec.code);
+                    AndroidUtilities.runOnUIThread(() -> done.run(true, LocaleController.formatString(R.string.KronoVoiceModelReady, localizedName)));
                 }
             } catch (Exception e) {
                 FileLog.e(e);
-                String msg = !TextUtils.isEmpty(e.getMessage()) ? e.getMessage() : "Error descargando el modelo de voz.";
+                String msg = !TextUtils.isEmpty(e.getMessage()) ? e.getMessage() : LocaleController.getString(R.string.KronoVoiceErrDownloadModel);
                 if (done != null) {
                     AndroidUtilities.runOnUIThread(() -> done.run(false, msg));
                 }
@@ -338,11 +342,11 @@ public final class KronoVoiceTranscriber {
                 mediaFile = ensureAudioFileDownloaded(messageObject);
             } catch (Exception e) {
                 FileLog.e(e);
-                postCallback(callback, false, null, "No se pudo descargar el audio del mensaje.");
+                postCallback(callback, false, null, LocaleController.getString(R.string.KronoVoiceErrDownloadAudio));
                 return;
             }
             if (mediaFile == null || !mediaFile.exists() || mediaFile.length() == 0) {
-                postCallback(callback, false, null, "No se pudo descargar el audio del mensaje.");
+                postCallback(callback, false, null, LocaleController.getString(R.string.KronoVoiceErrDownloadAudio));
                 return;
             }
 
@@ -351,13 +355,17 @@ public final class KronoVoiceTranscriber {
                     KronoConfig.loadConfig();
                     LanguageModelSpec spec = getModelSpec(KronoConfig.voiceTranscriptionLanguage);
                     if (spec == null) {
-                        postCallback(callback, false, null, "No hay modelo de voz disponible para este idioma.");
+                        postCallback(callback, false, null, LocaleController.getString(R.string.KronoVoiceErrUnsupportedLang));
                         return;
                     }
 
                     boolean needDownload = !isModelDirValid(getModelDir(spec));
                     if (needDownload) {
-                        notifyStatus(progressListener, "Descargando modelo de voz (" + spec.displayName + ", " + spec.approxSize + ") por única vez...");
+                        notifyStatus(progressListener, LocaleController.formatString(
+                                R.string.KronoVoiceDownloadingOnce,
+                                getLocalizedSingleLanguageName(spec.code),
+                                spec.approxSize
+                        ));
                     }
 
                     Model model = obtainModel(spec, progressListener);
@@ -367,7 +375,7 @@ public final class KronoVoiceTranscriber {
                     FileLog.e(e);
                     String err = e.getMessage();
                     if (TextUtils.isEmpty(err)) {
-                        err = "No se pudo transcribir el audio.";
+                        err = LocaleController.getString(R.string.KronoVoiceErrTranscribe);
                     }
                     postCallback(callback, false, null, err);
                 }
@@ -505,7 +513,7 @@ public final class KronoVoiceTranscriber {
     private static File ensureModelDownloaded(@NonNull LanguageModelSpec spec, @Nullable ProgressListener progressListener) throws IOException {
         File modelDir = getModelDir(spec);
         if (modelDir == null) {
-            throw new IOException("Almacenamiento interno no disponible.");
+            throw new IOException(LocaleController.getString(R.string.KronoVoiceErrStorage));
         }
         if (isModelDirValid(modelDir)) {
             return modelDir;
@@ -530,7 +538,7 @@ public final class KronoVoiceTranscriber {
             conn.setRequestProperty("User-Agent", "KronoGram-Android");
             int code = conn.getResponseCode();
             if (code != HttpURLConnection.HTTP_OK) {
-                throw new IOException("No se pudo descargar el modelo de voz (HTTP " + code + ").");
+                throw new IOException(LocaleController.formatString(R.string.KronoVoiceErrDownloadHttp, code));
             }
             try (InputStream in = new BufferedInputStream(conn.getInputStream(), 32768);
                  FileOutputStream out = new FileOutputStream(tmpZip)) {
@@ -550,10 +558,13 @@ public final class KronoVoiceTranscriber {
             }
         }
 
-        notifyStatus(progressListener, "Preparando modelo de voz (" + spec.displayName + ")...");
+        notifyStatus(progressListener, LocaleController.formatString(
+                R.string.KronoVoicePreparingModel,
+                getLocalizedSingleLanguageName(spec.code)
+        ));
         try {
             if (!tmpDir.mkdirs() && !tmpDir.isDirectory()) {
-                throw new IOException("No se pudo crear directorio temporal del modelo.");
+                throw new IOException(LocaleController.getString(R.string.KronoVoiceErrStorage));
             }
             unzipModelSafely(tmpZip, tmpDir, spec.dirName);
 
@@ -562,14 +573,14 @@ public final class KronoVoiceTranscriber {
                 fos.write('1');
             }
             if (!isModelDirValid(tmpDir)) {
-                throw new IOException("El archivo del modelo descargado está incompleto o dañado.");
+                throw new IOException(LocaleController.getString(R.string.KronoVoiceErrModelCorrupt));
             }
 
             if (modelDir.exists()) {
                 deleteRecursive(modelDir);
             }
             if (!tmpDir.renameTo(modelDir)) {
-                throw new IOException("No se pudo guardar el modelo de voz en memoria.");
+                throw new IOException(LocaleController.getString(R.string.KronoVoiceErrStorage));
             }
             return modelDir;
         } catch (IOException e) {
@@ -585,6 +596,7 @@ public final class KronoVoiceTranscriber {
         String canonicalDest = destDir.getCanonicalPath();
         String stripPrefix = expectedTopPrefix + "/";
         byte[] buffer = new byte[16384];
+        long totalExtractedBytes = 0L;
         try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(new java.io.FileInputStream(zipFile), 32768))) {
             ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
@@ -603,20 +615,24 @@ public final class KronoVoiceTranscriber {
                 File outFile = new File(destDir, name);
                 String canonicalOut = outFile.getCanonicalPath();
                 if (!canonicalOut.equals(canonicalDest) && !canonicalOut.startsWith(canonicalDest + File.separator)) {
-                    throw new IOException("Entrada ZIP inválida: " + entry.getName());
+                    throw new IOException(LocaleController.getString(R.string.KronoVoiceErrModelCorrupt));
                 }
                 if (entry.isDirectory()) {
                     if (!outFile.isDirectory() && !outFile.mkdirs()) {
-                        throw new IOException("No se pudo crear carpeta: " + outFile.getName());
+                        throw new IOException(LocaleController.getString(R.string.KronoVoiceErrStorage));
                     }
                 } else {
                     File parent = outFile.getParentFile();
                     if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
-                        throw new IOException("No se pudo crear carpeta padre: " + parent.getName());
+                        throw new IOException(LocaleController.getString(R.string.KronoVoiceErrStorage));
                     }
                     try (BufferedOutputStream bos = new BufferedOutputStream(new FileOutputStream(outFile), 16384)) {
                         int len;
                         while ((len = zis.read(buffer)) > 0) {
+                            totalExtractedBytes += len;
+                            if (totalExtractedBytes > MAX_MODEL_EXTRACTED_BYTES) {
+                                throw new IOException(LocaleController.getString(R.string.KronoVoiceErrModelCorrupt));
+                            }
                             bos.write(buffer, 0, len);
                         }
                     }
@@ -676,7 +692,7 @@ public final class KronoVoiceTranscriber {
                     FileLog.e(media3Err);
                 }
                 FileLog.e(platformErr);
-                throw new IOException("No se pudo decodificar el formato de audio.");
+                throw new IOException(LocaleController.getString(R.string.KronoVoiceErrDecodeAudio));
             }
         }
 
@@ -761,6 +777,9 @@ public final class KronoVoiceTranscriber {
                                 throw new EOFException();
                             }
                             if (sampleDataPart == SAMPLE_DATA_PART_MAIN && read > 0) {
+                                if (staging.size() + read > MAX_AUDIO_STAGING_BYTES) {
+                                    throw new IOException(LocaleController.getString(R.string.KronoVoiceErrDecodeAudio));
+                                }
                                 staging.write(tmp, 0, read);
                             }
                             return read;
@@ -769,6 +788,10 @@ public final class KronoVoiceTranscriber {
                         @Override
                         public void sampleData(ParsableByteArray data, int length, int sampleDataPart) {
                             if (sampleDataPart == SAMPLE_DATA_PART_MAIN && length > 0) {
+                                if (staging.size() + length > MAX_AUDIO_STAGING_BYTES) {
+                                    data.skipBytes(length);
+                                    throw new IllegalStateException(LocaleController.getString(R.string.KronoVoiceErrDecodeAudio));
+                                }
                                 byte[] tmp = new byte[length];
                                 data.readBytes(tmp, 0, length);
                                 staging.write(tmp, 0, length);
@@ -889,7 +912,7 @@ public final class KronoVoiceTranscriber {
             }
             Thread.sleep(2);
         }
-        throw new IOException("Tiempo de espera agotado al decodificar el audio.");
+        throw new IOException(LocaleController.getString(R.string.KronoVoiceErrDecodeTimeout));
     }
 
     private static void drainFfmpegOutput(FfmpegAudioDecoder decoder, PcmStreamWriter pcmSink, boolean waitForEos) throws Exception {
@@ -930,9 +953,11 @@ public final class KronoVoiceTranscriber {
         AudioDecoder decoder = new AudioDecoder(audioFile.getAbsolutePath());
         try {
             decoder.start();
+            int idleIterations = 0;
             while (!decoder.isDecodingDone()) {
                 AudioDecoder.DecodedBufferData data = decoder.decode();
                 if (data.index >= 0) {
+                    idleIterations = 0;
                     try {
                         if (data.byteBuffer != null && data.byteBuffer.hasRemaining()) {
                             int sr = decoder.getSampleRate();
@@ -947,6 +972,14 @@ public final class KronoVoiceTranscriber {
                         }
                     } finally {
                         decoder.releaseOutputBuffer(data.index);
+                    }
+                } else {
+                    idleIterations++;
+                    if (idleIterations > MAX_PLATFORM_IDLE_ITERATIONS) {
+                        throw new IOException(LocaleController.getString(R.string.KronoVoiceErrDecodeTimeout));
+                    }
+                    if (idleIterations > 20) {
+                        Thread.sleep(1);
                     }
                 }
             }

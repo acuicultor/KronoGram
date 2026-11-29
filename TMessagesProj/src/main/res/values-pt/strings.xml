@@ -518,4 +518,45 @@
     <string name="KronoThemeEditorBrightness">Brilho</string>
     <string name="KronoThemeEditorApply">Aplicar</string>
     <string name="KronoThemeEditorHoldToCompare">Manter: Antes</string>
+
+    <!-- KronoGram Audit Localization -->
+    <string name="KronoGlassLiquidSpecular">Liquid Glass (Especular)</string>
+    <string name="KronoBackupCatThemes">Temas</string>
+    <string name="KronoBackupCatNotifications">Notificações</string>
+    <string name="KronoBackupCatNone">Nenhuma</string>
+    <string name="KronoBackupNever">Nunca</string>
+    <string name="KronoBackupSavedCaption">Cópia de segurança KronoGram\nData: %1$s\nDispositivo: %2$s\nInclui: %3$s\nToque neste ficheiro para restaurar as definições.</string>
+    <string name="KronoBackupResetRestartHint">Algumas alterações requerem reiniciar a aplicação.</string>
+    <string name="KronoBackupErrWriteFailed">Não foi possível gravar o ficheiro de cópia</string>
+    <string name="KronoBackupErrNoCategory">Selecione pelo menos uma categoria para guardar.</string>
+    <string name="KronoBackupErrEmpty">O ficheiro de cópia está vazio.</string>
+    <string name="KronoBackupErrInvalidFile">Este ficheiro não é uma cópia válida do KronoGram.</string>
+    <string name="KronoBackupErrUnsupportedVersion">Versão de cópia não suportada (%1$d). Atualize o KronoGram.</string>
+    <string name="KronoBackupErrNoSections">Esta cópia não contém secções restauráveis.</string>
+    <string name="KronoBackupErrReadFailed">Não foi possível abrir ou ler o ficheiro selecionado.</string>
+    <string name="KronoBackupErrLoginRequired">Inicie sessão para enviar a cópia para Mensagens Guardadas.</string>
+    <string name="KronoBackupErrCloudCorrupted">Os metadados da cópia na nuvem estão corrompidos.</string>
+    <string name="KronoBackupErrCloudOperation">Falha na operação de cópia na nuvem.</string>
+    <string name="KronoBackupErrCloudTooLarge">A cópia é demasiado grande para o CloudStorage. Exporte como ficheiro.</string>
+    <string name="KronoBackupErrCloudNone">Nenhuma cópia na nuvem encontrada para esta conta.</string>
+    <string name="KronoBackupErrCloudMissingChunk">Cópia na nuvem incompleta (parte %1$d em falta).</string>
+    <string name="KronoBackupErrIntegrity">Falha na verificação de integridade (dados corrompidos).</string>
+    <string name="KronoBackupErrBotNotFound">Não foi possível encontrar @%1$s para a cópia na nuvem.</string>
+    <string name="KronoBackupErrConnection">Erro de ligação ao contactar o Telegram.</string>
+    <string name="KronoBackupErrBotUnsupported">@%1$s não suporta CloudStorage.</string>
+    <string name="KronoBackupErrFloodWait">Demasiados pedidos. Aguarde um momento e tente novamente.</string>
+    <string name="KronoBackupErrTelegram">Erro do Telegram: %1$s</string>
+    <string name="KronoBackupErrFileTooLarge">O ficheiro excede o tamanho máximo permitido.</string>
+    <string name="KronoVoiceErrUnsupportedLang">O idioma de transcrição selecionado não é suportado.</string>
+    <string name="KronoVoiceModelReady">Modelo de voz pronto (%1$s)</string>
+    <string name="KronoVoiceErrDownloadModel">Não foi possível transferir o modelo de voz offline.</string>
+    <string name="KronoVoiceErrDownloadAudio">Não foi possível transferir o áudio para transcrever.</string>
+    <string name="KronoVoiceDownloadingOnce">A transferir modelo de voz offline (%1$s, %2$s) uma vez…</string>
+    <string name="KronoVoiceErrTranscribe">Não foi possível transcrever esta mensagem de voz.</string>
+    <string name="KronoVoiceErrStorage">Erro de armazenamento ao preparar o modelo de voz.</string>
+    <string name="KronoVoiceErrDownloadHttp">Falha na transferência (HTTP %1$d).</string>
+    <string name="KronoVoicePreparingModel">A preparar modelo de voz offline (%1$s)…</string>
+    <string name="KronoVoiceErrModelCorrupt">O modelo transferido está corrompido. Tente novamente.</string>
+    <string name="KronoVoiceErrDecodeAudio">Não foi possível descodificar o áudio.</string>
+    <string name="KronoVoiceErrDecodeTimeout">Tempo limite excedido ao descodificar o áudio.</string>
 </resources>

@@ -70,6 +70,10 @@ public class KronoThemeLivePreviewView extends View {
     private boolean showHeaderInChat = true;
     private int desiredHeightDp = 128;
 
+    private final LinearGradient[] storyRingGradients = new LinearGradient[3];
+    private boolean storyGradValid = false;
+    private int storyGradW = -1, storyGradH = -1, storyGradC1 = 0, storyGradC2 = 0;
+
     public KronoThemeLivePreviewView(Context context) {
         super(context);
         strokePaint.setStyle(Paint.Style.STROKE);
@@ -1512,9 +1516,19 @@ public class KronoThemeLivePreviewView extends View {
             float r = AndroidUtilities.dp(22);
             float[] xs = {w * 0.25f, w * 0.50f, w * 0.75f};
             String[] initials = {"A", "K", "M"};
+            if (!storyGradValid || storyGradW != w || storyGradH != h || storyGradC1 != c1 || storyGradC2 != c2) {
+                for (int i = 0; i < 3; i++) {
+                    storyRingGradients[i] = new LinearGradient(xs[i] - r, cy - r, xs[i] + r, cy + r, c1, c2, Shader.TileMode.CLAMP);
+                }
+                storyGradW = w;
+                storyGradH = h;
+                storyGradC1 = c1;
+                storyGradC2 = c2;
+                storyGradValid = true;
+            }
             for (int i = 0; i < 3; i++) {
                 strokePaint.setStrokeWidth(AndroidUtilities.dp(2.6f));
-                strokePaint.setShader(new LinearGradient(xs[i] - r, cy - r, xs[i] + r, cy + r, c1, c2, Shader.TileMode.CLAMP));
+                strokePaint.setShader(storyRingGradients[i]);
                 canvas.drawCircle(xs[i], cy, r + AndroidUtilities.dp(3.5f), strokePaint);
                 strokePaint.setShader(null);
                 paint.setColor(colorFor(i == 0 ? Theme.key_avatar_backgroundBlue : (i == 1 ? Theme.key_avatar_backgroundViolet : Theme.key_avatar_backgroundGreen), 0xFF4EA4F6));

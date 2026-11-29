@@ -200,6 +200,9 @@ public class KronoThemeEditorActivity extends BaseFragment {
         @Override
         public void run() {
             refreshPosted = false;
+            if (isFinishing() || fragmentView == null) {
+                return;
+            }
             try {
                 Theme.applyCommonTheme();
                 Theme.applyDialogsTheme();
@@ -238,6 +241,8 @@ public class KronoThemeEditorActivity extends BaseFragment {
     @Override
     public void onFragmentDestroy() {
         super.onFragmentDestroy();
+        AndroidUtilities.cancelRunOnUIThread(liveRefreshRunnable);
+        refreshPosted = false;
         if (wallpaperUpdater != null) {
             try {
                 wallpaperUpdater.cleanup();
@@ -798,7 +803,6 @@ public class KronoThemeEditorActivity extends BaseFragment {
                             pushUndoAction(new UndoAction(item.localizedTitle, d));
                             hasUnsavedChanges = true;
                         }
-                        saveActiveTheme(false);
                         scheduleLiveRefresh();
                         updateStateUi();
                         applyFilters();
@@ -814,7 +818,6 @@ public class KronoThemeEditorActivity extends BaseFragment {
                             pushUndoAction(new UndoAction(item.localizedTitle, d));
                             hasUnsavedChanges = true;
                         }
-                        saveActiveTheme(false);
                         scheduleLiveRefresh();
                         updateStateUi();
                         applyFilters();
@@ -869,7 +872,6 @@ public class KronoThemeEditorActivity extends BaseFragment {
                     d.add(new ColorDelta(item.key, oldColor, oldDef, parsed, false));
                     pushUndoAction(new UndoAction(item.localizedTitle, d));
                     hasUnsavedChanges = true;
-                    saveActiveTheme(false);
                     scheduleLiveRefresh();
                     updateStateUi();
                     applyFilters();
@@ -886,7 +888,6 @@ public class KronoThemeEditorActivity extends BaseFragment {
                     d.add(new ColorDelta(item.key, oldColor, false, def, true));
                     pushUndoAction(new UndoAction(item.localizedTitle, d));
                     hasUnsavedChanges = true;
-                    saveActiveTheme(false);
                     scheduleLiveRefresh();
                     updateStateUi();
                     applyFilters();
@@ -915,7 +916,6 @@ public class KronoThemeEditorActivity extends BaseFragment {
             Theme.setColor(d.key, d.oldColor, d.oldWasDefault);
         }
         hasUnsavedChanges = true;
-        saveActiveTheme(false);
         scheduleLiveRefresh();
         updateStateUi();
         applyFilters();
@@ -936,7 +936,6 @@ public class KronoThemeEditorActivity extends BaseFragment {
             Theme.setColor(d.key, d.newColor, d.newWasDefault);
         }
         hasUnsavedChanges = true;
-        saveActiveTheme(false);
         scheduleLiveRefresh();
         updateStateUi();
         applyFilters();
@@ -1006,7 +1005,6 @@ public class KronoThemeEditorActivity extends BaseFragment {
         }
         pushUndoAction(new UndoAction(LocaleController.getString(R.string.KronoThemeEditorAccentTool), deltas));
         hasUnsavedChanges = true;
-        saveActiveTheme(false);
         scheduleLiveRefresh();
         updateStateUi();
         applyFilters();
@@ -1104,7 +1102,6 @@ public class KronoThemeEditorActivity extends BaseFragment {
                         if (!deltas.isEmpty()) {
                             pushUndoAction(new UndoAction(LocaleController.getString(R.string.KronoThemeEditorReplaceTool), deltas));
                             hasUnsavedChanges = true;
-                            saveActiveTheme(false);
                             scheduleLiveRefresh();
                             updateStateUi();
                             applyFilters();
@@ -1148,7 +1145,6 @@ public class KronoThemeEditorActivity extends BaseFragment {
             if (!deltas.isEmpty()) {
                 pushUndoAction(new UndoAction(LocaleController.getString(R.string.KronoThemeEditorResetAll), deltas));
                 hasUnsavedChanges = true;
-                saveActiveTheme(false);
                 scheduleLiveRefresh();
                 updateStateUi();
                 applyFilters();
@@ -1189,6 +1185,7 @@ public class KronoThemeEditorActivity extends BaseFragment {
                 return;
             }
             saveActiveTheme(false);
+            hasUnsavedChanges = false;
             new KronoThemeEditorView().show(activity, active);
             BulletinFactory.of(this).createSimpleBulletin(
                     R.drawable.msg_theme,
@@ -1346,8 +1343,11 @@ public class KronoThemeEditorActivity extends BaseFragment {
     }
 
     private void importAtthemeFromUri(Uri uri) {
-        Activity activity = getParentActivity();
-        if (activity == null) {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final Context appCtx = ApplicationLoader.applicationContext;
+        if (appCtx == null) {
             return;
         }
         Utilities.globalQueue.postRunnable(() -> {
@@ -1367,7 +1367,7 @@ public class KronoThemeEditorActivity extends BaseFragment {
                     }
                 }
                 tempFile = new File(FileLoader.getDirectory(FileLoader.MEDIA_DIR_CACHE), "import_" + System.currentTimeMillis() + ".attheme");
-                try (InputStream is = activity.getContentResolver().openInputStream(uri);
+                try (InputStream is = appCtx.getContentResolver().openInputStream(uri);
                      FileOutputStream fos = new FileOutputStream(tempFile)) {
                     if (is == null) {
                         throw new IllegalStateException("Null InputStream");
@@ -1386,6 +1386,9 @@ public class KronoThemeEditorActivity extends BaseFragment {
                 final File readyFile = tempFile;
                 final String finalName = rawName;
                 AndroidUtilities.runOnUIThread(() -> {
+                    if (isFinishing() || fragmentView == null) {
+                        return;
+                    }
                     try {
                         Theme.ThemeInfo imported = Theme.applyThemeFile(readyFile, finalName, null, false);
                         if (imported == null) {
@@ -1414,10 +1417,15 @@ public class KronoThemeEditorActivity extends BaseFragment {
                 });
             } catch (Exception e) {
                 FileLog.e(e);
-                AndroidUtilities.runOnUIThread(() -> BulletinFactory.of(this).createSimpleBulletin(
-                        R.drawable.msg_info,
-                        LocaleController.getString(R.string.KronoThemeEditorThemeImportError)
-                ).show());
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (isFinishing() || fragmentView == null) {
+                        return;
+                    }
+                    BulletinFactory.of(this).createSimpleBulletin(
+                            R.drawable.msg_info,
+                            LocaleController.getString(R.string.KronoThemeEditorThemeImportError)
+                    ).show();
+                });
             }
         });
     }

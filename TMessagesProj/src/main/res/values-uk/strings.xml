@@ -795,4 +795,45 @@
     <string name="KronoThemeEditorBrightness">Яскравість</string>
     <string name="KronoThemeEditorApply">Застосувати</string>
     <string name="KronoThemeEditorHoldToCompare">Утрим.: До</string>
+
+    <!-- KronoGram Audit Localization -->
+    <string name="KronoGlassLiquidSpecular">Liquid Glass (Дзеркальний)</string>
+    <string name="KronoBackupCatThemes">Теми</string>
+    <string name="KronoBackupCatNotifications">Сповіщення</string>
+    <string name="KronoBackupCatNone">Немає</string>
+    <string name="KronoBackupNever">Ніколи</string>
+    <string name="KronoBackupSavedCaption">Резервна копія KronoGram\nДата: %1$s\nПристрій: %2$s\nВключає: %3$s\nТоркніться файлу для відновлення налаштувань.</string>
+    <string name="KronoBackupResetRestartHint">Деякі зміни потребують перезапуску застосунку.</string>
+    <string name="KronoBackupErrWriteFailed">Не вдалося записати файл резервної копії</string>
+    <string name="KronoBackupErrNoCategory">Виберіть принаймні одну категорію.</string>
+    <string name="KronoBackupErrEmpty">Файл резервної копії порожній.</string>
+    <string name="KronoBackupErrInvalidFile">Цей файл не є дійсною копією KronoGram.</string>
+    <string name="KronoBackupErrUnsupportedVersion">Непідтримувана версія копії (%1$d). Оновіть KronoGram.</string>
+    <string name="KronoBackupErrNoSections">Копія не містить розділів для відновлення.</string>
+    <string name="KronoBackupErrReadFailed">Не вдалося відкрити або прочитати файл.</string>
+    <string name="KronoBackupErrLoginRequired">Увійдіть, щоб надіслати копію в Збережене.</string>
+    <string name="KronoBackupErrCloudCorrupted">Метадані хмарної копії пошкоджено.</string>
+    <string name="KronoBackupErrCloudOperation">Помилка хмарного резервного копіювання.</string>
+    <string name="KronoBackupErrCloudTooLarge">Копія завелика для CloudStorage. Експортуйте її у файл.</string>
+    <string name="KronoBackupErrCloudNone">Хмарну копію для цього акаунта не знайдено.</string>
+    <string name="KronoBackupErrCloudMissingChunk">Неповна хмарна копія (відсутня частина %1$d).</string>
+    <string name="KronoBackupErrIntegrity">Помилка перевірки цілісності (пошкоджені дані).</string>
+    <string name="KronoBackupErrBotNotFound">Не вдалося знайти @%1$s для хмарної копії.</string>
+    <string name="KronoBackupErrConnection">Помилка з’єднання з Telegram.</string>
+    <string name="KronoBackupErrBotUnsupported">@%1$s не підтримує CloudStorage.</string>
+    <string name="KronoBackupErrFloodWait">Забагато запитів. Зачекайте і спробуйте знову.</string>
+    <string name="KronoBackupErrTelegram">Помилка Telegram: %1$s</string>
+    <string name="KronoBackupErrFileTooLarge">Файл перевищує максимально допустимий розмір.</string>
+    <string name="KronoVoiceErrUnsupportedLang">Вибрана мова розшифрування не підтримується.</string>
+    <string name="KronoVoiceModelReady">Голосова модель готова (%1$s)</string>
+    <string name="KronoVoiceErrDownloadModel">Не вдалося завантажити офлайн-модель мовлення.</string>
+    <string name="KronoVoiceErrDownloadAudio">Не вдалося завантажити аудіо для розшифрування.</string>
+    <string name="KronoVoiceDownloadingOnce">Одноразове завантаження офлайн-моделі (%1$s, %2$s)…</string>
+    <string name="KronoVoiceErrTranscribe">Не вдалося розшифрувати голосове повідомлення.</string>
+    <string name="KronoVoiceErrStorage">Помилка сховища під час підготовки моделі.</string>
+    <string name="KronoVoiceErrDownloadHttp">Помилка завантаження (HTTP %1$d).</string>
+    <string name="KronoVoicePreparingModel">Підготовка офлайн-моделі мовлення (%1$s)…</string>
+    <string name="KronoVoiceErrModelCorrupt">Завантажена модель пошкоджена. Спробуйте ще раз.</string>
+    <string name="KronoVoiceErrDecodeAudio">Не вдалося декодувати аудіопотік.</string>
+    <string name="KronoVoiceErrDecodeTimeout">Час декодування аудіо вичерпано.</string>
 </resources>

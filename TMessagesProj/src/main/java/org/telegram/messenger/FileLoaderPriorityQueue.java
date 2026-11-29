@@ -93,7 +93,7 @@ public class FileLoaderPriorityQueue {
         boolean pauseAllNextOperations = false;
         int max = type == TYPE_LARGE ? MessagesController.getInstance(currentAccount).largeQueueMaxActiveOperations : MessagesController.getInstance(currentAccount).smallQueueMaxActiveOperations;
         if (KronoConfig.getDownloadSpeedBoost() == KronoConfig.DOWNLOAD_SPEED_BOOST_EXTREME) {
-            max = Math.max(max, type == TYPE_LARGE ? 4 : 8);
+            max = Math.max(max, type == TYPE_LARGE ? 3 : 6);
         }
         tmpListOperations.clear();
         // Until the visible story can be shown, other large downloads wait, as they would share its bandwidth.

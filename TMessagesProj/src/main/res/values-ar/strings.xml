@@ -1762,4 +1762,45 @@
     <string name="KronoThemeEditorBrightness">السطوع</string>
     <string name="KronoThemeEditorApply">تطبيق</string>
     <string name="KronoThemeEditorHoldToCompare">اضغط مطولاً: قبل</string>
+
+    <!-- KronoGram Audit Localization -->
+    <string name="KronoGlassLiquidSpecular">Liquid Glass (عاكس)</string>
+    <string name="KronoBackupCatThemes">السمات</string>
+    <string name="KronoBackupCatNotifications">الإشعارات</string>
+    <string name="KronoBackupCatNone">لا شيء</string>
+    <string name="KronoBackupNever">أبدًا</string>
+    <string name="KronoBackupSavedCaption">نسخة احتياطية من KronoGram\nالتاريخ: %1$s\nالجهاز: %2$s\nيتضمن: %3$s\nاضغط على الملف لاستعادة إعداداتك.</string>
+    <string name="KronoBackupResetRestartHint">تتطلب بعض التغييرات إعادة تشغيل التطبيق لتطبيقها بالكامل.</string>
+    <string name="KronoBackupErrWriteFailed">تعذر كتابة ملف النسخة الاحتياطية</string>
+    <string name="KronoBackupErrNoCategory">اختر فئة واحدة على الأقل للنسخ الاحتياطي.</string>
+    <string name="KronoBackupErrEmpty">ملف النسخة الاحتياطية فارغ.</string>
+    <string name="KronoBackupErrInvalidFile">هذا الملف ليس نسخة احتياطية صالحة من KronoGram.</string>
+    <string name="KronoBackupErrUnsupportedVersion">إصدار النسخة غير مدعوم (%1$d). يرجى تحديث KronoGram.</string>
+    <string name="KronoBackupErrNoSections">لا تحتوي هذه النسخة على أقسام قابلة للاستعادة.</string>
+    <string name="KronoBackupErrReadFailed">تعذر فتح أو قراءة الملف المحدد.</string>
+    <string name="KronoBackupErrLoginRequired">يجب تسجيل الدخول لإرسال نسخة إلى الرسائل المحفوظة.</string>
+    <string name="KronoBackupErrCloudCorrupted">بيانات النسخة السحابية تالفة.</string>
+    <string name="KronoBackupErrCloudOperation">فشلت عملية النسخ الاحتياطي السحابي.</string>
+    <string name="KronoBackupErrCloudTooLarge">النسخة كبيرة جدًا لـ CloudStorage. قم بتصديرها كملف.</string>
+    <string name="KronoBackupErrCloudNone">لا توجد نسخة احتياطية سحابية لهذا الحساب.</string>
+    <string name="KronoBackupErrCloudMissingChunk">النسخة السحابية غير مكتملة (الجزء %1$d مفقود).</string>
+    <string name="KronoBackupErrIntegrity">فشل التحقق من سلامة النسخة (بيانات تالفة).</string>
+    <string name="KronoBackupErrBotNotFound">تعذر العثور على @%1$s للنسخ السحابي.</string>
+    <string name="KronoBackupErrConnection">خطأ في الاتصال بـ Telegram.</string>
+    <string name="KronoBackupErrBotUnsupported">@%1$s لا يدعم CloudStorage.</string>
+    <string name="KronoBackupErrFloodWait">طلبات كثيرة جدًا. يرجى الانتظار والمحاولة لاحقًا.</string>
+    <string name="KronoBackupErrTelegram">خطأ في Telegram: %1$s</string>
+    <string name="KronoBackupErrFileTooLarge">حجم ملف النسخة يتجاوز الحد الأقصى المسموح به.</string>
+    <string name="KronoVoiceErrUnsupportedLang">لغة النسخ المحددة غير مدعومة.</string>
+    <string name="KronoVoiceModelReady">النموذج الصوتي جاهز (%1$s)</string>
+    <string name="KronoVoiceErrDownloadModel">تعذر تنزيل النموذج الصوتي دون إنترنت.</string>
+    <string name="KronoVoiceErrDownloadAudio">تعذر تنزيل الملف الصوتي للنسخ.</string>
+    <string name="KronoVoiceDownloadingOnce">جارٍ تنزيل النموذج الصوتي (%1$s، %2$s) لمرة واحدة…</string>
+    <string name="KronoVoiceErrTranscribe">تعذر تحويل هذه الرسالة الصوتية إلى نص.</string>
+    <string name="KronoVoiceErrStorage">خطأ في التخزين أثناء إعداد النموذج الصوتي.</string>
+    <string name="KronoVoiceErrDownloadHttp">فشل التنزيل (HTTP %1$d).</string>
+    <string name="KronoVoicePreparingModel">جارٍ تجهيز النموذج الصوتي (%1$s)…</string>
+    <string name="KronoVoiceErrModelCorrupt">النموذج الصوتي الذي تم تنزيله تالف. حاول مرة أخرى.</string>
+    <string name="KronoVoiceErrDecodeAudio">تعذر فك ترميز الصوت.</string>
+    <string name="KronoVoiceErrDecodeTimeout">انتهت مهلة فك ترميز الصوت.</string>
 </resources>

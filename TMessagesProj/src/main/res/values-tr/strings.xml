@@ -518,4 +518,45 @@
     <string name="KronoThemeEditorBrightness">Parlaklık</string>
     <string name="KronoThemeEditorApply">Uygula</string>
     <string name="KronoThemeEditorHoldToCompare">Basılı tut: Önce</string>
+
+    <!-- KronoGram Audit Localization -->
+    <string name="KronoGlassLiquidSpecular">Liquid Glass (Parlak)</string>
+    <string name="KronoBackupCatThemes">Temalar</string>
+    <string name="KronoBackupCatNotifications">Bildirimler</string>
+    <string name="KronoBackupCatNone">Yok</string>
+    <string name="KronoBackupNever">Hiçbir zaman</string>
+    <string name="KronoBackupSavedCaption">KronoGram yedeği\nTarih: %1$s\nCihaz: %2$s\nİçerik: %3$s\nAyarlarınızı geri yüklemek için bu dosyaya dokunun.</string>
+    <string name="KronoBackupResetRestartHint">Bazı değişikliklerin geçerli olması için uygulamayı yeniden başlatmanız gerekir.</string>
+    <string name="KronoBackupErrWriteFailed">Yedek dosyası yazılamadı</string>
+    <string name="KronoBackupErrNoCategory">Yedeklemek için en az bir kategori seçin.</string>
+    <string name="KronoBackupErrEmpty">Yedek dosyası boş.</string>
+    <string name="KronoBackupErrInvalidFile">Bu dosya geçerli bir KronoGram yedeği değil.</string>
+    <string name="KronoBackupErrUnsupportedVersion">Desteklenmeyen yedek sürümü (%1$d). Lütfen KronoGram’ı güncelleyin.</string>
+    <string name="KronoBackupErrNoSections">Bu yedek geri yüklenebilir bölüm içermiyor.</string>
+    <string name="KronoBackupErrReadFailed">Seçilen dosya açılamadı veya okunamadı.</string>
+    <string name="KronoBackupErrLoginRequired">Kayıtlı Mesajlar’a yedek göndermek için giriş yapmalısınız.</string>
+    <string name="KronoBackupErrCloudCorrupted">Bulut yedeği meta verileri bozuk.</string>
+    <string name="KronoBackupErrCloudOperation">Bulut yedekleme işlemi başarısız oldu.</string>
+    <string name="KronoBackupErrCloudTooLarge">Yedek Telegram CloudStorage için çok büyük. Dosya olarak dışa aktarın.</string>
+    <string name="KronoBackupErrCloudNone">Bu hesap için bulut yedeği bulunamadı.</string>
+    <string name="KronoBackupErrCloudMissingChunk">Eksik bulut yedeği (parça %1$d eksik).</string>
+    <string name="KronoBackupErrIntegrity">Yedek bütünlük doğrulaması başarısız (bozuk veri).</string>
+    <string name="KronoBackupErrBotNotFound">Bulut yedeği için @%1$s bulunamadı.</string>
+    <string name="KronoBackupErrConnection">Telegram’a bağlanırken hata oluştu.</string>
+    <string name="KronoBackupErrBotUnsupported">@%1$s CloudStorage’ı desteklemiyor.</string>
+    <string name="KronoBackupErrFloodWait">Çok fazla istek. Lütfen biraz bekleyip tekrar deneyin.</string>
+    <string name="KronoBackupErrTelegram">Telegram hatası: %1$s</string>
+    <string name="KronoBackupErrFileTooLarge">Yedek dosyası izin verilen maksimum boyutu aşıyor.</string>
+    <string name="KronoVoiceErrUnsupportedLang">Seçilen metne dönüştürme dili desteklenmiyor.</string>
+    <string name="KronoVoiceModelReady">Ses modeli hazır (%1$s)</string>
+    <string name="KronoVoiceErrDownloadModel">Çevrimdışı ses modeli indirilemedi.</string>
+    <string name="KronoVoiceErrDownloadAudio">Metne dönüştürülecek ses dosyası indirilemedi.</string>
+    <string name="KronoVoiceDownloadingOnce">Çevrimdışı ses modeli bir kez indiriliyor (%1$s, %2$s)…</string>
+    <string name="KronoVoiceErrTranscribe">Bu sesli mesaj metne dönüştürülemedi.</string>
+    <string name="KronoVoiceErrStorage">Ses modeli hazırlanırken depolama hatası oluştu.</string>
+    <string name="KronoVoiceErrDownloadHttp">İndirme başarısız (HTTP %1$d).</string>
+    <string name="KronoVoicePreparingModel">Çevrimdışı ses modeli hazırlanıyor (%1$s)…</string>
+    <string name="KronoVoiceErrModelCorrupt">İndirilen ses modeli bozuk. Lütfen tekrar deneyin.</string>
+    <string name="KronoVoiceErrDecodeAudio">Ses akışı çözülemedi.</string>
+    <string name="KronoVoiceErrDecodeTimeout">Ses çözme zaman aşımına uğradı.</string>
 </resources>

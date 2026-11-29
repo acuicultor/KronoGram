@@ -12199,4 +12199,45 @@
     <string name="KronoThemeEditorBrightness">Brightness</string>
     <string name="KronoThemeEditorApply">Apply</string>
     <string name="KronoThemeEditorHoldToCompare">Hold: Before</string>
+
+    <!-- KronoGram Audit Localization -->
+    <string name="KronoGlassLiquidSpecular">Liquid Glass (Specular)</string>
+    <string name="KronoBackupCatThemes">Themes</string>
+    <string name="KronoBackupCatNotifications">Notifications</string>
+    <string name="KronoBackupCatNone">None</string>
+    <string name="KronoBackupNever">Never</string>
+    <string name="KronoBackupSavedCaption">KronoGram backup\nDate: %1$s\nDevice: %2$s\nIncludes: %3$s\nTap this file to restore your settings.</string>
+    <string name="KronoBackupResetRestartHint">Some changes require restarting the app to take full effect.</string>
+    <string name="KronoBackupErrWriteFailed">Could not write backup file</string>
+    <string name="KronoBackupErrNoCategory">Select at least one category to back up.</string>
+    <string name="KronoBackupErrEmpty">The backup file is empty.</string>
+    <string name="KronoBackupErrInvalidFile">This file is not a valid KronoGram backup.</string>
+    <string name="KronoBackupErrUnsupportedVersion">Unsupported backup version (%1$d). Please update KronoGram.</string>
+    <string name="KronoBackupErrNoSections">This backup contains no restorable sections.</string>
+    <string name="KronoBackupErrReadFailed">Could not open or read the selected file.</string>
+    <string name="KronoBackupErrLoginRequired">You must be signed in to send a backup to Saved Messages.</string>
+    <string name="KronoBackupErrCloudCorrupted">Cloud backup metadata is corrupted.</string>
+    <string name="KronoBackupErrCloudOperation">Cloud backup operation failed.</string>
+    <string name="KronoBackupErrCloudTooLarge">Backup is too large for Telegram CloudStorage. Export it as a file instead.</string>
+    <string name="KronoBackupErrCloudNone">No cloud backup found for this account.</string>
+    <string name="KronoBackupErrCloudMissingChunk">Incomplete cloud backup (missing chunk %1$d).</string>
+    <string name="KronoBackupErrIntegrity">Backup integrity check failed (corrupted data).</string>
+    <string name="KronoBackupErrBotNotFound">Could not find @%1$s for cloud backup.</string>
+    <string name="KronoBackupErrConnection">Connection error while contacting Telegram.</string>
+    <string name="KronoBackupErrBotUnsupported">@%1$s does not support CloudStorage.</string>
+    <string name="KronoBackupErrFloodWait">Too many requests. Please wait a moment and try again.</string>
+    <string name="KronoBackupErrTelegram">Telegram error: %1$s</string>
+    <string name="KronoBackupErrFileTooLarge">Backup file exceeds the maximum allowed size.</string>
+    <string name="KronoVoiceErrUnsupportedLang">Selected transcription language is not supported.</string>
+    <string name="KronoVoiceModelReady">Voice model ready (%1$s)</string>
+    <string name="KronoVoiceErrDownloadModel">Could not download the offline voice model.</string>
+    <string name="KronoVoiceErrDownloadAudio">Could not download the audio file to transcribe.</string>
+    <string name="KronoVoiceDownloadingOnce">Downloading offline voice model (%1$s, %2$s) once…</string>
+    <string name="KronoVoiceErrTranscribe">Could not transcribe this voice message.</string>
+    <string name="KronoVoiceErrStorage">Storage error while preparing the offline voice model.</string>
+    <string name="KronoVoiceErrDownloadHttp">Download failed (HTTP %1$d).</string>
+    <string name="KronoVoicePreparingModel">Preparing offline voice model (%1$s)…</string>
+    <string name="KronoVoiceErrModelCorrupt">Downloaded voice model is corrupted. Please try again.</string>
+    <string name="KronoVoiceErrDecodeAudio">Could not decode the audio stream.</string>
+    <string name="KronoVoiceErrDecodeTimeout">Audio decoding timed out.</string>
 </resources>

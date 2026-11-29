@@ -1839,4 +1839,45 @@
     <string name="KronoThemeEditorBrightness">Brillo</string>
     <string name="KronoThemeEditorApply">Aplicar</string>
     <string name="KronoThemeEditorHoldToCompare">Mantén: Antes</string>
+
+    <!-- KronoGram Audit Localization -->
+    <string name="KronoGlassLiquidSpecular">Liquid Glass (Especular)</string>
+    <string name="KronoBackupCatThemes">Temas</string>
+    <string name="KronoBackupCatNotifications">Notificaciones</string>
+    <string name="KronoBackupCatNone">Ninguna</string>
+    <string name="KronoBackupNever">Nunca</string>
+    <string name="KronoBackupSavedCaption">Copia de seguridad de KronoGram\nFecha: %1$s\nDispositivo: %2$s\nIncluye: %3$s\nToca este archivo para restaurar tus ajustes.</string>
+    <string name="KronoBackupResetRestartHint">Algunos cambios requieren reiniciar la app para aplicarse por completo.</string>
+    <string name="KronoBackupErrWriteFailed">No se pudo escribir el archivo de copia</string>
+    <string name="KronoBackupErrNoCategory">Selecciona al menos una categoría para respaldar.</string>
+    <string name="KronoBackupErrEmpty">El archivo de copia está vacío.</string>
+    <string name="KronoBackupErrInvalidFile">Este archivo no es una copia de seguridad válida de KronoGram.</string>
+    <string name="KronoBackupErrUnsupportedVersion">Versión de copia no compatible (%1$d). Actualiza KronoGram.</string>
+    <string name="KronoBackupErrNoSections">Esta copia no contiene secciones restaurables.</string>
+    <string name="KronoBackupErrReadFailed">No se pudo abrir o leer el archivo seleccionado.</string>
+    <string name="KronoBackupErrLoginRequired">Debes iniciar sesión para enviar una copia a Mensajes Guardados.</string>
+    <string name="KronoBackupErrCloudCorrupted">Los metadatos de la copia en la nube están dañados.</string>
+    <string name="KronoBackupErrCloudOperation">Error en la operación de copia en la nube.</string>
+    <string name="KronoBackupErrCloudTooLarge">La copia es demasiado grande para CloudStorage de Telegram. Expórtala como archivo.</string>
+    <string name="KronoBackupErrCloudNone">No se encontró ninguna copia en la nube para esta cuenta.</string>
+    <string name="KronoBackupErrCloudMissingChunk">Copia en la nube incompleta (falta el fragmento %1$d).</string>
+    <string name="KronoBackupErrIntegrity">Falló la verificación de integridad de la copia (datos dañados).</string>
+    <string name="KronoBackupErrBotNotFound">No se pudo encontrar a @%1$s para la copia en la nube.</string>
+    <string name="KronoBackupErrConnection">Error de conexión al contactar con Telegram.</string>
+    <string name="KronoBackupErrBotUnsupported">@%1$s no es compatible con CloudStorage.</string>
+    <string name="KronoBackupErrFloodWait">Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.</string>
+    <string name="KronoBackupErrTelegram">Error de Telegram: %1$s</string>
+    <string name="KronoBackupErrFileTooLarge">El archivo de copia supera el tamaño máximo permitido.</string>
+    <string name="KronoVoiceErrUnsupportedLang">El idioma de transcripción seleccionado no es compatible.</string>
+    <string name="KronoVoiceModelReady">Modelo de voz listo (%1$s)</string>
+    <string name="KronoVoiceErrDownloadModel">No se pudo descargar el modelo de voz sin conexión.</string>
+    <string name="KronoVoiceErrDownloadAudio">No se pudo descargar el audio para transcribir.</string>
+    <string name="KronoVoiceDownloadingOnce">Descargando modelo de voz sin conexión (%1$s, %2$s) una sola vez…</string>
+    <string name="KronoVoiceErrTranscribe">No se pudo transcribir este mensaje de voz.</string>
+    <string name="KronoVoiceErrStorage">Error de almacenamiento al preparar el modelo de voz.</string>
+    <string name="KronoVoiceErrDownloadHttp">Error de descarga (HTTP %1$d).</string>
+    <string name="KronoVoicePreparingModel">Preparando modelo de voz sin conexión (%1$s)…</string>
+    <string name="KronoVoiceErrModelCorrupt">El modelo de voz descargado está dañado. Inténtalo de nuevo.</string>
+    <string name="KronoVoiceErrDecodeAudio">No se pudo decodificar el audio.</string>
+    <string name="KronoVoiceErrDecodeTimeout">Se agotó el tiempo de espera al decodificar el audio.</string>
 </resources>
