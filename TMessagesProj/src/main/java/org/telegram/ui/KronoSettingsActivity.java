@@ -166,6 +166,7 @@ public class KronoSettingsActivity extends BaseFragment {
     private int spoilerWordsEditRow = -1;
     private int chatsDividerRow = -1;
     private int storageHeaderRow = -1;
+    private int downloadSpeedBoostRow = -1;
     private int keepOriginalFilenameRow = -1;
     private int clearCacheNowRow = -1;
     private int openStorageUsageRow = -1;
@@ -352,6 +353,7 @@ public class KronoSettingsActivity extends BaseFragment {
         spoilerWordsEditRow = -1;
         chatsDividerRow = -1;
         storageHeaderRow = -1;
+        downloadSpeedBoostRow = -1;
         keepOriginalFilenameRow = -1;
         clearCacheNowRow = -1;
         openStorageUsageRow = -1;
@@ -470,6 +472,7 @@ public class KronoSettingsActivity extends BaseFragment {
             spoilerWordsEditRow = rowCount++;
             chatsDividerRow = rowCount++;
             storageHeaderRow = rowCount++;
+            downloadSpeedBoostRow = rowCount++;
             keepOriginalFilenameRow = rowCount++;
             clearCacheNowRow = rowCount++;
             openStorageUsageRow = rowCount++;
@@ -878,6 +881,8 @@ public class KronoSettingsActivity extends BaseFragment {
                 }
             } else if (position == spoilerWordsEditRow) {
                 showSpoilerWordsDialog();
+            } else if (position == downloadSpeedBoostRow) {
+                showDownloadSpeedBoostDialog();
             } else if (position == keepOriginalFilenameRow) {
                 KronoConfig.setKeepOriginalFilename(!KronoConfig.keepOriginalFilename);
                 if (view instanceof TextCheckCell) {
@@ -1303,6 +1308,80 @@ public class KronoSettingsActivity extends BaseFragment {
         showDialog(builder.create());
     }
 
+    private void showDownloadSpeedBoostDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        Context context = getParentActivity();
+        AlertDialog.Builder builder = new AlertDialog.Builder(context);
+        builder.setTitle(LocaleController.getString(R.string.KronoDownloadSpeedBoost));
+
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(0, AndroidUtilities.dp(4), 0, AndroidUtilities.dp(4));
+
+        final int[] modes = new int[]{
+                KronoConfig.DOWNLOAD_SPEED_BOOST_OFF,
+                KronoConfig.DOWNLOAD_SPEED_BOOST_FAST,
+                KronoConfig.DOWNLOAD_SPEED_BOOST_EXTREME
+        };
+        final String[] titles = new String[]{
+                LocaleController.getString(R.string.KronoDisabled),
+                LocaleController.getString(R.string.KronoDownloadSpeedBoostFast),
+                LocaleController.getString(R.string.KronoDownloadSpeedBoostExtreme)
+        };
+        final String[] descs = new String[]{
+                LocaleController.getString(R.string.KronoDownloadSpeedBoostOffDesc),
+                LocaleController.getString(R.string.KronoDownloadSpeedBoostFastDesc),
+                LocaleController.getString(R.string.KronoDownloadSpeedBoostExtremeDesc)
+        };
+
+        final int currentMode = KronoConfig.getDownloadSpeedBoost();
+        final AlertDialog[] dialogRef = new AlertDialog[1];
+
+        for (int i = 0; i < modes.length; i++) {
+            final int mode = modes[i];
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setBackground(Theme.getSelectorDrawable(false));
+            row.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(10), AndroidUtilities.dp(24), AndroidUtilities.dp(10));
+
+            android.widget.TextView titleView = new android.widget.TextView(context);
+            titleView.setText((currentMode == mode ? "✓ " : "") + titles[i]);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            titleView.setTypeface(currentMode == mode ? AndroidUtilities.bold() : android.graphics.Typeface.DEFAULT);
+            titleView.setTextColor(Theme.getColor(currentMode == mode ? Theme.key_windowBackgroundWhiteBlueText4 : Theme.key_dialogTextBlack));
+            row.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            android.widget.TextView descView = new android.widget.TextView(context);
+            descView.setText(descs[i]);
+            descView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            descView.setMaxLines(3);
+            descView.setTextColor(Theme.getColor(Theme.key_dialogTextGray2));
+            row.addView(descView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+
+            row.setOnClickListener(v -> {
+                KronoConfig.setDownloadSpeedBoost(mode);
+                if (listAdapter != null && downloadSpeedBoostRow >= 0) {
+                    listAdapter.notifyItemChanged(downloadSpeedBoostRow);
+                }
+                if (dialogRef[0] != null) {
+                    dialogRef[0].dismiss();
+                }
+                BulletinFactory.of(this).createSimpleBulletin(
+                        R.drawable.msg_download,
+                        LocaleController.formatString(R.string.KronoDownloadSpeedBoostApplied, KronoConfig.getDownloadSpeedBoostName())
+                ).show();
+            });
+            container.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        }
+
+        builder.setView(container);
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        dialogRef[0] = builder.create();
+        showDialog(dialogRef[0]);
+    }
+
     private void showSpoilerWordsDialog() {
         if (getParentActivity() == null) {
             return;
@@ -1659,7 +1738,7 @@ public class KronoSettingsActivity extends BaseFragment {
                        position == tabModeRow || position == tabStyleRow ||
                        position == sendFolderLogsNowRow ||
                        position == messageSwipeActionRow ||
-                       position == spoilerWordsEditRow || position == clearCacheNowRow ||
+                       position == spoilerWordsEditRow || position == downloadSpeedBoostRow || position == clearCacheNowRow ||
                        position == openStorageUsageRow || position == voiceTranscriptionModeRow ||
                        position == voiceTranscriptionLanguageRow || position == voiceTranscriptionModelsRow ||
                        position == translationProviderRow ||
@@ -1929,6 +2008,8 @@ public class KronoSettingsActivity extends BaseFragment {
                 } else if (position == spoilerWordsEditRow) {
                     int count = KronoConfig.getSpoilerWordsList().size();
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoSpoilerWordsEdit), count == 0 ? LocaleController.getString(R.string.KronoSpoilerWordsNone) : LocaleController.formatString(R.string.KronoSpoilerWordsCount, count), false);
+                } else if (position == downloadSpeedBoostRow) {
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoDownloadSpeedBoost), KronoConfig.getDownloadSpeedBoostName(), true);
                 } else if (position == clearCacheNowRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoClearCacheNow), cacheSizeText, true);
                 } else if (position == openStorageUsageRow) {

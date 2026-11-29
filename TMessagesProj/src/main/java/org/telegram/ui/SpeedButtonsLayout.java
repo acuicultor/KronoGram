@@ -1,30 +1,30 @@
 package org.telegram.ui;
 
 import android.content.Context;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-
-import androidx.core.graphics.ColorUtils;
-import androidx.core.math.MathUtils;
+import android.widget.TextView;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
-import org.telegram.messenger.MediaController;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
-import org.telegram.ui.ActionBar.ActionBarMenuSlider;
 import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
-import org.telegram.ui.ActionBar.ActionBarPopupWindow;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
-import org.telegram.ui.Components.PopupSwipeBackLayout;
-import org.telegram.ui.Components.SpeedIconDrawable;
 
 public class SpeedButtonsLayout extends LinearLayout {
 
     ActionBarMenuSubItem[] speedItems = new ActionBarMenuSubItem[5];
+    private final LinearLayout compactRow;
+    private final TextView[] compactButtons = new TextView[4];
+    private static final float[] COMPACT_SPEEDS = new float[]{0.5f, 1.0f, 1.5f, 2.0f};
+    private static final String[] COMPACT_LABELS = new String[]{"0.5x", "1x", "1.5x", "2x"};
+    private boolean compactMode;
+
     public SpeedButtonsLayout(Context context, Callback callback) {
         super(context);
         setOrientation(VERTICAL);
@@ -69,6 +69,29 @@ public class SpeedButtonsLayout extends LinearLayout {
         item.setSelectorColor(0x0fffffff);
         speedItems[4] = item;
 
+        compactRow = new LinearLayout(context);
+        compactRow.setOrientation(HORIZONTAL);
+        compactRow.setGravity(Gravity.CENTER_VERTICAL);
+        compactRow.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(6), AndroidUtilities.dp(8), AndroidUtilities.dp(6));
+        compactRow.setVisibility(View.GONE);
+        for (int i = 0; i < COMPACT_SPEEDS.length; i++) {
+            final float speedVal = COMPACT_SPEEDS[i];
+            TextView btn = new TextView(context);
+            btn.setText(COMPACT_LABELS[i]);
+            btn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            btn.setTypeface(AndroidUtilities.bold());
+            btn.setGravity(Gravity.CENTER);
+            btn.setTextColor(0xfffafafa);
+            btn.setBackground(Theme.createSimpleSelectorRoundRectDrawable(AndroidUtilities.dp(8), 0x16ffffff, 0x33ffffff));
+            btn.setOnClickListener(v -> callback.onSpeedSelected(speedVal, true, true));
+            compactButtons[i] = btn;
+            LayoutParams lp = new LayoutParams(0, AndroidUtilities.dp(32), 1f);
+            lp.leftMargin = AndroidUtilities.dp(3);
+            lp.rightMargin = AndroidUtilities.dp(3);
+            compactRow.addView(btn, lp);
+        }
+        addView(compactRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
         FrameLayout gap = new FrameLayout(context) {
             @Override
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
@@ -87,6 +110,19 @@ public class SpeedButtonsLayout extends LinearLayout {
         gap.setLayoutParams(layoutParams);
     }
 
+    public void setCompactMode(boolean compact) {
+        if (this.compactMode == compact) {
+            return;
+        }
+        this.compactMode = compact;
+        for (ActionBarMenuSubItem speedItem : speedItems) {
+            if (speedItem != null) {
+                speedItem.setVisibility(compact ? View.GONE : View.VISIBLE);
+            }
+        }
+        compactRow.setVisibility(compact ? View.VISIBLE : View.GONE);
+    }
+
     public void update(float currentVideoSpeed, boolean isFinal) {
         for (int a = 0; a < speedItems.length; a++) {
             if (isFinal && (
@@ -100,6 +136,15 @@ public class SpeedButtonsLayout extends LinearLayout {
             } else {
                 speedItems[a].setColors(0xfffafafa, 0xfffafafa);
             }
+        }
+        for (int i = 0; i < compactButtons.length; i++) {
+            boolean active = isFinal && Math.abs(currentVideoSpeed - COMPACT_SPEEDS[i]) < 0.08f;
+            compactButtons[i].setTextColor(active ? 0xff6BB6F9 : 0xfffafafa);
+            compactButtons[i].setBackground(Theme.createSimpleSelectorRoundRectDrawable(
+                    AndroidUtilities.dp(8),
+                    active ? 0x336BB6F9 : 0x16ffffff,
+                    0x446BB6F9
+            ));
         }
     }
 

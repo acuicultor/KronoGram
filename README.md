@@ -123,7 +123,9 @@
   - **Menú contextual en búsqueda y multimedia compartida:** Mantén pulsado un elemento para acceder rápidamente a *Ir al mensaje*, *Seleccionar* o *Reenviar*.
   - **Desactivar el salto automático al siguiente canal o tema** al hacer scroll hasta el final.
   - **Filtro de palabras bajo Spoiler:** Oculta automáticamente bajo el formato de spoiler de Telegram cualquier lista de palabras que definas (ideal para evitar adelantos de series, películas o deportes).
-- **Archivos y control del caché:**
+- **Archivos, descargas y reproductor multimedia:**
+  - **Acelerador de descargas sin Premium (Desactivado / Rápido / Extremo):** Desbloquea bloques más grandes (512 KB), hasta 8 conexiones paralelas y mayor concurrencia de descargas sin requerir suscripción a Telegram Premium (disponible en *Chats y carpetas → Almacenamiento y archivos*).
+  - **Reproductor de vídeo mejorado:** Botón rápido de velocidad (`1x`, toque para abrir el selector y pulsación larga para alternar `1x ↔ 2x`), acceso directo a *Velocidad* en el menú `⋮`, presets compactos (`0.5x / 1x / 1.5x / 2x`) visibles también en vídeos HLS multi-calidad y gesto unificado de mantener pulsado para ajustar velocidad en cualquier vídeo (incluyendo vídeos de más de 3 minutos, Vista Rápida, bots inline y vídeos locales).
   - **Guardar archivos con su nombre original:** Evita prefijos numéricos al descargar documentos.
   - **Eliminar del caché por mensaje o álbum:** Borra del almacenamiento local el archivo multimedia de un mensaje o álbum concreto directamente desde su menú contextual o el visor multimedia, viendo el espacio liberado al instante.
   - **Limpiador rápido de caché:** Muestra el tamaño actual y limpia la caché temporal con un toque (sin tocar tus chats ni la carpeta de Descargas), más acceso directo al administrador avanzado de almacenamiento.

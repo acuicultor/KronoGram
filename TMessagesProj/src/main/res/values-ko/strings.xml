@@ -1323,6 +1323,13 @@
     <string name="KronoSpoilerWordsSaved">단어 저장됨 (적용하려면 위 필터를 켜세요)</string>
     <string name="KronoKeepOriginalFilename">원본 이름으로 파일 저장</string>
     <string name="KronoKeepOriginalFilenameDesc">문서 저장 시 숫자 접두사가 붙지 않도록 합니다</string>
+    <string name="KronoDownloadSpeedBoost">다운로드 속도 향상</string>
+    <string name="KronoDownloadSpeedBoostFast">빠르게</string>
+    <string name="KronoDownloadSpeedBoostExtreme">최대</string>
+    <string name="KronoDownloadSpeedBoostOffDesc">기본 텔레그램 다운로드 속도</string>
+    <string name="KronoDownloadSpeedBoostFastDesc">더 큰 청크와 병렬 연결로 다운로드를 가속합니다</string>
+    <string name="KronoDownloadSpeedBoostExtremeDesc">더 높은 동시성으로 최대 속도를 사용합니다 (배터리 및 데이터 소모가 늘 수 있음)</string>
+    <string name="KronoDownloadSpeedBoostApplied">다운로드 속도 향상: %1$s</string>
     <string name="KronoClearCacheNow">지금 캐시 파일 삭제</string>
     <string name="KronoClearCacheDialogMsg">임시 및 캐시된 미디어 파일(%1$s)을 모두 삭제할까요? 채팅 및 다운로드한 파일은 유지됩니다.</string>
     <string name="KronoClearing">정리 중...</string>

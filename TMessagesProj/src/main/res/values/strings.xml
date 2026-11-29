@@ -11867,6 +11867,13 @@
     <string name="KronoSpoilerWordsSaved">Words saved (enable the filter above to apply)</string>
     <string name="KronoKeepOriginalFilename">Save files with original name</string>
     <string name="KronoKeepOriginalFilenameDesc">Avoids numeric prefixes when saving documents</string>
+    <string name="KronoDownloadSpeedBoost">Download speed boost</string>
+    <string name="KronoDownloadSpeedBoostFast">Fast</string>
+    <string name="KronoDownloadSpeedBoostExtreme">Extreme</string>
+    <string name="KronoDownloadSpeedBoostOffDesc">Standard Telegram download speed</string>
+    <string name="KronoDownloadSpeedBoostFastDesc">Faster downloads with larger chunks and more parallel connections</string>
+    <string name="KronoDownloadSpeedBoostExtremeDesc">Maximum download speed with higher concurrency (may use more battery and data)</string>
+    <string name="KronoDownloadSpeedBoostApplied">Download speed boost: %1$s</string>
     <string name="KronoClearCacheNow">Clear cache files now</string>
     <string name="KronoClearCacheDialogMsg">Delete all temporary and cached media files (%1$s)? Your chats and saved files in Downloads won\'t be removed.</string>
     <string name="KronoClearing">Clearing...</string>
