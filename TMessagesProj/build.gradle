@@ -150,6 +150,35 @@ android {
     }
 
     buildTypes {
+        def kronoSecretsFile = rootProject.file("secrets.properties")
+        def kronoSecrets = new Properties()
+        if (kronoSecretsFile.exists()) {
+            kronoSecretsFile.withInputStream { kronoSecrets.load(it) }
+        }
+        def resolveKronoSecret = { String key, String defaultValue ->
+            def fromEnv = System.getenv(key)
+            if (fromEnv != null && !fromEnv.trim().isEmpty()) {
+                return fromEnv.trim()
+            }
+            def fromProp = kronoSecrets.getProperty(key)
+            if (fromProp != null && !fromProp.trim().isEmpty()) {
+                return fromProp.trim()
+            }
+            return defaultValue
+        }
+        def resolvedApiIdRaw = resolveKronoSecret("TELEGRAM_API_ID", "0")
+        int resolvedApiId
+        try {
+            resolvedApiId = Integer.parseInt(resolvedApiIdRaw)
+        } catch (NumberFormatException ignored) {
+            throw new GradleException("Invalid TELEGRAM_API_ID value '${resolvedApiIdRaw}'. Must be an integer from https://my.telegram.org")
+        }
+        def resolvedApiHash = resolveKronoSecret("TELEGRAM_API_HASH", "")
+        def escapedApiHash = resolvedApiHash.replace("\\", "\\\\").replace("\"", "\\\"")
+        if (resolvedApiId == 0 || resolvedApiHash.isEmpty()) {
+            logger.warn("KronoGram: TELEGRAM_API_ID / TELEGRAM_API_HASH not configured. Copy secrets.properties.example to secrets.properties (or set env vars) with credentials from https://my.telegram.org to sign in.")
+        }
+
         debug {
             buildConfigField("long", "VERSION_CODE", "${APP_VERSION_CODE}")
             buildConfigField("String","VERSION_NAME","\"${APP_VERSION_NAME}\"")
@@ -159,8 +188,8 @@ android {
             buildConfigField("boolean", "DEBUG_PRIVATE_VERSION", "false")
             buildConfigField("boolean", "BUNDLE", "false")
 
-            buildConfigField("int", "API_ID", "0")
-            buildConfigField("String", "API_HASH", "\"\"")
+            buildConfigField("int", "API_ID", "${resolvedApiId}")
+            buildConfigField("String", "API_HASH", "\"${escapedApiHash}\"")
             buildConfigField("String","SENTRY_DSN", "\"\"")
             buildConfigField("long","HELPER_BOT_ID", "0")
             buildConfigField("String","HELPER_BOT_USERNAME", "\"\"")
@@ -175,8 +204,8 @@ android {
             buildConfigField("boolean", "DEBUG_PRIVATE_VERSION", "false")
             buildConfigField("boolean", "BUNDLE", "false")
 
-            buildConfigField("int", "API_ID", "0")
-            buildConfigField("String", "API_HASH", "\"\"")
+            buildConfigField("int", "API_ID", "${resolvedApiId}")
+            buildConfigField("String", "API_HASH", "\"${escapedApiHash}\"")
             buildConfigField("String","SENTRY_DSN", "\"\"")
             buildConfigField("long","HELPER_BOT_ID", "0")
             buildConfigField("String","HELPER_BOT_USERNAME", "\"\"")
