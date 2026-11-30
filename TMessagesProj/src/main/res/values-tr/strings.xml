@@ -116,6 +116,9 @@
     <string name="KronoGlassBottomBarDesc">Alt gezinme çubuğu ve klasör sekmeleri</string>
     <string name="KronoGlassChatBars">Sohbet ve menülerde cam efekti</string>
     <string name="KronoGlassChatBarsDesc">Sohbet üst çubuğu, mesaj alanı ve yüzen menüler</string>
+    <string name="KronoHideContactsTab">Kişiler sekmesini gizle</string>
+    <string name="KronoHideContactsTabDesc">Kişiler sekmesini alt çubuktan kaldırır. Sohbetler\'deki yeni mesaj düğmesinden kişilere yine ulaşabilirsiniz</string>
+    <string name="KronoHideContactsTabMenu">Kişiler sekmesini gizle</string>
     <string name="KronoDisableMarquee">Başlıklarda kayan yazı efektini kapat</string>
     <string name="KronoDisableMarqueeDesc">Uzun başlıkların sürekli yatay kaymasını engeller</string>
     <string name="KronoThemeInfo">Monet Light, Monet Dark veya Monet AMOLED arasından seçim yapın ve Material You, iOS veya Klasik stil arasında anında geçiş yapın. Glass efektini bileşen bazında açıp kapatabilirsiniz.</string>

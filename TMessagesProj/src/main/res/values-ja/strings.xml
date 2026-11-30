@@ -116,6 +116,9 @@
     <string name="KronoGlassBottomBarDesc">下部ナビゲーションバーとフォルダタブ</string>
     <string name="KronoGlassChatBars">チャットとメニューにガラス効果</string>
     <string name="KronoGlassChatBarsDesc">チャット上部バー・入力欄・フローティングメニュー</string>
+    <string name="KronoHideContactsTab">連絡先タブを非表示</string>
+    <string name="KronoHideContactsTabDesc">下部バーから連絡先を削除します。チャット画面の新規メッセージボタンから引き続き開けます</string>
+    <string name="KronoHideContactsTabMenu">連絡先タブを非表示</string>
     <string name="KronoDisableMarquee">長いタイトルのマーキー移動を無効化</string>
     <string name="KronoDisableMarqueeDesc">長いタイトルの連続横スクロールを防止します</string>
     <string name="KronoThemeInfo">Monet Light/Dark/AMOLEDやMaterial You・iOS・クラシックスタイルを即座に切り替えられます。ガラス効果もパーツごとに個別設定できます。</string>

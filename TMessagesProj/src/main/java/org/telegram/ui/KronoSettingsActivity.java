@@ -137,6 +137,7 @@ public class KronoSettingsActivity extends BaseFragment {
     private int glassChatBarsRow = -1;
     private int disableTitleMarqueeRow = -1;
     private int smoothSplashAnimationRow = -1;
+    private int hideContactsTabRow = -1;
     private int themeInfoRow = -1;
 
     // Chats, Folders & Storage section rows
@@ -327,6 +328,7 @@ public class KronoSettingsActivity extends BaseFragment {
         glassChatBarsRow = -1;
         disableTitleMarqueeRow = -1;
         smoothSplashAnimationRow = -1;
+        hideContactsTabRow = -1;
         themeInfoRow = -1;
 
         tabsHeaderRow = -1;
@@ -444,6 +446,7 @@ public class KronoSettingsActivity extends BaseFragment {
             glassSearchBarsRow = rowCount++;
             glassBottomBarRow = rowCount++;
             glassChatBarsRow = rowCount++;
+            hideContactsTabRow = rowCount++;
             disableTitleMarqueeRow = rowCount++;
             smoothSplashAnimationRow = rowCount++;
             themeInfoRow = rowCount++;
@@ -731,7 +734,7 @@ public class KronoSettingsActivity extends BaseFragment {
                                 : R.string.KronoFcmEnabledToast)
                 ).show();
             } else if (position == openThemesRow) {
-                presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+                presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_THEMES_BROWSER));
             } else if (position == themeEditorRow) {
                 presentFragment(new KronoThemeEditorActivity());
             } else if (position == monetThemeRow) {
@@ -764,6 +767,12 @@ public class KronoSettingsActivity extends BaseFragment {
                 }
                 KronoConfig.setGlassOnChatBars(!KronoConfig.glassOnChatBars);
                 applyGlassSettingsChange(view instanceof TextCheckCell ? (TextCheckCell) view : null, KronoConfig.glassOnChatBars);
+            } else if (position == hideContactsTabRow) {
+                KronoConfig.setHideContactsTab(!KronoConfig.hideContactsTab);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.hideContactsTab);
+                }
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.contactsTabVisibleToggled);
             } else if (position == disableTitleMarqueeRow) {
                 KronoConfig.setDisableTitleMarquee(!KronoConfig.disableTitleMarquee);
                 if (view instanceof TextCheckCell) {
@@ -1750,6 +1759,7 @@ public class KronoSettingsActivity extends BaseFragment {
                        position == persistentForegroundServiceRow || position == backgroundPushConnectionRow ||
                        position == glassSettingsBarRow || position == glassSearchBarsRow ||
                        position == glassBottomBarRow || position == glassChatBarsRow ||
+                       position == hideContactsTabRow ||
                        position == disableTitleMarqueeRow || position == smoothSplashAnimationRow) {
                 return 2; // TextCheckCell
             } else if (position == hiddenVaultOpenRow || position == hiddenVaultLockMethodRow ||
@@ -1973,6 +1983,8 @@ public class KronoSettingsActivity extends BaseFragment {
                     final boolean glassMasterOn = !KronoConfig.isGlassOff();
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoGlassChatBars), LocaleController.getString(R.string.KronoGlassChatBarsDesc), glassMasterOn && KronoConfig.glassOnChatBars, true, true);
                     checkCell.setEnabled(glassMasterOn, null);
+                } else if (position == hideContactsTabRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoHideContactsTab), LocaleController.getString(R.string.KronoHideContactsTabDesc), KronoConfig.hideContactsTab, true, true);
                 } else if (position == disableTitleMarqueeRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoDisableMarquee), LocaleController.getString(R.string.KronoDisableMarqueeDesc), KronoConfig.disableTitleMarquee, true, true);
                 } else if (position == smoothSplashAnimationRow) {
@@ -1998,7 +2010,7 @@ public class KronoSettingsActivity extends BaseFragment {
                 } else if (position == hiddenVaultLockMethodRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoVaultLockMethod), KronoConfig.getHiddenLockSummary(KronoHiddenLockHelper.canUseBiometrics(mContext)), true);
                 } else if (position == openThemesRow) {
-                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoHeaderThemes), LocaleController.getString(R.string.KronoOpenThemesDesc), true);
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoHeaderThemes), LocaleController.getString(R.string.BrowseThemes), true);
                 } else if (position == themeEditorRow) {
                     Theme.ThemeInfo cur = Theme.getActiveTheme();
                     if (cur == null) cur = Theme.getCurrentTheme();

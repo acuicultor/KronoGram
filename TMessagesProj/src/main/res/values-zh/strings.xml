@@ -116,6 +116,9 @@
     <string name="KronoGlassBottomBarDesc">底部导航栏与文件夹标签页</string>
     <string name="KronoGlassChatBars">聊天栏与悬浮菜单玻璃效果</string>
     <string name="KronoGlassChatBarsDesc">聊天顶栏、消息输入框和悬浮菜单</string>
+    <string name="KronoHideContactsTab">隐藏联系人标签</string>
+    <string name="KronoHideContactsTabDesc">从底部导航栏移除联系人。您仍可通过聊天页面的新建消息按钮打开联系人</string>
+    <string name="KronoHideContactsTabMenu">隐藏联系人标签</string>
     <string name="KronoDisableMarquee">关闭标题滚动跑马灯效果</string>
     <string name="KronoDisableMarqueeDesc">避免长标题持续横向滚动</string>
     <string name="KronoThemeInfo">可在 Monet Light、Monet Dark 或 Monet AMOLED 间自由选择，并在 Material You、iOS 风格和经典风格之间即时切换；还可选择玻璃模式并按组件单独开关。</string>

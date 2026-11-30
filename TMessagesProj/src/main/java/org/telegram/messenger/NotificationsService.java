@@ -125,10 +125,10 @@ public class NotificationsService extends Service {
                     if (channel == null) {
                         channel = new NotificationChannel(
                                 KEEP_ALIVE_CHANNEL_ID,
-                                "Servicio en segundo plano",
+                                LocaleController.getString(R.string.KronoKeepAliveChannelName),
                                 NotificationManager.IMPORTANCE_MIN
                         );
-                        channel.setDescription("Mantiene KronoGram activo en segundo plano para recibir mensajes sin retrasos");
+                        channel.setDescription(LocaleController.getString(R.string.KronoKeepAliveChannelDesc));
                         channel.enableLights(false);
                         channel.enableVibration(false);
                         channel.setSound(null, null);
@@ -152,8 +152,8 @@ public class NotificationsService extends Service {
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, KEEP_ALIVE_CHANNEL_ID)
                 .setSmallIcon(R.drawable.notification)
-                .setContentTitle("KronoGram activo en segundo plano")
-                .setContentText("Conexión persistente anti-cierre habilitada")
+                .setContentTitle(LocaleController.getString(R.string.KronoKeepAliveTitle))
+                .setContentText(LocaleController.getString(R.string.KronoKeepAliveText))
                 .setPriority(NotificationCompat.PRIORITY_MIN)
                 .setCategory(NotificationCompat.CATEGORY_SERVICE)
                 .setOngoing(true)

@@ -421,7 +421,7 @@ public class LinkManager {
 
             if (mainFragment != null) {
                 if ("search".equalsIgnoreCase(second)) {
-                    mainFragment.viewPager.scrollToPosition(2);
+                    mainFragment.viewPager.scrollToPosition(Math.min(2, mainFragment.getPositionCallsOrSettings()));
                     return true;
                 }
             }

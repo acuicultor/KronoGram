@@ -63,7 +63,8 @@ public abstract class ViewPagerActivity extends BaseFragment {
 
         viewPager = new ViewPagerActivityPagerLayout(context);
 
-        if (initialFragmentPosition == -1) {
+        final int fragmentsCount = getFragmentsCount();
+        if (initialFragmentPosition < 0 || initialFragmentPosition >= fragmentsCount) {
             initialFragmentPosition = getStartPosition();
         }
         viewPager.setPosition(initialFragmentPosition);
@@ -86,6 +87,9 @@ public abstract class ViewPagerActivity extends BaseFragment {
                     fragment = state.fragment;
                 } else {
                     fragment = createBaseFragmentAt(position);
+                    if (fragment == null) {
+                        return;
+                    }
 
                     state = new FragmentState(fragment);
                     fragmentsArr.put(position, state);
@@ -133,6 +137,27 @@ public abstract class ViewPagerActivity extends BaseFragment {
 
     protected void putFragmentAtPosition(int position, BaseFragment fragment) {
         fragmentsArr.put(position, new FragmentState(fragment));
+    }
+
+    protected int getInitialFragmentPosition() {
+        return initialFragmentPosition;
+    }
+
+    protected void setInitialFragmentPosition(int position) {
+        initialFragmentPosition = position;
+    }
+
+    protected void moveFragmentPosition(int fromPosition, int toPosition) {
+        if (fromPosition == toPosition) {
+            return;
+        }
+        final FragmentState state = fragmentsArr.get(fromPosition);
+        fragmentsArr.remove(fromPosition);
+        if (state != null) {
+            fragmentsArr.put(toPosition, state);
+        } else {
+            fragmentsArr.remove(toPosition);
+        }
     }
 
     protected boolean canScrollBackward(MotionEvent ev) {
