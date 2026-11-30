@@ -1201,6 +1201,9 @@
     <string name="KronoGlassBottomBarDesc">Onderste navigatiebalk en maptabbladen</string>
     <string name="KronoGlassChatBars">Glas in chats en menu\'s</string>
     <string name="KronoGlassChatBarsDesc">Chat-bovenbalk, tekstveld en zwevende menu\'s</string>
+    <string name="KronoHideContactsTab">Tabblad Contacten verbergen</string>
+    <string name="KronoHideContactsTabDesc">Verwijdert Contacten uit de onderste balk. Je kunt contacten nog steeds openen via de knop voor een nieuw bericht in Chats</string>
+    <string name="KronoHideContactsTabMenu">Tabblad Contacten verbergen</string>
     <string name="KronoDisableMarquee">Lichtkranteffect bij lange titels uitschakelen</string>
     <string name="KronoDisableMarqueeDesc">Voorkomt doorlopend horizontaal scrollen bij lange titels</string>
     <string name="KronoThemeInfo">Kies tussen Monet Light, Dark of AMOLED en schakel direct tussen Material You, iOS of Klassiek. Ook kun je de Glass-modus per onderdeel apart instellen.</string>

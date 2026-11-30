@@ -1366,6 +1366,9 @@
     <string name="KronoGlassBottomBarDesc">Barra de navegação inferior e abas de pastas</string>
     <string name="KronoGlassChatBars">Vidro em chats e menus</string>
     <string name="KronoGlassChatBarsDesc">Barra superior do chat, campo de mensagem e menus flutuantes</string>
+    <string name="KronoHideContactsTab">Ocultar aba de Contatos</string>
+    <string name="KronoHideContactsTabDesc">Remove Contatos da barra inferior. Você ainda pode acessá-los pelo botão de nova mensagem em Conversas</string>
+    <string name="KronoHideContactsTabMenu">Ocultar aba de Contatos</string>
     <string name="KronoDisableMarquee">Remover efeito letreiro nos títulos</string>
     <string name="KronoDisableMarqueeDesc">Evita a rolagem lateral contínua em títulos longos</string>
     <string name="KronoThemeInfo">Escolha entre Monet Light, Monet Dark ou Monet AMOLED e alterne instantaneamente entre Material You, Estilo iOS ou Clássico. Você também pode escolher o modo Glass por componente.</string>

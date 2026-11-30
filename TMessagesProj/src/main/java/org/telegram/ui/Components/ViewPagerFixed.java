@@ -251,6 +251,26 @@ public class ViewPagerFixed extends FrameLayout {
         return manualScrolling != null && manualScrolling.isRunning();
     }
 
+    public void cancelManualScrolling() {
+        if (manualScrolling != null) {
+            ValueAnimator anim = manualScrolling;
+            manualScrolling = null;
+            anim.removeAllListeners();
+            anim.removeAllUpdateListeners();
+            anim.cancel();
+            if (viewPages[1] != null) {
+                viewsByType.put(viewTypes[1], viewPages[1]);
+                removeView(viewPages[1]);
+                viewPages[1] = null;
+            }
+            if (viewPages[0] != null) {
+                setTranslationX(viewPages[0], 0);
+            }
+            currentProgress = 1f;
+            notificationsLocker.unlock();
+        }
+    }
+
     private ValueAnimator manualScrolling;
     public boolean scrollToPosition(int page) {
         if (page == currentPosition || (manualScrolling != null && nextPosition == page)) {
@@ -927,6 +947,7 @@ public class ViewPagerFixed extends FrameLayout {
             currentPosition = position;
             onTabAnimationUpdateInternal(false);
         }
+        cancelManualScrolling();
         if (tabsAnimation != null) {
             tabsAnimation.cancel();
         }

@@ -1360,6 +1360,9 @@
     <string name="KronoGlassBottomBarDesc">شريط التنقل السفلي وتبويبات المجلدات</string>
     <string name="KronoGlassChatBars">زجاج في المحادثات والقوائم</string>
     <string name="KronoGlassChatBarsDesc">شريط المحادثة العلوي وحقل الرسالة والقوائم العائمة</string>
+    <string name="KronoHideContactsTab">إخفاء تبويب جهات الاتصال</string>
+    <string name="KronoHideContactsTabDesc">إزالة جهات الاتصال من الشريط السفلي. يمكنك الوصول إليها دائماً من زر الرسالة الجديدة في المحادثات</string>
+    <string name="KronoHideContactsTabMenu">إخفاء تبويب جهات الاتصال</string>
     <string name="KronoDisableMarquee">إيقاف تمرير العناوين الطويلة</string>
     <string name="KronoDisableMarqueeDesc">يمنع التمرير الأفقي المستمر للعناوين الطويلة</string>
     <string name="KronoThemeInfo">اختر بين Monet Light أو Dark أو AMOLED وبدّل فوراً بين Material You أو iOS أو الكلاسيكي، كما يمكنك ضبط وضع الزجاج لكل مكون بشكل مستقل.</string>

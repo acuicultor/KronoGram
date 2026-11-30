@@ -354,7 +354,7 @@ public class KronoBackupManager {
     public static JSONObject buildBackupJson(int account, BackupOptions options) throws Exception {
         Context context = ApplicationLoader.applicationContext;
         if (context == null) {
-            throw new IllegalStateException("Contexto de aplicación no disponible");
+            throw new IllegalStateException(LocaleController.getString(R.string.KronoBackupErrContextUnavailable));
         }
         if (options == null || !options.hasAnySelected()) {
             throw new IllegalArgumentException(LocaleController.getString(R.string.KronoBackupErrNoCategory));
@@ -689,18 +689,18 @@ public class KronoBackupManager {
             validateTypedMapObject(sections.optJSONObject("krono"), "krono");
             if (sections.has("krono_folder_icons")) {
                 JSONObject icons = sections.optJSONObject("krono_folder_icons");
-                if (icons == null) throw new IllegalArgumentException("Sección 'krono_folder_icons' inválida");
+                if (icons == null) throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidSection, "krono_folder_icons"));
             }
             if (sections.has("krono_multi")) {
                 JSONObject km = sections.optJSONObject("krono_multi");
-                if (km == null) throw new IllegalArgumentException("Sección 'krono_multi' inválida");
+                if (km == null) throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidSection, "krono_multi"));
                 Iterator<String> accKeys = km.keys();
                 while (accKeys.hasNext()) {
                     String accStr = accKeys.next();
                     JSONObject accObj = km.optJSONObject(accStr);
-                    if (accObj == null) throw new IllegalArgumentException("Entrada inválida en 'krono_multi." + accStr + "'");
+                    if (accObj == null) throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidEntry, "krono_multi." + accStr));
                     if (accObj.has("folder_icons") && accObj.optJSONObject("folder_icons") == null) {
-                        throw new IllegalArgumentException("Entrada inválida en 'krono_multi." + accStr + ".folder_icons'");
+                        throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidEntry, "krono_multi." + accStr + ".folder_icons"));
                     }
                 }
             }
@@ -710,7 +710,7 @@ public class KronoBackupManager {
         }
         if (options.includeHiddenVault && sections.has("vault")) {
             JSONObject vault = sections.optJSONObject("vault");
-            if (vault == null) throw new IllegalArgumentException("Sección 'vault' dañada");
+            if (vault == null) throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrCorruptedSection, "vault"));
             String[] vaultKeys = new String[]{
                     "hiddenUseBiometric", "hiddenMuteNotifications",
                     "hiddenHideFolderChatsEverywhere", "hiddenAutoLockOnBackground",
@@ -723,12 +723,12 @@ public class KronoBackupManager {
             }
             if (vault.has("multi")) {
                 JSONObject vm = vault.optJSONObject("multi");
-                if (vm == null) throw new IllegalArgumentException("Sección 'vault.multi' dañada");
+                if (vm == null) throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrCorruptedSection, "vault.multi"));
                 Iterator<String> accKeys = vm.keys();
                 while (accKeys.hasNext()) {
                     String accStr = accKeys.next();
                     JSONObject accVault = vm.optJSONObject(accStr);
-                    if (accVault == null) throw new IllegalArgumentException("Entrada inválida en 'vault.multi." + accStr + "'");
+                    if (accVault == null) throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidEntry, "vault.multi." + accStr));
                     if (accVault.has("hiddenDialogs")) {
                         validateTypedEntry("vault.multi." + accStr + ".hiddenDialogs", accVault.optJSONObject("hiddenDialogs"));
                     }
@@ -767,12 +767,12 @@ public class KronoBackupManager {
             }
             if (sections.has("tg_multi_accounts")) {
                 JSONObject ma = sections.optJSONObject("tg_multi_accounts");
-                if (ma == null) throw new IllegalArgumentException("Sección 'tg_multi_accounts' inválida");
+                if (ma == null) throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidSection, "tg_multi_accounts"));
                 Iterator<String> accKeys = ma.keys();
                 while (accKeys.hasNext()) {
                     String accStr = accKeys.next();
                     JSONObject ab = ma.optJSONObject(accStr);
-                    if (ab == null) throw new IllegalArgumentException("Entrada inválida en 'tg_multi_accounts." + accStr + "'");
+                    if (ab == null) throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidEntry, "tg_multi_accounts." + accStr));
                     if (ab.has("main")) validateTypedMapObject(ab.optJSONObject("main"), "tg_multi_accounts." + accStr + ".main");
                     if (ab.has("userconfig")) validateTypedMapObject(ab.optJSONObject("userconfig"), "tg_multi_accounts." + accStr + ".userconfig");
                     if (ab.has("emoji")) validateTypedMapObject(ab.optJSONObject("emoji"), "tg_multi_accounts." + accStr + ".emoji");
@@ -800,12 +800,12 @@ public class KronoBackupManager {
         }
         if (options.includeTelegramNotifications && sections.has("tg_notifications")) {
             JSONObject notif = sections.optJSONObject("tg_notifications");
-            if (notif == null) throw new IllegalArgumentException("Sección 'tg_notifications' dañada");
+            if (notif == null) throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrCorruptedSection, "tg_notifications"));
             if (notif.has("global")) validateTypedMapObject(notif.optJSONObject("global"), "tg_notifications.global");
             if (notif.has("account")) validateTypedMapObject(notif.optJSONObject("account"), "tg_notifications.account");
             if (notif.has("multi")) {
                 JSONObject nm = notif.optJSONObject("multi");
-                if (nm == null) throw new IllegalArgumentException("Sección 'tg_notifications.multi' dañada");
+                if (nm == null) throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrCorruptedSection, "tg_notifications.multi"));
                 Iterator<String> accKeys = nm.keys();
                 while (accKeys.hasNext()) {
                     String accStr = accKeys.next();
@@ -817,32 +817,32 @@ public class KronoBackupManager {
 
     private static void validateCustomThemesSection(JSONObject customThemesObj) throws Exception {
         if (customThemesObj == null) {
-            throw new IllegalArgumentException("Sección 'tg_custom_themes' inválida");
+            throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidSection, "tg_custom_themes"));
         }
         if (customThemesObj.length() > MAX_CUSTOM_THEMES_IN_BACKUP * 4) {
-            throw new IllegalArgumentException("Demasiados temas personalizados en la copia");
+            throw new IllegalArgumentException(LocaleController.getString(R.string.KronoBackupErrTooManyThemes));
         }
         Iterator<String> keys = customThemesObj.keys();
         while (keys.hasNext()) {
             String fileName = keys.next();
             String safeName = sanitizeCustomThemeFileName(fileName);
             if (safeName == null || !safeName.equals(fileName)) {
-                throw new IllegalArgumentException("Nombre de tema personalizado inválido: " + fileName);
+                throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidThemeName, fileName));
             }
             Object rawVal = customThemesObj.opt(fileName);
             if (!(rawVal instanceof String)) {
-                throw new IllegalArgumentException("Contenido inválido en el tema personalizado: " + fileName);
+                throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidThemeContent, fileName));
             }
             String content = (String) rawVal;
             if (content.getBytes(StandardCharsets.UTF_8).length > MAX_CUSTOM_THEME_TEXT_BYTES * 2) {
-                throw new IllegalArgumentException("Tema personalizado demasiado grande: " + fileName);
+                throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrThemeTooLarge, fileName));
             }
         }
     }
 
     private static void validateTypedMapObject(JSONObject obj, String sectionName) throws Exception {
         if (obj == null) {
-            throw new IllegalArgumentException("Sección '" + sectionName + "' inválida");
+            throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidSection, sectionName));
         }
         Iterator<String> keys = obj.keys();
         while (keys.hasNext()) {
@@ -850,7 +850,7 @@ public class KronoBackupManager {
             if (TextUtils.isEmpty(key)) continue;
             JSONObject entry = obj.optJSONObject(key);
             if (entry == null) {
-                throw new IllegalArgumentException("Entrada inválida en '" + sectionName + "." + key + "'");
+                throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidEntry, sectionName + "." + key));
             }
             validateTypedEntry(sectionName + "." + key, entry);
         }
@@ -858,7 +858,7 @@ public class KronoBackupManager {
 
     private static void validateTypedEntry(String keyLabel, JSONObject entry) throws Exception {
         if (entry == null || !entry.has("t") || !entry.has("v")) {
-            throw new IllegalArgumentException("Entrada incompleta en '" + keyLabel + "'");
+            throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrIncompleteEntry, keyLabel));
         }
         String type = entry.optString("t", "");
         switch (type) {
@@ -884,14 +884,14 @@ public class KronoBackupManager {
                 }
                 break;
             default:
-                throw new IllegalArgumentException("Tipo desconocido '" + type + "' en '" + keyLabel + "'");
+                throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrUnknownType, type, keyLabel));
         }
     }
 
     public static RestoreResult applyBackup(int account, ParsedBackup backup, BackupOptions options) throws Exception {
         Context context = ApplicationLoader.applicationContext;
         if (context == null) {
-            throw new IllegalStateException("Contexto de aplicación no disponible");
+            throw new IllegalStateException(LocaleController.getString(R.string.KronoBackupErrContextUnavailable));
         }
         validateBackupForApply(backup, options);
 
@@ -913,6 +913,7 @@ public class KronoBackupManager {
         final int prevTabMode = KronoConfig.tabMode;
         final int prevTabStyle = KronoConfig.tabStyle;
         final boolean prevHideAllChatsTab = KronoConfig.hideAllChatsTab;
+        final boolean prevHideContactsTab = KronoConfig.hideContactsTab;
 
         RollbackSession rollback = new RollbackSession();
         setSuppressObserver(true);
@@ -1429,6 +1430,9 @@ public class KronoBackupManager {
                     }
                 }
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
+                if (KronoConfig.hideContactsTab != prevHideContactsTab) {
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.contactsTabVisibleToggled);
+                }
                 if (shouldNotifyEmoji) {
                     NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.emojiLoaded);
                 }

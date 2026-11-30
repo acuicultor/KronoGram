@@ -1253,6 +1253,9 @@
     <string name="KronoGlassBottomBarDesc">하단 내비게이션 바 및 폴더 탭</string>
     <string name="KronoGlassChatBars">채팅 및 메뉴 글래스 효과</string>
     <string name="KronoGlassChatBarsDesc">채팅 상단 바, 메시지 입력창 및 플로팅 메뉴</string>
+    <string name="KronoHideContactsTab">연락처 탭 숨기기</string>
+    <string name="KronoHideContactsTabDesc">하단 바에서 연락처를 제거합니다. 채팅의 새 메시지 버튼에서 계속 연락처를 열 수 있습니다</string>
+    <string name="KronoHideContactsTabMenu">연락처 탭 숨기기</string>
     <string name="KronoDisableMarquee">긴 제목 흐르기(마퀴) 효과 끄기</string>
     <string name="KronoDisableMarqueeDesc">긴 제목이 계속 가로로 스크롤되는 것을 방지합니다</string>
     <string name="KronoThemeInfo">Monet Light, Dark, AMOLED 테마와 Material You, iOS, 클래식 스타일을 즉시 전환할 수 있으며, 구성요소별로 글래스 효과를 개별 설정할 수 있습니다.</string>

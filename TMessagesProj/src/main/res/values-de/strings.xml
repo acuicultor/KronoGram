@@ -1492,6 +1492,9 @@
     <string name="KronoGlassBottomBarDesc">Untere Navigationsleiste und Ordner-Tabs</string>
     <string name="KronoGlassChatBars">Glas in Chats &amp; Menüs</string>
     <string name="KronoGlassChatBarsDesc">Chat-Kopfleiste, Eingabefeld und schwebende Menüs</string>
+    <string name="KronoHideContactsTab">Kontakte-Tab ausblenden</string>
+    <string name="KronoHideContactsTabDesc">Entfernt Kontakte aus der unteren Leiste. Kontakte bleiben über die Schaltfläche für neue Nachrichten in Chats erreichbar</string>
+    <string name="KronoHideContactsTabMenu">Kontakte-Tab ausblenden</string>
     <string name="KronoDisableMarquee">Laufschrift bei langen Titeln deaktivieren</string>
     <string name="KronoDisableMarqueeDesc">Verhindert dauerhaftes horizontales Scrollen langer Titel</string>
     <string name="KronoThemeInfo">Wähle zwischen Monet Light, Monet Dark oder Monet AMOLED und wechsle sofort zwischen Material You, iOS-Stil und Klassisch. Der Glass-Modus lässt sich zudem pro Komponente steuern.</string>

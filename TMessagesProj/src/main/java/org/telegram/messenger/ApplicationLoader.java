@@ -186,7 +186,8 @@ public class ApplicationLoader extends Application {
         } catch (Exception e) {
             FileLog.e(e);
         }
-        return new File("/data/data/org.telegram.messenger/files");
+        String pkg = getApplicationId();
+        return new File("/data/data/" + (pkg != null && !pkg.isEmpty() ? pkg : "com.rcuenca.kronogram") + "/files");
     }
 
     public static File getFilesDirFixed(String child) {
