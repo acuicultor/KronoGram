@@ -54,9 +54,9 @@
 - **Hidden Chats & Folders Vault:**
   - Hide individual chats (via long-press or multi-select) and entire folders (by long-pressing a folder tab).
   - **Discreet quick access:** Long-press the **"KronoGram"** title in the top chat bar or open it from *KronoGram Settings*.
-  - **Multi-layer protection:** Lock the vault with **Biometrics** (fingerprint/face), a **Numeric PIN** (4–8 digits stored with salted SHA-256), a **Custom Password**, or **Biometrics + PIN/Password**.
+  - **Multi-layer protection & strict re-authentication:** Lock the vault with **Biometrics** (fingerprint/face), a **Numeric PIN** (4–8 digits stored with salted SHA-256), a **Custom Password**, or **Biometrics + PIN/Password**, requiring explicit re-authentication whenever opening the vault or modifying its lock configuration.
   - **Screenshot & Recents protection (`FLAG_SECURE`):** Automatically blocks screenshots and hides previews in the recent apps switcher while viewing the vault or hidden chats.
-  - **Full control:** Mute notifications and previews for hidden chats/folders, hide chats belonging to hidden folders everywhere (including "All Chats" and search), and auto-lock the vault when moving the app to the background.
+  - **Full control & Android 15/16 hardening:** Mute notifications and previews for hidden chats/folders, hide chats belonging to hidden folders everywhere (including "All Chats" and search), auto-lock the vault when moving the app to the background, isolate internal services (`exported="false"`), and provide native 16 KB memory page alignment on `arm64-v8a`.
 - **Anti-delete messages:** Preserves messages deleted by others locally on your device with a "deleted" indicator, with an option to exclude channels (enabled by default).
 - **Unlimited View-Once media:** Reopen self-destructing photos, videos, voice messages, and video messages as many times as you want, plus an optional toggle to allow screenshots and saving to your gallery.
 - **Bypass restricted content:** Allows screenshots, screen recording, copying text, saving files, and forwarding in restricted channels, chats, stories, and secret chats.
@@ -96,10 +96,12 @@
   - **Material You (Material 3 / Monet):** Modern rounded cards and Material 3 switches.
   - **iOS Style:** Centered headers, pills, and Cupertino-inspired toggles.
   - **Classic Style:** Clean, flat, borderless lists.
+- **Direct "Browse Themes" shortcut:** Tapping *Themes* in *KronoGram Settings → Appearance* opens the *Browse Themes* gallery directly so you can pick or create themes immediately.
+- **Hide the "Contacts" tab in the bottom bar:** Hide the Contacts navigation tab from *KronoGram Settings → Appearance* or by long-pressing the Contacts tab directly for a cleaner bottom bar.
 - **Smooth Splash Animation:** Toggle the smooth startup launch animation directly from Appearance settings.
 - **Disable title marquee:** Stops continuous horizontal scrolling on long titles in headers and the media viewer.
 - **Custom Adaptive KronoGram Icons:** Choose from multiple exclusive app icons (*Default*, *Vintage*, *Aqua*, *Premium*, *Turbo*, and *Nox*) with full adaptive and monochrome themed icon support.
-- **Full 15-Language Localization:** KronoGram Settings, Hidden Vault, Backup, and Theme Editor natively translated into **English, Spanish, Russian, Chinese (Simplified & Traditional), Italian, French, Portuguese (and Brazilian Portuguese), German, Arabic, Ukrainian, Turkish, Korean, Japanese, and Dutch**.
+- **Full 15-Language Localization:** KronoGram Settings, Hidden Vault, Backup, Persistent Service, and Theme Editor natively translated into **English, Spanish, Russian, Chinese (Simplified & Traditional), Italian, French, Portuguese (and Brazilian Portuguese), German, Arabic, Ukrainian, Turkish, Korean, Japanese, and Dutch**.
 
 ---
 
@@ -173,22 +175,56 @@
 
 ## Building from Source
 
+For security reasons, this repository **does not include** real Telegram API credentials (`API_ID` / `API_HASH`), `google-services.json`, or signing keystores (`.jks` / `.keystore`). All sensitive files are ignored in `.gitignore`, and sanitized `.example` templates are provided so you can build with your own keys.
+
 ### Requirements
 - **JDK:** Java 21
 - **Android SDK:** API Level 36 (`compileSdk 36`, `targetSdk 36`, `minSdk 24`, `buildTools 36.0.0`)
 - **Gradle:** 9.3.1 (bundled via `./gradlew`) · Android Gradle Plugin `9.1.1`
-- **Application ID:** `com.rcuenca.kronogram`
+- **Application ID:** `com.rcuenca.kronogram` *(if you build or distribute your own fork with Firebase, you may change `applicationId` in `app/build.gradle`)*
 
-### 1. Development Build (Debug)
+### 1. Configure Telegram API Credentials (`API_ID` & `API_HASH`) *(required to sign in)*
+
+Every custom Telegram client build needs its own developer credentials:
+
+1. Visit [my.telegram.org](https://my.telegram.org) and sign in with your Telegram account.
+2. Open **API development tools**, create an application, and copy your **`App api_id`** (integer) and **`App api_hash`** (hex string).
+3. Supply your credentials using **either** method:
+   - **Option A — Local `secrets.properties` file (recommended for local development):**
+     Copy the root template file:
+     ```bash
+     cp secrets.properties.example secrets.properties
+     ```
+     Edit `secrets.properties` *(ignored by Git)* with your values:
+     ```properties
+     TELEGRAM_API_ID=12345678
+     TELEGRAM_API_HASH=0123456789abcdef0123456789abcdef
+     ```
+   - **Option B — Environment variables (ideal for CI/CD / GitHub Actions):**
+     Export `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` before running Gradle. Environment variables take precedence over `secrets.properties`.
+
+*(If you build without setting these credentials, Gradle prints a warning and falls back to empty placeholder values; the APK will still compile for UI inspection, but Telegram will reject login until valid credentials are supplied).*
+
+### 2. Configure Firebase / `google-services.json` *(optional to build, recommended for FCM Push)*
+
+The `com.google.gms.google-services` plugin in `app/build.gradle` is applied **conditionally**:
+
+- **Without `app/google-services.json`:** The project **builds and runs cleanly**, falling back to Telegram's built-in background MTProto push connection (*KronoGram Settings → Notifications*).
+- **With Firebase Cloud Messaging (FCM):**
+  1. Create a project in the [Firebase Console](https://console.firebase.google.com/), register an Android app with package name `com.rcuenca.kronogram` *(or your custom `applicationId`)*, and add your signing certificate's SHA-1 fingerprint.
+  2. Download `google-services.json` and place it at `app/google-services.json` *(see `app/google-services.json.example` for reference)*.
+  3. **Security best practice:** In *Google Cloud Console → APIs & Services → Credentials*, restrict your Firebase Android API key to your package name and your Debug/Release SHA-1 certificate fingerprints.
+
+### 3. Development Build (Debug)
 Builds an installable `arm64-v8a` APK signed with the debug keystore:
 
 ```bash
 ./gradlew assembleDebug
 ```
 
-Output path: `app/build/outputs/apk/debug/KronoGram-<version>-<code>-arm64-v8a.apk`.
+Output path: `app/build/outputs/apk/debug/KronoGram-<kronoVersion>-TG-<tgVersion>-arm64-v8a.apk`.
 
-### 2. Production Build (Release)
+### 4. Production Build (Release APK & AAB)
 Build a release `arm64-v8a` APK signed with your own `.jks` or `.keystore` using environment variables:
 
 ```bash
@@ -213,7 +249,7 @@ Generated artifacts can be found in:
 - **APK:** `app/build/outputs/apk/release/`
 - **AAB:** `app/build/outputs/bundle/release/`
 
-*(If `KEY_ALIAS` is omitted while `KEYSTORE_PATH` is set, it defaults to `"upload"`. Running `assembleRelease` without `KEYSTORE_PATH` falls back to the bundled `debug.keystore`).*
+*(If `KEY_ALIAS` is omitted while `KEYSTORE_PATH` is set, it defaults to `"upload"`. Running `assembleRelease` without `KEYSTORE_PATH` falls back to the bundled `debug.keystore`. For CI/CD pipelines such as GitHub Actions, store `TELEGRAM_API_ID`, `TELEGRAM_API_HASH`, a Base64-encoded `google-services.json`, and your keystore secrets in Repository Secrets).*
 
 ---
 

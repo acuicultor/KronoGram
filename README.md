@@ -54,9 +54,9 @@
 - **Bóveda de Chats y Carpetas Ocultas:**
   - Oculta chats individuales (manteniendo pulsado o con selección múltiple) y carpetas completas (manteniendo pulsada su pestaña).
   - **Acceso rápido y discreto:** Mantén pulsado el título **«KronoGram»** en la barra superior de chats o accede desde *Ajustes de KronoGram*.
-  - **Protección multicapa:** Elige entre **Biometría** (huella/rostro), **PIN numérico** (4–8 dígitos almacenado con SHA-256 y sal), **Contraseña personalizada** o **Biometría + PIN/Contraseña**.
+  - **Protección multicapa y reautenticación estricta:** Elige entre **Biometría** (huella/rostro), **PIN numérico** (4–8 dígitos almacenado con SHA-256 y sal), **Contraseña personalizada** o **Biometría + PIN/Contraseña**, con reautenticación obligatoria al abrir la bóveda o cambiar su configuración de bloqueo.
   - **Bloqueo de capturas (`FLAG_SECURE`):** Impide automáticamente capturas de pantalla y oculta el contenido en el selector de aplicaciones recientes al abrir la bóveda o un chat oculto.
-  - **Control total:** Opción para silenciar notificaciones y previsualizaciones de chats/carpetas ocultos, ocultar los chats pertenecientes a carpetas ocultas en todas partes (incluyendo «Todos» y la búsqueda) y bloquear automáticamente la bóveda al salir de la aplicación.
+  - **Control total y endurecimiento Android 15/16:** Opción para silenciar notificaciones y previsualizaciones de chats/carpetas ocultos, ocultar los chats pertenecientes a carpetas ocultas en todas partes (incluyendo «Todos» y la búsqueda), bloquear automáticamente la bóveda al salir de la aplicación, servicios internos aislados (`exported="false"`) y compatibilidad nativa con páginas de memoria de 16 KB en `arm64-v8a`.
 - **Anti-borrado de mensajes:** Conserva localmente en tu dispositivo los mensajes eliminados por otras personas mostrándolos con un indicador de eliminado, con opción para excluir canales (activada por defecto).
 - **Multimedia de 1 sola vista sin límite:** Vuelve a abrir fotos, vídeos, notas de voz y videomensajes efímeros tantas veces como necesites, con una opción dedicada para permitir capturas de pantalla y guardarlos en la galería.
 - **Omitir restricciones en chats y canales:** Permite realizar capturas de pantalla, grabación de pantalla, copiar texto, guardar archivos y reenviar contenido en canales, chats, historias y chats secretos con protección contra reenvío.
@@ -96,10 +96,12 @@
   - **Material You (Material 3 / Monet):** Tarjetas modernas con bordes redondeados e interruptores Material 3.
   - **Estilo iOS:** Cabeceras centradas, píldoras e interruptores inspirados en Cupertino.
   - **Estilo Clásico:** Lista plana, limpia y sin bordes.
+- **Acceso directo a «Explorar temas»:** Pulsar sobre *Temas* en *Ajustes de KronoGram → Apariencia* abre directamente la galería *Explorar temas* para elegir o crear temas al instante.
+- **Ocultar la pestaña «Contactos» en la barra inferior:** Desactiva la pestaña de Contactos desde *Ajustes de KronoGram → Apariencia* o manteniendo pulsada directamente la pestaña en la barra inferior para una navegación más limpia.
 - **Animación suave de pantalla de inicio:** Activa o desactiva la transición fluida de apertura desde Apariencia.
 - **Quitar efecto marquee en títulos:** Detiene el desplazamiento horizontal continuo en títulos largos de cabeceras y visor multimedia.
 - **Iconos adaptativos de KronoGram:** Selecciona entre varios iconos de aplicación exclusivos (*Predeterminado*, *Vintage*, *Aqua*, *Premium*, *Turbo* y *Nox*), compatibles con iconos adaptativos y temáticos monocromáticos de Android.
-- **Interfaz multilingüe completa (15 idiomas):** Ajustes de KronoGram, Bóveda Oculta, Copia de Seguridad y Editor de Temas traducidos de forma nativa a **Español, Inglés, Ruso, Chino (Simplificado y Tradicional), Italiano, Francés, Portugués (y Portugués de Brasil), Alemán, Árabe, Ucraniano, Turco, Coreano, Japonés y Neerlandés**.
+- **Interfaz multilingüe completa (15 idiomas):** Ajustes de KronoGram, Bóveda Oculta, Copia de Seguridad, Servicio Persistente y Editor de Temas traducidos de forma nativa a **Español, Inglés, Ruso, Chino (Simplificado y Tradicional), Italiano, Francés, Portugués (y Portugués de Brasil), Alemán, Árabe, Ucraniano, Turco, Coreano, Japonés y Neerlandés**.
 
 ---
 
@@ -173,22 +175,56 @@
 
 ## Compilación desde el código fuente
 
+Por seguridad, este repositorio **no incluye** credenciales reales de la API de Telegram (`API_ID` / `API_HASH`), archivos `google-services.json` ni certificados de firma (`.jks` / `.keystore`). Todos esos archivos están excluidos en `.gitignore` y el proyecto incluye plantillas `.example` para que puedas compilar con tus propias claves.
+
 ### Requisitos
 - **JDK:** Java 21
 - **Android SDK:** API Level 36 (`compileSdk 36`, `targetSdk 36`, `minSdk 24`, `buildTools 36.0.0`)
 - **Gradle:** 9.3.1 (incluido mediante `./gradlew`) · Android Gradle Plugin `9.1.1`
-- **ID de aplicación:** `com.rcuenca.kronogram`
+- **ID de aplicación:** `com.rcuenca.kronogram` *(si publicas o compilas tu propio fork con Firebase, puedes usar tu propio `applicationId` en `app/build.gradle`)*
 
-### 1. Versión de desarrollo (Debug)
+### 1. Configurar credenciales de la API de Telegram (`API_ID` y `API_HASH`) *(obligatorio para iniciar sesión)*
+
+Cada compilación de un cliente de Telegram necesita sus propias credenciales de desarrollador:
+
+1. Entra en [my.telegram.org](https://my.telegram.org) e inicia sesión con tu cuenta.
+2. Ve a **API development tools**, crea una aplicación y anota tu **`App api_id`** (entero) y **`App api_hash`** (cadena hexadecimal).
+3. Proporciona tus credenciales mediante **una** de estas dos opciones:
+   - **Opción A — Archivo local `secrets.properties` (recomendado en desarrollo local):**
+     Copia la plantilla incluida en la raíz del repositorio:
+     ```bash
+     cp secrets.properties.example secrets.properties
+     ```
+     Edita `secrets.properties` *(ignorado por Git)* y rellena tus valores:
+     ```properties
+     TELEGRAM_API_ID=12345678
+     TELEGRAM_API_HASH=0123456789abcdef0123456789abcdef
+     ```
+   - **Opción B — Variables de entorno (ideal para CI/CD / GitHub Actions):**
+     Define `TELEGRAM_API_ID` y `TELEGRAM_API_HASH` en el entorno antes de invocar Gradle. Las variables de entorno tienen prioridad sobre `secrets.properties`.
+
+*(Si compilas sin configurar estas claves, Gradle emitirá una advertencia y usará valores vacíos; la compilación se completará para inspeccionar la interfaz, pero Telegram rechazará el inicio de sesión hasta que introduzcas tus propias credenciales).*
+
+### 2. Configurar Firebase / `google-services.json` *(opcional para compilar, recomendado para Push FCM)*
+
+El plugin `com.google.gms.google-services` en `app/build.gradle` se aplica **de forma condicional**:
+
+- **Sin `app/google-services.json`:** El proyecto **compila y funciona sin errores**, utilizando la conexión push MTProto propia en segundo plano (*Ajustes de KronoGram → Notificaciones*).
+- **Con notificaciones push vía Firebase (FCM):**
+  1. Crea un proyecto en [Firebase Console](https://console.firebase.google.com/) y añade una app Android con el nombre de paquete `com.rcuenca.kronogram` *(o tu `applicationId` personalizado)* y la huella SHA-1 de tu certificado.
+  2. Descarga el archivo `google-services.json` y guárdalo en `app/google-services.json` *(puedes consultar la estructura esperada en `app/google-services.json.example`)*.
+  3. **Recomendación de seguridad:** En *Google Cloud Console → APIs & Services → Credentials*, restringe la API Key de Android de tu proyecto Firebase únicamente a tu nombre de paquete y a las huellas SHA-1 de tus certificados de Debug y Release.
+
+### 3. Versión de desarrollo (Debug)
 Genera un APK (`arm64-v8a`) listo para instalar firmado con el certificado de depuración:
 
 ```bash
 ./gradlew assembleDebug
 ```
 
-El archivo generado se guardará en `app/build/outputs/apk/debug/` con el formato `KronoGram-<versión>-<código>-arm64-v8a.apk`.
+El archivo generado se guardará en `app/build/outputs/apk/debug/` con el formato `KronoGram-<versiónKrono>-TG-<versiónTG>-arm64-v8a.apk`.
 
-### 2. Versión de producción (Release)
+### 4. Versión de producción (Release APK y AAB)
 Genera un APK (`arm64-v8a`) firmado con tu propio certificado (`.jks` o `.keystore`) mediante variables de entorno:
 
 ```bash
@@ -213,7 +249,7 @@ Los artefactos generados se ubican en:
 - **APK:** `app/build/outputs/apk/release/`
 - **AAB:** `app/build/outputs/bundle/release/`
 
-*(Si omites `KEY_ALIAS`, se utilizará `"upload"` por defecto cuando `KEYSTORE_PATH` esté definido. Si ejecutas `assembleRelease` sin definir `KEYSTORE_PATH`, se utilizará el `debug.keystore` incluido como respaldo).*
+*(Si omites `KEY_ALIAS`, se utilizará `"upload"` por defecto cuando `KEYSTORE_PATH` esté definido. Si ejecutas `assembleRelease` sin definir `KEYSTORE_PATH`, se utilizará el `debug.keystore` incluido como respaldo. En flujos de CI/CD como GitHub Actions, guarda `TELEGRAM_API_ID`, `TELEGRAM_API_HASH`, tu `google-services.json` codificado en Base64 y los datos del keystore en Repository Secrets).*
 
 ---
 
