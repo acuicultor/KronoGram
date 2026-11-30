@@ -12243,4 +12243,18 @@
     <string name="KronoVoiceErrModelCorrupt">Downloaded voice model is corrupted. Please try again.</string>
     <string name="KronoVoiceErrDecodeAudio">Could not decode the audio stream.</string>
     <string name="KronoVoiceErrDecodeTimeout">Audio decoding timed out.</string>
+    <string name="KronoKeepAliveChannelName">Background Service</string>
+    <string name="KronoKeepAliveChannelDesc">Keeps KronoGram active in the background to receive messages without delays</string>
+    <string name="KronoKeepAliveTitle">KronoGram active in background</string>
+    <string name="KronoKeepAliveText">Persistent anti-kill connection enabled</string>
+    <string name="KronoBackupErrContextUnavailable">Application context is not available.</string>
+    <string name="KronoBackupErrInvalidSection">Invalid backup section: %1$s</string>
+    <string name="KronoBackupErrCorruptedSection">Corrupted backup section: %1$s</string>
+    <string name="KronoBackupErrInvalidEntry">Invalid backup entry: %1$s</string>
+    <string name="KronoBackupErrIncompleteEntry">Incomplete backup entry: %1$s</string>
+    <string name="KronoBackupErrUnknownType">Unknown value type \'%1$s\' in \'%2$s\'</string>
+    <string name="KronoBackupErrTooManyThemes">Too many custom themes in backup.</string>
+    <string name="KronoBackupErrInvalidThemeName">Invalid custom theme name: %1$s</string>
+    <string name="KronoBackupErrInvalidThemeContent">Invalid custom theme content: %1$s</string>
+    <string name="KronoBackupErrThemeTooLarge">Custom theme is too large: %1$s</string>
 </resources>

@@ -87,6 +87,9 @@ public abstract class ViewPagerActivity extends BaseFragment {
                     fragment = state.fragment;
                 } else {
                     fragment = createBaseFragmentAt(position);
+                    if (fragment == null) {
+                        return;
+                    }
 
                     state = new FragmentState(fragment);
                     fragmentsArr.put(position, state);

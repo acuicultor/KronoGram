@@ -358,7 +358,7 @@ public final class KronoHiddenLockHelper {
         }
         Activity activity = fragment.getParentActivity();
         if (isProtectionConfigured(activity)) {
-            authenticate(fragment, LocaleController.getString(R.string.KronoVaultSecurity), LocaleController.getString(R.string.KronoVaultConfirmChange), () -> showSetupOptionsInternal(fragment, onUpdated));
+            authenticate(fragment, LocaleController.getString(R.string.KronoVaultSecurity), LocaleController.getString(R.string.KronoVaultConfirmChange), true, () -> showSetupOptionsInternal(fragment, onUpdated), null);
         } else {
             showSetupOptionsInternal(fragment, onUpdated);
         }

@@ -1199,8 +1199,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         final float scale = lerp(0.85f, 1f, factor);
 
         tabsViewWrapper.setTranslationY(lerp(hiddenY, normalY, factor));
-        tabsView.setClickable(factor > 1);
-        tabsView.setEnabled(factor > 1);
+        tabsView.setClickable(factor >= 1f);
+        tabsView.setEnabled(factor >= 1f);
         tabsView.setAlpha(factor);
         tabsView.setVisibility(factor > 0 ? View.VISIBLE : View.GONE);
     }
@@ -1221,22 +1221,33 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private void syncContactsTabVisibility(boolean animated) {
         org.telegram.messenger.KronoConfig.loadConfig();
         final boolean newHidden = org.telegram.messenger.KronoConfig.hideContactsTab;
+        final boolean hasViews = fragmentView != null && viewPager != null;
         if (newHidden == contactsTabHidden) {
-            checkUi_contactsTabVisible(!contactsTabHidden, animated);
+            if (hasViews) {
+                checkUi_contactsTabVisible(!contactsTabHidden, animated);
+            }
             return;
         }
 
         final int oldContactsPos = getPositionContacts();
         final int oldCallsOrSettingsPos = getPositionCallsOrSettings();
         final int oldProfilePos = getPositionProfile();
-        final int currentPos = viewPager != null ? viewPager.getCurrentPosition() : getInitialFragmentPosition();
+        final int currentPos = hasViews ? viewPager.getCurrentPosition() : getInitialFragmentPosition();
 
         final boolean wasOnContacts = !contactsTabHidden && currentPos == oldContactsPos;
         final boolean wasOnCallsOrSettings = currentPos == oldCallsOrSettingsPos;
         final boolean wasOnProfile = currentPos == oldProfilePos;
 
-        if (viewPager != null && viewPager.isTouch()) {
-            viewPager.resetTouch();
+        if (hasViews) {
+            if (viewPager.isTouch()) {
+                viewPager.resetTouch();
+            }
+            viewPager.cancelManualScrolling();
+        }
+
+        if (dropCallsFragmentAfterPageScroll) {
+            dropCallsFragmentAfterPageScroll = false;
+            dropFragmentAtPosition(oldCallsOrSettingsPos);
         }
 
         if (newHidden) {
@@ -1250,7 +1261,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         contactsTabHidden = newHidden;
 
-        final int newPos;
+        int newPos;
         if (wasOnContacts) {
             newPos = POSITION_CHATS;
         } else if (wasOnCallsOrSettings) {
@@ -1260,11 +1271,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         } else {
             newPos = POSITION_CHATS;
         }
+        final int maxPos = Math.max(0, getFragmentsCount() - 1);
+        newPos = MathUtils.clamp(newPos, 0, maxPos);
 
         setInitialFragmentPosition(newPos);
-        if (viewPager != null) {
-            viewPager.setPosition(newPos);
+        if (!hasViews) {
+            return;
         }
+
+        viewPager.setPosition(newPos);
 
         checkUi_contactsTabVisible(!contactsTabHidden, animated);
         if (tabsView != null && tabs != null) {

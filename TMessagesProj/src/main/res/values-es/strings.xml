@@ -1883,4 +1883,18 @@
     <string name="KronoVoiceErrModelCorrupt">El modelo de voz descargado está dañado. Inténtalo de nuevo.</string>
     <string name="KronoVoiceErrDecodeAudio">No se pudo decodificar el audio.</string>
     <string name="KronoVoiceErrDecodeTimeout">Se agotó el tiempo de espera al decodificar el audio.</string>
+    <string name="KronoKeepAliveChannelName">Servicio en segundo plano</string>
+    <string name="KronoKeepAliveChannelDesc">Mantiene KronoGram activo en segundo plano para recibir mensajes sin retrasos</string>
+    <string name="KronoKeepAliveTitle">KronoGram activo en segundo plano</string>
+    <string name="KronoKeepAliveText">Conexión persistente anti-cierre habilitada</string>
+    <string name="KronoBackupErrContextUnavailable">Contexto de aplicación no disponible.</string>
+    <string name="KronoBackupErrInvalidSection">Sección \'%1$s\' inválida</string>
+    <string name="KronoBackupErrCorruptedSection">Sección \'%1$s\' dañada</string>
+    <string name="KronoBackupErrInvalidEntry">Entrada inválida en \'%1$s\'</string>
+    <string name="KronoBackupErrIncompleteEntry">Entrada incompleta en \'%1$s\'</string>
+    <string name="KronoBackupErrUnknownType">Tipo desconocido \'%1$s\' en \'%2$s\'</string>
+    <string name="KronoBackupErrTooManyThemes">Demasiados temas personalizados en la copia</string>
+    <string name="KronoBackupErrInvalidThemeName">Nombre de tema personalizado inválido: %1$s</string>
+    <string name="KronoBackupErrInvalidThemeContent">Contenido inválido en el tema personalizado: %1$s</string>
+    <string name="KronoBackupErrThemeTooLarge">Tema personalizado demasiado grande: %1$s</string>
 </resources>
