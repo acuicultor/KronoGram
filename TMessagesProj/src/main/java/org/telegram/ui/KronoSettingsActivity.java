@@ -734,7 +734,7 @@ public class KronoSettingsActivity extends BaseFragment {
                                 : R.string.KronoFcmEnabledToast)
                 ).show();
             } else if (position == openThemesRow) {
-                presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+                presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_THEMES_BROWSER));
             } else if (position == themeEditorRow) {
                 presentFragment(new KronoThemeEditorActivity());
             } else if (position == monetThemeRow) {
@@ -2010,7 +2010,7 @@ public class KronoSettingsActivity extends BaseFragment {
                 } else if (position == hiddenVaultLockMethodRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoVaultLockMethod), KronoConfig.getHiddenLockSummary(KronoHiddenLockHelper.canUseBiometrics(mContext)), true);
                 } else if (position == openThemesRow) {
-                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoHeaderThemes), LocaleController.getString(R.string.KronoOpenThemesDesc), true);
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoHeaderThemes), LocaleController.getString(R.string.BrowseThemes), true);
                 } else if (position == themeEditorRow) {
                     Theme.ThemeInfo cur = Theme.getActiveTheme();
                     if (cur == null) cur = Theme.getCurrentTheme();

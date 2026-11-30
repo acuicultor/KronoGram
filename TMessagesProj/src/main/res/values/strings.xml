@@ -11770,7 +11770,7 @@
     <string name="KronoFcmDisabledToast">Google Push (FCM) disabled: using background service</string>
     <string name="KronoFcmEnabledToast">Google Push (FCM) re-enabled</string>
     <string name="KronoTelemetryInfo">All telemetry options are off by default so you can choose freely. Note: if you disable Google Push (FCM), notifications will rely on Telegram\'s background service and may arrive slightly later or use more battery.</string>
-    <string name="KronoOpenThemesDesc">Open Chat Settings</string>
+    <string name="KronoOpenThemesDesc">Browse Themes</string>
     <string name="KronoMonetTheme">Monet Theme (Material You)</string>
     <string name="KronoMonetLight">Monet Light (Dynamic light)</string>
     <string name="KronoMonetDark">Monet Dark (Dynamic dark)</string>
