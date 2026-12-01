@@ -1845,6 +1845,8 @@
     <string name="KronoDisableProximitySensor">تعطيل مستشعر القرب</string>
     <string name="KronoDisableProximitySensorDesc">منع إطفاء الشاشة أو التبديل إلى سماعة الأذن أثناء تشغيل الصوت.</string>
     <string name="KronoDoubleTapAction">إجراء النقر المزدوج على الرسالة</string>
+    <string name="KronoDoubleTapReactionEmoji">الرمز التعبيري الافتراضي للنقر المزدوج</string>
+    <string name="KronoDoubleTapEmojiHintNotReaction">يُستخدم هذا الرمز التعبيري عندما يكون إجراء النقر المزدوج مضبوطًا على التفاعل.</string>
     <string name="KronoDoubleTapApplied">إجراء النقر المزدوج: %1$s</string>
     <string name="KronoDoubleTapReaction">تفاعل سريع (افتراضي)</string>
     <string name="KronoEditHistoryCurrent">الإصدار الحالي</string>

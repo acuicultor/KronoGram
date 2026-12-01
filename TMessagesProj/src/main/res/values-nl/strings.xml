@@ -1686,6 +1686,8 @@
     <string name="KronoDisableProximitySensor">Nabijheidssensor uitschakelen</string>
     <string name="KronoDisableProximitySensorDesc">Voorkomt dat het scherm uitschakelt of overschakelt naar de oorspeaker bij spraakberichten.</string>
     <string name="KronoDoubleTapAction">Dubbeltik-actie op bericht</string>
+    <string name="KronoDoubleTapReactionEmoji">Standaard emoji voor dubbeltik</string>
+    <string name="KronoDoubleTapEmojiHintNotReaction">Deze emoji wordt gebruikt wanneer de dubbeltik-actie is ingesteld op Reactie.</string>
     <string name="KronoDoubleTapApplied">Dubbeltik-actie: %1$s</string>
     <string name="KronoDoubleTapReaction">Snelle reactie (standaard)</string>
     <string name="KronoEditHistoryCurrent">Huidige versie</string>

@@ -886,6 +886,10 @@ public abstract class BaseFragment {
         inTransitionAnimation = false;
     }
 
+    public boolean scrollToRow(String rowName) {
+        return false;
+    }
+
     public void onBecomeFullyVisible() {
         isFullyVisible = true;
         AccessibilityManager mgr = (AccessibilityManager) ApplicationLoader.applicationContext.getSystemService(Context.ACCESSIBILITY_SERVICE);

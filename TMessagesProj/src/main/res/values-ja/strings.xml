@@ -601,6 +601,8 @@
     <string name="KronoDisableProximitySensor">近接センサーを無効化</string>
     <string name="KronoDisableProximitySensorDesc">音声再生中に画面が消灯したり受話口へ切り替わるのを防ぎます。</string>
     <string name="KronoDoubleTapAction">メッセージのダブルタップ動作</string>
+    <string name="KronoDoubleTapReactionEmoji">ダブルタップのデフォルト絵文字</string>
+    <string name="KronoDoubleTapEmojiHintNotReaction">この絵文字は、ダブルタップ動作が「リアクション」に設定されている場合に使用されます。</string>
     <string name="KronoDoubleTapApplied">ダブルタップ動作: %1$s</string>
     <string name="KronoDoubleTapReaction">クイックリアクション（標準）</string>
     <string name="KronoEditHistoryCurrent">現在のバージョン</string>

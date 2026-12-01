@@ -76,12 +76,118 @@ public class KronoBackupActivity extends BaseFragment {
     private String cloudErrorText = null;
     private KronoBackupManager.BackupOptions pendingExportOptions = null;
 
+    private String pendingScrollRowKey;
+    private boolean pendingScrollExecuted;
+    private Runnable pendingScrollFallbackRunnable;
+
+    public KronoBackupActivity() {
+        this(null);
+    }
+
+    public KronoBackupActivity(String targetRowKey) {
+        super();
+        this.pendingScrollRowKey = targetRowKey;
+    }
+
     @Override
     public boolean onFragmentCreate() {
         super.onFragmentCreate();
         KronoConfig.loadConfig();
         updateRows();
         return true;
+    }
+
+    @Override
+    public void onFragmentDestroy() {
+        super.onFragmentDestroy();
+        if (pendingScrollFallbackRunnable != null) {
+            AndroidUtilities.cancelRunOnUIThread(pendingScrollFallbackRunnable);
+            pendingScrollFallbackRunnable = null;
+        }
+    }
+
+    @Override
+    public boolean scrollToRow(String rowName) {
+        if (TextUtils.isEmpty(rowName)) {
+            return false;
+        }
+        if (rowName.equals(pendingScrollRowKey) && !pendingScrollExecuted) {
+            return true;
+        }
+        pendingScrollRowKey = rowName;
+        pendingScrollExecuted = false;
+        schedulePendingRowScroll(false);
+        return true;
+    }
+
+    @Override
+    public void onTransitionAnimationEnd(boolean isOpen, boolean backward) {
+        super.onTransitionAnimationEnd(isOpen, backward);
+        if (isOpen && !TextUtils.isEmpty(pendingScrollRowKey) && !pendingScrollExecuted) {
+            performPendingRowScrollAndHighlight();
+        }
+    }
+
+    private int resolveRowPosition(String rowKey) {
+        if (TextUtils.isEmpty(rowKey)) {
+            return -1;
+        }
+        switch (rowKey) {
+            case "cloudStatusRow": return cloudStatusRow;
+            case "cloudSaveRow": return cloudSaveRow;
+            case "cloudRestoreRow": return cloudRestoreRow;
+            case "cloudModeRow": return cloudModeRow;
+            case "cloudAutoScopeRow": return cloudAutoScopeRow;
+            case "cloudDeleteRow": return cloudDeleteRow;
+            case "sendSavedMessagesRow": return sendSavedMessagesRow;
+            case "exportFileRow": return exportFileRow;
+            case "importFileRow": return importFileRow;
+            case "resetKronoRow": return resetKronoRow;
+            default: return -1;
+        }
+    }
+
+    private void scrollToPendingRowPositionImmediate() {
+        if (listView == null || TextUtils.isEmpty(pendingScrollRowKey)) {
+            return;
+        }
+        int pos = resolveRowPosition(pendingScrollRowKey);
+        if (pos >= 0) {
+            AndroidUtilities.scrollToRecyclerRowImmediate(listView, pos);
+        }
+    }
+
+    private void performPendingRowScrollAndHighlight() {
+        if (pendingScrollFallbackRunnable != null) {
+            AndroidUtilities.cancelRunOnUIThread(pendingScrollFallbackRunnable);
+            pendingScrollFallbackRunnable = null;
+        }
+        if (listView == null || TextUtils.isEmpty(pendingScrollRowKey)) {
+            return;
+        }
+        int pos = resolveRowPosition(pendingScrollRowKey);
+        pendingScrollExecuted = true;
+        pendingScrollRowKey = null;
+        if (pos >= 0) {
+            AndroidUtilities.scrollAndHighlightRecyclerRow(listView, pos, resourceProvider);
+        }
+    }
+
+    private void schedulePendingRowScroll(boolean fromCreateView) {
+        if (TextUtils.isEmpty(pendingScrollRowKey) || listView == null) {
+            return;
+        }
+        listView.post(this::scrollToPendingRowPositionImmediate);
+        if (pendingScrollFallbackRunnable != null) {
+            AndroidUtilities.cancelRunOnUIThread(pendingScrollFallbackRunnable);
+        }
+        pendingScrollFallbackRunnable = () -> {
+            pendingScrollFallbackRunnable = null;
+            if (!pendingScrollExecuted && !TextUtils.isEmpty(pendingScrollRowKey)) {
+                performPendingRowScrollAndHighlight();
+            }
+        };
+        AndroidUtilities.runOnUIThread(pendingScrollFallbackRunnable, fromCreateView ? 380 : 120);
     }
 
     @Override
@@ -156,6 +262,9 @@ public class KronoBackupActivity extends BaseFragment {
         listView.setAdapter(listAdapter);
         listView.setOnItemClickListener((view, position) -> handleItemClick(position));
 
+        if (!TextUtils.isEmpty(pendingScrollRowKey)) {
+            schedulePendingRowScroll(true);
+        }
         refreshCloudStatus(false);
         return fragmentView;
     }
@@ -243,8 +352,8 @@ public class KronoBackupActivity extends BaseFragment {
             cloudMetadata = meta;
             cloudErrorText = null;
             if (!isFragmentAlive()) return;
-            if (listAdapter != null) {
-                listAdapter.notifyDataSetChanged();
+            if (listAdapter != null && cloudStatusRow >= 0) {
+                listAdapter.notifyItemChanged(cloudStatusRow);
             }
             if (userTriggered) {
                 BulletinFactory.of(this).createSimpleBulletin(
@@ -256,8 +365,8 @@ public class KronoBackupActivity extends BaseFragment {
             cloudLoading = false;
             cloudErrorText = err;
             if (!isFragmentAlive()) return;
-            if (listAdapter != null) {
-                listAdapter.notifyDataSetChanged();
+            if (listAdapter != null && cloudStatusRow >= 0) {
+                listAdapter.notifyItemChanged(cloudStatusRow);
             }
             if (userTriggered) {
                 BulletinFactory.of(this).createErrorBulletin(err).show();

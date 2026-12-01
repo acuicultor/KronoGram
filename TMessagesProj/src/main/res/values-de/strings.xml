@@ -1977,6 +1977,8 @@
     <string name="KronoDisableProximitySensor">Näherungssensor deaktivieren</string>
     <string name="KronoDisableProximitySensorDesc">Verhindert das Abschalten des Displays und den Wechsel zum Hörer bei Sprachnachrichten.</string>
     <string name="KronoDoubleTapAction">Doppeltipp-Aktion auf Nachrichten</string>
+    <string name="KronoDoubleTapReactionEmoji">Standard-Emoji für Doppeltipp</string>
+    <string name="KronoDoubleTapEmojiHintNotReaction">Dieses Emoji wird verwendet, wenn die Doppeltipp-Aktion auf Reaktion eingestellt ist.</string>
     <string name="KronoDoubleTapApplied">Doppeltipp-Aktion: %1$s</string>
     <string name="KronoDoubleTapReaction">Schnellreaktion (Standard)</string>
     <string name="KronoEditHistoryCurrent">Aktuelle Version</string>

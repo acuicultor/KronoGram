@@ -2139,6 +2139,8 @@
     <string name="KronoDisableProximitySensor">Disattiva sensore di prossimità</string>
     <string name="KronoDisableProximitySensorDesc">Impedisce lo spegnimento dello schermo e il passaggio alla capsula durante i vocali.</string>
     <string name="KronoDoubleTapAction">Azione doppio tocco sul messaggio</string>
+    <string name="KronoDoubleTapReactionEmoji">Emoji predefinita doppio tocco</string>
+    <string name="KronoDoubleTapEmojiHintNotReaction">Questa emoji viene usata quando l\'azione doppio tocco è impostata su Reazione.</string>
     <string name="KronoDoubleTapApplied">Doppio tocco: %1$s</string>
     <string name="KronoDoubleTapReaction">Reazione rapida (predefinita)</string>
     <string name="KronoEditHistoryCurrent">Versione attuale</string>

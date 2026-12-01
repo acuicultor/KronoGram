@@ -601,6 +601,8 @@
     <string name="KronoDisableProximitySensor">Yakınlık sensörünü devre dışı bırak</string>
     <string name="KronoDisableProximitySensorDesc">Sesli mesaj dinlerken ekranın kapanmasını veya ahizeye geçmesini önler.</string>
     <string name="KronoDoubleTapAction">Mesaja çift dokunma eylemi</string>
+    <string name="KronoDoubleTapReactionEmoji">Varsayılan çift dokunma emojisi</string>
+    <string name="KronoDoubleTapEmojiHintNotReaction">Bu emoji, çift dokunma eylemi Tepki olarak ayarlandığında kullanılır.</string>
     <string name="KronoDoubleTapApplied">Çift dokunma: %1$s</string>
     <string name="KronoDoubleTapReaction">Hızlı tepki (varsayılan)</string>
     <string name="KronoEditHistoryCurrent">Mevcut sürüm</string>

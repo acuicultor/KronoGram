@@ -88,12 +88,14 @@ public class KronoBackupManager {
     private static SharedPreferences observedAccountMainPrefs = null;
     private static SharedPreferences observedAccountUserPrefs = null;
     private static SharedPreferences observedAccountNotifPrefs = null;
+    private static SharedPreferences observedAccountEmojiPrefs = null;
     private static SharedPreferences.OnSharedPreferenceChangeListener kronoPrefListener;
     private static SharedPreferences.OnSharedPreferenceChangeListener mainPrefListener;
     private static SharedPreferences.OnSharedPreferenceChangeListener userConfPrefListener;
     private static SharedPreferences.OnSharedPreferenceChangeListener themePrefListener;
     private static SharedPreferences.OnSharedPreferenceChangeListener themeEditorPrefListener;
     private static SharedPreferences.OnSharedPreferenceChangeListener notifPrefListener;
+    private static SharedPreferences.OnSharedPreferenceChangeListener emojiPrefListener;
     private static SharedPreferences.OnSharedPreferenceChangeListener auxPrefListener;
     private static SharedPreferences.OnSharedPreferenceChangeListener systemPrefListener;
     private static SharedPreferences.OnSharedPreferenceChangeListener articlesPrefListener;
@@ -372,8 +374,17 @@ public class KronoBackupManager {
 
         if (options.includeKrono) {
             SharedPreferences kronoPrefs = context.getSharedPreferences("kronoconfig", Context.MODE_PRIVATE);
-            sections.put("krono", serializePreferences(kronoPrefs,
-                    key -> isExcludedKronoKey(key) || key.startsWith("filter_icon_") || key.startsWith("customFilterOrder_"), false));
+            JSONObject kronoObj = serializePreferences(kronoPrefs,
+                    key -> isExcludedKronoKey(key) || key.startsWith("filter_icon_") || key.startsWith("customFilterOrder_"), false);
+            // Guarantee every KronoGram setting is explicitly present even if still holding its default value on disk
+            for (Map.Entry<String, Object> snapEntry : KronoConfig.exportAllSettingsSnapshot().entrySet()) {
+                String snapKey = snapEntry.getKey();
+                Object snapVal = snapEntry.getValue();
+                if (!TextUtils.isEmpty(snapKey) && snapVal != null && !kronoObj.has(snapKey) && !isExcludedKronoKey(snapKey)) {
+                    putTypedEntry(kronoObj, snapKey, snapVal);
+                }
+            }
+            sections.put("krono", kronoObj);
             JSONObject folderIconsObj = serializeAccountFolderIcons(kronoPrefs, account);
             if (folderIconsObj.length() > 0) {
                 sections.put("krono_folder_icons", folderIconsObj);
@@ -382,15 +393,33 @@ public class KronoBackupManager {
             if (!TextUtils.isEmpty(folderOrder)) {
                 sections.put("krono_folder_order", folderOrder);
             }
+            SharedPreferences activeEmojiPrefs = getEmojiPrefs(context, account);
+            String activeDoubleTapReaction = activeEmojiPrefs != null ? activeEmojiPrefs.getString("reaction_on_double_tap", "") : "";
+            if (!TextUtils.isEmpty(activeDoubleTapReaction)) {
+                sections.put("krono_double_tap_reaction", activeDoubleTapReaction);
+            }
             JSONObject kronoMultiObj = new JSONObject();
             for (int acc = 0; acc < UserConfig.MAX_ACCOUNT_COUNT; acc++) {
                 if (acc == account) continue;
                 JSONObject accIcons = serializeAccountFolderIcons(kronoPrefs, acc);
                 String accOrder = kronoPrefs.getString("customFilterOrder_" + acc, "");
-                if (accIcons.length() > 0 || !TextUtils.isEmpty(accOrder)) {
+                String accFavorites = kronoPrefs.contains("favoriteDialogs_" + acc)
+                        ? kronoPrefs.getString("favoriteDialogs_" + acc, "")
+                        : (acc == 0 ? kronoPrefs.getString("favoriteDialogs", "") : "");
+                String accPinned = kronoPrefs.contains("localPinnedDialogs_" + acc)
+                        ? kronoPrefs.getString("localPinnedDialogs_" + acc, "")
+                        : (acc == 0 ? kronoPrefs.getString("localPinnedDialogs", "") : "");
+                SharedPreferences accEmojiPrefs = getEmojiPrefs(context, acc);
+                String accDoubleTapReaction = accEmojiPrefs != null ? accEmojiPrefs.getString("reaction_on_double_tap", "") : "";
+                if (accIcons.length() > 0 || !TextUtils.isEmpty(accOrder)
+                        || !TextUtils.isEmpty(accFavorites) || !TextUtils.isEmpty(accPinned)
+                        || !TextUtils.isEmpty(accDoubleTapReaction)) {
                     JSONObject entry = new JSONObject();
                     if (accIcons.length() > 0) entry.put("folder_icons", accIcons);
                     if (!TextUtils.isEmpty(accOrder)) entry.put("folder_order", accOrder);
+                    if (!TextUtils.isEmpty(accFavorites)) entry.put("favorite_dialogs", accFavorites);
+                    if (!TextUtils.isEmpty(accPinned)) entry.put("local_pinned_dialogs", accPinned);
+                    if (!TextUtils.isEmpty(accDoubleTapReaction)) entry.put("double_tap_reaction", accDoubleTapReaction);
                     kronoMultiObj.put(String.valueOf(acc), entry);
                 }
             }
@@ -691,6 +720,9 @@ public class KronoBackupManager {
                 JSONObject icons = sections.optJSONObject("krono_folder_icons");
                 if (icons == null) throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidSection, "krono_folder_icons"));
             }
+            if (sections.has("krono_double_tap_reaction") && !(sections.opt("krono_double_tap_reaction") instanceof String)) {
+                throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidEntry, "krono_double_tap_reaction"));
+            }
             if (sections.has("krono_multi")) {
                 JSONObject km = sections.optJSONObject("krono_multi");
                 if (km == null) throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidSection, "krono_multi"));
@@ -701,6 +733,15 @@ public class KronoBackupManager {
                     if (accObj == null) throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidEntry, "krono_multi." + accStr));
                     if (accObj.has("folder_icons") && accObj.optJSONObject("folder_icons") == null) {
                         throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidEntry, "krono_multi." + accStr + ".folder_icons"));
+                    }
+                    if (accObj.has("favorite_dialogs") && !(accObj.opt("favorite_dialogs") instanceof String)) {
+                        throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidEntry, "krono_multi." + accStr + ".favorite_dialogs"));
+                    }
+                    if (accObj.has("local_pinned_dialogs") && !(accObj.opt("local_pinned_dialogs") instanceof String)) {
+                        throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidEntry, "krono_multi." + accStr + ".local_pinned_dialogs"));
+                    }
+                    if (accObj.has("double_tap_reaction") && !(accObj.opt("double_tap_reaction") instanceof String)) {
+                        throw new IllegalArgumentException(LocaleController.formatString(R.string.KronoBackupErrInvalidEntry, "krono_multi." + accStr + ".double_tap_reaction"));
                     }
                 }
             }
@@ -914,6 +955,8 @@ public class KronoBackupManager {
         final int prevTabStyle = KronoConfig.tabStyle;
         final boolean prevHideAllChatsTab = KronoConfig.hideAllChatsTab;
         final boolean prevHideContactsTab = KronoConfig.hideContactsTab;
+        final boolean prevDisableFirebasePush = KronoConfig.disableFirebasePush;
+        final boolean prevPersistentForegroundService = KronoConfig.persistentForegroundService;
 
         RollbackSession rollback = new RollbackSession();
         setSuppressObserver(true);
@@ -979,6 +1022,34 @@ public class KronoBackupManager {
                                 result.appliedKeysCount++;
                             }
                             rollback.commitOrThrow(kronoPrefs, orderEd, "kronoconfig.folder_order_" + targetAcc);
+                        }
+                        if (accEntry.has("favorite_dialogs")) {
+                            rollback.captureIfNeeded(kronoPrefs);
+                            SharedPreferences.Editor favEd = kronoPrefs.edit();
+                            String favs = accEntry.optString("favorite_dialogs", "");
+                            if (TextUtils.isEmpty(favs)) {
+                                favEd.remove("favoriteDialogs_" + targetAcc);
+                                if (targetAcc == 0) favEd.remove("favoriteDialogs");
+                            } else {
+                                favEd.putString("favoriteDialogs_" + targetAcc, favs);
+                                if (targetAcc == 0) favEd.putString("favoriteDialogs", favs);
+                                result.appliedKeysCount++;
+                            }
+                            rollback.commitOrThrow(kronoPrefs, favEd, "kronoconfig.favorite_dialogs_" + targetAcc);
+                        }
+                        if (accEntry.has("local_pinned_dialogs")) {
+                            rollback.captureIfNeeded(kronoPrefs);
+                            SharedPreferences.Editor pinEd = kronoPrefs.edit();
+                            String pins = accEntry.optString("local_pinned_dialogs", "");
+                            if (TextUtils.isEmpty(pins)) {
+                                pinEd.remove("localPinnedDialogs_" + targetAcc);
+                                if (targetAcc == 0) pinEd.remove("localPinnedDialogs");
+                            } else {
+                                pinEd.putString("localPinnedDialogs_" + targetAcc, pins);
+                                if (targetAcc == 0) pinEd.putString("localPinnedDialogs", pins);
+                                result.appliedKeysCount++;
+                            }
+                            rollback.commitOrThrow(kronoPrefs, pinEd, "kronoconfig.local_pinned_dialogs_" + targetAcc);
                         }
                     }
                 }
@@ -1240,6 +1311,57 @@ public class KronoBackupManager {
                 }
             }
 
+            if (options.includeKrono && sections.has("krono")) {
+                if (sections.has("krono_double_tap_reaction")) {
+                    String dtReaction = sections.optString("krono_double_tap_reaction", "");
+                    if (!TextUtils.isEmpty(dtReaction)) {
+                        SharedPreferences activeEmojiPrefs = getEmojiPrefs(context, account);
+                        if (activeEmojiPrefs != null) {
+                            rollback.captureIfNeeded(activeEmojiPrefs);
+                            SharedPreferences.Editor dtEd = activeEmojiPrefs.edit().putString("reaction_on_double_tap", dtReaction);
+                            rollback.commitOrThrow(activeEmojiPrefs, dtEd, "emoji.double_tap_reaction_" + account);
+                            if (!options.includeTelegramMain) {
+                                result.appliedKeysCount++;
+                            }
+                            restoredEmoji = true;
+                        }
+                    }
+                }
+                JSONObject kronoMulti = sections.optJSONObject("krono_multi");
+                if (kronoMulti != null) {
+                    Iterator<String> accKeys = kronoMulti.keys();
+                    while (accKeys.hasNext()) {
+                        String accStr = accKeys.next();
+                        int targetAcc;
+                        try {
+                            targetAcc = Integer.parseInt(accStr);
+                        } catch (Exception ignore) {
+                            continue;
+                        }
+                        if (targetAcc < 0 || targetAcc >= UserConfig.MAX_ACCOUNT_COUNT || targetAcc == account) {
+                            continue;
+                        }
+                        JSONObject accEntry = kronoMulti.optJSONObject(accStr);
+                        if (accEntry != null && accEntry.has("double_tap_reaction")) {
+                            String dtReaction = accEntry.optString("double_tap_reaction", "");
+                            if (!TextUtils.isEmpty(dtReaction)) {
+                                SharedPreferences accEmojiPrefs = getEmojiPrefs(context, targetAcc);
+                                if (accEmojiPrefs != null) {
+                                    rollback.captureIfNeeded(accEmojiPrefs);
+                                    SharedPreferences.Editor dtEd = accEmojiPrefs.edit().putString("reaction_on_double_tap", dtReaction);
+                                    rollback.commitOrThrow(accEmojiPrefs, dtEd, "emoji.double_tap_reaction_" + targetAcc);
+                                    affectedAccounts.add(targetAcc);
+                                    if (!options.includeTelegramMain) {
+                                        result.appliedKeysCount++;
+                                    }
+                                    restoredEmoji = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if (options.includeTelegramTheme) {
                 if (sections.has("tg_custom_themes")) {
                     int restoredThemesCount = restoreCustomThemes(sections.optJSONObject("tg_custom_themes"), rollback);
@@ -1352,8 +1474,15 @@ public class KronoBackupManager {
                         || KronoConfig.smoothSplashAnimation != prevSmoothSplash
                         || KronoConfig.tabMode != prevTabMode
                         || KronoConfig.tabStyle != prevTabStyle
-                        || KronoConfig.hideAllChatsTab != prevHideAllChatsTab) {
+                        || KronoConfig.hideAllChatsTab != prevHideAllChatsTab
+                        || KronoConfig.disableFirebasePush != prevDisableFirebasePush
+                        || KronoConfig.persistentForegroundService != prevPersistentForegroundService) {
                     result.requiresRestart = true;
+                }
+                if (KronoConfig.disableFirebasePush != prevDisableFirebasePush) {
+                    try {
+                        ApplicationLoader.reinitPushServices();
+                    } catch (Throwable ignore) {}
                 }
             }
 
@@ -1366,6 +1495,7 @@ public class KronoBackupManager {
                 if (acc >= 0 && acc < UserConfig.MAX_ACCOUNT_COUNT) {
                     UserConfig.getInstance(acc).reloadUserSettingsFromDisk();
                     NotificationsController.getInstance(acc).reloadPreferencesFromDisk();
+                    MediaDataController.getInstance(acc).reloadDoubleTapReactionFromDisk();
                     if (UserConfig.getInstance(acc).isClientActivated()) {
                         DownloadController.getInstance(acc).reloadPreferencesFromDisk();
                         ConnectionsManager.getInstance(acc).reloadPreferencesFromDisk();
@@ -1389,6 +1519,7 @@ public class KronoBackupManager {
                     if (acc >= 0 && acc < UserConfig.MAX_ACCOUNT_COUNT) {
                         UserConfig.getInstance(acc).reloadUserSettingsFromDisk();
                         NotificationsController.getInstance(acc).reloadPreferencesFromDisk();
+                        MediaDataController.getInstance(acc).reloadDoubleTapReactionFromDisk();
                     }
                 }
             } catch (Throwable ignore) {}
@@ -1427,6 +1558,10 @@ public class KronoBackupManager {
                         NotificationCenter.getInstance(acc).postNotificationName(NotificationCenter.dialogsNeedReload, true);
                         NotificationCenter.getInstance(acc).postNotificationName(NotificationCenter.mainUserInfoChanged);
                         NotificationCenter.getInstance(acc).postNotificationName(NotificationCenter.dialogFiltersUpdated);
+                        NotificationCenter.getInstance(acc).postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_ALL);
+                        if (shouldNotifyEmoji) {
+                            NotificationCenter.getInstance(acc).postNotificationName(NotificationCenter.reactionsDidLoad);
+                        }
                     }
                 }
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
@@ -2945,6 +3080,13 @@ public class KronoBackupManager {
                 if (!KronoConfig.cloudAutoIncludeNotifications || isExcludedNotificationKey(key)) return;
                 scheduleOnChangeBackup(observedAccount);
             };
+            emojiPrefListener = (prefs, key) -> {
+                if (suppressObserverDepth > 0 || TextUtils.isEmpty(key)) return;
+                if (KronoConfig.cloudBackupMode != KronoConfig.CLOUD_BACKUP_ON_CHANGE) return;
+                if ("reaction_on_double_tap".equals(key) || KronoConfig.cloudAutoIncludeTelegram) {
+                    scheduleOnChangeBackup(observedAccount);
+                }
+            };
             auxPrefListener = (prefs, key) -> {
                 if (suppressObserverDepth > 0 || TextUtils.isEmpty(key)) return;
                 if (KronoConfig.cloudBackupMode != KronoConfig.CLOUD_BACKUP_ON_CHANGE) return;
@@ -2983,6 +3125,7 @@ public class KronoBackupManager {
             context.getSharedPreferences("themeconfig", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(themePrefListener);
             context.getSharedPreferences(THEME_EDITOR_PREFS_NAME, Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(themeEditorPrefListener);
             context.getSharedPreferences("Notifications", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(notifPrefListener);
+            context.getSharedPreferences("emoji", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(emojiPrefListener);
             context.getSharedPreferences("playback_speed", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(auxPrefListener);
             context.getSharedPreferences("camera", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(auxPrefListener);
             context.getSharedPreferences("paint", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(auxPrefListener);
@@ -3026,6 +3169,10 @@ public class KronoBackupManager {
                 if (observedAccountNotifPrefs != null && notifPrefListener != null) {
                     observedAccountNotifPrefs.registerOnSharedPreferenceChangeListener(notifPrefListener);
                 }
+                observedAccountEmojiPrefs = getEmojiPrefs(context, account);
+                if (observedAccountEmojiPrefs != null && emojiPrefListener != null) {
+                    observedAccountEmojiPrefs.registerOnSharedPreferenceChangeListener(emojiPrefListener);
+                }
             }
             if (connectionStateDelegate != null) {
                 AndroidUtilities.runOnUIThread(() ->
@@ -3050,6 +3197,10 @@ public class KronoBackupManager {
             if (observedAccountNotifPrefs != null && notifPrefListener != null) {
                 observedAccountNotifPrefs.unregisterOnSharedPreferenceChangeListener(notifPrefListener);
                 observedAccountNotifPrefs = null;
+            }
+            if (observedAccountEmojiPrefs != null && emojiPrefListener != null) {
+                observedAccountEmojiPrefs.unregisterOnSharedPreferenceChangeListener(emojiPrefListener);
+                observedAccountEmojiPrefs = null;
             }
             if (connectionStateDelegate != null) {
                 AndroidUtilities.runOnUIThread(() ->

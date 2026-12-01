@@ -14963,6 +14963,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             public int num;
             public String link;
             public String searchKeywords;
+            public int kronoSection = -1;
 
             public SearchResult(int g, String search, int icon, Runnable open) {
                 this(g, search, null, null, null, icon, open);
@@ -14999,6 +15000,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return this;
             }
 
+            public SearchResult withKronoSection(int section) {
+                this.kronoSection = section;
+                return this;
+            }
+
             @Override
             public boolean equals(Object obj) {
                 if (!(obj instanceof SearchResult)) {
@@ -15029,6 +15035,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         private final BaseFragment fragment;
         private final int currentAccount;
         private final Context mContext;
+        private final boolean kronoOnly;
 
         private ArrayList<CharSequence> resultNames = new ArrayList<>();
         private ArrayList<SearchResult> searchResults = new ArrayList<>();
@@ -15041,11 +15048,43 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         private boolean loadingFaqPage;
 
         public SearchAdapter(BaseFragment fragment, Context context) {
+            this(fragment, context, false);
+        }
+
+        public SearchAdapter(BaseFragment fragment, Context context, boolean kronoOnly) {
             this.fragment = fragment;
             this.currentAccount = fragment.getCurrentAccount();
-            mContext = context;
-            searchArray = onCreateSearchArray(fragment);
-            updateSearchArray();
+            this.mContext = context;
+            this.kronoOnly = kronoOnly;
+            if (kronoOnly) {
+                searchArray = createKronoSearchArray(fragment, false);
+            } else {
+                searchArray = onCreateSearchArray(fragment);
+                updateSearchArray();
+            }
+        }
+
+        public SearchResult getKronoResultAt(int position) {
+            if (!kronoOnly || position < 0) {
+                return null;
+            }
+            if (searchWas) {
+                return position < searchResults.size() ? searchResults.get(position) : null;
+            }
+            return searchArray != null && position < searchArray.length ? searchArray[position] : null;
+        }
+
+        public boolean isEmptySearchResult() {
+            return kronoOnly && searchWas && searchResults.isEmpty();
+        }
+
+        private static String[] stripKronoRootPath(String[] path) {
+            if (path == null || path.length <= 1) {
+                return path;
+            }
+            String[] trimmed = new String[path.length - 1];
+            System.arraycopy(path, 1, trimmed, 0, trimmed.length);
+            return trimmed;
         }
 
         private void updateSearchArray() {
@@ -15104,7 +15143,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         private static SearchResult[] onCreateSearchArray(final BaseFragment f) {
             final int currentAccount = f.getCurrentAccount();
             final Theme.ResourcesProvider resourcesProvider = f.getResourceProvider();
-            return new SearchResult[]{
+            SearchResult[] base = new SearchResult[]{
                     new SearchResult(500, getString(R.string.EditName), 0, () -> f.presentFragment(new ChangeNameActivity(resourcesProvider))),
                     new SearchResult(501, getString(R.string.ChangePhoneNumber), 0, () -> f.presentFragment(new ActionIntroActivity(ActionIntroActivity.ACTION_TYPE_CHANGE_PHONE_NUMBER))).withLink("tg://settings/edit/change-number"),
                     new SearchResult(502, getString(R.string.AddAnotherAccount), 0, () -> {
@@ -15383,113 +15422,160 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     new SearchResult(402, getString(R.string.AskAQuestion), getString(R.string.SettingsHelp), R.drawable.msg2_help, () -> f.showDialog(AlertsCreator.createSupportAlert(f, null))).withLink("tg://settings/ask-question"),
                     new SearchResult(403, getString(R.string.TelegramFAQ), getString(R.string.SettingsHelp), R.drawable.msg2_help, () -> Browser.openUrl(f.getParentActivity(), getString(R.string.TelegramFaqUrl))).withLink("tg://settings/faq"),
                     new SearchResult(404, getString(R.string.PrivacyPolicy), getString(R.string.SettingsHelp), R.drawable.msg2_help, () -> Browser.openUrl(f.getParentActivity(), getString(R.string.PrivacyPolicyUrl))).withLink("tg://settings/privacy-policy"),
-
-                    new SearchResult(1000, getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_MAIN))).withKeywords("kronogram settings configuracion mod opciones"),
-                    new SearchResult(1001, getString(R.string.KronoSectionPrivacyTitle), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram ghost vault privacy anti-delete view once telemetry modo fantasma boveda oculta"),
-                    new SearchResult(1002, getString(R.string.KronoSectionAppearanceShort), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_APPEARANCE))).withKeywords("kronogram themes material you monet ui style ios classic liquid glass frosted temas apariencia"),
-                    new SearchResult(1003, getString(R.string.KronoSectionChatsShort), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram folders tabs gestures unlimited pinned cache storage carpetas pestanas"),
-                    new SearchResult(1004, getString(R.string.KronoSectionAiTitle), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_AI))).withKeywords("kronogram voice transcription vosk ai translation voz traduccion"),
-                    new SearchResult(1005, getString(R.string.KronoSectionNotifTitle), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_NOTIFICATIONS))).withKeywords("kronogram notifications service fcm push battery diagnostics notificaciones"),
-
-                    new SearchResult(1010, getString(R.string.KronoGhostMaster), "ghostMasterRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram ghost mode read stories typing online modo fantasma"),
-                    new SearchResult(1011, getString(R.string.KronoGhostDontReadMsg), "ghostDontReadMessagesRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram ghost mode read double check modo fantasma"),
-                    new SearchResult(1012, getString(R.string.KronoGhostDontReadStories), "ghostDontReadStoriesRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram ghost mode stories historias"),
-                    new SearchResult(1013, getString(R.string.KronoGhostDontSendTyping), "ghostDontSendTypingRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram ghost mode typing escribiendo"),
-                    new SearchResult(1014, getString(R.string.KronoGhostDontSendOnline), "ghostDontSendOnlineRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram ghost mode online en linea"),
-                    new SearchResult(1015, getString(R.string.KronoVaultOpen), "hiddenVaultOpenRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram hidden vault chats folders boveda oculta"),
-                    new SearchResult(1016, getString(R.string.KronoVaultLockMethod), "hiddenVaultLockMethodRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram vault pin password lock boveda bloqueo"),
-                    new SearchResult(1017, getString(R.string.KronoVaultBiometric), "hiddenVaultBiometricRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram vault biometric fingerprint face huella biometria"),
-                    new SearchResult(1018, getString(R.string.KronoVaultMuteNotif), "hiddenVaultMuteNotifRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram vault mute notifications silenciar"),
-                    new SearchResult(1019, getString(R.string.KronoVaultHideFolderChats), "hiddenVaultHideFolderChatsRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram vault hidden folders all chats search"),
-                    new SearchResult(1020, getString(R.string.KronoVaultAutoLock), "hiddenVaultAutoLockRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram vault auto lock background"),
-                    new SearchResult(1021, getString(R.string.KronoHidePhone), "hidePhoneNumberRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram hide phone number drawer profile telefono"),
-                    new SearchResult(1022, getString(R.string.KronoHideChatNames), "hideChatListNamesRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram hide names avatars privacy mode"),
-                    new SearchResult(1023, getString(R.string.KronoBlockSecretChats), "blockSecretChatsRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram block secret chats"),
-                    new SearchResult(1024, getString(R.string.KronoAntiDelete), "antiDeleteMessagesRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram anti-delete deleted messages anti-borrado"),
-                    new SearchResult(1025, getString(R.string.KronoAntiDeleteNoChannels), "antiDeleteExcludeChannelsRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram anti-delete channels"),
-                    new SearchResult(1026, getString(R.string.KronoUnlimitedViewOnce), "unlimitedViewOnceRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram view once ephemeral photos videos"),
-                    new SearchResult(1027, getString(R.string.KronoViewOnceSave), "viewOnceAllowSaveRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram view once screenshot gallery"),
-                    new SearchResult(1028, getString(R.string.KronoBypassRestricted), "allowRestrictedContentBypassRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram restricted content screenshot copy save forward"),
-                    new SearchResult(1029, getString(R.string.KronoZeroTelemetry), "zeroTelemetryRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram zero telemetry trackers privacy"),
-                    new SearchResult(1030, getString(R.string.KronoBlockTgTelemetry), "blockTelegramTelemetryRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram applog telemetry device stats"),
-                    new SearchResult(1031, getString(R.string.KronoDisableFirebaseAnalytics), "disableFirebaseAnalyticsRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram firebase analytics telemetry"),
-                    new SearchResult(1032, getString(R.string.KronoBlockSponsored), "blockSponsoredMessagesRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram sponsored ads block"),
-                    new SearchResult(1033, getString(R.string.KronoStripUrlTrackers), "stripUrlTrackersRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram utm fbclid gclid igshid urls links"),
-                    new SearchResult(1034, getString(R.string.KronoDisableFcm), "disableFirebasePushRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram firebase push fcm"),
-
-                    new SearchResult(1040, getString(R.string.KronoHeaderThemes), "openThemesRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAppearanceShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_APPEARANCE))).withKeywords("kronogram appearance themes colors"),
-                    new SearchResult(1049, getString(R.string.KronoThemeEditorTitle), "themeEditorRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAppearanceShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoThemeEditorActivity())).withKeywords("kronogram theme editor attheme hex palette colors accent editor de temas colores"),
-                    new SearchResult(1041, getString(R.string.KronoMonetTheme), "monetThemeRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAppearanceShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_APPEARANCE))).withKeywords("kronogram monet light dark amoled material you"),
-                    new SearchResult(1042, getString(R.string.KronoUiStyle), "uiStyleRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAppearanceShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_APPEARANCE))).withKeywords("kronogram ui style material you ios classic"),
-                    new SearchResult(1044, getString(R.string.KronoGlassMode), "glassModeRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAppearanceShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_APPEARANCE))).withKeywords("kronogram liquid glass frosted blur"),
-                    new SearchResult(1045, getString(R.string.KronoGlassSettingsBar), "glassSettingsBarRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAppearanceShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_APPEARANCE))).withKeywords("kronogram liquid glass frosted settings bar"),
-                    new SearchResult(1046, getString(R.string.KronoGlassSearchBars), "glassSearchBarsRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAppearanceShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_APPEARANCE))).withKeywords("kronogram liquid glass frosted search bars"),
-                    new SearchResult(1047, getString(R.string.KronoGlassBottomBar), "glassBottomBarRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAppearanceShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_APPEARANCE))).withKeywords("kronogram liquid glass frosted bottom bar tabs"),
-                    new SearchResult(1048, getString(R.string.KronoGlassChatBars), "glassChatBarsRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAppearanceShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_APPEARANCE))).withKeywords("kronogram liquid glass frosted chat menus"),
-                    new SearchResult(1075, getString(R.string.KronoHideContactsTab), "hideContactsTabRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAppearanceShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_APPEARANCE))).withKeywords("kronogram hide contacts tab bottom bar ocultar contactos barra inferior"),
-                    new SearchResult(1043, getString(R.string.KronoDisableMarquee), "disableTitleMarqueeRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAppearanceShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_APPEARANCE))).withKeywords("kronogram marquee titles scroll"),
-
-                    new SearchResult(1050, getString(R.string.KronoTabMode), "tabModeRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram folders tabs icons text"),
-                    new SearchResult(1051, getString(R.string.KronoTabStyle), "tabStyleRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram folders tabs pill chips"),
-                    new SearchResult(1052, getString(R.string.KronoTabStroke), "tabStyleStrokeRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram folders tabs outline border"),
-                    new SearchResult(1053, getString(R.string.KronoHideTabCounters), "hideTabsCountersRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram folders unread counters badge"),
-                    new SearchResult(1054, getString(R.string.KronoFolderNameHeader), "folderNameInHeaderRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram folder name header title"),
-                    new SearchResult(1055, getString(R.string.KronoDisableTabSwipe), "disableTabsSwipeRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram tabs swipe folders"),
-                    new SearchResult(1056, getString(R.string.KronoInfiniteFolderScroll), "infiniteFolderScrollRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram infinite folder scroll loop"),
-                    new SearchResult(1057, getString(R.string.KronoShowFavorites), "showFavoritesFolderRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram favorites folder star favoritos"),
-                    new SearchResult(1058, getString(R.string.KronoHideAllChatsTab), "hideAllChatsTabRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram hide all chats tab"),
-                    new SearchResult(1059, getString(R.string.KronoMsgSwipeAction), "messageSwipeActionRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram swipe gesture reply forward copy"),
-                    new SearchResult(1060, getString(R.string.KronoSwipeEditOwn), "swipeToEditOwnRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram swipe edit own message"),
-                    new SearchResult(1061, getString(R.string.KronoDeleteForAll), "deleteForAllDefaultRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram delete for all default"),
-                    new SearchResult(1062, getString(R.string.KronoTimeWithSeconds), "showTimeWithSecondsRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram time seconds clock"),
-                    new SearchResult(1063, getString(R.string.KronoUnlimitedPins), "unlimitedPinnedChatsRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram unlimited pinned chats"),
-                    new SearchResult(1064, getString(R.string.KronoQuickGoToMessage), "quickGoToMessageRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram go to message search jump"),
-                    new SearchResult(1065, getString(R.string.KronoLongClickMediaMenu), "longClickMediaMenuRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram context menu long press media search"),
-                    new SearchResult(1066, getString(R.string.KronoDisableNextChannel), "disablePullToNextChannelRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram pull next channel scroll"),
-                    new SearchResult(1067, getString(R.string.KronoSpoilerWordsToggle), "spoilerWordsToggleRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram spoiler words filter"),
-                    new SearchResult(1068, getString(R.string.KronoSpoilerWordsEdit), "spoilerWordsEditRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram spoiler words list"),
-                    new SearchResult(1069, getString(R.string.KronoKeepOriginalFilename), "keepOriginalFilenameRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram original filename downloads"),
-                    new SearchResult(1074, getString(R.string.KronoDownloadSpeedBoost), "downloadSpeedBoostRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram download speed boost fast extreme premium"),
-                    new SearchResult(1070, getString(R.string.KronoClearCacheNow), "clearCacheNowRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram clear cache storage"),
-                    new SearchResult(1071, getString(R.string.KronoOpenStorageUsage), "openStorageUsageRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram storage usage manager"),
-                    new SearchResult(1072, getString(R.string.KronoAutoSendFolderLogs), "autoSendFolderLogsRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram folder sync logs saved messages"),
-                    new SearchResult(1073, getString(R.string.KronoSendFolderLogsNow), "sendFolderLogsNowRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram folder sync logs export send"),
-
-                    new SearchResult(1080, getString(R.string.KronoFreeVoice), "freeVoiceTranscriptionRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAiTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_AI))).withKeywords("kronogram voice transcription free audio text"),
-                    new SearchResult(1081, getString(R.string.KronoVoiceMode), "voiceTranscriptionModeRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAiTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_AI))).withKeywords("kronogram voice vosk mode offline"),
-                    new SearchResult(1082, getString(R.string.KronoVoiceLang), "voiceTranscriptionLanguageRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAiTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_AI))).withKeywords("kronogram voice language"),
-                    new SearchResult(1083, getString(R.string.KronoVoiceModels), "voiceTranscriptionModelsRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAiTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_AI))).withKeywords("kronogram vosk models download offline"),
-                    new SearchResult(1084, getString(R.string.KronoFreeChatTranslation), "freeChatTranslationRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAiTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_AI))).withKeywords("kronogram translate chats channels free"),
-                    new SearchResult(1085, getString(R.string.KronoTranslationProvider), "translationProviderRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAiTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_AI))).withKeywords("kronogram translator provider google yandex lingva"),
-
-                    new SearchResult(1090, getString(R.string.KronoPersistentService), "persistentForegroundServiceRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionNotifTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_NOTIFICATIONS))).withKeywords("kronogram notifications doze xiaomi samsung huawei background"),
-                    new SearchResult(1091, getString(R.string.KronoBgTcp), "backgroundPushConnectionRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionNotifTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_NOTIFICATIONS))).withKeywords("kronogram notifications tcp socket mtproto fcm"),
-                    new SearchResult(1092, getString(R.string.KronoDiagPlayServices), "diagPlayServicesRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionNotifTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_NOTIFICATIONS))).withKeywords("kronogram diagnostics push gms"),
-                    new SearchResult(1093, getString(R.string.KronoDiagFcm), "diagFcmStatusRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionNotifTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_NOTIFICATIONS))).withKeywords("kronogram diagnostics fcm status"),
-                    new SearchResult(1094, getString(R.string.KronoDiagFcmToken), "diagFcmTokenRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionNotifTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_NOTIFICATIONS))).withKeywords("kronogram diagnostics fcm token"),
-                    new SearchResult(1095, getString(R.string.KronoDiagNotifPerm), "diagNotifPermRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionNotifTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_NOTIFICATIONS))).withKeywords("kronogram diagnostics notification permission"),
-                    new SearchResult(1096, getString(R.string.KronoDiagBatteryOpt), "diagBatteryOptRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionNotifTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_NOTIFICATIONS))).withKeywords("kronogram diagnostics battery optimization doze"),
-                    new SearchResult(1097, getString(R.string.KronoDiagServiceRunning), "diagServiceRunningRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionNotifTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_NOTIFICATIONS))).withKeywords("kronogram diagnostics foreground service"),
-                    new SearchResult(1098, getString(R.string.KronoDiagLastPush), "diagLastPushRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionNotifTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_NOTIFICATIONS))).withKeywords("kronogram diagnostics last push"),
-                    new SearchResult(1099, getString(R.string.KronoDiagRefreshPush), "diagRefreshPushRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionNotifTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_NOTIFICATIONS))).withKeywords("kronogram diagnostics push token reregister"),
-                    new SearchResult(1100, getString(R.string.KronoDiagTestNotif), "diagTestNotificationRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionNotifTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_NOTIFICATIONS))).withKeywords("kronogram diagnostics test notification"),
-                    new SearchResult(1101, getString(R.string.KronoDiagSystemBattery), "diagSystemBatteryRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionNotifTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_NOTIFICATIONS))).withKeywords("kronogram diagnostics battery settings autostart"),
-                    new SearchResult(1110, getString(R.string.KronoBackupSearchTitle), "backupCategoryRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionBackupTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoBackupActivity())).withKeywords("kronogram backup restore cloud bot export import saved messages kronogramcloudbot"),
-                    new SearchResult(1111, getString(R.string.KronoBackupSearchCloud), "cloudSaveRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionBackupTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoBackupActivity())).withKeywords("kronogram backup cloud storage auto manual"),
-                    new SearchResult(1112, getString(R.string.KronoBackupSearchFile), "exportFileRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionBackupTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoBackupActivity())).withKeywords("kronogram backup file local saved messages"),
-                    new SearchResult(1113, getString(R.string.KronoSaveEditHistory), "saveEditHistoryRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram edit history historial ediciones mensajes"),
-                    new SearchResult(1114, getString(R.string.KronoConfirmBeforeCall), "confirmBeforeCallRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram confirm call video llamar confirmar accidente"),
-                    new SearchResult(1115, getString(R.string.KronoHideStories), "hideStoriesRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAppearanceShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_APPEARANCE))).withKeywords("kronogram hide stories ocultar historias"),
-                    new SearchResult(1116, getString(R.string.KronoShowIdAndDc), "showIdAndDcRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAppearanceShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_APPEARANCE))).withKeywords("kronogram id dc datacenter profile mostrar"),
-                    new SearchResult(1117, getString(R.string.KronoDoubleTapAction), "messageDoubleTapActionRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram double tap doble toque reaccionar responder copiar"),
-                    new SearchResult(1118, getString(R.string.KronoConfirmSendStickersGifs), "confirmSendStickersGifsRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram confirm stickers gifs enviar confirmar"),
-                    new SearchResult(1119, getString(R.string.KronoConfirmSendVoice), "confirmSendVoiceRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram confirm voice audio video note confirmar voz"),
-                    new SearchResult(1120, getString(R.string.KronoDisableNextVoiceAutoplay), "disableNextVoiceAutoplayRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram voice autoplay next audio nota voz"),
-                    new SearchResult(1121, getString(R.string.KronoDisableProximitySensor), "disableProximitySensorRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram proximity sensor proximidad pantalla oido"),
-                    new SearchResult(1122, getString(R.string.KronoPauseVideoOnBackground), "pauseVideoOnBackgroundRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram pause video background segundo plano pausar"),
-                    new SearchResult(1123, getString(R.string.KronoCheckUpdatesNow), "checkUpdatesNowRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_MAIN))).withKeywords("kronogram update github release apk actualizar version"),
-                    new SearchResult(1124, getString(R.string.KronoAutoCheckUpdates), "autoCheckUpdatesRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_MAIN))).withKeywords("kronogram auto update github comprobar actualizaciones"),
             };
+            SearchResult[] krono = createKronoSearchArray(f, true);
+            SearchResult[] merged = new SearchResult[base.length + krono.length];
+            System.arraycopy(base, 0, merged, 0, base.length);
+            System.arraycopy(krono, 0, merged, base.length, krono.length);
+            return merged;
+        }
+
+        private static SearchResult kronoRowItem(final BaseFragment f, int guid, int titleRes, String rowName, int sectionTitleRes, int section, String keywords) {
+            return new SearchResult(
+                    guid,
+                    getString(titleRes),
+                    rowName,
+                    getString(R.string.KronoSettingsTitle),
+                    getString(sectionTitleRes),
+                    R.drawable.settings_kronogram,
+                    () -> f.presentFragment(new KronoSettingsActivity(section, rowName))
+            ).withKeywords(keywords).withKronoSection(section);
+        }
+
+        private static SearchResult kronoBackupRowItem(final BaseFragment f, int guid, int titleRes, String rowName, String keywords) {
+            return new SearchResult(
+                    guid,
+                    getString(titleRes),
+                    rowName,
+                    getString(R.string.KronoSettingsTitle),
+                    getString(R.string.KronoSectionBackupTitle),
+                    R.drawable.settings_kronogram,
+                    () -> f.presentFragment(new KronoBackupActivity(rowName))
+            ).withKeywords(keywords);
+        }
+
+        public static SearchResult[] createKronoSearchArray(final BaseFragment f, boolean includeRoot) {
+            ArrayList<SearchResult> list = new ArrayList<>();
+            if (includeRoot) {
+                list.add(new SearchResult(1000, getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_MAIN))).withKeywords("kronogram settings configuracion mod opciones").withKronoSection(KronoSettingsActivity.SECTION_MAIN));
+            }
+            list.add(new SearchResult(1001, getString(R.string.KronoSectionPrivacyTitle), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram ghost vault privacy anti-delete view once telemetry modo fantasma boveda oculta").withKronoSection(KronoSettingsActivity.SECTION_PRIVACY));
+            list.add(new SearchResult(1002, getString(R.string.KronoSectionAppearanceShort), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_APPEARANCE))).withKeywords("kronogram themes material you monet ui style ios classic liquid glass frosted temas apariencia").withKronoSection(KronoSettingsActivity.SECTION_APPEARANCE));
+            list.add(new SearchResult(1003, getString(R.string.KronoSectionChatsShort), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram folders tabs gestures unlimited pinned cache storage carpetas pestanas").withKronoSection(KronoSettingsActivity.SECTION_CHATS));
+            list.add(new SearchResult(1004, getString(R.string.KronoSectionAiTitle), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_AI))).withKeywords("kronogram voice transcription vosk ai translation voz traduccion").withKronoSection(KronoSettingsActivity.SECTION_AI));
+            list.add(new SearchResult(1005, getString(R.string.KronoSectionNotifTitle), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_NOTIFICATIONS))).withKeywords("kronogram notifications service fcm push battery diagnostics notificaciones").withKronoSection(KronoSettingsActivity.SECTION_NOTIFICATIONS));
+
+            list.add(kronoRowItem(f, 1010, R.string.KronoGhostMaster, "ghostMasterRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram ghost mode read stories typing online modo fantasma"));
+            list.add(kronoRowItem(f, 1011, R.string.KronoGhostDontReadMsg, "ghostDontReadMessagesRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram ghost mode read double check modo fantasma"));
+            list.add(kronoRowItem(f, 1012, R.string.KronoGhostDontReadStories, "ghostDontReadStoriesRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram ghost mode stories historias"));
+            list.add(kronoRowItem(f, 1013, R.string.KronoGhostDontSendTyping, "ghostDontSendTypingRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram ghost mode typing escribiendo"));
+            list.add(kronoRowItem(f, 1014, R.string.KronoGhostDontSendOnline, "ghostDontSendOnlineRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram ghost mode online en linea"));
+            list.add(kronoRowItem(f, 1015, R.string.KronoVaultOpen, "hiddenVaultOpenRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram hidden vault chats folders boveda oculta"));
+            list.add(kronoRowItem(f, 1016, R.string.KronoVaultLockMethod, "hiddenVaultLockMethodRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram vault pin password lock boveda bloqueo"));
+            list.add(kronoRowItem(f, 1017, R.string.KronoVaultBiometric, "hiddenVaultBiometricRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram vault biometric fingerprint face huella biometria"));
+            list.add(kronoRowItem(f, 1018, R.string.KronoVaultMuteNotif, "hiddenVaultMuteNotifRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram vault mute notifications silenciar"));
+            list.add(kronoRowItem(f, 1019, R.string.KronoVaultHideFolderChats, "hiddenVaultHideFolderChatsRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram vault hidden folders all chats search"));
+            list.add(kronoRowItem(f, 1020, R.string.KronoVaultAutoLock, "hiddenVaultAutoLockRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram vault auto lock background"));
+            list.add(kronoRowItem(f, 1021, R.string.KronoHidePhone, "hidePhoneNumberRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram hide phone number drawer profile telefono"));
+            list.add(kronoRowItem(f, 1022, R.string.KronoHideChatNames, "hideChatListNamesRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram hide names avatars privacy mode"));
+            list.add(kronoRowItem(f, 1023, R.string.KronoBlockSecretChats, "blockSecretChatsRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram block secret chats"));
+            list.add(kronoRowItem(f, 1024, R.string.KronoAntiDelete, "antiDeleteMessagesRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram anti-delete deleted messages anti-borrado"));
+            list.add(kronoRowItem(f, 1025, R.string.KronoAntiDeleteNoChannels, "antiDeleteExcludeChannelsRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram anti-delete channels"));
+            list.add(kronoRowItem(f, 1113, R.string.KronoSaveEditHistory, "saveEditHistoryRow", R.string.KronoSectionPrivacyShort, KronoSettingsActivity.SECTION_PRIVACY, "kronogram edit history historial ediciones mensajes"));
+            list.add(kronoRowItem(f, 1114, R.string.KronoConfirmBeforeCall, "confirmBeforeCallRow", R.string.KronoSectionPrivacyShort, KronoSettingsActivity.SECTION_PRIVACY, "kronogram confirm call video llamar confirmar accidente"));
+            list.add(kronoRowItem(f, 1026, R.string.KronoUnlimitedViewOnce, "unlimitedViewOnceRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram view once ephemeral photos videos"));
+            list.add(kronoRowItem(f, 1027, R.string.KronoViewOnceSave, "viewOnceAllowSaveRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram view once screenshot gallery"));
+            list.add(kronoRowItem(f, 1028, R.string.KronoBypassRestricted, "allowRestrictedContentBypassRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram restricted content screenshot copy save forward"));
+            list.add(kronoRowItem(f, 1029, R.string.KronoZeroTelemetry, "zeroTelemetryRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram zero telemetry trackers privacy"));
+            list.add(kronoRowItem(f, 1030, R.string.KronoBlockTgTelemetry, "blockTelegramTelemetryRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram applog telemetry device stats"));
+            list.add(kronoRowItem(f, 1031, R.string.KronoDisableFirebaseAnalytics, "disableFirebaseAnalyticsRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram firebase analytics telemetry"));
+            list.add(kronoRowItem(f, 1032, R.string.KronoBlockSponsored, "blockSponsoredMessagesRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram sponsored ads block"));
+            list.add(kronoRowItem(f, 1033, R.string.KronoStripUrlTrackers, "stripUrlTrackersRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram utm fbclid gclid igshid urls links"));
+            list.add(kronoRowItem(f, 1034, R.string.KronoDisableFcm, "disableFirebasePushRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram firebase push fcm"));
+
+            list.add(kronoRowItem(f, 1040, R.string.KronoHeaderThemes, "openThemesRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram appearance themes colors temas"));
+            list.add(new SearchResult(1049, getString(R.string.KronoThemeEditorTitle), null, getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAppearanceShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoThemeEditorActivity())).withKeywords("kronogram theme editor attheme hex palette colors accent editor de temas colores"));
+            list.add(kronoRowItem(f, 1041, R.string.KronoMonetTheme, "monetThemeRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram monet light dark amoled material you"));
+            list.add(kronoRowItem(f, 1042, R.string.KronoUiStyle, "uiStyleRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram ui style material you ios classic"));
+            list.add(kronoRowItem(f, 1044, R.string.KronoGlassMode, "glassModeRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram liquid glass frosted blur"));
+            list.add(kronoRowItem(f, 1045, R.string.KronoGlassSettingsBar, "glassSettingsBarRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram liquid glass frosted settings bar"));
+            list.add(kronoRowItem(f, 1046, R.string.KronoGlassSearchBars, "glassSearchBarsRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram liquid glass frosted search bars"));
+            list.add(kronoRowItem(f, 1047, R.string.KronoGlassBottomBar, "glassBottomBarRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram liquid glass frosted bottom bar tabs"));
+            list.add(kronoRowItem(f, 1048, R.string.KronoGlassChatBars, "glassChatBarsRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram liquid glass frosted chat menus"));
+            list.add(kronoRowItem(f, 1075, R.string.KronoHideContactsTab, "hideContactsTabRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram hide contacts tab bottom bar ocultar contactos barra inferior"));
+            list.add(kronoRowItem(f, 1115, R.string.KronoHideStories, "hideStoriesRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram hide stories ocultar historias"));
+            list.add(kronoRowItem(f, 1116, R.string.KronoShowIdAndDc, "showIdAndDcRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram id dc datacenter profile mostrar"));
+            list.add(kronoRowItem(f, 1043, R.string.KronoDisableMarquee, "disableTitleMarqueeRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram marquee titles scroll"));
+            list.add(kronoRowItem(f, 1125, R.string.KronoSmoothSplashAnimation, "smoothSplashAnimationRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram splash animation launch inicio animacion"));
+
+            list.add(kronoRowItem(f, 1050, R.string.KronoTabMode, "tabModeRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram folders tabs icons text"));
+            list.add(kronoRowItem(f, 1051, R.string.KronoTabStyle, "tabStyleRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram folders tabs pill chips"));
+            list.add(kronoRowItem(f, 1052, R.string.KronoTabStroke, "tabStyleStrokeRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram folders tabs outline border"));
+            list.add(kronoRowItem(f, 1053, R.string.KronoHideTabCounters, "hideTabsCountersRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram folders unread counters badge"));
+            list.add(kronoRowItem(f, 1054, R.string.KronoFolderNameHeader, "folderNameInHeaderRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram folder name header title"));
+            list.add(kronoRowItem(f, 1055, R.string.KronoDisableTabSwipe, "disableTabsSwipeRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram tabs swipe folders"));
+            list.add(kronoRowItem(f, 1056, R.string.KronoInfiniteFolderScroll, "infiniteFolderScrollRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram infinite folder scroll loop"));
+            list.add(kronoRowItem(f, 1057, R.string.KronoShowFavorites, "showFavoritesFolderRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram favorites folder star favoritos"));
+            list.add(kronoRowItem(f, 1058, R.string.KronoHideAllChatsTab, "hideAllChatsTabRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram hide all chats tab"));
+            list.add(kronoRowItem(f, 1059, R.string.KronoMsgSwipeAction, "messageSwipeActionRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram swipe gesture reply forward copy"));
+            list.add(kronoRowItem(f, 1117, R.string.KronoDoubleTapAction, "messageDoubleTapActionRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram double tap doble toque reaccionar responder copiar"));
+            list.add(kronoRowItem(f, 1134, R.string.KronoDoubleTapReactionEmoji, "doubleTapReactionEmojiRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram double tap doble toque emoji reaccion reaction quick reaction default defecto"));
+            list.add(kronoRowItem(f, 1060, R.string.KronoSwipeEditOwn, "swipeToEditOwnRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram swipe edit own message"));
+            list.add(kronoRowItem(f, 1118, R.string.KronoConfirmSendStickersGifs, "confirmSendStickersGifsRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram confirm stickers gifs enviar confirmar"));
+            list.add(kronoRowItem(f, 1119, R.string.KronoConfirmSendVoice, "confirmSendVoiceRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram confirm voice audio video note confirmar voz"));
+            list.add(kronoRowItem(f, 1120, R.string.KronoDisableNextVoiceAutoplay, "disableNextVoiceAutoplayRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram voice autoplay next audio nota voz"));
+            list.add(kronoRowItem(f, 1121, R.string.KronoDisableProximitySensor, "disableProximitySensorRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram proximity sensor proximidad pantalla oido"));
+            list.add(kronoRowItem(f, 1122, R.string.KronoPauseVideoOnBackground, "pauseVideoOnBackgroundRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram pause video background segundo plano pausar"));
+            list.add(kronoRowItem(f, 1061, R.string.KronoDeleteForAll, "deleteForAllDefaultRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram delete for all default"));
+            list.add(kronoRowItem(f, 1062, R.string.KronoTimeWithSeconds, "showTimeWithSecondsRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram time seconds clock"));
+            list.add(kronoRowItem(f, 1063, R.string.KronoUnlimitedPins, "unlimitedPinnedChatsRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram unlimited pinned chats"));
+            list.add(kronoRowItem(f, 1064, R.string.KronoQuickGoToMessage, "quickGoToMessageRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram go to message search jump"));
+            list.add(kronoRowItem(f, 1065, R.string.KronoLongClickMediaMenu, "longClickMediaMenuRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram context menu long press media search"));
+            list.add(kronoRowItem(f, 1066, R.string.KronoDisableNextChannel, "disablePullToNextChannelRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram pull next channel scroll"));
+            list.add(kronoRowItem(f, 1067, R.string.KronoSpoilerWordsToggle, "spoilerWordsToggleRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram spoiler words filter"));
+            list.add(kronoRowItem(f, 1068, R.string.KronoSpoilerWordsEdit, "spoilerWordsEditRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram spoiler words list"));
+            list.add(kronoRowItem(f, 1069, R.string.KronoKeepOriginalFilename, "keepOriginalFilenameRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram original filename downloads"));
+            list.add(kronoRowItem(f, 1074, R.string.KronoDownloadSpeedBoost, "downloadSpeedBoostRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram download speed boost fast extreme premium"));
+            list.add(kronoRowItem(f, 1070, R.string.KronoClearCacheNow, "clearCacheNowRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram clear cache storage"));
+            list.add(kronoRowItem(f, 1071, R.string.KronoOpenStorageUsage, "openStorageUsageRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram storage usage manager"));
+            list.add(kronoRowItem(f, 1072, R.string.KronoAutoSendFolderLogs, "autoSendFolderLogsRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram folder sync logs saved messages"));
+            list.add(kronoRowItem(f, 1073, R.string.KronoSendFolderLogsNow, "sendFolderLogsNowRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram folder sync logs export send"));
+
+            list.add(kronoRowItem(f, 1080, R.string.KronoFreeVoice, "freeVoiceTranscriptionRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram voice transcription free audio text"));
+            list.add(kronoRowItem(f, 1081, R.string.KronoVoiceMode, "voiceTranscriptionModeRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram voice vosk mode offline"));
+            list.add(kronoRowItem(f, 1082, R.string.KronoVoiceLang, "voiceTranscriptionLanguageRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram voice language"));
+            list.add(kronoRowItem(f, 1083, R.string.KronoVoiceModels, "voiceTranscriptionModelsRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram vosk models download offline"));
+            list.add(kronoRowItem(f, 1084, R.string.KronoFreeChatTranslation, "freeChatTranslationRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram translate chats channels free"));
+            list.add(kronoRowItem(f, 1085, R.string.KronoTranslationProvider, "translationProviderRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram translator provider google yandex lingva"));
+
+            list.add(kronoRowItem(f, 1090, R.string.KronoPersistentService, "persistentForegroundServiceRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram notifications doze xiaomi samsung huawei background"));
+            list.add(kronoRowItem(f, 1091, R.string.KronoBgTcp, "backgroundPushConnectionRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram notifications tcp socket mtproto fcm"));
+            list.add(kronoRowItem(f, 1092, R.string.KronoDiagPlayServices, "diagPlayServicesRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram diagnostics push gms"));
+            list.add(kronoRowItem(f, 1093, R.string.KronoDiagFcm, "diagFcmStatusRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram diagnostics fcm status"));
+            list.add(kronoRowItem(f, 1094, R.string.KronoDiagFcmToken, "diagFcmTokenRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram diagnostics fcm token"));
+            list.add(kronoRowItem(f, 1095, R.string.KronoDiagNotifPerm, "diagNotifPermRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram diagnostics notification permission"));
+            list.add(kronoRowItem(f, 1096, R.string.KronoDiagBatteryOpt, "diagBatteryOptRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram diagnostics battery optimization doze"));
+            list.add(kronoRowItem(f, 1097, R.string.KronoDiagServiceRunning, "diagServiceRunningRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram diagnostics foreground service"));
+            list.add(kronoRowItem(f, 1098, R.string.KronoDiagLastPush, "diagLastPushRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram diagnostics last push"));
+            list.add(kronoRowItem(f, 1099, R.string.KronoDiagRefreshPush, "diagRefreshPushRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram diagnostics push token reregister"));
+            list.add(kronoRowItem(f, 1100, R.string.KronoDiagTestNotif, "diagTestNotificationRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram diagnostics test notification"));
+            list.add(kronoRowItem(f, 1101, R.string.KronoDiagSystemBattery, "diagSystemBatteryRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram diagnostics battery settings autostart"));
+
+            list.add(new SearchResult(1110, getString(R.string.KronoBackupSearchTitle), null, getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionBackupTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoBackupActivity())).withKeywords("kronogram backup restore cloud bot export import saved messages kronogramcloudbot copia seguridad"));
+            list.add(kronoBackupRowItem(f, 1126, R.string.KronoBackupCloudStatus, "cloudStatusRow", "kronogram backup cloud status estado nube"));
+            list.add(kronoBackupRowItem(f, 1111, R.string.KronoBackupSearchCloud, "cloudSaveRow", "kronogram backup cloud storage auto manual guardar nube"));
+            list.add(kronoBackupRowItem(f, 1127, R.string.KronoBackupCloudRestore, "cloudRestoreRow", "kronogram backup cloud restore restaurar nube"));
+            list.add(kronoBackupRowItem(f, 1128, R.string.KronoBackupMode, "cloudModeRow", "kronogram backup cloud mode auto manual modo copia"));
+            list.add(kronoBackupRowItem(f, 1129, R.string.KronoBackupAutoScope, "cloudAutoScopeRow", "kronogram backup auto scope categorias incluir"));
+            list.add(kronoBackupRowItem(f, 1130, R.string.KronoBackupCloudDelete, "cloudDeleteRow", "kronogram backup cloud delete borrar eliminar nube"));
+            list.add(kronoBackupRowItem(f, 1131, R.string.KronoBackupSendSavedShort, "sendSavedMessagesRow", "kronogram backup saved messages enviar mensajes guardados"));
+            list.add(kronoBackupRowItem(f, 1112, R.string.KronoBackupSearchFile, "exportFileRow", "kronogram backup file local export exportar archivo"));
+            list.add(kronoBackupRowItem(f, 1132, R.string.KronoBackupImportFile, "importFileRow", "kronogram backup file local import importar archivo"));
+            list.add(kronoBackupRowItem(f, 1133, R.string.KronoBackupResetBtn, "resetKronoRow", "kronogram backup reset defaults restablecer ajustes fabrica"));
+
+            list.add(kronoRowItem(f, 1123, R.string.KronoCheckUpdatesNow, "checkUpdatesNowRow", R.string.KronoSettingsTitle, KronoSettingsActivity.SECTION_MAIN, "kronogram update github release apk actualizar version"));
+            list.add(kronoRowItem(f, 1124, R.string.KronoAutoCheckUpdates, "autoCheckUpdatesRow", R.string.KronoSettingsTitle, KronoSettingsActivity.SECTION_MAIN, "kronogram auto update github comprobar actualizaciones"));
+            return list.toArray(new SearchResult[0]);
         }
 
         private static boolean isPremiumFeatureAvailable(int currentAccount, int feature) {
@@ -15574,6 +15660,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public int getItemCount() {
+            if (kronoOnly) {
+                return searchWas ? searchResults.size() : (searchArray != null ? searchArray.length : 0);
+            }
             if (searchWas) {
                 return searchResults.size() + (faqSearchResults.isEmpty() ? 0 : 1 + faqSearchResults.size());
             }
@@ -15590,6 +15679,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             switch (holder.getItemViewType()) {
                 case 0: {
                     SettingsSearchCell searchCell = (SettingsSearchCell) holder.itemView;
+                    if (kronoOnly) {
+                        SearchResult result = getKronoResultAt(position);
+                        if (result == null) {
+                            return;
+                        }
+                        CharSequence title = searchWas && position < resultNames.size() ? resultNames.get(position) : result.searchTitle;
+                        String[] displayPath = stripKronoRootPath(result.path);
+                        int icon = position == 0 ? result.iconResId : 0;
+                        searchCell.setTextAndValueAndIcon(title, displayPath, icon, position < getItemCount() - 1);
+                        break;
+                    }
                     if (searchWas) {
                         if (position < searchResults.size()) {
                             SearchResult result = searchResults.get(position);
@@ -15693,6 +15793,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public int getItemViewType(int position) {
+            if (kronoOnly) {
+                return 0;
+            }
             if (searchWas) {
                 if (position < searchResults.size()) {
                     return 0;
@@ -15860,7 +15963,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             names.add(stringBuilder);
                         }
                     }
-                    if (faqWebPage != null) {
+                    if (!kronoOnly && faqWebPage != null) {
                         for (int a = 0, N = faqSearchArray.size(); a < N; a++) {
                             MessagesController.FaqSearchResult result = faqSearchArray.get(a);
                             if (result == null || result.title == null) {
@@ -15921,7 +16024,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         } catch (Exception e) { FileLog.e(e); }
                     }
                 });
-            }, 300);
+            }, kronoOnly ? 60 : 300);
         }
 
         public boolean isSearchWas() {

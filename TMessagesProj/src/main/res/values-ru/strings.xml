@@ -865,6 +865,8 @@
     <string name="KronoDisableProximitySensor">Отключить датчик приближения</string>
     <string name="KronoDisableProximitySensorDesc">Не выключать экран и не переключаться на разговорный динамик при прослушивании.</string>
     <string name="KronoDoubleTapAction">Действие при двойном нажатии</string>
+    <string name="KronoDoubleTapReactionEmoji">Эмодзи двойного нажатия по умолчанию</string>
+    <string name="KronoDoubleTapEmojiHintNotReaction">Этот эмодзи используется, когда действием двойного нажатия выбрана Реакция.</string>
     <string name="KronoDoubleTapApplied">Двойное нажатие: %1$s</string>
     <string name="KronoDoubleTapReaction">Быстрая реакция (по умолчанию)</string>
     <string name="KronoEditHistoryCurrent">Текущая версия</string>

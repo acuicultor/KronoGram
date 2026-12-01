@@ -356,6 +356,9 @@ public class KronoConfig {
         preferences = null;
         loadConfig();
         try {
+            if (saveEditHistory) {
+                KronoEditHistoryStore.warmCacheAsync();
+            }
             if (postInitCompleted) {
                 syncInitialGlassModeIfNeeded();
             }
@@ -409,6 +412,12 @@ public class KronoConfig {
             }
             setHiddenVaultUnlocked(false);
             reloadConfigFromDisk();
+            applyFirebaseAnalyticsPreference(context);
+            applyFirebasePushPreference();
+            try {
+                ApplicationLoader.reinitPushServices();
+            } catch (Throwable ignore) {
+            }
         } finally {
             KronoBackupManager.releaseSuppressObserverAfterMainDrain();
         }
@@ -603,6 +612,89 @@ public class KronoConfig {
                 .putBoolean("cloudAutoIncludeNotifications", cloudAutoIncludeNotifications)
                 .putBoolean("cloudAutoIncludeVault", cloudAutoIncludeVault)
                 .apply();
+    }
+
+    /**
+     * Returns a complete snapshot of every non-vault KronoGram setting currently in memory
+     * so backups always contain 100% of settings even if some keys still hold defaults and
+     * have never been explicitly written to kronoconfig.xml yet.
+     */
+    public static synchronized java.util.Map<String, Object> exportAllSettingsSnapshot() {
+        loadConfig();
+        java.util.LinkedHashMap<String, Object> map = new java.util.LinkedHashMap<>();
+        map.put("ghostMode", ghostMode);
+        map.put("dontReadMessages", dontReadMessages);
+        map.put("dontReadStories", dontReadStories);
+        map.put("dontSendTyping", dontSendTyping);
+        map.put("dontSendOnline", dontSendOnline);
+        map.put("hidePhoneNumber", hidePhoneNumber);
+        map.put("hideChatListNamesAvatars", hideChatListNamesAvatars);
+        map.put("blockSecretChats", blockSecretChats);
+        map.put("antiDeleteMessages", antiDeleteMessages);
+        map.put("antiDeleteExcludeChannels", antiDeleteExcludeChannels);
+        map.put("saveEditHistory", saveEditHistory);
+        map.put("unlimitedViewOnce", unlimitedViewOnce);
+        map.put("viewOnceAllowSaveAndScreenshots", viewOnceAllowSaveAndScreenshots);
+        map.put("allowRestrictedContentBypass", allowRestrictedContentBypass);
+        map.put("zeroTelemetry", zeroTelemetry);
+        map.put("blockTelegramTelemetry", blockTelegramTelemetry);
+        map.put("disableFirebaseAnalytics", disableFirebaseAnalytics);
+        map.put("blockSponsoredMessages", blockSponsoredMessages);
+        map.put("stripUrlTrackers", stripUrlTrackers);
+        map.put("disableFirebasePush", disableFirebasePush);
+        map.put("persistentForegroundService", persistentForegroundService);
+        map.put("confirmBeforeCall", confirmBeforeCall);
+        map.put("confirmSendStickersGifs", confirmSendStickersGifs);
+        map.put("confirmSendVoice", confirmSendVoice);
+        map.put("autoCheckUpdates", autoCheckUpdates);
+        map.put("keepOriginalFilename", keepOriginalFilename);
+        map.put("downloadSpeedBoost", downloadSpeedBoost);
+        map.put("deleteForAllByDefault", deleteForAllByDefault);
+        map.put("showTimeWithSeconds", showTimeWithSeconds);
+        map.put("spoilerWordsEnabled", spoilerWordsEnabled);
+        map.put("spoilerWordsRaw", spoilerWordsRaw != null ? spoilerWordsRaw : "");
+        map.put("hideAllChatsTab", hideAllChatsTab);
+        map.put("showFavoritesFolder", showFavoritesFolder);
+        map.put("unlimitedPinnedChats", unlimitedPinnedChats);
+        map.put("quickGoToMessageInSearch", quickGoToMessageInSearch);
+        map.put("longClickMediaShowsMenu", longClickMediaShowsMenu);
+        map.put("disablePullToNextChannel", disablePullToNextChannel);
+        map.put("disableNextVoiceAutoplay", disableNextVoiceAutoplay);
+        map.put("disableProximitySensor", disableProximitySensor);
+        map.put("pauseVideoOnBackground", pauseVideoOnBackground);
+        map.put("tabMode", tabMode);
+        map.put("tabStyle", tabStyle);
+        map.put("tabStyleStroke", tabStyleStroke);
+        map.put("hideTabsCounters", hideTabsCounters);
+        map.put("folderNameInHeader", folderNameInHeader);
+        map.put("disableTabsSwipe", disableTabsSwipe);
+        map.put("infiniteFolderScroll", infiniteFolderScroll);
+        map.put("autoSendFolderSyncLogs", autoSendFolderSyncLogs);
+        map.put("uiStyle", uiStyle);
+        map.put("disableTitleMarquee", disableTitleMarquee);
+        map.put("smoothSplashAnimation", smoothSplashAnimation);
+        map.put("hideContactsTab", hideContactsTab);
+        map.put("hideStories", hideStories);
+        map.put("showIdAndDc", showIdAndDc);
+        map.put("glassMode", glassMode);
+        map.put("glassOnSettingsBar", glassOnSettingsBar);
+        map.put("glassOnSearchBars", glassOnSearchBars);
+        map.put("glassOnBottomBar", glassOnBottomBar);
+        map.put("glassOnChatBars", glassOnChatBars);
+        map.put("freeVoiceTranscription", freeVoiceTranscription);
+        map.put("freeChatTranslation", freeChatTranslation);
+        map.put("voiceTranscriptionMode", voiceTranscriptionMode);
+        map.put("voiceTranscriptionLanguage", !TextUtils.isEmpty(voiceTranscriptionLanguage) ? voiceTranscriptionLanguage : "auto");
+        map.put("translationProvider", translationProvider);
+        map.put("messageSwipeAction", messageSwipeAction);
+        map.put("swipeToEditOwnMessage", swipeToEditOwnMessage);
+        map.put("messageDoubleTapAction", messageDoubleTapAction);
+        map.put("cloudBackupMode", cloudBackupMode);
+        map.put("cloudAutoIncludeTelegram", cloudAutoIncludeTelegram);
+        map.put("cloudAutoIncludeTheme", cloudAutoIncludeTheme);
+        map.put("cloudAutoIncludeNotifications", cloudAutoIncludeNotifications);
+        map.put("cloudAutoIncludeVault", cloudAutoIncludeVault);
+        return map;
     }
 
     public static synchronized void setGhostMode(boolean enabled) {
