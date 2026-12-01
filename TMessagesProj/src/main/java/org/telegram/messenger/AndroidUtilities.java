@@ -5609,32 +5609,173 @@ public class AndroidUtilities {
         return false;
     }
 
+    private static Field findDeclaredField(Class<?> cls, String fieldName) {
+        Class<?> current = cls;
+        while (current != null && current != Object.class) {
+            try {
+                return current.getDeclaredField(fieldName);
+            } catch (NoSuchFieldException ignore) {
+                current = current.getSuperclass();
+            }
+        }
+        return null;
+    }
+
+    public static void scrollToRecyclerRowImmediate(RecyclerListView listView, int position) {
+        if (listView == null || position < 0) {
+            return;
+        }
+        RecyclerView.Adapter<?> adapter = listView.getAdapter();
+        if (adapter == null || position >= adapter.getItemCount()) {
+            return;
+        }
+        RecyclerView.LayoutManager lm = listView.getLayoutManager();
+        if (lm instanceof LinearLayoutManager) {
+            int available = listView.getHeight() - listView.getPaddingTop() - listView.getPaddingBottom();
+            int offset = available > dp(160) ? Math.max(dp(56), (available - dp(64)) / 3) : dp(56);
+            ((LinearLayoutManager) lm).scrollToPositionWithOffset(position, offset);
+        } else {
+            listView.scrollToPosition(position);
+        }
+    }
+
+    public static void flashRowHighlight(View itemView, Theme.ResourcesProvider resourcesProvider) {
+        if (itemView == null || !itemView.isAttachedToWindow()) {
+            return;
+        }
+        int width = itemView.getWidth();
+        int height = itemView.getHeight();
+        if (width <= 0 || height <= 0) {
+            return;
+        }
+        int baseColor = Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4, resourcesProvider);
+        final ColorDrawable overlayDrawable = new ColorDrawable(Theme.multAlpha(baseColor, 0f));
+        overlayDrawable.setBounds(0, 0, width, height);
+        itemView.getOverlay().add(overlayDrawable);
+
+        final ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        animator.setDuration(1550);
+        final View.OnAttachStateChangeListener detachListener = new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {}
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                animator.cancel();
+                v.getOverlay().remove(overlayDrawable);
+                v.removeOnAttachStateChangeListener(this);
+            }
+        };
+        itemView.addOnAttachStateChangeListener(detachListener);
+        animator.addUpdateListener(anim -> {
+            float t = (float) anim.getAnimatedValue();
+            float alpha;
+            if (t < 0.14f) {
+                alpha = (t / 0.14f) * 0.22f;
+            } else if (t < 0.38f) {
+                alpha = 0.22f;
+            } else {
+                float fade = (t - 0.38f) / 0.62f;
+                alpha = 0.22f * (1f - fade * fade);
+            }
+            overlayDrawable.setBounds(0, 0, itemView.getWidth(), itemView.getHeight());
+            overlayDrawable.setColor(Theme.multAlpha(baseColor, Math.max(0f, alpha)));
+            itemView.invalidate();
+        });
+        animator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                itemView.getOverlay().remove(overlayDrawable);
+                itemView.removeOnAttachStateChangeListener(detachListener);
+            }
+        });
+        animator.start();
+    }
+
+    public static void scrollAndHighlightRecyclerRow(RecyclerListView listView, int position, Theme.ResourcesProvider resourcesProvider) {
+        if (listView == null || position < 0) {
+            return;
+        }
+        scrollToRecyclerRowImmediate(listView, position);
+        Runnable applyHighlight = new Runnable() {
+            int attempts = 0;
+
+            @Override
+            public void run() {
+                if (!listView.isAttachedToWindow()) {
+                    if (attempts < 10) {
+                        attempts++;
+                        runOnUIThread(this, 60);
+                    }
+                    return;
+                }
+                RecyclerView.Adapter<?> adapter = listView.getAdapter();
+                if (adapter == null || position >= adapter.getItemCount()) {
+                    return;
+                }
+                if (listView.getHeight() <= 0 || listView.getChildCount() == 0) {
+                    if (attempts < 10) {
+                        attempts++;
+                        listView.postDelayed(this, 50);
+                    }
+                    return;
+                }
+                scrollToRecyclerRowImmediate(listView, position);
+                listView.post(() -> {
+                    RecyclerView.ViewHolder holder = listView.findViewHolderForAdapterPosition(position);
+                    if (holder != null && holder.itemView != null) {
+                        listView.highlightRow(() -> position, 1400);
+                        flashRowHighlight(holder.itemView, resourcesProvider);
+                    } else if (attempts < 10) {
+                        attempts++;
+                        listView.postDelayed(this, 50);
+                    }
+                });
+            }
+        };
+        listView.post(applyHighlight);
+    }
+
     public static void scrollToFragmentRow(INavigationLayout parentLayout, String rowName) {
-        if (parentLayout == null || rowName == null) {
+        if (parentLayout == null || TextUtils.isEmpty(rowName)) {
+            return;
+        }
+        if (parentLayout.getFragmentStack() == null || parentLayout.getFragmentStack().isEmpty()) {
             return;
         }
         BaseFragment openingFragment = parentLayout.getFragmentStack().get(parentLayout.getFragmentStack().size() - 1);
+        if (openingFragment == null) {
+            return;
+        }
+        if (openingFragment.scrollToRow(rowName)) {
+            return;
+        }
         try {
-            Field listViewField = openingFragment.getClass().getDeclaredField("listView");
+            Field listViewField = findDeclaredField(openingFragment.getClass(), "listView");
+            Field rowField = findDeclaredField(openingFragment.getClass(), rowName);
+            if (listViewField == null || rowField == null) {
+                return;
+            }
             listViewField.setAccessible(true);
-            RecyclerListView listView = (RecyclerListView) listViewField.get(openingFragment);
-            RecyclerListView.IntReturnCallback callback = () -> {
-                int position = -1;
+            rowField.setAccessible(true);
+            Object listObj = listViewField.get(openingFragment);
+            if (!(listObj instanceof RecyclerListView)) {
+                return;
+            }
+            final RecyclerListView listView = (RecyclerListView) listObj;
+            final int initialPos = rowField.getInt(openingFragment);
+            if (initialPos >= 0) {
+                scrollToRecyclerRowImmediate(listView, initialPos);
+            }
+            runOnUIThread(() -> {
                 try {
-                    Field rowField = openingFragment.getClass().getDeclaredField(rowName);
-                    rowField.setAccessible(true);
-                    LinearLayoutManager layoutManager = (LinearLayoutManager) listView.getLayoutManager();
-                    position = rowField.getInt(openingFragment);
-                    layoutManager.scrollToPositionWithOffset(position, dp(60));
-                    rowField.setAccessible(false);
-                    return position;
+                    int pos = rowField.getInt(openingFragment);
+                    if (pos >= 0) {
+                        scrollAndHighlightRecyclerRow(listView, pos, openingFragment.getResourceProvider());
+                    }
                 } catch (Throwable ignore) {
-
                 }
-                return position;
-            };
-            listView.highlightRow(callback);
-            listViewField.setAccessible(false);
+            }, 300);
         } catch (Throwable ignore) {
 
         }

@@ -878,6 +878,8 @@
     <string name="KronoDisableProximitySensor">Вимкнути датчик наближення</string>
     <string name="KronoDisableProximitySensorDesc">Запобігає вимкненню екрана та перемиканню на розмовний динамік під час прослуховування.</string>
     <string name="KronoDoubleTapAction">Дія подвійного торкання повідомлення</string>
+    <string name="KronoDoubleTapReactionEmoji">Емодзі подвійного торкання за замовчуванням</string>
+    <string name="KronoDoubleTapEmojiHintNotReaction">Це емодзі використовується, коли дією подвійного торкання вибрано Реакцію.</string>
     <string name="KronoDoubleTapApplied">Подвійне торкання: %1$s</string>
     <string name="KronoDoubleTapReaction">Швидка реакція (стандартно)</string>
     <string name="KronoEditHistoryCurrent">Поточна версія</string>

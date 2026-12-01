@@ -601,6 +601,8 @@
     <string name="KronoDisableProximitySensor">停用距離感測器</string>
     <string name="KronoDisableProximitySensorDesc">防止播放語音時關閉螢幕或切換至聽筒。</string>
     <string name="KronoDoubleTapAction">雙擊訊息動作</string>
+    <string name="KronoDoubleTapReactionEmoji">雙擊預設表情符號</string>
+    <string name="KronoDoubleTapEmojiHintNotReaction">當雙擊訊息動作設為回應時將使用此表情符號。</string>
     <string name="KronoDoubleTapApplied">雙擊動作：%1$s</string>
     <string name="KronoDoubleTapReaction">快速回應（預設）</string>
     <string name="KronoEditHistoryCurrent">目前版本</string>

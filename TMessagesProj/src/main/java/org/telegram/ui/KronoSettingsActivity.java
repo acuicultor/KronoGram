@@ -19,8 +19,10 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
@@ -31,9 +33,12 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.DocumentObject;
 import org.telegram.messenger.FolderSyncLogger;
+import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.KronoConfig;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.NotificationsController;
@@ -41,14 +46,18 @@ import org.telegram.messenger.NotificationsService;
 import org.telegram.messenger.PushListenerController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
+import org.telegram.messenger.SvgHelper;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.EmojiThemes;
 import org.telegram.ui.ActionBar.INavigationLayout;
+import org.telegram.ui.ActionBar.SimpleActionBarMenu;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.HeaderCell;
 import org.telegram.ui.Cells.ShadowSectionCell;
@@ -56,6 +65,8 @@ import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.Cells.TextSettingsCell;
+import org.telegram.ui.Components.AnimatedEmojiDrawable;
+import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Components.LayoutHelper;
@@ -65,7 +76,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-public class KronoSettingsActivity extends BaseFragment {
+public class KronoSettingsActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
 
     public static final int SECTION_MAIN = 0;
     public static final int SECTION_PRIVACY = 1;
@@ -77,6 +88,15 @@ public class KronoSettingsActivity extends BaseFragment {
     private final int currentSection;
     private RecyclerListView listView;
     private ListAdapter listAdapter;
+    private RecyclerListView searchListView;
+    private ProfileActivity.SearchAdapter searchAdapter;
+    private TextView searchEmptyView;
+    private ActionBarMenuItem searchItem;
+    private boolean isSearching;
+
+    private String pendingScrollRowKey;
+    private boolean pendingScrollExecuted;
+    private Runnable pendingScrollFallbackRunnable;
 
     private int rowCount;
 
@@ -166,6 +186,7 @@ public class KronoSettingsActivity extends BaseFragment {
     private int chatsHeaderRow = -1;
     private int messageSwipeActionRow = -1;
     private int messageDoubleTapActionRow = -1;
+    private int doubleTapReactionEmojiRow = -1;
     private int swipeToEditOwnRow = -1;
     private int confirmSendStickersGifsRow = -1;
     private int confirmSendVoiceRow = -1;
@@ -221,12 +242,17 @@ public class KronoSettingsActivity extends BaseFragment {
     private String voiceModelsStatusText = LocaleController.getString(R.string.KronoChecking);
 
     public KronoSettingsActivity() {
-        this(SECTION_MAIN);
+        this(SECTION_MAIN, null);
     }
 
     public KronoSettingsActivity(int section) {
+        this(section, null);
+    }
+
+    public KronoSettingsActivity(int section, String targetRowKey) {
         super();
         this.currentSection = section;
+        this.pendingScrollRowKey = targetRowKey;
     }
 
     @Override
@@ -235,6 +261,10 @@ public class KronoSettingsActivity extends BaseFragment {
         KronoConfig.loadConfig();
         updateRows();
         if (currentSection == SECTION_CHATS) {
+            getNotificationCenter().addObserver(this, NotificationCenter.reactionsDidLoad);
+            if (getMediaDataController().getReactionsList().isEmpty()) {
+                getMediaDataController().loadReactions(true, null);
+            }
             refreshCacheSize();
         } else if (currentSection == SECTION_AI) {
             refreshVoiceModelsStatus();
@@ -243,15 +273,240 @@ public class KronoSettingsActivity extends BaseFragment {
     }
 
     @Override
+    public void onFragmentDestroy() {
+        super.onFragmentDestroy();
+        if (currentSection == SECTION_CHATS) {
+            getNotificationCenter().removeObserver(this, NotificationCenter.reactionsDidLoad);
+        }
+        if (pendingScrollFallbackRunnable != null) {
+            AndroidUtilities.cancelRunOnUIThread(pendingScrollFallbackRunnable);
+            pendingScrollFallbackRunnable = null;
+        }
+    }
+
+    @Override
+    public void didReceivedNotification(int id, int account, Object... args) {
+        if (id == NotificationCenter.reactionsDidLoad && currentSection == SECTION_CHATS) {
+            if (listAdapter != null && doubleTapReactionEmojiRow >= 0) {
+                listAdapter.notifyItemChanged(doubleTapReactionEmojiRow);
+            }
+        }
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
         if ((currentSection == SECTION_NOTIFICATIONS || currentSection == SECTION_PRIVACY || currentSection == SECTION_APPEARANCE) && listAdapter != null) {
             listAdapter.notifyDataSetChanged();
+            if (!TextUtils.isEmpty(pendingScrollRowKey) && !pendingScrollExecuted && listView != null) {
+                listView.post(this::scrollToPendingRowPositionImmediate);
+            }
         } else if (currentSection == SECTION_CHATS) {
+            if (listAdapter != null && doubleTapReactionEmojiRow >= 0) {
+                listAdapter.notifyItemChanged(doubleTapReactionEmojiRow);
+            }
             refreshCacheSize();
         } else if (currentSection == SECTION_AI) {
             refreshVoiceModelsStatus();
         }
+    }
+
+    @Override
+    public boolean onBackPressed(boolean invoked) {
+        if (simpleActionBar != null && simpleActionBar.isSearchFieldVisible()) {
+            if (invoked) {
+                simpleActionBar.closeSearchField();
+            }
+            return false;
+        }
+        return super.onBackPressed(invoked);
+    }
+
+    @Override
+    public boolean scrollToRow(String rowName) {
+        if (TextUtils.isEmpty(rowName)) {
+            return false;
+        }
+        if (rowName.equals(pendingScrollRowKey) && !pendingScrollExecuted) {
+            return true;
+        }
+        pendingScrollRowKey = rowName;
+        pendingScrollExecuted = false;
+        schedulePendingRowScroll(false);
+        return true;
+    }
+
+    @Override
+    public void onTransitionAnimationEnd(boolean isOpen, boolean backward) {
+        super.onTransitionAnimationEnd(isOpen, backward);
+        if (isOpen && !TextUtils.isEmpty(pendingScrollRowKey) && !pendingScrollExecuted) {
+            performPendingRowScrollAndHighlight();
+        }
+    }
+
+    private int resolveRowPosition(String rowKey) {
+        if (TextUtils.isEmpty(rowKey)) {
+            return -1;
+        }
+        switch (rowKey) {
+            // Main section
+            case "privacyCategoryRow": return privacyCategoryRow;
+            case "appearanceCategoryRow": return appearanceCategoryRow;
+            case "chatsCategoryRow": return chatsCategoryRow;
+            case "aiCategoryRow": return aiCategoryRow;
+            case "notificationsCategoryRow": return notificationsCategoryRow;
+            case "backupCategoryRow": return backupCategoryRow;
+            case "checkUpdatesNowRow": return checkUpdatesNowRow;
+            case "autoCheckUpdatesRow": return autoCheckUpdatesRow;
+            // Privacy section
+            case "ghostMasterRow": return ghostMasterRow;
+            case "ghostDontReadMessagesRow": return ghostDontReadMessagesRow;
+            case "ghostDontReadStoriesRow": return ghostDontReadStoriesRow;
+            case "ghostDontSendTypingRow": return ghostDontSendTypingRow;
+            case "ghostDontSendOnlineRow": return ghostDontSendOnlineRow;
+            case "hiddenVaultOpenRow": return hiddenVaultOpenRow;
+            case "hiddenVaultLockMethodRow": return hiddenVaultLockMethodRow;
+            case "hiddenVaultBiometricRow": return hiddenVaultBiometricRow;
+            case "hiddenVaultMuteNotifRow": return hiddenVaultMuteNotifRow;
+            case "hiddenVaultHideFolderChatsRow": return hiddenVaultHideFolderChatsRow;
+            case "hiddenVaultAutoLockRow": return hiddenVaultAutoLockRow;
+            case "hidePhoneNumberRow": return hidePhoneNumberRow;
+            case "hideChatListNamesRow": return hideChatListNamesRow;
+            case "blockSecretChatsRow": return blockSecretChatsRow;
+            case "antiDeleteMessagesRow": return antiDeleteMessagesRow;
+            case "antiDeleteExcludeChannelsRow": return antiDeleteExcludeChannelsRow;
+            case "saveEditHistoryRow": return saveEditHistoryRow;
+            case "confirmBeforeCallRow": return confirmBeforeCallRow;
+            case "unlimitedViewOnceRow": return unlimitedViewOnceRow;
+            case "viewOnceAllowSaveRow": return viewOnceAllowSaveRow;
+            case "allowRestrictedContentBypassRow": return allowRestrictedContentBypassRow;
+            case "zeroTelemetryRow": return zeroTelemetryRow;
+            case "blockTelegramTelemetryRow": return blockTelegramTelemetryRow;
+            case "disableFirebaseAnalyticsRow": return disableFirebaseAnalyticsRow;
+            case "blockSponsoredMessagesRow": return blockSponsoredMessagesRow;
+            case "stripUrlTrackersRow": return stripUrlTrackersRow;
+            case "disableFirebasePushRow": return disableFirebasePushRow;
+            // Appearance section
+            case "openThemesRow": return openThemesRow;
+            case "themeEditorRow": return themeEditorRow;
+            case "monetThemeRow": return monetThemeRow;
+            case "uiStyleRow": return uiStyleRow;
+            case "glassModeRow": return glassModeRow;
+            case "glassSettingsBarRow": return glassSettingsBarRow;
+            case "glassSearchBarsRow": return glassSearchBarsRow;
+            case "glassBottomBarRow": return glassBottomBarRow;
+            case "glassChatBarsRow": return glassChatBarsRow;
+            case "hideContactsTabRow": return hideContactsTabRow;
+            case "hideStoriesRow": return hideStoriesRow;
+            case "showIdAndDcRow": return showIdAndDcRow;
+            case "disableTitleMarqueeRow": return disableTitleMarqueeRow;
+            case "smoothSplashAnimationRow": return smoothSplashAnimationRow;
+            // Chats, Folders & Storage section
+            case "tabModeRow": return tabModeRow;
+            case "tabStyleRow": return tabStyleRow;
+            case "tabStyleStrokeRow": return tabStyleStrokeRow;
+            case "hideTabsCountersRow": return hideTabsCountersRow;
+            case "folderNameInHeaderRow": return folderNameInHeaderRow;
+            case "disableTabsSwipeRow": return disableTabsSwipeRow;
+            case "infiniteFolderScrollRow": return infiniteFolderScrollRow;
+            case "showFavoritesFolderRow": return showFavoritesFolderRow;
+            case "hideAllChatsTabRow": return hideAllChatsTabRow;
+            case "autoSendFolderLogsRow": return autoSendFolderLogsRow;
+            case "sendFolderLogsNowRow": return sendFolderLogsNowRow;
+            case "messageSwipeActionRow": return messageSwipeActionRow;
+            case "messageDoubleTapActionRow": return messageDoubleTapActionRow;
+            case "doubleTapReactionEmojiRow": return doubleTapReactionEmojiRow;
+            case "swipeToEditOwnRow": return swipeToEditOwnRow;
+            case "confirmSendStickersGifsRow": return confirmSendStickersGifsRow;
+            case "confirmSendVoiceRow": return confirmSendVoiceRow;
+            case "disableNextVoiceAutoplayRow": return disableNextVoiceAutoplayRow;
+            case "disableProximitySensorRow": return disableProximitySensorRow;
+            case "pauseVideoOnBackgroundRow": return pauseVideoOnBackgroundRow;
+            case "deleteForAllDefaultRow": return deleteForAllDefaultRow;
+            case "showTimeWithSecondsRow": return showTimeWithSecondsRow;
+            case "unlimitedPinnedChatsRow": return unlimitedPinnedChatsRow;
+            case "quickGoToMessageRow": return quickGoToMessageRow;
+            case "longClickMediaMenuRow": return longClickMediaMenuRow;
+            case "disablePullToNextChannelRow": return disablePullToNextChannelRow;
+            case "spoilerWordsToggleRow": return spoilerWordsToggleRow;
+            case "spoilerWordsEditRow": return spoilerWordsEditRow;
+            case "downloadSpeedBoostRow": return downloadSpeedBoostRow;
+            case "keepOriginalFilenameRow": return keepOriginalFilenameRow;
+            case "clearCacheNowRow": return clearCacheNowRow;
+            case "openStorageUsageRow": return openStorageUsageRow;
+            // AI & Translation section
+            case "freeVoiceTranscriptionRow": return freeVoiceTranscriptionRow;
+            case "voiceTranscriptionModeRow": return voiceTranscriptionModeRow;
+            case "voiceTranscriptionLanguageRow": return voiceTranscriptionLanguageRow;
+            case "voiceTranscriptionModelsRow": return voiceTranscriptionModelsRow;
+            case "freeChatTranslationRow": return freeChatTranslationRow;
+            case "translationProviderRow": return translationProviderRow;
+            // Notifications & Diagnostics section
+            case "persistentForegroundServiceRow": return persistentForegroundServiceRow;
+            case "backgroundPushConnectionRow": return backgroundPushConnectionRow;
+            case "diagPlayServicesRow": return diagPlayServicesRow;
+            case "diagFcmStatusRow": return diagFcmStatusRow;
+            case "diagFcmTokenRow": return diagFcmTokenRow;
+            case "diagNotifPermRow": return diagNotifPermRow;
+            case "diagBatteryOptRow": return diagBatteryOptRow;
+            case "diagServiceRunningRow": return diagServiceRunningRow;
+            case "diagLastPushRow": return diagLastPushRow;
+            case "diagRefreshPushRow": return diagRefreshPushRow;
+            case "diagTestNotificationRow": return diagTestNotificationRow;
+            case "diagSystemBatteryRow": return diagSystemBatteryRow;
+            default: return -1;
+        }
+    }
+
+    private void scrollToPendingRowPositionImmediate() {
+        if (listView == null || TextUtils.isEmpty(pendingScrollRowKey)) {
+            return;
+        }
+        int pos = resolveRowPosition(pendingScrollRowKey);
+        if (pos >= 0) {
+            AndroidUtilities.scrollToRecyclerRowImmediate(listView, pos);
+        }
+    }
+
+    private void performPendingRowScrollAndHighlight() {
+        if (pendingScrollFallbackRunnable != null) {
+            AndroidUtilities.cancelRunOnUIThread(pendingScrollFallbackRunnable);
+            pendingScrollFallbackRunnable = null;
+        }
+        if (listView == null || TextUtils.isEmpty(pendingScrollRowKey)) {
+            return;
+        }
+        int pos = resolveRowPosition(pendingScrollRowKey);
+        pendingScrollExecuted = true;
+        pendingScrollRowKey = null;
+        if (pos >= 0) {
+            AndroidUtilities.scrollAndHighlightRecyclerRow(listView, pos, resourceProvider);
+        }
+    }
+
+    private void schedulePendingRowScroll(boolean fromCreateView) {
+        if (TextUtils.isEmpty(pendingScrollRowKey) || listView == null) {
+            return;
+        }
+        listView.post(this::scrollToPendingRowPositionImmediate);
+        if (pendingScrollFallbackRunnable != null) {
+            AndroidUtilities.cancelRunOnUIThread(pendingScrollFallbackRunnable);
+        }
+        pendingScrollFallbackRunnable = () -> {
+            pendingScrollFallbackRunnable = null;
+            if (!pendingScrollExecuted && !TextUtils.isEmpty(pendingScrollRowKey)) {
+                performPendingRowScrollAndHighlight();
+            }
+        };
+        AndroidUtilities.runOnUIThread(pendingScrollFallbackRunnable, fromCreateView ? 380 : 120);
+    }
+
+    private void updateSearchEmptyVisibility() {
+        if (searchEmptyView == null || searchAdapter == null) {
+            return;
+        }
+        boolean showEmpty = isSearching && searchAdapter.isEmptySearchResult();
+        searchEmptyView.setVisibility(showEmpty ? View.VISIBLE : View.GONE);
     }
 
     private void refreshVoiceModelsStatus() {
@@ -371,6 +626,7 @@ public class KronoSettingsActivity extends BaseFragment {
         chatsHeaderRow = -1;
         messageSwipeActionRow = -1;
         messageDoubleTapActionRow = -1;
+        doubleTapReactionEmojiRow = -1;
         swipeToEditOwnRow = -1;
         confirmSendStickersGifsRow = -1;
         confirmSendVoiceRow = -1;
@@ -506,6 +762,7 @@ public class KronoSettingsActivity extends BaseFragment {
             chatsHeaderRow = rowCount++;
             messageSwipeActionRow = rowCount++;
             messageDoubleTapActionRow = rowCount++;
+            doubleTapReactionEmojiRow = rowCount++;
             swipeToEditOwnRow = rowCount++;
             confirmSendStickersGifsRow = rowCount++;
             confirmSendVoiceRow = rowCount++;
@@ -605,10 +862,61 @@ public class KronoSettingsActivity extends BaseFragment {
             @Override
             public void onItemClick(int id) {
                 if (id == -1) {
-                    finishFragment();
+                    if (simpleActionBar.isSearchFieldVisible()) {
+                        simpleActionBar.closeSearchField();
+                    } else {
+                        finishFragment();
+                    }
                 }
             }
         });
+
+        SimpleActionBarMenu menu = simpleActionBar.createMenu();
+        searchItem = menu.addItem(1, R.drawable.outline_header_search, resourceProvider)
+                .setIsSearchField(true)
+                .setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
+                    @Override
+                    public void onSearchExpand() {
+                        isSearching = true;
+                        if (searchAdapter != null) {
+                            searchAdapter.search("");
+                        }
+                        if (listView != null) {
+                            listView.setVisibility(View.GONE);
+                        }
+                        if (searchListView != null) {
+                            searchListView.setVisibility(View.VISIBLE);
+                            searchListView.scrollToPosition(0);
+                        }
+                        updateSearchEmptyVisibility();
+                    }
+
+                    @Override
+                    public void onSearchCollapse() {
+                        isSearching = false;
+                        if (searchAdapter != null) {
+                            searchAdapter.search("");
+                        }
+                        if (searchListView != null) {
+                            searchListView.setVisibility(View.GONE);
+                        }
+                        if (searchEmptyView != null) {
+                            searchEmptyView.setVisibility(View.GONE);
+                        }
+                        if (listView != null) {
+                            listView.setVisibility(View.VISIBLE);
+                        }
+                    }
+
+                    @Override
+                    public void onTextChanged(EditText editText) {
+                        if (searchAdapter != null) {
+                            searchAdapter.search(editText.getText().toString());
+                        }
+                    }
+                });
+        searchItem.setSearchFieldHint(LocaleController.getString(R.string.Search));
+        searchItem.setContentDescription(LocaleController.getString(R.string.Search));
 
         FrameLayout frameLayout = new FrameLayout(context);
         frameLayout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
@@ -864,6 +1172,14 @@ public class KronoSettingsActivity extends BaseFragment {
                 showMessageSwipeActionDialog();
             } else if (position == messageDoubleTapActionRow) {
                 showMessageDoubleTapActionDialog();
+            } else if (position == doubleTapReactionEmojiRow) {
+                presentFragment(new ReactionsDoubleTapManageActivity());
+                if (KronoConfig.messageDoubleTapAction != KronoConfig.DOUBLE_TAP_ACTION_REACTION) {
+                    BulletinFactory.of(this).createSimpleBulletin(
+                            R.raw.info,
+                            LocaleController.getString(R.string.KronoDoubleTapEmojiHintNotReaction)
+                    ).show();
+                }
             } else if (position == swipeToEditOwnRow) {
                 KronoConfig.setSwipeToEditOwnMessage(!KronoConfig.swipeToEditOwnMessage);
                 if (view instanceof TextCheckCell) {
@@ -1088,6 +1404,61 @@ public class KronoSettingsActivity extends BaseFragment {
                 sendTestLocalNotification();
             }
         });
+
+        searchAdapter = new ProfileActivity.SearchAdapter(this, context, true) {
+            @Override
+            public void notifyDataSetChanged() {
+                super.notifyDataSetChanged();
+                updateSearchEmptyVisibility();
+            }
+        };
+
+        searchListView = new RecyclerListView(context);
+        searchListView.setSections();
+        searchListView.setSectionsDrawBackground(true);
+        searchListView.setClipToPadding(false);
+        searchListView.setPadding(0, AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight(), 0, 0);
+        searchListView.setVerticalScrollBarEnabled(false);
+        searchListView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
+        searchListView.setAdapter(searchAdapter);
+        searchListView.setVisibility(View.GONE);
+        searchListView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
+                if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
+                    AndroidUtilities.hideKeyboard(fragmentView);
+                }
+            }
+        });
+        searchListView.setOnItemClickListener((view, position) -> {
+            ProfileActivity.SearchAdapter.SearchResult result = searchAdapter.getKronoResultAt(position);
+            if (result == null) {
+                return;
+            }
+            AndroidUtilities.hideKeyboard(fragmentView);
+            if (result.kronoSection == currentSection) {
+                simpleActionBar.closeSearchField(true);
+                if (!TextUtils.isEmpty(result.rowName)) {
+                    scrollToRow(result.rowName);
+                }
+            } else {
+                result.open(getParentLayout());
+            }
+        });
+        frameLayout.addView(searchListView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT));
+
+        searchEmptyView = new TextView(context);
+        searchEmptyView.setText(LocaleController.getString(R.string.SettingsNoResults));
+        searchEmptyView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        searchEmptyView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+        searchEmptyView.setGravity(Gravity.CENTER);
+        searchEmptyView.setPadding(AndroidUtilities.dp(32), AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight(), AndroidUtilities.dp(32), 0);
+        searchEmptyView.setVisibility(View.GONE);
+        frameLayout.addView(searchEmptyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
+
+        if (!TextUtils.isEmpty(pendingScrollRowKey)) {
+            schedulePendingRowScroll(true);
+        }
 
         return fragmentView;
     }
@@ -1405,8 +1776,13 @@ public class KronoSettingsActivity extends BaseFragment {
         builder.setTitle(LocaleController.getString(R.string.KronoDoubleTapAction));
         builder.setItems(items, (dialog, which) -> {
             KronoConfig.setMessageDoubleTapAction(which);
-            if (listAdapter != null && messageDoubleTapActionRow >= 0) {
-                listAdapter.notifyItemChanged(messageDoubleTapActionRow);
+            if (listAdapter != null) {
+                if (messageDoubleTapActionRow >= 0) {
+                    listAdapter.notifyItemChanged(messageDoubleTapActionRow);
+                }
+                if (doubleTapReactionEmojiRow >= 0) {
+                    listAdapter.notifyItemChanged(doubleTapReactionEmojiRow);
+                }
             }
             dialog.dismiss();
             BulletinFactory.of(this).createSimpleBulletin(R.drawable.menu_reply, LocaleController.formatString(R.string.KronoDoubleTapApplied, KronoConfig.getMessageDoubleTapActionName())).show();
@@ -1852,7 +2228,7 @@ public class KronoSettingsActivity extends BaseFragment {
                 return false;
             }
             int type = holder.getItemViewType();
-            return type == 1 || type == 2 || type == 3;
+            return type == 1 || type == 2 || type == 3 || type == 6;
         }
 
         @Override
@@ -1912,6 +2288,8 @@ public class KronoSettingsActivity extends BaseFragment {
                        position == diagLastPushRow || position == diagRefreshPushRow ||
                        position == diagTestNotificationRow || position == diagSystemBatteryRow) {
                 return 3; // TextSettingsCell
+            } else if (position == doubleTapReactionEmojiRow) {
+                return 6; // Dedicated TextSettingsCell with quick-reaction emoji BackupImageView
             } else if (position == updatesDividerRow || position == tabsDividerRow || position == chatsDividerRow || position == notifDividerRow) {
                 return 5; // ShadowSectionCell
             }
@@ -1943,6 +2321,7 @@ public class KronoSettingsActivity extends BaseFragment {
                     }
                     break;
                 case 3:
+                case 6:
                     view = new TextSettingsCell(mContext);
                     if (flatClassic) {
                         view.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
@@ -2263,6 +2642,9 @@ public class KronoSettingsActivity extends BaseFragment {
                 } else if (position == diagSystemBatteryRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoDiagSystemBattery), LocaleController.getString(R.string.KronoOpen), false);
                 }
+            } else if (type == 6) {
+                TextSettingsCell settingsCell = (TextSettingsCell) holder.itemView;
+                bindDoubleTapReactionEmojiCell(settingsCell);
             } else if (type == 4) {
                 TextInfoPrivacyCell infoCell = (TextInfoPrivacyCell) holder.itemView;
                 if (position == updatesInfoRow) {
@@ -2288,5 +2670,63 @@ public class KronoSettingsActivity extends BaseFragment {
                 }
             }
         }
+    }
+
+    private void bindDoubleTapReactionEmojiCell(TextSettingsCell cell) {
+        if (cell == null) {
+            return;
+        }
+        final String title = LocaleController.getString(R.string.KronoDoubleTapReactionEmoji);
+        final boolean isReactionMode = KronoConfig.messageDoubleTapAction == KronoConfig.DOUBLE_TAP_ACTION_REACTION;
+        cell.setAlpha(isReactionMode ? 1.0f : 0.6f);
+
+        final BackupImageView imageView = cell.getValueBackupImageView();
+        if (imageView.getImageReceiver() != null && imageView.getImageReceiver().getDrawable() instanceof AnimatedEmojiDrawable) {
+            ((AnimatedEmojiDrawable) imageView.getImageReceiver().getDrawable()).removeView(imageView);
+        }
+
+        final MediaDataController mediaDataController = MediaDataController.getInstance(currentAccount);
+        String reaction = mediaDataController.getDoubleTapReaction();
+        if (TextUtils.isEmpty(reaction)) {
+            reaction = MessagesController.getEmojiSettings(currentAccount).getString("reaction_on_double_tap", null);
+        }
+
+        if (!TextUtils.isEmpty(reaction)) {
+            if (reaction.startsWith("animated_")) {
+                try {
+                    final long documentId = Long.parseLong(reaction.substring(9));
+                    cell.setText(title, true);
+                    final AnimatedEmojiDrawable drawable = AnimatedEmojiDrawable.make(currentAccount, AnimatedEmojiDrawable.CACHE_TYPE_KEYBOARD, documentId);
+                    drawable.addView(imageView);
+                    imageView.setVisibility(View.VISIBLE);
+                    imageView.setImageDrawable(drawable);
+                    return;
+                } catch (Exception ignore) {
+                }
+            } else {
+                final TLRPC.TL_availableReaction availableReaction = mediaDataController.getReactionsMap().get(reaction);
+                if (availableReaction != null && availableReaction.static_icon != null && availableReaction.center_icon != null) {
+                    cell.setText(title, true);
+                    final SvgHelper.SvgDrawable svgThumb = DocumentObject.getSvgThumb(availableReaction.static_icon.thumbs, Theme.key_windowBackgroundGray, 1.0f);
+                    imageView.setVisibility(View.VISIBLE);
+                    imageView.getImageReceiver().setImage(
+                            ImageLocation.getForDocument(availableReaction.center_icon),
+                            "100_100_lastreactframe",
+                            svgThumb,
+                            "webp",
+                            availableReaction,
+                            1
+                    );
+                    return;
+                }
+            }
+        }
+
+        imageView.clearImage();
+        imageView.setVisibility(View.GONE);
+        String fallbackValue = (!TextUtils.isEmpty(reaction) && !reaction.startsWith("animated_"))
+                ? reaction
+                : LocaleController.getString(R.string.KronoDefault);
+        cell.setTextAndValue(title, fallbackValue, true);
     }
 }

@@ -1936,6 +1936,8 @@
     <string name="KronoDisableProximitySensor">Desactivar sensor de proximidad</string>
     <string name="KronoDisableProximitySensorDesc">Evita que la pantalla se apague o cambie al auricular al reproducir notas de voz.</string>
     <string name="KronoDoubleTapAction">Acción de doble toque en mensaje</string>
+    <string name="KronoDoubleTapReactionEmoji">Emoji de doble toque por defecto</string>
+    <string name="KronoDoubleTapEmojiHintNotReaction">Este emoji se usa cuando la acción de doble toque está configurada en Reacción.</string>
     <string name="KronoDoubleTapApplied">Doble toque: %1$s</string>
     <string name="KronoDoubleTapReaction">Reacción rápida (predeterminada)</string>
     <string name="KronoEditHistoryCurrent">Versión actual</string>

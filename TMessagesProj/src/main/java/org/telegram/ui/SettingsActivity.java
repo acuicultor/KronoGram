@@ -911,6 +911,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             }
             return;
         } else if (item.instanceOf(SettingsSearchCell.Factory.class)) {
+            AndroidUtilities.hideKeyboard(fragmentView);
             if (item.object instanceof ProfileActivity.SearchAdapter.SearchResult) {
                 final ProfileActivity.SearchAdapter.SearchResult r = (ProfileActivity.SearchAdapter.SearchResult) item.object;
                 r.open(getParentLayout());

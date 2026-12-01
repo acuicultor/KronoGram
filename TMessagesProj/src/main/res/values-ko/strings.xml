@@ -1738,6 +1738,8 @@
     <string name="KronoDisableProximitySensor">근접 센서 비활성화</string>
     <string name="KronoDisableProximitySensorDesc">음성 재생 중 화면이 꺼지거나 수화기로 전환되는 것을 방지합니다.</string>
     <string name="KronoDoubleTapAction">메시지 더블 탭 동작</string>
+    <string name="KronoDoubleTapReactionEmoji">기본 더블 탭 이모지</string>
+    <string name="KronoDoubleTapEmojiHintNotReaction">이 이모지는 더블 탭 동작이 반응으로 설정된 경우 사용됩니다.</string>
     <string name="KronoDoubleTapApplied">더블 탭 동작: %1$s</string>
     <string name="KronoDoubleTapReaction">빠른 반응 (기본값)</string>
     <string name="KronoEditHistoryCurrent">현재 버전</string>

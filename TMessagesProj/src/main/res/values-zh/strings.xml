@@ -601,6 +601,8 @@
     <string name="KronoDisableProximitySensor">禁用距离传感器</string>
     <string name="KronoDisableProximitySensorDesc">防止播放语音时息屏或切换至听筒。</string>
     <string name="KronoDoubleTapAction">双击消息操作</string>
+    <string name="KronoDoubleTapReactionEmoji">双击默认表情</string>
+    <string name="KronoDoubleTapEmojiHintNotReaction">当双击消息操作设为回应时将使用此表情。</string>
     <string name="KronoDoubleTapApplied">双击操作：%1$s</string>
     <string name="KronoDoubleTapReaction">快速回应（默认）</string>
     <string name="KronoEditHistoryCurrent">当前版本</string>

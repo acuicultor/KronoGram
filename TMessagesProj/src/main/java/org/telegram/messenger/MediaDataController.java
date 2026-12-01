@@ -8770,6 +8770,14 @@ public class MediaDataController extends BaseController {
         doubleTapReaction = reaction;
     }
 
+    public void reloadDoubleTapReactionFromDisk() {
+        doubleTapReaction = null;
+        String savedReaction = MessagesController.getEmojiSettings(currentAccount).getString("reaction_on_double_tap", null);
+        if (savedReaction != null && (getReactionsMap().get(savedReaction) != null || savedReaction.startsWith("animated_"))) {
+            doubleTapReaction = savedReaction;
+        }
+    }
+
     public List<TLRPC.TL_availableReaction> getEnabledReactionsList() {
         return enabledReactionsList;
     }

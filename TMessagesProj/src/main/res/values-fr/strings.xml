@@ -601,6 +601,8 @@
     <string name="KronoDisableProximitySensor">Désactiver le capteur de proximité</string>
     <string name="KronoDisableProximitySensorDesc">Empêche l\'écran de s\'éteindre ou de basculer vers l\'écouteur pendant la lecture vocale.</string>
     <string name="KronoDoubleTapAction">Action du double appui sur un message</string>
+    <string name="KronoDoubleTapReactionEmoji">Emoji par défaut du double appui</string>
+    <string name="KronoDoubleTapEmojiHintNotReaction">Cet emoji est utilisé lorsque l\'action du double appui est définie sur Réaction.</string>
     <string name="KronoDoubleTapApplied">Double appui : %1$s</string>
     <string name="KronoDoubleTapReaction">Réaction rapide (par défaut)</string>
     <string name="KronoEditHistoryCurrent">Version actuelle</string>

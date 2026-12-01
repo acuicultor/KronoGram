@@ -12296,6 +12296,8 @@
     <string name="KronoDisableProximitySensor">Disable proximity sensor</string>
     <string name="KronoDisableProximitySensorDesc">Prevent the screen from turning off or switching to earpiece during voice playback.</string>
     <string name="KronoDoubleTapAction">Double-tap message action</string>
+    <string name="KronoDoubleTapReactionEmoji">Default double-tap emoji</string>
+    <string name="KronoDoubleTapEmojiHintNotReaction">This emoji is used when the double-tap action is set to Reaction.</string>
     <string name="KronoDoubleTapApplied">Double-tap action: %1$s</string>
     <string name="KronoDoubleTapReaction">Quick reaction (default)</string>
     <string name="KronoEditHistoryCurrent">Current version</string>
