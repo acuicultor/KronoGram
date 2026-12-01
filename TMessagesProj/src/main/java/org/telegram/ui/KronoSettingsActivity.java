@@ -88,6 +88,11 @@ public class KronoSettingsActivity extends BaseFragment {
     private int aiCategoryRow = -1;
     private int notificationsCategoryRow = -1;
     private int backupCategoryRow = -1;
+    private int updatesDividerRow = -1;
+    private int updatesHeaderRow = -1;
+    private int checkUpdatesNowRow = -1;
+    private int autoCheckUpdatesRow = -1;
+    private int updatesInfoRow = -1;
 
     // Privacy section rows
     private int ghostHeaderRow = -1;
@@ -111,6 +116,8 @@ public class KronoSettingsActivity extends BaseFragment {
     private int blockSecretChatsRow = -1;
     private int antiDeleteMessagesRow = -1;
     private int antiDeleteExcludeChannelsRow = -1;
+    private int saveEditHistoryRow = -1;
+    private int confirmBeforeCallRow = -1;
     private int unlimitedViewOnceRow = -1;
     private int viewOnceAllowSaveRow = -1;
     private int allowRestrictedContentBypassRow = -1;
@@ -138,6 +145,8 @@ public class KronoSettingsActivity extends BaseFragment {
     private int disableTitleMarqueeRow = -1;
     private int smoothSplashAnimationRow = -1;
     private int hideContactsTabRow = -1;
+    private int hideStoriesRow = -1;
+    private int showIdAndDcRow = -1;
     private int themeInfoRow = -1;
 
     // Chats, Folders & Storage section rows
@@ -156,7 +165,13 @@ public class KronoSettingsActivity extends BaseFragment {
     private int tabsDividerRow = -1;
     private int chatsHeaderRow = -1;
     private int messageSwipeActionRow = -1;
+    private int messageDoubleTapActionRow = -1;
     private int swipeToEditOwnRow = -1;
+    private int confirmSendStickersGifsRow = -1;
+    private int confirmSendVoiceRow = -1;
+    private int disableNextVoiceAutoplayRow = -1;
+    private int disableProximitySensorRow = -1;
+    private int pauseVideoOnBackgroundRow = -1;
     private int deleteForAllDefaultRow = -1;
     private int showTimeWithSecondsRow = -1;
     private int unlimitedPinnedChatsRow = -1;
@@ -281,6 +296,11 @@ public class KronoSettingsActivity extends BaseFragment {
         aiCategoryRow = -1;
         notificationsCategoryRow = -1;
         backupCategoryRow = -1;
+        updatesDividerRow = -1;
+        updatesHeaderRow = -1;
+        checkUpdatesNowRow = -1;
+        autoCheckUpdatesRow = -1;
+        updatesInfoRow = -1;
 
         ghostHeaderRow = -1;
         ghostMasterRow = -1;
@@ -303,6 +323,8 @@ public class KronoSettingsActivity extends BaseFragment {
         blockSecretChatsRow = -1;
         antiDeleteMessagesRow = -1;
         antiDeleteExcludeChannelsRow = -1;
+        saveEditHistoryRow = -1;
+        confirmBeforeCallRow = -1;
         unlimitedViewOnceRow = -1;
         viewOnceAllowSaveRow = -1;
         allowRestrictedContentBypassRow = -1;
@@ -329,6 +351,8 @@ public class KronoSettingsActivity extends BaseFragment {
         disableTitleMarqueeRow = -1;
         smoothSplashAnimationRow = -1;
         hideContactsTabRow = -1;
+        hideStoriesRow = -1;
+        showIdAndDcRow = -1;
         themeInfoRow = -1;
 
         tabsHeaderRow = -1;
@@ -346,7 +370,13 @@ public class KronoSettingsActivity extends BaseFragment {
         tabsDividerRow = -1;
         chatsHeaderRow = -1;
         messageSwipeActionRow = -1;
+        messageDoubleTapActionRow = -1;
         swipeToEditOwnRow = -1;
+        confirmSendStickersGifsRow = -1;
+        confirmSendVoiceRow = -1;
+        disableNextVoiceAutoplayRow = -1;
+        disableProximitySensorRow = -1;
+        pauseVideoOnBackgroundRow = -1;
         deleteForAllDefaultRow = -1;
         showTimeWithSecondsRow = -1;
         unlimitedPinnedChatsRow = -1;
@@ -401,6 +431,11 @@ public class KronoSettingsActivity extends BaseFragment {
             aiCategoryRow = rowCount++;
             notificationsCategoryRow = rowCount++;
             backupCategoryRow = rowCount++;
+            updatesDividerRow = rowCount++;
+            updatesHeaderRow = rowCount++;
+            checkUpdatesNowRow = rowCount++;
+            autoCheckUpdatesRow = rowCount++;
+            updatesInfoRow = rowCount++;
         } else if (currentSection == SECTION_PRIVACY) {
             ghostHeaderRow = rowCount++;
             ghostMasterRow = rowCount++;
@@ -423,6 +458,8 @@ public class KronoSettingsActivity extends BaseFragment {
             blockSecretChatsRow = rowCount++;
             antiDeleteMessagesRow = rowCount++;
             antiDeleteExcludeChannelsRow = rowCount++;
+            saveEditHistoryRow = rowCount++;
+            confirmBeforeCallRow = rowCount++;
             unlimitedViewOnceRow = rowCount++;
             viewOnceAllowSaveRow = rowCount++;
             allowRestrictedContentBypassRow = rowCount++;
@@ -447,6 +484,8 @@ public class KronoSettingsActivity extends BaseFragment {
             glassBottomBarRow = rowCount++;
             glassChatBarsRow = rowCount++;
             hideContactsTabRow = rowCount++;
+            hideStoriesRow = rowCount++;
+            showIdAndDcRow = rowCount++;
             disableTitleMarqueeRow = rowCount++;
             smoothSplashAnimationRow = rowCount++;
             themeInfoRow = rowCount++;
@@ -466,7 +505,13 @@ public class KronoSettingsActivity extends BaseFragment {
             tabsDividerRow = rowCount++;
             chatsHeaderRow = rowCount++;
             messageSwipeActionRow = rowCount++;
+            messageDoubleTapActionRow = rowCount++;
             swipeToEditOwnRow = rowCount++;
+            confirmSendStickersGifsRow = rowCount++;
+            confirmSendVoiceRow = rowCount++;
+            disableNextVoiceAutoplayRow = rowCount++;
+            disableProximitySensorRow = rowCount++;
+            pauseVideoOnBackgroundRow = rowCount++;
             deleteForAllDefaultRow = rowCount++;
             showTimeWithSecondsRow = rowCount++;
             unlimitedPinnedChatsRow = rowCount++;
@@ -593,6 +638,13 @@ public class KronoSettingsActivity extends BaseFragment {
                 presentFragment(new KronoSettingsActivity(SECTION_NOTIFICATIONS));
             } else if (position == backupCategoryRow) {
                 presentFragment(new KronoBackupActivity());
+            } else if (position == checkUpdatesNowRow) {
+                org.telegram.messenger.KronoUpdater.checkForUpdates(this, true);
+            } else if (position == autoCheckUpdatesRow) {
+                KronoConfig.setAutoCheckUpdates(!KronoConfig.autoCheckUpdates);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.autoCheckUpdates);
+                }
             } else if (position == ghostMasterRow) {
                 boolean newState = !KronoConfig.ghostMode;
                 KronoConfig.setGhostMode(newState);
@@ -688,6 +740,16 @@ public class KronoSettingsActivity extends BaseFragment {
                 if (view instanceof TextCheckCell) {
                     ((TextCheckCell) view).setChecked(KronoConfig.antiDeleteExcludeChannels);
                 }
+            } else if (position == saveEditHistoryRow) {
+                KronoConfig.setSaveEditHistory(!KronoConfig.saveEditHistory);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.saveEditHistory);
+                }
+            } else if (position == confirmBeforeCallRow) {
+                KronoConfig.setConfirmBeforeCall(!KronoConfig.confirmBeforeCall);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.confirmBeforeCall);
+                }
             } else if (position == unlimitedViewOnceRow) {
                 KronoConfig.setUnlimitedViewOnce(!KronoConfig.unlimitedViewOnce);
                 if (view instanceof TextCheckCell) {
@@ -773,6 +835,17 @@ public class KronoSettingsActivity extends BaseFragment {
                     ((TextCheckCell) view).setChecked(KronoConfig.hideContactsTab);
                 }
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.contactsTabVisibleToggled);
+            } else if (position == hideStoriesRow) {
+                KronoConfig.setHideStories(!KronoConfig.hideStories);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.hideStories);
+                }
+                getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
+            } else if (position == showIdAndDcRow) {
+                KronoConfig.setShowIdAndDc(!KronoConfig.showIdAndDc);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.showIdAndDc);
+                }
             } else if (position == disableTitleMarqueeRow) {
                 KronoConfig.setDisableTitleMarquee(!KronoConfig.disableTitleMarquee);
                 if (view instanceof TextCheckCell) {
@@ -789,10 +862,37 @@ public class KronoSettingsActivity extends BaseFragment {
                 }
             } else if (position == messageSwipeActionRow) {
                 showMessageSwipeActionDialog();
+            } else if (position == messageDoubleTapActionRow) {
+                showMessageDoubleTapActionDialog();
             } else if (position == swipeToEditOwnRow) {
                 KronoConfig.setSwipeToEditOwnMessage(!KronoConfig.swipeToEditOwnMessage);
                 if (view instanceof TextCheckCell) {
                     ((TextCheckCell) view).setChecked(KronoConfig.swipeToEditOwnMessage);
+                }
+            } else if (position == confirmSendStickersGifsRow) {
+                KronoConfig.setConfirmSendStickersGifs(!KronoConfig.confirmSendStickersGifs);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.confirmSendStickersGifs);
+                }
+            } else if (position == confirmSendVoiceRow) {
+                KronoConfig.setConfirmSendVoice(!KronoConfig.confirmSendVoice);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.confirmSendVoice);
+                }
+            } else if (position == disableNextVoiceAutoplayRow) {
+                KronoConfig.setDisableNextVoiceAutoplay(!KronoConfig.disableNextVoiceAutoplay);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.disableNextVoiceAutoplay);
+                }
+            } else if (position == disableProximitySensorRow) {
+                KronoConfig.setDisableProximitySensor(!KronoConfig.disableProximitySensor);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.disableProximitySensor);
+                }
+            } else if (position == pauseVideoOnBackgroundRow) {
+                KronoConfig.setPauseVideoOnBackground(!KronoConfig.pauseVideoOnBackground);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.pauseVideoOnBackground);
                 }
             } else if (position == deleteForAllDefaultRow) {
                 KronoConfig.setDeleteForAllByDefault(!KronoConfig.deleteForAllByDefault);
@@ -1287,6 +1387,34 @@ public class KronoSettingsActivity extends BaseFragment {
         showDialog(builder.create());
     }
 
+    private void showMessageDoubleTapActionDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final CharSequence[] items = new CharSequence[]{
+                (KronoConfig.messageDoubleTapAction == KronoConfig.DOUBLE_TAP_ACTION_REACTION ? "✓ " : "") + LocaleController.getString(R.string.KronoDoubleTapReaction),
+                (KronoConfig.messageDoubleTapAction == KronoConfig.DOUBLE_TAP_ACTION_REPLY ? "✓ " : "") + LocaleController.getString(R.string.KronoMsgSwipeReply),
+                (KronoConfig.messageDoubleTapAction == KronoConfig.DOUBLE_TAP_ACTION_EDIT_OR_REPLY ? "✓ " : "") + LocaleController.getString(R.string.KronoMsgSwipeEditReply),
+                (KronoConfig.messageDoubleTapAction == KronoConfig.DOUBLE_TAP_ACTION_SAVE ? "✓ " : "") + LocaleController.getString(R.string.KronoMsgSwipeSave),
+                (KronoConfig.messageDoubleTapAction == KronoConfig.DOUBLE_TAP_ACTION_TRANSLATE ? "✓ " : "") + LocaleController.getString(R.string.KronoMsgSwipeTranslate),
+                (KronoConfig.messageDoubleTapAction == KronoConfig.DOUBLE_TAP_ACTION_FORWARD ? "✓ " : "") + LocaleController.getString(R.string.KronoMsgSwipeForward),
+                (KronoConfig.messageDoubleTapAction == KronoConfig.DOUBLE_TAP_ACTION_COPY ? "✓ " : "") + LocaleController.getString(R.string.KronoMsgSwipeCopy),
+                (KronoConfig.messageDoubleTapAction == KronoConfig.DOUBLE_TAP_ACTION_NONE ? "✓ " : "") + LocaleController.getString(R.string.KronoDisabled)
+        };
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoDoubleTapAction));
+        builder.setItems(items, (dialog, which) -> {
+            KronoConfig.setMessageDoubleTapAction(which);
+            if (listAdapter != null && messageDoubleTapActionRow >= 0) {
+                listAdapter.notifyItemChanged(messageDoubleTapActionRow);
+            }
+            dialog.dismiss();
+            BulletinFactory.of(this).createSimpleBulletin(R.drawable.menu_reply, LocaleController.formatString(R.string.KronoDoubleTapApplied, KronoConfig.getMessageDoubleTapActionName())).show();
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
     private void showTabModeDialog() {
         if (getParentActivity() == null) {
             return;
@@ -1729,7 +1857,7 @@ public class KronoSettingsActivity extends BaseFragment {
 
         @Override
         public int getItemViewType(int position) {
-            if (position == categoriesHeaderRow || position == ghostHeaderRow || position == hiddenVaultHeaderRow || position == privacyExtraHeaderRow || position == telemetryHeaderRow ||
+            if (position == categoriesHeaderRow || position == updatesHeaderRow || position == ghostHeaderRow || position == hiddenVaultHeaderRow || position == privacyExtraHeaderRow || position == telemetryHeaderRow ||
                 position == themeHeaderRow || position == tabsHeaderRow || position == chatsHeaderRow || position == storageHeaderRow || position == aiHeaderRow ||
                 position == notifServiceHeaderRow || position == diagHeaderRow) {
                 return 0; // HeaderCell
@@ -1737,13 +1865,15 @@ public class KronoSettingsActivity extends BaseFragment {
                        position == chatsCategoryRow || position == aiCategoryRow ||
                        position == notificationsCategoryRow || position == backupCategoryRow) {
                 return 1; // TextCell with icon
-            } else if (position == ghostMasterRow || position == ghostDontReadMessagesRow ||
+            } else if (position == autoCheckUpdatesRow ||
+                       position == ghostMasterRow || position == ghostDontReadMessagesRow ||
                        position == ghostDontReadStoriesRow || position == ghostDontSendTypingRow ||
                        position == ghostDontSendOnlineRow || position == hiddenVaultBiometricRow ||
                        position == hiddenVaultMuteNotifRow || position == hiddenVaultHideFolderChatsRow ||
                        position == hiddenVaultAutoLockRow || position == hidePhoneNumberRow ||
                        position == hideChatListNamesRow || position == blockSecretChatsRow ||
                        position == antiDeleteMessagesRow || position == antiDeleteExcludeChannelsRow ||
+                       position == saveEditHistoryRow || position == confirmBeforeCallRow ||
                        position == unlimitedViewOnceRow || position == viewOnceAllowSaveRow || position == allowRestrictedContentBypassRow ||
                        position == zeroTelemetryRow || position == blockTelegramTelemetryRow ||
                        position == disableFirebaseAnalyticsRow || position == blockSponsoredMessagesRow ||
@@ -1751,6 +1881,9 @@ public class KronoSettingsActivity extends BaseFragment {
                        position == tabStyleStrokeRow || position == hideTabsCountersRow ||
                        position == folderNameInHeaderRow || position == disableTabsSwipeRow ||
                        position == infiniteFolderScrollRow || position == swipeToEditOwnRow ||
+                       position == confirmSendStickersGifsRow || position == confirmSendVoiceRow ||
+                       position == disableNextVoiceAutoplayRow || position == disableProximitySensorRow ||
+                       position == pauseVideoOnBackgroundRow ||
                        position == deleteForAllDefaultRow || position == showTimeWithSecondsRow ||
                        position == unlimitedPinnedChatsRow || position == quickGoToMessageRow ||
                        position == longClickMediaMenuRow || disablePullToNextChannelRow == position ||
@@ -1759,15 +1892,16 @@ public class KronoSettingsActivity extends BaseFragment {
                        position == persistentForegroundServiceRow || position == backgroundPushConnectionRow ||
                        position == glassSettingsBarRow || position == glassSearchBarsRow ||
                        position == glassBottomBarRow || position == glassChatBarsRow ||
-                       position == hideContactsTabRow ||
+                       position == hideContactsTabRow || position == hideStoriesRow || position == showIdAndDcRow ||
                        position == disableTitleMarqueeRow || position == smoothSplashAnimationRow) {
                 return 2; // TextCheckCell
-            } else if (position == hiddenVaultOpenRow || position == hiddenVaultLockMethodRow ||
+            } else if (position == checkUpdatesNowRow ||
+                       position == hiddenVaultOpenRow || position == hiddenVaultLockMethodRow ||
                        position == openThemesRow || position == themeEditorRow || position == monetThemeRow || position == uiStyleRow ||
                        position == glassModeRow ||
                        position == tabModeRow || position == tabStyleRow ||
                        position == sendFolderLogsNowRow ||
-                       position == messageSwipeActionRow ||
+                       position == messageSwipeActionRow || position == messageDoubleTapActionRow ||
                        position == spoilerWordsEditRow || position == downloadSpeedBoostRow || position == clearCacheNowRow ||
                        position == openStorageUsageRow || position == voiceTranscriptionModeRow ||
                        position == voiceTranscriptionLanguageRow || position == voiceTranscriptionModelsRow ||
@@ -1778,7 +1912,7 @@ public class KronoSettingsActivity extends BaseFragment {
                        position == diagLastPushRow || position == diagRefreshPushRow ||
                        position == diagTestNotificationRow || position == diagSystemBatteryRow) {
                 return 3; // TextSettingsCell
-            } else if (position == tabsDividerRow || position == chatsDividerRow || position == notifDividerRow) {
+            } else if (position == updatesDividerRow || position == tabsDividerRow || position == chatsDividerRow || position == notifDividerRow) {
                 return 5; // ShadowSectionCell
             }
             return 4; // TextInfoPrivacyCell
@@ -1833,6 +1967,8 @@ public class KronoSettingsActivity extends BaseFragment {
                 HeaderCell headerCell = (HeaderCell) holder.itemView;
                 if (position == categoriesHeaderRow) {
                     headerCell.setText(LocaleController.getString(R.string.KronoHeaderSettings));
+                } else if (position == updatesHeaderRow) {
+                    headerCell.setText(LocaleController.getString(R.string.KronoHeaderUpdates));
                 } else if (position == ghostHeaderRow) {
                     headerCell.setText(LocaleController.getString(R.string.KronoHeaderGhost));
                 } else if (position == hiddenVaultHeaderRow) {
@@ -1873,7 +2009,9 @@ public class KronoSettingsActivity extends BaseFragment {
                 }
             } else if (type == 2) {
                 TextCheckCell checkCell = (TextCheckCell) holder.itemView;
-                if (position == ghostMasterRow) {
+                if (position == autoCheckUpdatesRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoAutoCheckUpdates), LocaleController.getString(R.string.KronoAutoCheckUpdatesDesc), KronoConfig.autoCheckUpdates, true, false);
+                } else if (position == ghostMasterRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoGhostMaster), LocaleController.getString(R.string.KronoGhostMasterDesc), KronoConfig.ghostMode, true, true);
                 } else if (position == ghostDontReadMessagesRow) {
                     checkCell.setTextAndCheck(LocaleController.getString(R.string.KronoGhostDontReadMsg), KronoConfig.isGhostDontReadMessages(), true);
@@ -1903,6 +2041,10 @@ public class KronoSettingsActivity extends BaseFragment {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoAntiDelete), LocaleController.getString(R.string.KronoAntiDeleteDesc), KronoConfig.antiDeleteMessages, true, true);
                 } else if (position == antiDeleteExcludeChannelsRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoAntiDeleteNoChannels), LocaleController.getString(R.string.KronoAntiDeleteNoChannelsDesc), KronoConfig.antiDeleteExcludeChannels, true, true);
+                } else if (position == saveEditHistoryRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoSaveEditHistory), LocaleController.getString(R.string.KronoSaveEditHistoryDesc), KronoConfig.saveEditHistory, true, true);
+                } else if (position == confirmBeforeCallRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoConfirmBeforeCall), LocaleController.getString(R.string.KronoConfirmBeforeCallDesc), KronoConfig.confirmBeforeCall, true, true);
                 } else if (position == unlimitedViewOnceRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoUnlimitedViewOnce), LocaleController.getString(R.string.KronoUnlimitedViewOnceDesc), KronoConfig.unlimitedViewOnce, true, true);
                 } else if (position == viewOnceAllowSaveRow) {
@@ -1934,6 +2076,16 @@ public class KronoSettingsActivity extends BaseFragment {
                     checkCell.setEnabled(!KronoConfig.disableTabsSwipe, null);
                 } else if (position == swipeToEditOwnRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoSwipeEditOwn), LocaleController.getString(R.string.KronoSwipeEditOwnDesc), KronoConfig.swipeToEditOwnMessage, true, true);
+                } else if (position == confirmSendStickersGifsRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoConfirmSendStickersGifs), LocaleController.getString(R.string.KronoConfirmSendStickersGifsDesc), KronoConfig.confirmSendStickersGifs, true, true);
+                } else if (position == confirmSendVoiceRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoConfirmSendVoice), LocaleController.getString(R.string.KronoConfirmSendVoiceDesc), KronoConfig.confirmSendVoice, true, true);
+                } else if (position == disableNextVoiceAutoplayRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoDisableNextVoiceAutoplay), LocaleController.getString(R.string.KronoDisableNextVoiceAutoplayDesc), KronoConfig.disableNextVoiceAutoplay, true, true);
+                } else if (position == disableProximitySensorRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoDisableProximitySensor), LocaleController.getString(R.string.KronoDisableProximitySensorDesc), KronoConfig.disableProximitySensor, true, true);
+                } else if (position == pauseVideoOnBackgroundRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoPauseVideoOnBackground), LocaleController.getString(R.string.KronoPauseVideoOnBackgroundDesc), KronoConfig.pauseVideoOnBackground, true, true);
                 } else if (position == deleteForAllDefaultRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoDeleteForAll), LocaleController.getString(R.string.KronoDeleteForAllDesc), KronoConfig.deleteForAllByDefault, true, true);
                 } else if (position == showTimeWithSecondsRow) {
@@ -1985,6 +2137,10 @@ public class KronoSettingsActivity extends BaseFragment {
                     checkCell.setEnabled(glassMasterOn, null);
                 } else if (position == hideContactsTabRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoHideContactsTab), LocaleController.getString(R.string.KronoHideContactsTabDesc), KronoConfig.hideContactsTab, true, true);
+                } else if (position == hideStoriesRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoHideStories), LocaleController.getString(R.string.KronoHideStoriesDesc), KronoConfig.hideStories, true, true);
+                } else if (position == showIdAndDcRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoShowIdAndDc), LocaleController.getString(R.string.KronoShowIdAndDcDesc), KronoConfig.showIdAndDc, true, true);
                 } else if (position == disableTitleMarqueeRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoDisableMarquee), LocaleController.getString(R.string.KronoDisableMarqueeDesc), KronoConfig.disableTitleMarquee, true, true);
                 } else if (position == smoothSplashAnimationRow) {
@@ -2000,7 +2156,9 @@ public class KronoSettingsActivity extends BaseFragment {
                 }
             } else if (type == 3) {
                 TextSettingsCell settingsCell = (TextSettingsCell) holder.itemView;
-                if (position == hiddenVaultOpenRow) {
+                if (position == checkUpdatesNowRow) {
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoCheckUpdatesNow), "v" + org.telegram.messenger.BuildConfig.BUILD_VERSION_STRING_KRONO, true);
+                } else if (position == hiddenVaultOpenRow) {
                     int chatsCount = KronoConfig.getHiddenDialogs(currentAccount).size();
                     int foldersCount = KronoConfig.getHiddenFilterIds(currentAccount).size();
                     String summary = (chatsCount == 0 && foldersCount == 0)
@@ -2037,6 +2195,8 @@ public class KronoSettingsActivity extends BaseFragment {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoSendFolderLogsNow), summary, false);
                 } else if (position == messageSwipeActionRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoMsgSwipeAction), KronoConfig.getMessageSwipeActionName(), true);
+                } else if (position == messageDoubleTapActionRow) {
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoDoubleTapAction), KronoConfig.getMessageDoubleTapActionName(), true);
                 } else if (position == spoilerWordsEditRow) {
                     int count = KronoConfig.getSpoilerWordsList().size();
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoSpoilerWordsEdit), count == 0 ? LocaleController.getString(R.string.KronoSpoilerWordsNone) : LocaleController.formatString(R.string.KronoSpoilerWordsCount, count), false);
@@ -2105,7 +2265,9 @@ public class KronoSettingsActivity extends BaseFragment {
                 }
             } else if (type == 4) {
                 TextInfoPrivacyCell infoCell = (TextInfoPrivacyCell) holder.itemView;
-                if (position == ghostInfoRow) {
+                if (position == updatesInfoRow) {
+                    infoCell.setText(LocaleController.getString(R.string.KronoUpdatesInfo));
+                } else if (position == ghostInfoRow) {
                     infoCell.setText(LocaleController.getString(R.string.KronoGhostInfo));
                 } else if (position == hiddenVaultInfoRow) {
                     infoCell.setText(LocaleController.getString(R.string.KronoVaultInfo));

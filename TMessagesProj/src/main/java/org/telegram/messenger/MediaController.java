@@ -2135,6 +2135,10 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             return;
         }
         if (event.sensor.getType() == Sensor.TYPE_PROXIMITY) {
+            if (KronoConfig.disableProximitySensor) {
+                proximityTouched = false;
+                return;
+            }
             if (BuildVars.LOGS_ENABLED) {
                 FileLog.d("proximity changed to " + event.values[0] + " max value = " + event.sensor.getMaximumRange());
             }
@@ -2294,7 +2298,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         final boolean wakelockAllowed = (
             accelerometerDetected ||
             alreadyPlaying
-        ) && !forbidRaiseToListen() && !VoIPService.isAnyKindOfCallActive() && (allowRecording || allowListening) && !PhotoViewer.getInstance().isVisible();
+        ) && !KronoConfig.disableProximitySensor && !forbidRaiseToListen() && !VoIPService.isAnyKindOfCallActive() && (allowRecording || allowListening) && !PhotoViewer.getInstance().isVisible();
         if (proximityWakeLock != null) {
             final boolean held = proximityWakeLock.isHeld();
             if (held && !wakelockAllowed) {
@@ -2474,6 +2478,9 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
     }
 
     public void startRaiseToEarSensors(ChatActivity chatActivity) {
+        if (KronoConfig.disableProximitySensor) {
+            return;
+        }
         if (chatActivity == null || accelerometerSensor == null && (gravitySensor == null || linearAcceleration == null) || proximitySensor == null) {
             return;
         }
@@ -3062,8 +3069,9 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             return;
         }
 
-        boolean last = traversePlaylist(currentPlayList, isPlaylistOrderReversed() ? +1 : -1);
-        if (last && byStop && SharedConfig.repeatMode == 0 && !forceLoopCurrentPlaylist) {
+        boolean kronoStopVoiceAutoplay = byStop && KronoConfig.disableNextVoiceAutoplay && playingMessageObject != null && (playingMessageObject.isVoice() || playingMessageObject.isRoundVideo());
+        boolean last = kronoStopVoiceAutoplay || traversePlaylist(currentPlayList, isPlaylistOrderReversed() ? +1 : -1);
+        if (kronoStopVoiceAutoplay || (last && byStop && SharedConfig.repeatMode == 0 && !forceLoopCurrentPlaylist)) {
             if (audioPlayer != null || videoPlayer != null) {
                 if (audioPlayer != null) {
                     if (reporter != null) {

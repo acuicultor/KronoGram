@@ -18983,6 +18983,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (videoPlayer != null && playerLooping) {
             videoPlayer.setLooping(allowLoopingOnPause());
         }
+        if (org.telegram.messenger.KronoConfig.pauseVideoOnBackground && !AndroidUtilities.isInPictureInPictureMode(parentActivity)) {
+            if (videoPlayer != null ? isPlaying : photoViewerWebView != null && photoViewerWebView.isControllable() && photoViewerWebView.isPlaying()) {
+                pauseVideoOrWeb();
+            }
+        }
     }
 
     private boolean allowLoopingOnPause() {

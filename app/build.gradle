@@ -34,7 +34,24 @@ android {
         }
         jniLibs {
             useLegacyPackaging = true
-            pickFirsts += ['**/*.so']
+            pickFirsts += [
+                'lib/arm64-v8a/*.so',
+                'lib/armeabi-v7a/*.so'
+            ]
+            excludes += [
+                'lib/x86/**',
+                'lib/x86_64/**',
+                'lib/armeabi/**',
+                'lib/mips/**',
+                'lib/mips64/**',
+                'lib/riscv64/**',
+                '**/x86/*.so',
+                '**/x86_64/*.so',
+                '**/armeabi/*.so',
+                '**/mips/*.so',
+                '**/mips64/*.so',
+                '**/riscv64/*.so'
+            ]
         }
     }
 
@@ -88,11 +105,16 @@ android {
     }
 
     splits.abi {
-        def buildingBundle = gradle.startParameter.taskNames.any { it.startsWith("bundle") }
-        enable = !buildingBundle
-        universalApk = false
+        def buildingBundle = gradle.startParameter.taskNames.any { it.toLowerCase(java.util.Locale.ROOT).contains("bundle") }
+        def requestedAbi = project.findProperty("abi")?.toString()?.trim()
+        enable = !buildingBundle && requestedAbi != "universal"
+        universalApk = (requestedAbi == null || requestedAbi.isEmpty() || requestedAbi == "universal")
         reset()
-        include "arm64-v8a"
+        if (requestedAbi == "arm64-v8a" || requestedAbi == "armeabi-v7a") {
+            include requestedAbi
+        } else {
+            include "armeabi-v7a", "arm64-v8a"
+        }
     }
 
     namespace = 'org.telegram.messenger.regular'
@@ -104,14 +126,16 @@ android {
 }
 
 androidComponents {
+    def abiCodes = ["universal": 0, "armeabi-v7a": 1, "arm64-v8a": 2]
     onVariants(selector().all()) { variant ->
         variant.outputs.each { output ->
             def abi = output.filters.find { it.filterType == FilterConfiguration.FilterType.ABI }?.identifier
             def abiName = abi ?: "universal"
             def baseVersionCode = output.versionCode.get()
+            def abiOffset = abiCodes.getOrDefault(abiName, 0)
             def kronoVersion = project.property("APP_VERSION_NAME_KRONO")
             output.outputFileName.set("KronoGram-${kronoVersion}-TG-${output.versionName.get()}-${abiName}.apk")
-            output.versionCode.set(baseVersionCode * 10)
+            output.versionCode.set(baseVersionCode * 10 + abiOffset)
         }
     }
 }
