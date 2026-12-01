@@ -17231,6 +17231,10 @@ public class MessagesStorage extends BaseController {
                                     TLRPC.Message oldMessage = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
                                     oldMessage.readAttachPath(data, getUserConfig().clientUserId);
                                     data.reuse();
+                                    if (KronoConfig.saveEditHistory && oldMessage != null && message != null) {
+                                        int oldVersionDate = oldMessage.edit_date > 0 ? oldMessage.edit_date : oldMessage.date;
+                                        KronoEditHistoryStore.recordPreviousVersion(currentAccount, MessageObject.getDialogId(message), message.id, oldVersionDate, oldMessage.message, message.message);
+                                    }
                                     if (reactionUpdates != null) {
                                         reactionUpdates.add(new SavedReactionsUpdate(selfId, oldMessage, message));
                                     }

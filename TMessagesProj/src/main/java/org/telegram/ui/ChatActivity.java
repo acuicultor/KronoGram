@@ -1303,6 +1303,9 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_FORWARD_NO_QUOTE = 997;
     public final static int OPTION_DELETE_LOCALLY = 998;
     public final static int OPTION_DELETE_FROM_CACHE = 999;
+    public final static int OPTION_EDIT_HISTORY = 1000;
+    public final static int OPTION_MESSAGE_DETAILS = 1001;
+    public final static int OPTION_COPY_PHOTO = 1002;
 
     private final static int[] allowedNotificationsDuringChatListAnimations = new int[]{
             NotificationCenter.messagesRead,
@@ -1753,6 +1756,9 @@ public class ChatActivity extends BaseFragment implements
     private final static int chat_menu_topics_panel = 75;
     private final static int forward_no_quote = 76;
     private final static int action_mode_other = 77;
+    private final static int krono_go_to_first_message = 78;
+    private final static int krono_mark_as_read = 79;
+    private ActionBarMenuItem.Item kronoMarkAsReadItem;
     private boolean kronoVaultAuthInFlight = false;
     private boolean kronoAddedFlagSecure = false;
     private boolean kronoHadFlagSecureBefore = false;
@@ -1994,6 +2000,21 @@ public class ChatActivity extends BaseFragment implements
             if (isQuickRepliesOrWelcomeMessagesMode()) return false;
             // A double tap over a widget is the widget's (dblclick, docs/sdk-v1.md §5.5): the reaction is outside it.
             if (view instanceof ChatMessageCell && ((ChatMessageCell) view).isWidgetPress()) return false;
+            int doubleTapAction = org.telegram.messenger.KronoConfig.messageDoubleTapAction;
+            if (doubleTapAction == org.telegram.messenger.KronoConfig.DOUBLE_TAP_ACTION_NONE) {
+                return false;
+            }
+            if (doubleTapAction != org.telegram.messenger.KronoConfig.DOUBLE_TAP_ACTION_REACTION) {
+                MessageObject messageObject;
+                if (view instanceof ChatMessageCell) {
+                    messageObject = ((ChatMessageCell) view).getPrimaryMessageObject();
+                } else if (view instanceof ChatActionCell) {
+                    messageObject = ((ChatActionCell) view).getMessageObject();
+                } else {
+                    return false;
+                }
+                return messageObject != null && !messageObject.isDateObject && !messageObject.isSending() && !messageObject.isEditing() && !actionBar.isActionModeShowed() && !isInScheduleMode() && !messageObject.isSponsored();
+            }
             String reactionStringSetting = getMediaDataController().getDoubleTapReaction();
             TLRPC.TL_availableReaction reaction = getMediaDataController().getReactionsMap().get(reactionStringSetting);
             if (reaction == null && (reactionStringSetting == null || !reactionStringSetting.startsWith("animated_"))) {
@@ -2019,6 +2040,31 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void onDoubleTap(View view, int position, float x, float y) {
+            int doubleTapAction = org.telegram.messenger.KronoConfig.messageDoubleTapAction;
+            if (doubleTapAction == org.telegram.messenger.KronoConfig.DOUBLE_TAP_ACTION_NONE) {
+                return;
+            }
+            if (doubleTapAction != org.telegram.messenger.KronoConfig.DOUBLE_TAP_ACTION_REACTION) {
+                if (getParentActivity() == null || isInScheduleMode() || isInPreviewMode() || isQuickRepliesOrWelcomeMessagesMode()) {
+                    return;
+                }
+                MessageObject messageObject;
+                if (view instanceof ChatMessageCell) {
+                    messageObject = ((ChatMessageCell) view).getPrimaryMessageObject();
+                } else if (view instanceof ChatActionCell) {
+                    messageObject = ((ChatActionCell) view).getMessageObject();
+                    if (messageObject != null && messageObject.isDateObject) {
+                        return;
+                    }
+                } else {
+                    return;
+                }
+                if (messageObject == null || messageObject.isExpiredStory() || messageObject.isSponsored()) {
+                    return;
+                }
+                performKronoDoubleTapAction(messageObject, doubleTapAction);
+                return;
+            }
             if (getParentActivity() == null || isSecretChat() || isInScheduleMode() || isInPreviewMode() || isQuickRepliesOrWelcomeMessagesMode()) {
                 return;
             }
@@ -2067,6 +2113,64 @@ public class ChatActivity extends BaseFragment implements
             }
         }
     };
+
+    private void performKronoDoubleTapAction(MessageObject message, int action) {
+        if (message == null) {
+            return;
+        }
+        if (action == org.telegram.messenger.KronoConfig.DOUBLE_TAP_ACTION_EDIT_OR_REPLY) {
+            if (message.canEditMessage(currentChat) && (chatActivityEnterView == null || !chatActivityEnterView.hasAudioToSend()) && message.getDialogId() != mergeDialogId && message.type != MessageObject.TYPE_STORY && message.type != MessageObject.TYPE_POLL) {
+                startEditingMessageObject(message);
+                return;
+            }
+            action = org.telegram.messenger.KronoConfig.DOUBLE_TAP_ACTION_REPLY;
+        }
+        if (action == org.telegram.messenger.KronoConfig.DOUBLE_TAP_ACTION_SAVE) {
+            boolean restricted = (currentChat != null && currentChat.noforwards || message.messageOwner != null && message.messageOwner.noforwards)
+                    && !org.telegram.messenger.KronoConfig.allowRestrictedContentBypass;
+            if (restricted) {
+                return;
+            }
+            ArrayList<MessageObject> msgsToSave = new ArrayList<>();
+            if (message.getGroupId() != 0) {
+                MessageObject.GroupedMessages group = getGroup(message.getGroupId());
+                if (group != null && group.messages != null && !group.messages.isEmpty()) {
+                    msgsToSave.addAll(group.messages);
+                } else {
+                    msgsToSave.add(message);
+                }
+            } else {
+                msgsToSave.add(message);
+            }
+            getSendMessagesHelper().sendMessage(msgsToSave, getUserConfig().getClientUserId(), true, false, true, 0, 0);
+            if (BulletinFactory.canShowBulletin(ChatActivity.this)) {
+                BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.drawable.msg_saved, LocaleController.getString(R.string.KronoSavedToSavedMessages)).show();
+            }
+        } else if (action == org.telegram.messenger.KronoConfig.DOUBLE_TAP_ACTION_TRANSLATE) {
+            selectedObject = message;
+            selectedObjectGroup = message.getGroupId() != 0 ? getGroup(message.getGroupId()) : null;
+            processSelectedOption(OPTION_TRANSLATE);
+        } else if (action == org.telegram.messenger.KronoConfig.DOUBLE_TAP_ACTION_FORWARD) {
+            selectedObject = message;
+            selectedObjectGroup = message.getGroupId() != 0 ? getGroup(message.getGroupId()) : null;
+            processSelectedOption(OPTION_FORWARD);
+        } else if (action == org.telegram.messenger.KronoConfig.DOUBLE_TAP_ACTION_COPY) {
+            selectedObject = message;
+            selectedObjectGroup = message.getGroupId() != 0 ? getGroup(message.getGroupId()) : null;
+            processSelectedOption(OPTION_COPY);
+        } else if (action == org.telegram.messenger.KronoConfig.DOUBLE_TAP_ACTION_REPLY) {
+            boolean cantSendInCurrent =
+                    bottomChannelButtonsLayout != null && bottomChannelButtonsLayout.getVisibility() == View.VISIBLE && !(bottomOverlayChatWaitsReply && canSendMessageToTopic(message) || message.wasJustSent) ||
+                    currentChat != null && (
+                            ChatObject.isNotInChat(currentChat) && !isThreadChat() ||
+                            ChatObject.isChannel(currentChat) && !ChatObject.canPost(currentChat) && !currentChat.megagroup ||
+                            !ChatObject.canSendMessages(currentChat)
+                    );
+            if (!cantSendInCurrent) {
+                showFieldPanelForReply(message);
+            }
+        }
+    }
 
     private class ChatActivityEnterViewDelegate implements ChatActivityEnterView.ChatActivityEnterViewDelegate {
 
@@ -3939,6 +4043,35 @@ public class ChatActivity extends BaseFragment implements
                             }
                         }
                     });
+                } else if (id == krono_go_to_first_message) {
+                    if (ChatObject.isChannel(currentChat)) {
+                        scrollToMessageId(1, 0, true, 0, true, 0);
+                    } else {
+                        jumpToDate(1);
+                    }
+                } else if (id == krono_mark_as_read) {
+                    if (dialog_id != 0) {
+                        org.telegram.messenger.KronoConfig.allowManualMarkAsReadForDialog(dialog_id);
+                        org.telegram.messenger.KronoConfig.setGhostLocalReadMaxId(currentAccount, dialog_id, 0);
+                        TLRPC.Dialog d = getMessagesController().dialogs_dict.get(dialog_id);
+                        int maxId = d != null ? d.top_message : 0;
+                        if (maxId <= 0 && !messages.isEmpty()) {
+                            for (int i = 0; i < messages.size(); i++) {
+                                MessageObject mo = messages.get(i);
+                                if (mo != null && mo.getId() > maxId) {
+                                    maxId = mo.getId();
+                                }
+                            }
+                        }
+                        int maxDate = d != null ? d.last_message_date : getConnectionsManager().getCurrentTime();
+                        if (maxId > 0 || currentEncryptedChat != null) {
+                            getMessagesController().markDialogAsRead(dialog_id, maxId, maxId, maxDate, false, getTopicId(), 0, true, 0);
+                            getMessagesController().markDialogAsReadNow(dialog_id, getTopicId());
+                        }
+                        if (BulletinFactory.canShowBulletin(ChatActivity.this)) {
+                            BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.drawable.msg_markread, LocaleController.getString(R.string.KronoMarkedAsReadBulletin)).show();
+                        }
+                    }
                 } else if (id == share_contact) {
                     if (currentUser == null || getParentActivity() == null) {
                         return;
@@ -4330,6 +4463,9 @@ public class ChatActivity extends BaseFragment implements
                 @Override
                 public void onShowSubMenu() {
                     updateScrimSourceBitmap();
+                    if (kronoMarkAsReadItem != null) {
+                        kronoMarkAsReadItem.setVisibility(org.telegram.messenger.KronoConfig.isGhostDontReadMessages() ? View.VISIBLE : View.GONE);
+                    }
                 }
 
                 @Override
@@ -4445,6 +4581,13 @@ public class ChatActivity extends BaseFragment implements
 
             if (searchItem != null) {
                 headerItem.lazilyAddSubItem(search, R.drawable.msg_search, LocaleController.getString(R.string.Search));
+            }
+            if (chatMode == 0 && !isTopic && currentEncryptedChat == null) {
+                headerItem.lazilyAddSubItem(krono_go_to_first_message, R.drawable.msg_go_up, LocaleController.getString(R.string.KronoGoToFirstMessage));
+            }
+            if (chatMode == 0 && (currentUser == null || !currentUser.self)) {
+                kronoMarkAsReadItem = headerItem.lazilyAddSubItem(krono_mark_as_read, R.drawable.msg_markread, LocaleController.getString(R.string.KronoMarkAsReadManual));
+                kronoMarkAsReadItem.setVisibility(org.telegram.messenger.KronoConfig.isGhostDontReadMessages() ? View.VISIBLE : View.GONE);
             }
             if (ChatObject.isBoostSupported(currentChat) && (getUserConfig().isPremium() || ChatObject.isBoosted(chatInfo) || ChatObject.hasAdminRights(currentChat))) {
                 RLottieDrawable drawable = new RLottieDrawable(R.raw.boosts, dp(24), dp(24));
@@ -7567,14 +7710,26 @@ public class ChatActivity extends BaseFragment implements
                 Object parent = mentionContainer.getAdapter().getItemParent(position);
                 String query = MessageObject.findAnimatedEmojiEmoticon(document);
                 AlertsCreator.ensurePaidMessageConfirmation(currentAccount, getDialogId(), 1, price -> {
-                    if (chatMode == MODE_SCHEDULED) {
-                        AlertsCreator.createScheduleDatePickerDialog(getParentActivity(), dialog_id, (notify, scheduleDate, scheduleRepeatPeriod) -> SendMessagesHelper.getInstance(currentAccount).sendSticker(document, query, dialog_id, replyingMessageObject, getThreadMessage(), null, replyingQuote, null, notify, scheduleDate, 0, false, parent, getMessageChatSendParams(), 0, getSendMonoForumPeerId(), getSendMessageSuggestionParams()), themeDelegate);
+                    Runnable doSendMentionSticker = () -> {
+                        if (chatMode == MODE_SCHEDULED) {
+                            AlertsCreator.createScheduleDatePickerDialog(getParentActivity(), dialog_id, (notify, scheduleDate, scheduleRepeatPeriod) -> SendMessagesHelper.getInstance(currentAccount).sendSticker(document, query, dialog_id, replyingMessageObject, getThreadMessage(), null, replyingQuote, null, notify, scheduleDate, 0, false, parent, getMessageChatSendParams(), 0, getSendMonoForumPeerId(), getSendMessageSuggestionParams()), themeDelegate);
+                        } else {
+                            getSendMessagesHelper().sendSticker(document, query, dialog_id, replyingMessageObject, getThreadMessage(), null, replyingQuote, sendAnimationData, true, 0, 0, false, parent, getMessageChatSendParams(), price, getSendMonoForumPeerId(), getSendMessageSuggestionParams());
+                        }
+                        hideFieldPanel(false);
+                        chatActivityEnterView.addStickerToRecent(document);
+                        chatActivityEnterView.setFieldText("");
+                    };
+                    if (org.telegram.messenger.KronoConfig.confirmSendStickersGifs && getParentActivity() != null && !getParentActivity().isFinishing() && !getParentActivity().isDestroyed()) {
+                        new AlertDialog.Builder(getParentActivity(), themeDelegate)
+                                .setTitle(LocaleController.getString(R.string.KronoConfirmSendStickerTitle))
+                                .setMessage(LocaleController.getString(R.string.KronoConfirmSendStickerMessage))
+                                .setPositiveButton(LocaleController.getString(R.string.Send), (d, w) -> doSendMentionSticker.run())
+                                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                                .show();
                     } else {
-                        getSendMessagesHelper().sendSticker(document, query, dialog_id, replyingMessageObject, getThreadMessage(), null, replyingQuote, sendAnimationData, true, 0, 0, false, parent, getMessageChatSendParams(), price, getSendMonoForumPeerId(), getSendMessageSuggestionParams());
+                        doSendMentionSticker.run();
                     }
-                    hideFieldPanel(false);
-                    chatActivityEnterView.addStickerToRecent(document);
-                    chatActivityEnterView.setFieldText("");
                 });
             } else if (object instanceof TLRPC.Chat) {
                 TLRPC.Chat chat = (TLRPC.Chat) object;
@@ -31333,6 +31488,12 @@ public class ChatActivity extends BaseFragment implements
             });
         }
         MediaController.getInstance().stopRaiseToEarSensors(this, true, !keepVoiceRecording);
+        if (org.telegram.messenger.KronoConfig.pauseVideoOnBackground && !AndroidUtilities.isInPictureInPictureMode(getParentActivity())) {
+            MessageObject playingObj = MediaController.getInstance().getPlayingMessageObject();
+            if (playingObj != null && playingObj.isRoundVideo() && !MediaController.getInstance().isMessagePaused()) {
+                MediaController.getInstance().pauseMessage(playingObj);
+            }
+        }
         paused = true;
         wasPaused = true;
         if (chatMode == 0) {
@@ -35199,6 +35360,33 @@ public class ChatActivity extends BaseFragment implements
                         ? "Eliminado del caché (" + AndroidUtilities.formatFileSize(freedBytes) + ")"
                         : "Eliminado del caché";
                 BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_clear, msgText).show();
+                break;
+            }
+            case OPTION_EDIT_HISTORY: {
+                if (selectedObject != null) {
+                    org.telegram.messenger.KronoEditHistoryStore.showEditHistoryDialog(ChatActivity.this, currentAccount, selectedObject);
+                }
+                selectedObject = null;
+                selectedObjectGroup = null;
+                selectedObjectToEditCaption = null;
+                break;
+            }
+            case OPTION_COPY_PHOTO: {
+                if (selectedObject != null) {
+                    KronoMessageDetailsHelper.copyPhotoToClipboard(ChatActivity.this, currentAccount, selectedObject);
+                }
+                selectedObject = null;
+                selectedObjectGroup = null;
+                selectedObjectToEditCaption = null;
+                break;
+            }
+            case OPTION_MESSAGE_DETAILS: {
+                if (selectedObject != null) {
+                    KronoMessageDetailsHelper.showMessageDetailsDialog(ChatActivity.this, currentAccount, selectedObject, dialog_id);
+                }
+                selectedObject = null;
+                selectedObjectGroup = null;
+                selectedObjectToEditCaption = null;
                 break;
             }
             case OPTION_DELETE_LOCALLY: {
@@ -47724,6 +47912,21 @@ public class ChatActivity extends BaseFragment implements
             items.add("Eliminar mensaje guardado");
             options.add(OPTION_DELETE_LOCALLY);
             icons.add(R.drawable.msg_delete);
+        }
+        if (org.telegram.messenger.KronoConfig.saveEditHistory && selectedObject != null && selectedObject.messageOwner != null && org.telegram.messenger.KronoEditHistoryStore.hasHistory(currentAccount, selectedObject.getDialogId(), selectedObject.getId())) {
+            items.add(LocaleController.getString(R.string.KronoEditHistoryMenu));
+            options.add(OPTION_EDIT_HISTORY);
+            icons.add(R.drawable.msg_log);
+        }
+        if (!noforwardsOrPaidMedia && KronoMessageDetailsHelper.canCopyPhoto(currentAccount, selectedObject)) {
+            items.add(LocaleController.getString(R.string.KronoCopyPhotoMenu));
+            options.add(OPTION_COPY_PHOTO);
+            icons.add(R.drawable.msg_photos);
+        }
+        if (selectedObject != null && selectedObject.messageOwner != null && !selectedObject.isSponsored() && !selectedObject.isDateObject) {
+            items.add(LocaleController.getString(R.string.KronoMessageDetailsMenu));
+            options.add(OPTION_MESSAGE_DETAILS);
+            icons.add(R.drawable.msg_info);
         }
     }
 
