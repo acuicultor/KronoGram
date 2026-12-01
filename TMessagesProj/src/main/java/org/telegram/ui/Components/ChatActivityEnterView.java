@@ -3066,6 +3066,14 @@ public class ChatActivityEnterView extends FrameLayout implements
                                     });
                                     return true;
                                 }
+                                if (org.telegram.messenger.KronoConfig.confirmSendVoice && !isInScheduleMode() && parentActivity != null && !parentActivity.isFinishing()) {
+                                    if (slideText != null) {
+                                        slideText.setEnabled(false);
+                                    }
+                                    delegate.toggleVideoRecordingPause();
+                                    showKronoVoiceConfirmDialog();
+                                    return true;
+                                }
                                 delegate.needStartRecordVideo(1, true, 0, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, 0);
                                 sendButton.setEffect(effectId = 0);
                             } else {
@@ -3091,6 +3099,18 @@ public class ChatActivityEnterView extends FrameLayout implements
                                     AlertsCreator.ensurePaidMessageConfirmation(currentAccount, dialog_id, 1, payStars -> {
                                         sendMessageInternal(true, 0, 0, payStars, false);
                                     });
+                                    return true;
+                                }
+                                if (org.telegram.messenger.KronoConfig.confirmSendVoice && !isInScheduleMode() && parentActivity != null && !parentActivity.isFinishing()) {
+                                    if (sendButtonVisible) {
+                                        calledRecordRunnable = true;
+                                    }
+                                    MediaController.getInstance().toggleRecordingPause(voiceOnce);
+                                    delegate.needStartRecordAudio(0);
+                                    if (slideText != null) {
+                                        slideText.setEnabled(false);
+                                    }
+                                    showKronoVoiceConfirmDialog();
                                     return true;
                                 }
                                 MediaController.getInstance().stopRecording(isInScheduleMode() ? 3 : 1, true, 0, voiceOnce, 0);
@@ -3188,6 +3208,14 @@ public class ChatActivityEnterView extends FrameLayout implements
                                     });
                                     return true;
                                 }
+                                if (org.telegram.messenger.KronoConfig.confirmSendVoice && !isInScheduleMode() && parentActivity != null && !parentActivity.isFinishing()) {
+                                    if (slideText != null) {
+                                        slideText.setEnabled(false);
+                                    }
+                                    delegate.toggleVideoRecordingPause();
+                                    showKronoVoiceConfirmDialog();
+                                    return true;
+                                }
                                 CameraController.getInstance().cancelOnInitRunnable(onFinishInitCameraRunnable);
                                 delegate.needStartRecordVideo(1, true, 0, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, 0);
                                 sendButton.setEffect(effectId = 0);
@@ -3206,6 +3234,18 @@ public class ChatActivityEnterView extends FrameLayout implements
                                     AlertsCreator.ensurePaidMessageConfirmation(currentAccount, dialog_id, 1, payStars -> {
                                         sendMessageInternal(true, 0, 0, payStars, false);
                                     });
+                                    return true;
+                                }
+                                if (org.telegram.messenger.KronoConfig.confirmSendVoice && !isInScheduleMode() && parentActivity != null && !parentActivity.isFinishing()) {
+                                    if (sendButtonVisible) {
+                                        calledRecordRunnable = true;
+                                    }
+                                    MediaController.getInstance().toggleRecordingPause(voiceOnce);
+                                    delegate.needStartRecordAudio(0);
+                                    if (slideText != null) {
+                                        slideText.setEnabled(false);
+                                    }
+                                    showKronoVoiceConfirmDialog();
                                     return true;
                                 }
                                 if (recordingAudioVideo && isInScheduleMode()) {
@@ -12525,8 +12565,15 @@ public class ChatActivityEnterView extends FrameLayout implements
                                 delegate.onMessageSend(null, notify, scheduleDate, 0, 0);
                             }
                         };
-                        if (!showConfirmAlert(runnable)) {
-                            runnable.run();
+                        Runnable proceedGif = () -> {
+                            if (!showConfirmAlert(runnable)) {
+                                runnable.run();
+                            }
+                        };
+                        if (org.telegram.messenger.KronoConfig.confirmSendStickersGifs && parentActivity != null && !parentActivity.isFinishing()) {
+                            showKronoSendMediaConfirmDialog(R.string.KronoConfirmSendGifTitle, R.string.KronoConfirmSendGifMessage, proceedGif);
+                        } else {
+                            proceedGif.run();
                         }
                     });
                 }
@@ -12799,10 +12846,62 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
                     MediaDataController.getInstance(currentAccount).addRecentSticker(MediaDataController.TYPE_IMAGE, parent, sticker, (int) (System.currentTimeMillis() / 1000), false);
                 };
-                if (!showConfirmAlert(runnable)) {
-                    runnable.run();
+                Runnable proceedSticker = () -> {
+                    if (!showConfirmAlert(runnable)) {
+                        runnable.run();
+                    }
+                };
+                if (org.telegram.messenger.KronoConfig.confirmSendStickersGifs && parentActivity != null && !parentActivity.isFinishing()) {
+                    showKronoSendMediaConfirmDialog(R.string.KronoConfirmSendStickerTitle, R.string.KronoConfirmSendStickerMessage, proceedSticker);
+                } else {
+                    proceedSticker.run();
                 }
             });
+        }
+    }
+
+    private void showKronoSendMediaConfirmDialog(int titleRes, int messageRes, Runnable onConfirm) {
+        if (parentActivity == null || parentActivity.isFinishing()) {
+            onConfirm.run();
+            return;
+        }
+        try {
+            new AlertDialog.Builder(parentActivity, resourcesProvider)
+                    .setTitle(LocaleController.getString(titleRes))
+                    .setMessage(LocaleController.getString(messageRes))
+                    .setPositiveButton(LocaleController.getString(R.string.Send), (d, w) -> onConfirm.run())
+                    .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                    .show();
+        } catch (Exception e) {
+            FileLog.e(e);
+            onConfirm.run();
+        }
+    }
+
+    private void showKronoVoiceConfirmDialog() {
+        if (parentActivity == null || parentActivity.isFinishing()) {
+            sendMessageInternal(true, 0, 0, 0, false);
+            return;
+        }
+        try {
+            new AlertDialog.Builder(parentActivity, resourcesProvider)
+                    .setTitle(LocaleController.getString(R.string.KronoConfirmSendVoiceTitle))
+                    .setMessage(LocaleController.getString(R.string.KronoConfirmSendVoiceMessage))
+                    .setPositiveButton(LocaleController.getString(R.string.Send), (d, w) -> sendMessageInternal(true, 0, 0, 0, false))
+                    .setNegativeButton(LocaleController.getString(R.string.Cancel), (d, w) -> {
+                        if (isInVideoMode()) {
+                            delegate.needStartRecordVideo(0, false, 0, 0, 0, 0, 0);
+                        } else {
+                            MediaController.getInstance().stopRecording(0, false, 0, voiceOnce, 0);
+                        }
+                        recordingAudioVideo = false;
+                        messageTransitionIsRunning = false;
+                        updateRecordInterface(RECORD_STATE_CANCEL, true);
+                    })
+                    .show();
+        } catch (Exception e) {
+            FileLog.e(e);
+            sendMessageInternal(true, 0, 0, 0, false);
         }
     }
 

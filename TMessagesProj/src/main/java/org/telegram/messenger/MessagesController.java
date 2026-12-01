@@ -15828,7 +15828,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void completeReadTask(ReadTask task) {
-        if (KronoConfig.isGhostDontReadMessages()) {
+        if (KronoConfig.isGhostDontReadMessages(task.dialogId)) {
             return;
         }
         if (task.replyId != 0 && task.monoForumPeerId == 0) {
@@ -15947,7 +15947,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
             });
         }
-        if (KronoConfig.isGhostDontReadMessages()) {
+        if (KronoConfig.isGhostDontReadMessages(dialogId)) {
             return;
         }
         TLRPC.TL_messages_readMentions req = new TLRPC.TL_messages_readMentions();
@@ -15975,7 +15975,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     value = 0;
                 }
                 dialogs_read_inbox_max.put(dialogId, Math.max(value, maxPositiveId));
-                if (KronoConfig.isGhostDontReadMessages() && maxPositiveId > 0 && maxPositiveId < Integer.MAX_VALUE) {
+                if (KronoConfig.isGhostDontReadMessages(dialogId) && maxPositiveId > 0 && maxPositiveId < Integer.MAX_VALUE) {
                     KronoConfig.setGhostLocalReadMaxId(currentAccount, dialogId, maxPositiveId);
                 }
 
@@ -15992,7 +15992,7 @@ public class MessagesController extends BaseController implements NotificationCe
                                 dialog.unread_count = dialog.top_message - maxPositiveId;
                             }
                         }
-                        if (dialog.unread_count == 0 && dialog.top_message > 0 && KronoConfig.isGhostDontReadMessages()) {
+                        if (dialog.unread_count == 0 && dialog.top_message > 0 && KronoConfig.isGhostDontReadMessages(dialogId)) {
                             KronoConfig.setGhostLocalReadMaxId(currentAccount, dialogId, dialog.top_message);
                         }
 
@@ -16088,7 +16088,7 @@ public class MessagesController extends BaseController implements NotificationCe
             monoForumPeerId = 0;
         }
 
-        if (createReadTask && !KronoConfig.isGhostDontReadMessages()) {
+        if (createReadTask && !KronoConfig.isGhostDontReadMessages(dialogId)) {
             Utilities.stageQueue.postRunnable(() -> {
                 ReadTask currentReadTask;
                 if (threadId != 0) {

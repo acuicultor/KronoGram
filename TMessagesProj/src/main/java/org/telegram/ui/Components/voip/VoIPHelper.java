@@ -103,23 +103,42 @@ public class VoIPHelper {
 			return;
 		}
 
-		if (Build.VERSION.SDK_INT >= 23) {
-			int code;
-			ArrayList<String> permissions = new ArrayList<>();
-			if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-				permissions.add(Manifest.permission.RECORD_AUDIO);
-			}
-			if (videoCall && activity.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-				permissions.add(Manifest.permission.CAMERA);
-			}
-			if (permissions.isEmpty()) {
-				initiateCall(user, null, null, videoCall, canVideoCall, false, null, activity, null, accountInstance);
+		final Runnable proceed = () -> {
+			if (Build.VERSION.SDK_INT >= 23) {
+				ArrayList<String> permissions = new ArrayList<>();
+				if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+					permissions.add(Manifest.permission.RECORD_AUDIO);
+				}
+				if (videoCall && activity.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+					permissions.add(Manifest.permission.CAMERA);
+				}
+				if (permissions.isEmpty()) {
+					initiateCall(user, null, null, videoCall, canVideoCall, false, null, activity, null, accountInstance);
+				} else {
+					activity.requestPermissions(permissions.toArray(new String[0]), videoCall ? 102 : 101);
+				}
 			} else {
-				activity.requestPermissions(permissions.toArray(new String[0]), videoCall ? 102 : 101);
+				initiateCall(user, null, null, videoCall, canVideoCall, false, null, activity, null, accountInstance);
 			}
-		} else {
-			initiateCall(user, null, null, videoCall, canVideoCall, false, null, activity, null, accountInstance);
+		};
+		if (org.telegram.messenger.KronoConfig.confirmBeforeCall && activity != null && !activity.isFinishing()) {
+			String targetName = user != null ? org.telegram.messenger.UserObject.getUserName(user) : "";
+			String msg = videoCall
+					? LocaleController.formatString("KronoConfirmVideoCallMessage", R.string.KronoConfirmVideoCallMessage, targetName)
+					: LocaleController.formatString("KronoConfirmCallMessage", R.string.KronoConfirmCallMessage, targetName);
+			try {
+				new AlertDialog.Builder(activity)
+						.setTitle(LocaleController.getString(R.string.KronoConfirmCallTitle))
+						.setMessage(msg)
+						.setPositiveButton(LocaleController.getString(R.string.Call), (dialog, which) -> proceed.run())
+						.setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+						.show();
+				return;
+			} catch (Exception e) {
+				FileLog.e(e);
+			}
 		}
+		proceed.run();
 	}
 
 	public static void startCall(TLRPC.Chat chat, TLRPC.InputPeer peer, String hash, boolean createCall, Activity activity, BaseFragment fragment, AccountInstance accountInstance) {

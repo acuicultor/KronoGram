@@ -47,7 +47,7 @@
 ### Privacy, Ghost Mode & Hidden Vault
 
 - **Full Ghost Mode:** Toggle everything in one tap (automatically saving and restoring your individual preferences when turned off) or configure each option independently:
-  - **Don't mark messages as read** (with local read tracking; also skips open confirmation on view-once media).
+  - **Don't mark messages as read** (with local read tracking, skipping open confirmation on view-once media, and a manual **"Mark as read"** action inside the chat `⋮` menu without turning off global Ghost Mode).
   - **Don't mark stories as viewed.**
   - **Hide "typing..." status.**
   - **Hide "online" status.**
@@ -58,12 +58,14 @@
   - **Screenshot & Recents protection (`FLAG_SECURE`):** Automatically blocks screenshots and hides previews in the recent apps switcher while viewing the vault or hidden chats.
   - **Full control & Android 15/16 hardening:** Mute notifications and previews for hidden chats/folders, hide chats belonging to hidden folders everywhere (including "All Chats" and search), auto-lock the vault when moving the app to the background, isolate internal services (`exported="false"`), and provide native 16 KB memory page alignment on `arm64-v8a`.
 - **Anti-delete messages:** Preserves messages deleted by others locally on your device with a "deleted" indicator, with an option to exclude channels (enabled by default).
+- **Local Edit History:** Automatically stores previous versions of edited messages in an isolated local SQLite database, viewable from the message context menu *(disabled by default)*.
 - **Unlimited View-Once media:** Reopen self-destructing photos, videos, voice messages, and video messages as many times as you want, plus an optional toggle to allow screenshots and saving to your gallery.
 - **Bypass restricted content:** Allows screenshots, screen recording, copying text, saving files, and forwarding in restricted channels, chats, stories, and secret chats.
 - **On-screen discretion & extra controls:**
   - Hide your phone number in Settings, Navigation Drawer, and Profile.
   - Hide chat names and avatars in the main chat list for extra privacy in public.
   - Block starting or accepting Secret Chats.
+  - **Confirm before calling:** Prompts for confirmation before starting 1-on-1 voice or video calls to prevent accidental taps *(disabled by default)*.
 
 ---
 
@@ -98,6 +100,7 @@
   - **Classic Style:** Clean, flat, borderless lists.
 - **Direct "Browse Themes" shortcut:** Tapping *Themes* in *KronoGram Settings → Appearance* opens the *Browse Themes* gallery directly so you can pick or create themes immediately.
 - **Hide the "Contacts" tab in the bottom bar:** Hide the Contacts navigation tab from *KronoGram Settings → Appearance* or by long-pressing the Contacts tab directly for a cleaner bottom bar.
+- **Hide Stories & Show ID / Datacenter (DC):** Hide the Stories bar in the chat list and display numeric IDs and datacenter (DC) numbers on user, group, and channel profiles with one-tap ID copy *(disabled by default)*.
 - **Smooth Splash Animation:** Toggle the smooth startup launch animation directly from Appearance settings.
 - **Disable title marquee:** Stops continuous horizontal scrolling on long titles in headers and the media viewer.
 - **Custom Adaptive KronoGram Icons:** Choose from multiple exclusive app icons (*Default*, *Vintage*, *Aqua*, *Premium*, *Turbo*, and *Nox*) with full adaptive and monochrome themed icon support.
@@ -117,10 +120,13 @@
   - Quickly add or remove chats from any folder by long-pressing a chat in the list.
 - **Chat gestures & productivity enhancements:**
   - **Customizable message swipe action:** *Reply*, *Edit (if own) / Reply*, *Save to Saved Messages*, *Translate*, *Forward*, *Copy text*, or *Disabled*.
+  - **Customizable message double-tap action:** Choose between *Quick reaction* (default), *Reply*, *Copy text*, *Forward*, *Save to Saved Messages*, *Translate*, *Edit (if own)*, or *Disabled*.
+  - **Anti-accident send confirmations:** Optional confirmation prompts before sending stickers/GIFs or voice and video messages *(disabled by default)*.
   - **Swipe to edit own messages:** Swipe left on your own sent messages to edit them immediately.
   - **Check "Delete for everyone" by default** when deleting messages.
   - **Exact timestamps with seconds** on message bubbles.
   - **Unlimited local pinned chats.**
+  - **Message details, copy photo & go to first message:** Inspect technical message metadata (ID, dialog, exact timestamp, DC, file info), copy photos straight to the clipboard from the message context menu, and jump to the start of any chat with **"Go to first message"** in the `⋮` menu.
   - **Quick "Go to message" button in search** for files, links, and audio results.
   - **Context menu on long-press in search & shared media** for instant *Go to message*, *Select*, and *Forward* actions.
   - **Disable pull-to-next-channel / topic** when scrolling to the bottom.
@@ -128,9 +134,11 @@
 - **Files, downloads & media player:**
   - **Download Speed Boost without Premium (Off / Fast / Extreme):** Unlocks larger 512 KB chunks, up to 8 parallel connections, and higher download concurrency without requiring a Telegram Premium subscription (available in *Chats & Folders → Storage & Files*).
   - **Enhanced video playback speed controls:** Quick `1x` speed pill button in the player bar (tap to open the speed selector, long-press to toggle `1x ↔ 2x`), a *Speed* shortcut inside the `⋮` overflow menu, compact one-tap presets (`0.5x / 1x / 1.5x / 2x`) kept visible on multi-quality HLS videos, and a unified long-press speed gesture across all videos (including videos longer than 3 minutes, Instant View, inline bots, and local videos).
+  - **Practical audio & video controls:** Independent toggles to disable next voice/video-message autoplay, disable the proximity sensor during voice playback, and pause videos automatically when moving to the background (while respecting Picture-in-Picture) *(all disabled by default)*.
   - **Keep original filenames:** Saves documents with their original name instead of adding numeric prefixes.
   - **Per-message & per-album cache deletion:** Remove cached media for a specific message or album directly from the message context menu or media viewer, showing the exact space freed.
   - **One-tap cache cleaner:** Displays current cache size and clears temporary files without touching chats or your Downloads folder, plus a shortcut to Telegram's advanced Storage Usage manager.
+- **Built-in GitHub Releases Updater:** Check for new releases manually from *KronoGram Settings* (with changelog notes and direct `arm64-v8a` APK download/install) or enable optional automatic checks every 24h *(disabled by default and always respecting Zero Telemetry)*.
 - **Settings Search integration:** Every KronoGram setting can be found directly through Telegram's built-in Settings search bar.
 
 ---

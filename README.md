@@ -47,7 +47,7 @@
 ### Privacidad, Modo Fantasma y Bóveda Oculta
 
 - **Modo Fantasma completo:** Actívalo con un solo toque (guardando y restaurando tus preferencias individuales al desactivarlo) o configura cada opción por separado:
-  - **No marcar mensajes como leídos** (con control local de lectura y sin enviar confirmación de apertura en multimedia efímera).
+  - **No marcar mensajes como leídos** (con control local de lectura, sin enviar confirmación de apertura en multimedia efímera y con opción manual **«Marcar como leído»** en el menú `⋮` del chat sin desactivar el Modo Fantasma global).
   - **No marcar historias como vistas.**
   - **Ocultar el estado «escribiendo...».**
   - **Ocultar el estado «en línea».**
@@ -58,12 +58,14 @@
   - **Bloqueo de capturas (`FLAG_SECURE`):** Impide automáticamente capturas de pantalla y oculta el contenido en el selector de aplicaciones recientes al abrir la bóveda o un chat oculto.
   - **Control total y endurecimiento Android 15/16:** Opción para silenciar notificaciones y previsualizaciones de chats/carpetas ocultos, ocultar los chats pertenecientes a carpetas ocultas en todas partes (incluyendo «Todos» y la búsqueda), bloquear automáticamente la bóveda al salir de la aplicación, servicios internos aislados (`exported="false"`) y compatibilidad nativa con páginas de memoria de 16 KB en `arm64-v8a`.
 - **Anti-borrado de mensajes:** Conserva localmente en tu dispositivo los mensajes eliminados por otras personas mostrándolos con un indicador de eliminado, con opción para excluir canales (activada por defecto).
+- **Historial de ediciones local:** Guarda automáticamente las versiones anteriores de los mensajes editados en una base de datos local aislada para consultarlos desde el menú contextual del mensaje *(desactivado por defecto)*.
 - **Multimedia de 1 sola vista sin límite:** Vuelve a abrir fotos, vídeos, notas de voz y videomensajes efímeros tantas veces como necesites, con una opción dedicada para permitir capturas de pantalla y guardarlos en la galería.
 - **Omitir restricciones en chats y canales:** Permite realizar capturas de pantalla, grabación de pantalla, copiar texto, guardar archivos y reenviar contenido en canales, chats, historias y chats secretos con protección contra reenvío.
 - **Discreción en pantalla y controles adicionales:**
   - Oculta tu número de teléfono en Ajustes, Cajón lateral y Perfil.
   - Oculta nombres y avatares en la lista principal de chats cuando estés acompañado.
   - Bloquea la creación y aceptación de chats secretos.
+  - **Confirmar antes de llamar:** Solicita confirmación previa antes de iniciar llamadas de voz o vídeo 1 a 1 para evitar toques accidentales *(desactivado por defecto)*.
 
 ---
 
@@ -98,6 +100,7 @@
   - **Estilo Clásico:** Lista plana, limpia y sin bordes.
 - **Acceso directo a «Explorar temas»:** Pulsar sobre *Temas* en *Ajustes de KronoGram → Apariencia* abre directamente la galería *Explorar temas* para elegir o crear temas al instante.
 - **Ocultar la pestaña «Contactos» en la barra inferior:** Desactiva la pestaña de Contactos desde *Ajustes de KronoGram → Apariencia* o manteniendo pulsada directamente la pestaña en la barra inferior para una navegación más limpia.
+- **Ocultar Historias y mostrar ID / Datacenter (DC):** Oculta la barra de historias en la lista de chats y muestra el ID numérico y centro de datos (DC) en perfiles de usuarios, grupos y canales con copia al portapapeles con un toque *(desactivados por defecto)*.
 - **Animación suave de pantalla de inicio:** Activa o desactiva la transición fluida de apertura desde Apariencia.
 - **Quitar efecto marquee en títulos:** Detiene el desplazamiento horizontal continuo en títulos largos de cabeceras y visor multimedia.
 - **Iconos adaptativos de KronoGram:** Selecciona entre varios iconos de aplicación exclusivos (*Predeterminado*, *Vintage*, *Aqua*, *Premium*, *Turbo* y *Nox*), compatibles con iconos adaptativos y temáticos monocromáticos de Android.
@@ -117,10 +120,13 @@
   - Añade o quita chats de cualquier carpeta rápidamente manteniendo pulsado un chat en la lista.
 - **Gestos y mejoras en conversaciones:**
   - **Gesto personalizable al deslizar mensajes:** *Responder*, *Editar (si es propio) / Responder*, *Guardar en Mensajes guardados*, *Traducir*, *Reenviar*, *Copiar texto* o *Desactivado*.
+  - **Acción personalizable de doble toque en mensajes:** Elige entre *Reacción rápida* (predeterminado), *Responder*, *Copiar texto*, *Reenviar*, *Guardar en Mensajes guardados*, *Traducir*, *Editar (si es propio)* o *Desactivado*.
+  - **Confirmaciones anti-accidentes al enviar:** Activa opcionalmente diálogos de confirmación antes de enviar stickers/GIFs o notas de voz y videomensajes *(desactivados por defecto)*.
   - **Editar mensaje propio con gesto:** Desliza a la izquierda sobre un mensaje enviado por ti para editarlo al instante.
   - **«Borrar para todos» por defecto** al eliminar mensajes.
   - **Hora exacta con segundos** en las burbujas de mensajes.
   - **Chats anclados ilimitados** (almacenados localmente).
+  - **Detalles técnicos, copiar foto e ir al primer mensaje:** Consulta los metadatos técnicos de cualquier mensaje (ID, diálogo, fecha exacta, DC y archivo), copia fotos directamente al portapapeles desde el menú del mensaje y salta al inicio de cualquier conversación con **«Ir al primer mensaje»** desde el menú `⋮`.
   - **Botón rápido «Ir al mensaje» en búsquedas** para saltar directamente desde archivos, enlaces y audios.
   - **Menú contextual en búsqueda y multimedia compartida:** Mantén pulsado un elemento para acceder rápidamente a *Ir al mensaje*, *Seleccionar* o *Reenviar*.
   - **Desactivar el salto automático al siguiente canal o tema** al hacer scroll hasta el final.
@@ -128,9 +134,11 @@
 - **Archivos, descargas y reproductor multimedia:**
   - **Acelerador de descargas sin Premium (Desactivado / Rápido / Extremo):** Desbloquea bloques más grandes (512 KB), hasta 8 conexiones paralelas y mayor concurrencia de descargas sin requerir suscripción a Telegram Premium (disponible en *Chats y carpetas → Almacenamiento y archivos*).
   - **Reproductor de vídeo mejorado:** Botón rápido de velocidad (`1x`, toque para abrir el selector y pulsación larga para alternar `1x ↔ 2x`), acceso directo a *Velocidad* en el menú `⋮`, presets compactos (`0.5x / 1x / 1.5x / 2x`) visibles también en vídeos HLS multi-calidad y gesto unificado de mantener pulsado para ajustar velocidad en cualquier vídeo (incluyendo vídeos de más de 3 minutos, Vista Rápida, bots inline y vídeos locales).
+  - **Controles prácticos de audio y vídeo:** Opciones independientes para desactivar la reproducción automática de la siguiente nota de voz/videomensaje, desactivar el sensor de proximidad al reproducir audios y pausar automáticamente los vídeos al pasar a segundo plano (respetando Picture-in-Picture) *(todos desactivados por defecto)*.
   - **Guardar archivos con su nombre original:** Evita prefijos numéricos al descargar documentos.
   - **Eliminar del caché por mensaje o álbum:** Borra del almacenamiento local el archivo multimedia de un mensaje o álbum concreto directamente desde su menú contextual o el visor multimedia, viendo el espacio liberado al instante.
   - **Limpiador rápido de caché:** Muestra el tamaño actual y limpia la caché temporal con un toque (sin tocar tus chats ni la carpeta de Descargas), más acceso directo al administrador avanzado de almacenamiento.
+- **Actualizador integrado vía GitHub Releases:** Comprueba nuevas versiones manualmente desde *Ajustes de KronoGram* (con notas de cambios y descarga/instalación directa del APK `arm64-v8a`) u opcionalmente de forma automática cada 24 h *(desactivado por defecto y respetando siempre el modo Cero Telemetría)*.
 - **Integración con la búsqueda de Ajustes:** Todos los ajustes de KronoGram aparecen directamente en el buscador global de Ajustes de Telegram.
 
 ---

@@ -7240,7 +7240,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         updateFilterTabsAppearance();
         updateKronoHeaderTitle();
+        updateStoriesVisibility(false);
         if (!onlySelect && folderId == 0 && communityId == 0) {
+            org.telegram.messenger.KronoUpdater.maybeAutoCheck(this);
             getMediaDataController().checkStickers(MediaDataController.TYPE_EMOJI);
         }
         if (searchViewPager != null) {
@@ -12833,7 +12835,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         boolean onlySelfStories = !isArchive() && getStoriesController().hasOnlySelfStories();
         boolean newVisibility;
-        if (communityId != 0) {
+        if (org.telegram.messenger.KronoConfig.hideStories) {
+            onlySelfStories = false;
+            newVisibility = false;
+        } else if (communityId != 0) {
             newVisibility = false;
         } else if (isArchive()) {
             newVisibility = !getStoriesController().getHiddenList().isEmpty();

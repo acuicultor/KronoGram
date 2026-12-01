@@ -1,0 +1,387 @@
+package org.telegram.messenger;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Components.LayoutHelper;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Isolated SQLite store for KronoGram message edit history.
+ * Uses its own database file (krono_edit_history.db) completely decoupled from Telegram's cache4.db
+ * so clearing Telegram cache never wipes saved edit history and Telegram storage cannot be corrupted.
+ */
+public final class KronoEditHistoryStore extends SQLiteOpenHelper {
+
+    private static final String DB_NAME = "krono_edit_history.db";
+    private static final int DB_VERSION = 1;
+    private static final String TABLE_EDITS = "edit_history";
+    private static final int MAX_VERSIONS_PER_MESSAGE = 20;
+    private static final int MAX_TOTAL_ROWS = 5000;
+
+    private static volatile KronoEditHistoryStore instance;
+    private static final Set<String> knownKeysWithHistory = ConcurrentHashMap.newKeySet();
+    private static volatile boolean cacheWarmed = false;
+
+    public static final class EditEntry {
+        public final int editDate;
+        public final long savedAt;
+        public final String text;
+
+        public EditEntry(int editDate, long savedAt, String text) {
+            this.editDate = editDate;
+            this.savedAt = savedAt;
+            this.text = text;
+        }
+    }
+
+    private KronoEditHistoryStore(Context context) {
+        super(context.getApplicationContext(), DB_NAME, null, DB_VERSION);
+    }
+
+    public static KronoEditHistoryStore getInstance() {
+        KronoEditHistoryStore local = instance;
+        if (local == null) {
+            synchronized (KronoEditHistoryStore.class) {
+                local = instance;
+                if (local == null) {
+                    Context ctx = ApplicationLoader.applicationContext;
+                    if (ctx == null) {
+                        return null;
+                    }
+                    local = new KronoEditHistoryStore(ctx);
+                    instance = local;
+                }
+            }
+        }
+        return local;
+    }
+
+    private static String makeKey(int account, long dialogId, int msgId) {
+        return account + ":" + dialogId + ":" + msgId;
+    }
+
+    @Override
+    public void onCreate(SQLiteDatabase db) {
+        db.execSQL(
+                "CREATE TABLE IF NOT EXISTS " + TABLE_EDITS + " (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                        "account INTEGER NOT NULL, " +
+                        "dialog_id INTEGER NOT NULL, " +
+                        "msg_id INTEGER NOT NULL, " +
+                        "edit_date INTEGER NOT NULL, " +
+                        "text TEXT NOT NULL, " +
+                        "saved_at INTEGER NOT NULL" +
+                        ")"
+        );
+        db.execSQL(
+                "CREATE INDEX IF NOT EXISTS idx_krono_edits_lookup " +
+                        "ON " + TABLE_EDITS + " (account, dialog_id, msg_id, id DESC)"
+        );
+    }
+
+    @Override
+    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        // Reserved for future schema upgrades without data loss.
+    }
+
+    public static void warmCacheAsync() {
+        if (cacheWarmed) {
+            return;
+        }
+        Utilities.globalQueue.postRunnable(() -> {
+            if (cacheWarmed) {
+                return;
+            }
+            KronoEditHistoryStore store = getInstance();
+            if (store == null) {
+                return;
+            }
+            Cursor cursor = null;
+            try {
+                SQLiteDatabase db = store.getReadableDatabase();
+                cursor = db.rawQuery(
+                        "SELECT DISTINCT account, dialog_id, msg_id FROM " + TABLE_EDITS,
+                        null
+                );
+                while (cursor.moveToNext()) {
+                    knownKeysWithHistory.add(makeKey(cursor.getInt(0), cursor.getLong(1), cursor.getInt(2)));
+                }
+                cacheWarmed = true;
+            } catch (Throwable e) {
+                FileLog.e(e);
+            } finally {
+                if (cursor != null) {
+                    try {
+                        cursor.close();
+                    } catch (Throwable ignore) {
+                    }
+                }
+            }
+        });
+    }
+
+    public static void recordPreviousVersion(int account, long dialogId, int msgId, int prevDate, String prevText, String newText) {
+        if (!KronoConfig.saveEditHistory || dialogId == 0 || msgId <= 0) {
+            return;
+        }
+        if (TextUtils.isEmpty(prevText) || TextUtils.equals(prevText, newText)) {
+            return;
+        }
+        final String textToStore = prevText;
+        final long nowMs = System.currentTimeMillis();
+        Utilities.globalQueue.postRunnable(() -> {
+            KronoEditHistoryStore store = getInstance();
+            if (store == null) {
+                return;
+            }
+            synchronized (store) {
+                Cursor c = null;
+                try {
+                    SQLiteDatabase db = store.getWritableDatabase();
+                    c = db.rawQuery(
+                            "SELECT text FROM " + TABLE_EDITS +
+                                    " WHERE account=? AND dialog_id=? AND msg_id=? ORDER BY id DESC LIMIT 1",
+                            new String[]{String.valueOf(account), String.valueOf(dialogId), String.valueOf(msgId)}
+                    );
+                    if (c.moveToFirst() && TextUtils.equals(c.getString(0), textToStore)) {
+                        return;
+                    }
+                    c.close();
+                    c = null;
+
+                    ContentValues cv = new ContentValues(6);
+                    cv.put("account", account);
+                    cv.put("dialog_id", dialogId);
+                    cv.put("msg_id", msgId);
+                    cv.put("edit_date", prevDate);
+                    cv.put("text", textToStore);
+                    cv.put("saved_at", nowMs);
+                    db.insert(TABLE_EDITS, null, cv);
+
+                    knownKeysWithHistory.add(makeKey(account, dialogId, msgId));
+
+                    // Enforce per-message version cap
+                    db.execSQL(
+                            "DELETE FROM " + TABLE_EDITS +
+                                    " WHERE account=? AND dialog_id=? AND msg_id=? AND id NOT IN (" +
+                                    "SELECT id FROM " + TABLE_EDITS +
+                                    " WHERE account=? AND dialog_id=? AND msg_id=? ORDER BY id DESC LIMIT " + MAX_VERSIONS_PER_MESSAGE + ")",
+                            new Object[]{account, dialogId, msgId, account, dialogId, msgId}
+                    );
+
+                    // Enforce global row cap to prevent unbounded disk growth
+                    db.execSQL(
+                            "DELETE FROM " + TABLE_EDITS +
+                                    " WHERE id NOT IN (SELECT id FROM " + TABLE_EDITS +
+                                    " ORDER BY id DESC LIMIT " + MAX_TOTAL_ROWS + ")"
+                    );
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                } finally {
+                    if (c != null) {
+                        try {
+                            c.close();
+                        } catch (Throwable ignore) {
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    public static boolean hasHistory(int account, long dialogId, int msgId) {
+        if (dialogId == 0 || msgId <= 0) {
+            return false;
+        }
+        String key = makeKey(account, dialogId, msgId);
+        if (knownKeysWithHistory.contains(key)) {
+            return true;
+        }
+        if (cacheWarmed) {
+            return false;
+        }
+        warmCacheAsync();
+        KronoEditHistoryStore store = getInstance();
+        if (store == null) {
+            return false;
+        }
+        Cursor c = null;
+        try {
+            SQLiteDatabase db = store.getReadableDatabase();
+            c = db.rawQuery(
+                    "SELECT 1 FROM " + TABLE_EDITS + " WHERE account=? AND dialog_id=? AND msg_id=? LIMIT 1",
+                    new String[]{String.valueOf(account), String.valueOf(dialogId), String.valueOf(msgId)}
+            );
+            boolean exists = c.moveToFirst();
+            if (exists) {
+                knownKeysWithHistory.add(key);
+            }
+            return exists;
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return false;
+        } finally {
+            if (c != null) {
+                try {
+                    c.close();
+                } catch (Throwable ignore) {
+                }
+            }
+        }
+    }
+
+    public static ArrayList<EditEntry> getHistory(int account, long dialogId, int msgId) {
+        ArrayList<EditEntry> result = new ArrayList<>();
+        KronoEditHistoryStore store = getInstance();
+        if (store == null || dialogId == 0 || msgId <= 0) {
+            return result;
+        }
+        Cursor c = null;
+        try {
+            SQLiteDatabase db = store.getReadableDatabase();
+            c = db.rawQuery(
+                    "SELECT edit_date, saved_at, text FROM " + TABLE_EDITS +
+                            " WHERE account=? AND dialog_id=? AND msg_id=? ORDER BY id DESC",
+                    new String[]{String.valueOf(account), String.valueOf(dialogId), String.valueOf(msgId)}
+            );
+            while (c.moveToNext()) {
+                result.add(new EditEntry(c.getInt(0), c.getLong(1), c.getString(2)));
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        } finally {
+            if (c != null) {
+                try {
+                    c.close();
+                } catch (Throwable ignore) {
+                }
+            }
+        }
+        return result;
+    }
+
+    public static void clearAll() {
+        knownKeysWithHistory.clear();
+        Utilities.globalQueue.postRunnable(() -> {
+            KronoEditHistoryStore store = getInstance();
+            if (store == null) {
+                return;
+            }
+            synchronized (store) {
+                try {
+                    store.getWritableDatabase().delete(TABLE_EDITS, null, null);
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
+            }
+        });
+    }
+
+    public static void showEditHistoryDialog(BaseFragment fragment, int account, MessageObject messageObject) {
+        if (fragment == null || fragment.getParentActivity() == null || messageObject == null || messageObject.messageOwner == null) {
+            return;
+        }
+        final long dialogId = messageObject.getDialogId();
+        final int msgId = messageObject.getId();
+        final String currentText = messageObject.messageOwner.message != null ? messageObject.messageOwner.message : "";
+        final int currentEditDate = messageObject.messageOwner.edit_date > 0 ? messageObject.messageOwner.edit_date : messageObject.messageOwner.date;
+
+        Utilities.globalQueue.postRunnable(() -> {
+            final ArrayList<EditEntry> entries = getHistory(account, dialogId, msgId);
+            AndroidUtilities.runOnUIThread(() -> {
+                if (fragment.getParentActivity() == null) {
+                    return;
+                }
+                if (entries.isEmpty()) {
+                    BulletinFactory.of(fragment).createSimpleBulletin(R.raw.info, LocaleController.getString(R.string.KronoEditHistoryEmpty)).show();
+                    return;
+                }
+                Theme.ResourcesProvider rp = fragment.getResourceProvider();
+                Context context = fragment.getParentActivity();
+                SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
+
+                ScrollView scrollView = new ScrollView(context);
+                LinearLayout container = new LinearLayout(context);
+                container.setOrientation(LinearLayout.VERTICAL);
+                container.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(8), AndroidUtilities.dp(20), AndroidUtilities.dp(8));
+                scrollView.addView(container, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+                StringBuilder copyAllBuilder = new StringBuilder();
+
+                if (!TextUtils.isEmpty(currentText)) {
+                    String header = LocaleController.getString(R.string.KronoEditHistoryCurrent) + " · " + fmt.format(new Date(currentEditDate * 1000L));
+                    addVersionBlock(container, context, rp, header, currentText, fragment);
+                    copyAllBuilder.append(header).append("\n").append(currentText).append("\n\n");
+                }
+
+                int versionNum = entries.size();
+                for (EditEntry entry : entries) {
+                    long tsMs = entry.editDate > 0 ? (entry.editDate * 1000L) : entry.savedAt;
+                    String header = "#" + versionNum + " · " + fmt.format(new Date(tsMs));
+                    addVersionBlock(container, context, rp, header, entry.text, fragment);
+                    copyAllBuilder.append(header).append("\n").append(entry.text).append("\n\n");
+                    versionNum--;
+                }
+
+                AlertDialog.Builder builder = new AlertDialog.Builder(context, rp);
+                builder.setTitle(LocaleController.getString(R.string.KronoEditHistoryTitle));
+                builder.setView(scrollView);
+                builder.setNeutralButton(LocaleController.getString(R.string.Copy), (d, w) -> {
+                    AndroidUtilities.addToClipboard(copyAllBuilder.toString().trim());
+                    BulletinFactory.of(fragment).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
+                });
+                builder.setPositiveButton(LocaleController.getString(R.string.Close), null);
+                fragment.showDialog(builder.create());
+            });
+        });
+    }
+
+    private static void addVersionBlock(LinearLayout container, Context context, Theme.ResourcesProvider rp, String header, String body, BaseFragment fragment) {
+        LinearLayout block = new LinearLayout(context);
+        block.setOrientation(LinearLayout.VERTICAL);
+        block.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
+        block.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(10), Theme.getColor(Theme.key_windowBackgroundGray, rp)));
+        block.setOnClickListener(v -> {
+            AndroidUtilities.addToClipboard(body);
+            BulletinFactory.of(fragment).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
+        });
+
+        TextView headerView = new TextView(context);
+        headerView.setText(header);
+        headerView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        headerView.setTypeface(AndroidUtilities.bold());
+        headerView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, rp));
+        headerView.setGravity(Gravity.START);
+        block.addView(headerView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));
+
+        TextView bodyView = new TextView(context);
+        bodyView.setText(body);
+        bodyView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        bodyView.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, rp));
+        bodyView.setTextIsSelectable(true);
+        bodyView.setGravity(Gravity.START);
+        block.addView(bodyView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        container.addView(block, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
+    }
+}

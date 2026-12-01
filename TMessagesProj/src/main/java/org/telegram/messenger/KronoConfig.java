@@ -52,6 +52,7 @@ public class KronoConfig {
     public static boolean blockSecretChats = false;
     public static boolean antiDeleteMessages = false;
     public static boolean antiDeleteExcludeChannels = true;
+    public static volatile boolean saveEditHistory = false;
     public static boolean unlimitedViewOnce = false;
     public static boolean viewOnceAllowSaveAndScreenshots = false;
     public static boolean allowRestrictedContentBypass = true;
@@ -62,6 +63,12 @@ public class KronoConfig {
     public static volatile boolean stripUrlTrackers = false;
     public static volatile boolean disableFirebasePush = false;
     public static volatile boolean persistentForegroundService = false;
+    public static volatile boolean confirmBeforeCall = false;
+    public static volatile boolean confirmSendStickersGifs = false;
+    public static volatile boolean confirmSendVoice = false;
+    public static volatile boolean autoCheckUpdates = false;
+    private static volatile long manualMarkAsReadDialogId = 0L;
+    private static volatile long manualMarkAsReadUntilMs = 0L;
 
     // 2. Chats, Folders & Files
     public static boolean keepOriginalFilename = false;
@@ -131,6 +138,23 @@ public class KronoConfig {
     public static int messageSwipeAction = SWIPE_ACTION_REPLY;
     public static boolean swipeToEditOwnMessage = true;
 
+    // Double-tap gesture actions on messages
+    public static final int DOUBLE_TAP_ACTION_REACTION = 0;
+    public static final int DOUBLE_TAP_ACTION_REPLY = 1;
+    public static final int DOUBLE_TAP_ACTION_EDIT_OR_REPLY = 2;
+    public static final int DOUBLE_TAP_ACTION_SAVE = 3;
+    public static final int DOUBLE_TAP_ACTION_TRANSLATE = 4;
+    public static final int DOUBLE_TAP_ACTION_FORWARD = 5;
+    public static final int DOUBLE_TAP_ACTION_COPY = 6;
+    public static final int DOUBLE_TAP_ACTION_DISABLED = 7;
+    public static final int DOUBLE_TAP_ACTION_NONE = DOUBLE_TAP_ACTION_DISABLED;
+    public static int messageDoubleTapAction = DOUBLE_TAP_ACTION_REACTION;
+
+    // Media & Playback controls
+    public static volatile boolean disableNextVoiceAutoplay = false;
+    public static volatile boolean disableProximitySensor = false;
+    public static volatile boolean pauseVideoOnBackground = false;
+
     // 3. Appearance / UI Style
     public static final int UI_STYLE_MATERIAL_YOU = 0;
     public static final int UI_STYLE_IOS = 1;
@@ -139,6 +163,8 @@ public class KronoConfig {
     public static boolean disableTitleMarquee = false;
     public static boolean smoothSplashAnimation = true;
     public static boolean hideContactsTab = false;
+    public static boolean hideStories = false;
+    public static boolean showIdAndDc = false;
 
     // 3b. Glass / Blur Mode & Per-Component Toggles
     public static final int GLASS_MODE_LIQUID = 0;
@@ -197,6 +223,7 @@ public class KronoConfig {
         blockSecretChats = preferences.getBoolean("blockSecretChats", false);
         antiDeleteMessages = preferences.getBoolean("antiDeleteMessages", false);
         antiDeleteExcludeChannels = preferences.getBoolean("antiDeleteExcludeChannels", true);
+        saveEditHistory = preferences.getBoolean("saveEditHistory", false);
         unlimitedViewOnce = preferences.getBoolean("unlimitedViewOnce", false);
         viewOnceAllowSaveAndScreenshots = preferences.getBoolean("viewOnceAllowSaveAndScreenshots", false);
         allowRestrictedContentBypass = preferences.getBoolean("allowRestrictedContentBypass", true);
@@ -207,6 +234,10 @@ public class KronoConfig {
         stripUrlTrackers = preferences.getBoolean("stripUrlTrackers", false);
         disableFirebasePush = preferences.getBoolean("disableFirebasePush", false);
         persistentForegroundService = preferences.getBoolean("persistentForegroundService", false);
+        confirmBeforeCall = preferences.getBoolean("confirmBeforeCall", false);
+        confirmSendStickersGifs = preferences.getBoolean("confirmSendStickersGifs", false);
+        confirmSendVoice = preferences.getBoolean("confirmSendVoice", false);
+        autoCheckUpdates = preferences.getBoolean("autoCheckUpdates", false);
 
         keepOriginalFilename = preferences.getBoolean("keepOriginalFilename", false);
         downloadSpeedBoost = preferences.getInt("downloadSpeedBoost", DOWNLOAD_SPEED_BOOST_OFF);
@@ -223,6 +254,9 @@ public class KronoConfig {
         quickGoToMessageInSearch = preferences.getBoolean("quickGoToMessageInSearch", true);
         longClickMediaShowsMenu = preferences.getBoolean("longClickMediaShowsMenu", true);
         disablePullToNextChannel = preferences.getBoolean("disablePullToNextChannel", false);
+        disableNextVoiceAutoplay = preferences.getBoolean("disableNextVoiceAutoplay", false);
+        disableProximitySensor = preferences.getBoolean("disableProximitySensor", false);
+        pauseVideoOnBackground = preferences.getBoolean("pauseVideoOnBackground", false);
         tabMode = preferences.getInt("tabMode", TAB_MODE_TEXT);
         if (tabMode < TAB_MODE_TEXT || tabMode > TAB_MODE_ICON) {
             tabMode = TAB_MODE_TEXT;
@@ -245,6 +279,12 @@ public class KronoConfig {
         disableTitleMarquee = preferences.getBoolean("disableTitleMarquee", false);
         smoothSplashAnimation = preferences.getBoolean("smoothSplashAnimation", true);
         hideContactsTab = preferences.getBoolean("hideContactsTab", false);
+        hideStories = preferences.getBoolean("hideStories", false);
+        showIdAndDc = preferences.getBoolean("showIdAndDc", false);
+        messageDoubleTapAction = preferences.getInt("messageDoubleTapAction", DOUBLE_TAP_ACTION_REACTION);
+        if (messageDoubleTapAction < DOUBLE_TAP_ACTION_REACTION || messageDoubleTapAction > DOUBLE_TAP_ACTION_DISABLED) {
+            messageDoubleTapAction = DOUBLE_TAP_ACTION_REACTION;
+        }
         if (preferences.contains("glassMode")) {
             glassMode = preferences.getInt("glassMode", GLASS_MODE_LIQUID);
             pendingGlassModeMigrationFromLiteMode = false;
@@ -495,6 +535,7 @@ public class KronoConfig {
                 .putBoolean("blockSecretChats", blockSecretChats)
                 .putBoolean("antiDeleteMessages", antiDeleteMessages)
                 .putBoolean("antiDeleteExcludeChannels", antiDeleteExcludeChannels)
+                .putBoolean("saveEditHistory", saveEditHistory)
                 .putBoolean("unlimitedViewOnce", unlimitedViewOnce)
                 .putBoolean("viewOnceAllowSaveAndScreenshots", viewOnceAllowSaveAndScreenshots)
                 .putBoolean("allowRestrictedContentBypass", allowRestrictedContentBypass)
@@ -505,6 +546,10 @@ public class KronoConfig {
                 .putBoolean("stripUrlTrackers", stripUrlTrackers)
                 .putBoolean("disableFirebasePush", disableFirebasePush)
                 .putBoolean("persistentForegroundService", persistentForegroundService)
+                .putBoolean("confirmBeforeCall", confirmBeforeCall)
+                .putBoolean("confirmSendStickersGifs", confirmSendStickersGifs)
+                .putBoolean("confirmSendVoice", confirmSendVoice)
+                .putBoolean("autoCheckUpdates", autoCheckUpdates)
                 .putBoolean("keepOriginalFilename", keepOriginalFilename)
                 .putInt("downloadSpeedBoost", downloadSpeedBoost)
                 .putBoolean("deleteForAllByDefault", deleteForAllByDefault)
@@ -517,6 +562,9 @@ public class KronoConfig {
                 .putBoolean("quickGoToMessageInSearch", quickGoToMessageInSearch)
                 .putBoolean("longClickMediaShowsMenu", longClickMediaShowsMenu)
                 .putBoolean("disablePullToNextChannel", disablePullToNextChannel)
+                .putBoolean("disableNextVoiceAutoplay", disableNextVoiceAutoplay)
+                .putBoolean("disableProximitySensor", disableProximitySensor)
+                .putBoolean("pauseVideoOnBackground", pauseVideoOnBackground)
                 .putInt("tabMode", tabMode)
                 .putInt("tabStyle", tabStyle)
                 .putBoolean("tabStyleStroke", tabStyleStroke)
@@ -529,6 +577,8 @@ public class KronoConfig {
                 .putBoolean("disableTitleMarquee", disableTitleMarquee)
                 .putBoolean("smoothSplashAnimation", smoothSplashAnimation)
                 .putBoolean("hideContactsTab", hideContactsTab)
+                .putBoolean("hideStories", hideStories)
+                .putBoolean("showIdAndDc", showIdAndDc)
                 .putInt("glassMode", glassMode)
                 .putBoolean("glassOnSettingsBar", glassOnSettingsBar)
                 .putBoolean("glassOnSearchBars", glassOnSearchBars)
@@ -541,6 +591,7 @@ public class KronoConfig {
                 .putInt("translationProvider", translationProvider)
                 .putInt("messageSwipeAction", messageSwipeAction)
                 .putBoolean("swipeToEditOwnMessage", swipeToEditOwnMessage)
+                .putInt("messageDoubleTapAction", messageDoubleTapAction)
                 .putInt("hiddenLockType", hiddenLockType)
                 .putString("hiddenLockHash", hiddenLockHash != null ? hiddenLockHash : "")
                 .putBoolean("hiddenUseBiometric", hiddenUseBiometric)
@@ -771,6 +822,75 @@ public class KronoConfig {
     public static synchronized void setHideContactsTab(boolean value) {
         loadConfig();
         hideContactsTab = value;
+        saveConfig();
+    }
+
+    public static synchronized void setSaveEditHistory(boolean value) {
+        loadConfig();
+        saveEditHistory = value;
+        saveConfig();
+    }
+
+    public static synchronized void setConfirmBeforeCall(boolean value) {
+        loadConfig();
+        confirmBeforeCall = value;
+        saveConfig();
+    }
+
+    public static synchronized void setConfirmSendStickersGifs(boolean value) {
+        loadConfig();
+        confirmSendStickersGifs = value;
+        saveConfig();
+    }
+
+    public static synchronized void setConfirmSendVoice(boolean value) {
+        loadConfig();
+        confirmSendVoice = value;
+        saveConfig();
+    }
+
+    public static synchronized void setMessageDoubleTapAction(int action) {
+        loadConfig();
+        if (action < DOUBLE_TAP_ACTION_REACTION || action > DOUBLE_TAP_ACTION_DISABLED) {
+            action = DOUBLE_TAP_ACTION_REACTION;
+        }
+        messageDoubleTapAction = action;
+        saveConfig();
+    }
+
+    public static synchronized void setHideStories(boolean value) {
+        loadConfig();
+        hideStories = value;
+        saveConfig();
+    }
+
+    public static synchronized void setShowIdAndDc(boolean value) {
+        loadConfig();
+        showIdAndDc = value;
+        saveConfig();
+    }
+
+    public static synchronized void setDisableNextVoiceAutoplay(boolean value) {
+        loadConfig();
+        disableNextVoiceAutoplay = value;
+        saveConfig();
+    }
+
+    public static synchronized void setDisableProximitySensor(boolean value) {
+        loadConfig();
+        disableProximitySensor = value;
+        saveConfig();
+    }
+
+    public static synchronized void setPauseVideoOnBackground(boolean value) {
+        loadConfig();
+        pauseVideoOnBackground = value;
+        saveConfig();
+    }
+
+    public static synchronized void setAutoCheckUpdates(boolean value) {
+        loadConfig();
+        autoCheckUpdates = value;
         saveConfig();
     }
 
@@ -1555,9 +1675,30 @@ public class KronoConfig {
         saveConfig();
     }
 
+    public static void allowManualMarkAsReadForDialog(long dialogId) {
+        if (dialogId == 0L) {
+            return;
+        }
+        manualMarkAsReadDialogId = dialogId;
+        manualMarkAsReadUntilMs = android.os.SystemClock.elapsedRealtime() + 3000L;
+    }
+
+    public static boolean isManualMarkAsReadBypassed(long dialogId) {
+        return dialogId != 0L
+                && manualMarkAsReadDialogId == dialogId
+                && android.os.SystemClock.elapsedRealtime() < manualMarkAsReadUntilMs;
+    }
+
     public static boolean isGhostDontReadMessages() {
         loadConfig();
         return ghostMode || dontReadMessages;
+    }
+
+    public static boolean isGhostDontReadMessages(long dialogId) {
+        if (isManualMarkAsReadBypassed(dialogId)) {
+            return false;
+        }
+        return isGhostDontReadMessages();
     }
 
     public static boolean isGhostDontReadStories() {
@@ -2199,6 +2340,29 @@ public class KronoConfig {
             case SWIPE_ACTION_REPLY:
             default:
                 return LocaleController.getString(R.string.KronoMsgSwipeReply);
+        }
+    }
+
+    public static String getMessageDoubleTapActionName() {
+        loadConfig();
+        switch (messageDoubleTapAction) {
+            case DOUBLE_TAP_ACTION_REPLY:
+                return LocaleController.getString(R.string.KronoMsgSwipeReply);
+            case DOUBLE_TAP_ACTION_EDIT_OR_REPLY:
+                return LocaleController.getString(R.string.KronoMsgSwipeEditReply);
+            case DOUBLE_TAP_ACTION_SAVE:
+                return LocaleController.getString(R.string.KronoMsgSwipeSave);
+            case DOUBLE_TAP_ACTION_TRANSLATE:
+                return LocaleController.getString(R.string.KronoMsgSwipeTranslate);
+            case DOUBLE_TAP_ACTION_FORWARD:
+                return LocaleController.getString(R.string.KronoMsgSwipeForward);
+            case DOUBLE_TAP_ACTION_COPY:
+                return LocaleController.getString(R.string.KronoMsgSwipeCopy);
+            case DOUBLE_TAP_ACTION_NONE:
+                return LocaleController.getString(R.string.KronoDisabled);
+            case DOUBLE_TAP_ACTION_REACTION:
+            default:
+                return LocaleController.getString(R.string.KronoDoubleTapReaction);
         }
     }
 

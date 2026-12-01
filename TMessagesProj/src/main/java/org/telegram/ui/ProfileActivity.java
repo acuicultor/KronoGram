@@ -685,6 +685,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int userInfoRow;
     private int channelInfoRow;
     private int usernameRow;
+    private int kronoIdDcRow;
     private int notificationsDividerRow;
     private int notificationsRow;
     private int bizHoursRow;
@@ -4624,6 +4625,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 openAddMember();
             } else if (position == usernameRow) {
                 processOnClickOrPress(position, view, x, y);
+            } else if (position == kronoIdDcRow) {
+                long entityId = userId != 0 ? userId : chatId;
+                if (entityId != 0 && AndroidUtilities.addToClipboard(String.valueOf(entityId))) {
+                    BulletinFactory.of(ProfileActivity.this).createCopyBulletin(LocaleController.getString(R.string.KronoIdCopied)).show();
+                }
             } else if (position == linkedCommunityRow) {
                 if (currentChat != null) {
                     showDialog(new CommunitySheet(this, currentChat.linked_community_id));
@@ -11088,6 +11094,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         locationRow = -1;
         channelInfoRow = -1;
         usernameRow = -1;
+        kronoIdDcRow = -1;
         settingsTimerRow = -1;
         settingsKeyRow = -1;
         notificationsDividerRow = -1;
@@ -11283,6 +11290,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (user != null && username != null) {
                     usernameRow = rowCount++;
                 }
+                if (org.telegram.messenger.KronoConfig.showIdAndDc && userId != 0) {
+                    kronoIdDcRow = rowCount++;
+                }
                 if (userInfo != null) {
                     if (userInfo.birthday != null) {
                         birthdayRow = rowCount++;
@@ -11418,7 +11428,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 sharedMediaRow = rowCount++;
             }
         } else if (chatId != 0) {
-            if (chatInfo != null && (!TextUtils.isEmpty(chatInfo.about) || chatInfo.location instanceof TLRPC.TL_channelLocation) || ChatObject.isPublic(currentChat)) {
+            if (chatInfo != null && (!TextUtils.isEmpty(chatInfo.about) || chatInfo.location instanceof TLRPC.TL_channelLocation) || ChatObject.isPublic(currentChat) || org.telegram.messenger.KronoConfig.showIdAndDc) {
                 if (emptyRow < 0 && emptyRow2 < 0) {
                     if (hasMusic || hasBalance || peerColor != null || actionsView == null) {
                         emptyRow2 = rowCount++;
@@ -11440,6 +11450,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 if (ChatObject.isPublic(currentChat)) {
                     usernameRow = rowCount++;
+                }
+                if (org.telegram.messenger.KronoConfig.showIdAndDc) {
+                    kronoIdDcRow = rowCount++;
                 }
             }
             if (emptyRow < 0 && emptyRow2 < 0) {
@@ -14106,6 +14119,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             TLRPC.TL_channelLocation location = (TLRPC.TL_channelLocation) chatInfo.location;
                             detailCell.setTextAndValue(location.address, LocaleController.getString(R.string.AttachLocation), false);
                         }
+                    } else if (position == kronoIdDcRow) {
+                        long entityId = userId != 0 ? userId : chatId;
+                        int dcId = 0;
+                        if (userId != 0) {
+                            TLRPC.User u = getMessagesController().getUser(userId);
+                            if (u != null && u.photo != null && u.photo.dc_id > 0) {
+                                dcId = u.photo.dc_id;
+                            }
+                        } else if (currentChat != null && currentChat.photo != null && currentChat.photo.dc_id > 0) {
+                            dcId = currentChat.photo.dc_id;
+                        }
+                        String idValue = dcId > 0 ? (entityId + " · DC" + dcId) : String.valueOf(entityId);
+                        detailCell.setTextAndValue(idValue, LocaleController.getString(R.string.KronoProfileIdAndDcLabel), false);
                     } else if (position == numberRow) {
                         TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
                         String value;
@@ -14846,7 +14872,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
-            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow) {
+            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow || position == kronoIdDcRow) {
                 return VIEW_TYPE_TEXT_DETAIL;
             } else if (position == usernameRow || position == setUsernameRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;
@@ -15451,6 +15477,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     new SearchResult(1110, getString(R.string.KronoBackupSearchTitle), "backupCategoryRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionBackupTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoBackupActivity())).withKeywords("kronogram backup restore cloud bot export import saved messages kronogramcloudbot"),
                     new SearchResult(1111, getString(R.string.KronoBackupSearchCloud), "cloudSaveRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionBackupTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoBackupActivity())).withKeywords("kronogram backup cloud storage auto manual"),
                     new SearchResult(1112, getString(R.string.KronoBackupSearchFile), "exportFileRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionBackupTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoBackupActivity())).withKeywords("kronogram backup file local saved messages"),
+                    new SearchResult(1113, getString(R.string.KronoSaveEditHistory), "saveEditHistoryRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram edit history historial ediciones mensajes"),
+                    new SearchResult(1114, getString(R.string.KronoConfirmBeforeCall), "confirmBeforeCallRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionPrivacyShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram confirm call video llamar confirmar accidente"),
+                    new SearchResult(1115, getString(R.string.KronoHideStories), "hideStoriesRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAppearanceShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_APPEARANCE))).withKeywords("kronogram hide stories ocultar historias"),
+                    new SearchResult(1116, getString(R.string.KronoShowIdAndDc), "showIdAndDcRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionAppearanceShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_APPEARANCE))).withKeywords("kronogram id dc datacenter profile mostrar"),
+                    new SearchResult(1117, getString(R.string.KronoDoubleTapAction), "messageDoubleTapActionRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram double tap doble toque reaccionar responder copiar"),
+                    new SearchResult(1118, getString(R.string.KronoConfirmSendStickersGifs), "confirmSendStickersGifsRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram confirm stickers gifs enviar confirmar"),
+                    new SearchResult(1119, getString(R.string.KronoConfirmSendVoice), "confirmSendVoiceRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram confirm voice audio video note confirmar voz"),
+                    new SearchResult(1120, getString(R.string.KronoDisableNextVoiceAutoplay), "disableNextVoiceAutoplayRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram voice autoplay next audio nota voz"),
+                    new SearchResult(1121, getString(R.string.KronoDisableProximitySensor), "disableProximitySensorRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram proximity sensor proximidad pantalla oido"),
+                    new SearchResult(1122, getString(R.string.KronoPauseVideoOnBackground), "pauseVideoOnBackgroundRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSectionChatsShort), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram pause video background segundo plano pausar"),
+                    new SearchResult(1123, getString(R.string.KronoCheckUpdatesNow), "checkUpdatesNowRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_MAIN))).withKeywords("kronogram update github release apk actualizar version"),
+                    new SearchResult(1124, getString(R.string.KronoAutoCheckUpdates), "autoCheckUpdatesRow", getString(R.string.KronoSettingsTitle), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_MAIN))).withKeywords("kronogram auto update github comprobar actualizaciones"),
             };
         }
 
@@ -16397,6 +16435,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, userInfoRow, sparseIntArray);
             put(++pointer, channelInfoRow, sparseIntArray);
             put(++pointer, usernameRow, sparseIntArray);
+            put(++pointer, kronoIdDcRow, sparseIntArray);
             put(++pointer, notificationsDividerRow, sparseIntArray);
             put(++pointer, reportDividerRow, sparseIntArray);
             put(++pointer, notificationsRow, sparseIntArray);
