@@ -12861,7 +12861,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     private void showKronoSendMediaConfirmDialog(int titleRes, int messageRes, Runnable onConfirm) {
-        if (parentActivity == null || parentActivity.isFinishing()) {
+        if (parentActivity == null || parentActivity.isFinishing() || parentActivity.isDestroyed()) {
             onConfirm.run();
             return;
         }
@@ -12879,29 +12879,73 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     private void showKronoVoiceConfirmDialog() {
-        if (parentActivity == null || parentActivity.isFinishing()) {
-            sendMessageInternal(true, 0, 0, 0, false);
+        final Runnable performSend = () -> {
+            if (slideText != null) {
+                slideText.setEnabled(true);
+            }
+            if (videoToSendMessageObject != null || audioToSend != null) {
+                sendMessageInternal(true, 0, 0, 0, false);
+            } else if (hasRecordVideo && isInVideoMode()) {
+                CameraController.getInstance().cancelOnInitRunnable(onFinishInitCameraRunnable);
+                delegate.needStartRecordVideo(1, true, 0, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, 0);
+                sendButton.setEffect(effectId = 0);
+                recordingAudioVideo = false;
+                messageTransitionIsRunning = false;
+                updateRecordInterface(RECORD_STATE_SENDING, true);
+            } else {
+                delegate.needStartRecordAudio(0);
+                MediaController.getInstance().stopRecording(1, true, 0, voiceOnce, 0);
+                recordingAudioVideo = false;
+                messageTransitionIsRunning = false;
+                updateRecordInterface(RECORD_STATE_SENDING, true);
+            }
+        };
+        if (parentActivity == null || parentActivity.isFinishing() || parentActivity.isDestroyed()) {
+            performSend.run();
             return;
         }
+        final boolean[] handled = new boolean[]{false};
+        final Runnable performCancel = () -> {
+            if (handled[0]) {
+                return;
+            }
+            handled[0] = true;
+            if (slideText != null) {
+                slideText.setEnabled(true);
+            }
+            if (hasRecordVideo && isInVideoMode()) {
+                CameraController.getInstance().cancelOnInitRunnable(onFinishInitCameraRunnable);
+                delegate.needStartRecordVideo(2, true, 0, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, 0);
+                sendButton.setEffect(effectId = 0);
+            } else {
+                delegate.needStartRecordAudio(0);
+                MediaController.getInstance().stopRecording(0, false, 0, voiceOnce, 0);
+                MediaController.getInstance().cleanRecording(true);
+            }
+            hideRecordedAudioPanel(true);
+            checkSendButton(true);
+            millisecondsRecorded = 0;
+            recordingAudioVideo = false;
+            messageTransitionIsRunning = false;
+            updateRecordInterface(RECORD_STATE_CANCEL, true);
+        };
         try {
-            new AlertDialog.Builder(parentActivity, resourcesProvider)
+            AlertDialog dialog = new AlertDialog.Builder(parentActivity, resourcesProvider)
                     .setTitle(LocaleController.getString(R.string.KronoConfirmSendVoiceTitle))
                     .setMessage(LocaleController.getString(R.string.KronoConfirmSendVoiceMessage))
-                    .setPositiveButton(LocaleController.getString(R.string.Send), (d, w) -> sendMessageInternal(true, 0, 0, 0, false))
-                    .setNegativeButton(LocaleController.getString(R.string.Cancel), (d, w) -> {
-                        if (isInVideoMode()) {
-                            delegate.needStartRecordVideo(0, false, 0, 0, 0, 0, 0);
-                        } else {
-                            MediaController.getInstance().stopRecording(0, false, 0, voiceOnce, 0);
+                    .setPositiveButton(LocaleController.getString(R.string.Send), (d, w) -> {
+                        if (!handled[0]) {
+                            handled[0] = true;
+                            performSend.run();
                         }
-                        recordingAudioVideo = false;
-                        messageTransitionIsRunning = false;
-                        updateRecordInterface(RECORD_STATE_CANCEL, true);
                     })
-                    .show();
+                    .setNegativeButton(LocaleController.getString(R.string.Cancel), (d, w) -> performCancel.run())
+                    .create();
+            dialog.setOnCancelListener(d -> performCancel.run());
+            dialog.show();
         } catch (Exception e) {
             FileLog.e(e);
-            sendMessageInternal(true, 0, 0, 0, false);
+            performSend.run();
         }
     }
 

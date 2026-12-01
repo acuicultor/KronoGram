@@ -116,24 +116,29 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
             if (store == null) {
                 return;
             }
-            Cursor cursor = null;
-            try {
-                SQLiteDatabase db = store.getReadableDatabase();
-                cursor = db.rawQuery(
-                        "SELECT DISTINCT account, dialog_id, msg_id FROM " + TABLE_EDITS,
-                        null
-                );
-                while (cursor.moveToNext()) {
-                    knownKeysWithHistory.add(makeKey(cursor.getInt(0), cursor.getLong(1), cursor.getInt(2)));
+            synchronized (store) {
+                if (cacheWarmed) {
+                    return;
                 }
-                cacheWarmed = true;
-            } catch (Throwable e) {
-                FileLog.e(e);
-            } finally {
-                if (cursor != null) {
-                    try {
-                        cursor.close();
-                    } catch (Throwable ignore) {
+                Cursor cursor = null;
+                try {
+                    SQLiteDatabase db = store.getReadableDatabase();
+                    cursor = db.rawQuery(
+                            "SELECT DISTINCT account, dialog_id, msg_id FROM " + TABLE_EDITS,
+                            null
+                    );
+                    while (cursor.moveToNext()) {
+                        knownKeysWithHistory.add(makeKey(cursor.getInt(0), cursor.getLong(1), cursor.getInt(2)));
+                    }
+                    cacheWarmed = true;
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                } finally {
+                    if (cursor != null) {
+                        try {
+                            cursor.close();
+                        } catch (Throwable ignore) {
+                        }
                     }
                 }
             }
@@ -217,37 +222,10 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
         if (knownKeysWithHistory.contains(key)) {
             return true;
         }
-        if (cacheWarmed) {
-            return false;
+        if (!cacheWarmed) {
+            warmCacheAsync();
         }
-        warmCacheAsync();
-        KronoEditHistoryStore store = getInstance();
-        if (store == null) {
-            return false;
-        }
-        Cursor c = null;
-        try {
-            SQLiteDatabase db = store.getReadableDatabase();
-            c = db.rawQuery(
-                    "SELECT 1 FROM " + TABLE_EDITS + " WHERE account=? AND dialog_id=? AND msg_id=? LIMIT 1",
-                    new String[]{String.valueOf(account), String.valueOf(dialogId), String.valueOf(msgId)}
-            );
-            boolean exists = c.moveToFirst();
-            if (exists) {
-                knownKeysWithHistory.add(key);
-            }
-            return exists;
-        } catch (Throwable e) {
-            FileLog.e(e);
-            return false;
-        } finally {
-            if (c != null) {
-                try {
-                    c.close();
-                } catch (Throwable ignore) {
-                }
-            }
-        }
+        return false;
     }
 
     public static ArrayList<EditEntry> getHistory(int account, long dialogId, int msgId) {
@@ -256,24 +234,26 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
         if (store == null || dialogId == 0 || msgId <= 0) {
             return result;
         }
-        Cursor c = null;
-        try {
-            SQLiteDatabase db = store.getReadableDatabase();
-            c = db.rawQuery(
-                    "SELECT edit_date, saved_at, text FROM " + TABLE_EDITS +
-                            " WHERE account=? AND dialog_id=? AND msg_id=? ORDER BY id DESC",
-                    new String[]{String.valueOf(account), String.valueOf(dialogId), String.valueOf(msgId)}
-            );
-            while (c.moveToNext()) {
-                result.add(new EditEntry(c.getInt(0), c.getLong(1), c.getString(2)));
-            }
-        } catch (Throwable e) {
-            FileLog.e(e);
-        } finally {
-            if (c != null) {
-                try {
-                    c.close();
-                } catch (Throwable ignore) {
+        synchronized (store) {
+            Cursor c = null;
+            try {
+                SQLiteDatabase db = store.getReadableDatabase();
+                c = db.rawQuery(
+                        "SELECT edit_date, saved_at, text FROM " + TABLE_EDITS +
+                                " WHERE account=? AND dialog_id=? AND msg_id=? ORDER BY id DESC",
+                        new String[]{String.valueOf(account), String.valueOf(dialogId), String.valueOf(msgId)}
+                );
+                while (c.moveToNext()) {
+                    result.add(new EditEntry(c.getInt(0), c.getLong(1), c.getString(2)));
+                }
+            } catch (Throwable e) {
+                FileLog.e(e);
+            } finally {
+                if (c != null) {
+                    try {
+                        c.close();
+                    } catch (Throwable ignore) {
+                    }
                 }
             }
         }
@@ -361,10 +341,10 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
         block.setOrientation(LinearLayout.VERTICAL);
         block.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
         block.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(10), Theme.getColor(Theme.key_windowBackgroundGray, rp)));
-        block.setOnClickListener(v -> {
-            AndroidUtilities.addToClipboard(body);
-            BulletinFactory.of(fragment).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
-        });
+
+        LinearLayout headerRow = new LinearLayout(context);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView headerView = new TextView(context);
         headerView.setText(header);
@@ -372,7 +352,21 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
         headerView.setTypeface(AndroidUtilities.bold());
         headerView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, rp));
         headerView.setGravity(Gravity.START);
-        block.addView(headerView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));
+        headerRow.addView(headerView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 8, 0));
+
+        TextView copyBtn = new TextView(context);
+        copyBtn.setText(LocaleController.getString(R.string.Copy));
+        copyBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        copyBtn.setTypeface(AndroidUtilities.bold());
+        copyBtn.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, rp));
+        copyBtn.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(4), AndroidUtilities.dp(8), AndroidUtilities.dp(4));
+        copyBtn.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector, rp), Theme.RIPPLE_MASK_ROUNDRECT_6DP));
+        copyBtn.setOnClickListener(v -> {
+            AndroidUtilities.addToClipboard(body);
+            BulletinFactory.of(fragment).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
+        });
+        headerRow.addView(copyBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+        block.addView(headerRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));
 
         TextView bodyView = new TextView(context);
         bodyView.setText(body);

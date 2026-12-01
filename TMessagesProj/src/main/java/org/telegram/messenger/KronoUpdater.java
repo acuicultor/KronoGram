@@ -1,6 +1,7 @@
 package org.telegram.messenger;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
@@ -30,13 +31,15 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * Privacy-respecting GitHub Releases updater for KronoGram.
  * Sends zero device identifiers, respects Zero Telemetry for automatic checks,
- * and downloads APKs strictly on explicit user confirmation.
+ * picks the right ABI (arm64-v8a / armeabi-v7a / universal), and downloads APKs
+ * strictly on explicit user confirmation with cancellable progress UI.
  */
 public final class KronoUpdater {
 
     private static final String LATEST_RELEASE_API = "https://api.github.com/repos/acuicultor/KronoGram/releases/latest";
     private static final String RELEASES_PAGE_URL = "https://github.com/acuicultor/KronoGram/releases";
     private static final long AUTO_CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L;
+    private static final int MAX_REDIRECTS = 5;
 
     private static final AtomicBoolean checking = new AtomicBoolean(false);
     private static final AtomicBoolean downloading = new AtomicBoolean(false);
@@ -76,7 +79,7 @@ public final class KronoUpdater {
     }
 
     public static void checkForUpdates(BaseFragment fragment, boolean manual) {
-        if (fragment == null || fragment.getParentActivity() == null) {
+        if (fragment == null || isActivityInvalid(fragment.getParentActivity())) {
             return;
         }
         if (!checking.compareAndSet(false, true)) {
@@ -93,7 +96,7 @@ public final class KronoUpdater {
                 ReleaseInfo info = fetchLatestRelease();
                 AndroidUtilities.runOnUIThread(() -> {
                     checking.set(false);
-                    if (fragment.getParentActivity() == null) {
+                    if (isActivityInvalid(fragment.getParentActivity())) {
                         return;
                     }
                     if (info == null) {
@@ -113,7 +116,7 @@ public final class KronoUpdater {
                 FileLog.e(e);
                 AndroidUtilities.runOnUIThread(() -> {
                     checking.set(false);
-                    if (manual && fragment.getParentActivity() != null) {
+                    if (manual && !isActivityInvalid(fragment.getParentActivity())) {
                         BulletinFactory.of(fragment).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.KronoUpdaterCheckFailed)).show();
                     }
                 });
@@ -121,15 +124,14 @@ public final class KronoUpdater {
         });
     }
 
+    private static boolean isActivityInvalid(Activity activity) {
+        return activity == null || activity.isFinishing() || activity.isDestroyed();
+    }
+
     private static ReleaseInfo fetchLatestRelease() throws Exception {
         HttpURLConnection conn = null;
         try {
-            conn = (HttpURLConnection) new URL(LATEST_RELEASE_API).openConnection();
-            conn.setRequestMethod("GET");
-            conn.setConnectTimeout(10000);
-            conn.setReadTimeout(10000);
-            conn.setRequestProperty("Accept", "application/vnd.github+json");
-            conn.setRequestProperty("User-Agent", "KronoGram");
+            conn = openWithRedirects(LATEST_RELEASE_API, 10000, 10000, "application/vnd.github+json");
             int code = conn.getResponseCode();
             if (code != 200) {
                 return null;
@@ -150,29 +152,107 @@ public final class KronoUpdater {
             String body = obj.optString("body", "").trim();
             String htmlUrl = obj.optString("html_url", RELEASES_PAGE_URL).trim();
 
-            String bestApkUrl = "";
-            String bestApkName = "";
-            JSONArray assets = obj.optJSONArray("assets");
-            if (assets != null) {
-                for (int i = 0; i < assets.length(); i++) {
-                    JSONObject asset = assets.optJSONObject(i);
-                    if (asset == null) continue;
-                    String assetName = asset.optString("name", "");
-                    String dlUrl = asset.optString("browser_download_url", "");
-                    if (assetName.toLowerCase(Locale.US).endsWith(".apk") && !TextUtils.isEmpty(dlUrl)) {
-                        if (TextUtils.isEmpty(bestApkUrl) || assetName.toLowerCase(Locale.US).contains("arm64")) {
-                            bestApkUrl = dlUrl;
-                            bestApkName = assetName;
-                        }
-                    }
-                }
-            }
-            return new ReleaseInfo(tag, name, body, htmlUrl, bestApkUrl, bestApkName);
+            String[] bestApk = selectBestApkAsset(obj.optJSONArray("assets"));
+            return new ReleaseInfo(tag, name, body, htmlUrl, bestApk[0], bestApk[1]);
         } finally {
             if (conn != null) {
                 conn.disconnect();
             }
         }
+    }
+
+    private static String[] selectBestApkAsset(JSONArray assets) {
+        String arm64Url = "", arm64Name = "";
+        String arm32Url = "", arm32Name = "";
+        String universalUrl = "", universalName = "";
+        String genericUrl = "", genericName = "";
+
+        if (assets != null) {
+            for (int i = 0; i < assets.length(); i++) {
+                JSONObject asset = assets.optJSONObject(i);
+                if (asset == null) continue;
+                String assetName = asset.optString("name", "").trim();
+                String dlUrl = asset.optString("browser_download_url", "").trim();
+                String lower = assetName.toLowerCase(Locale.US);
+                if (!lower.endsWith(".apk") || TextUtils.isEmpty(dlUrl)) {
+                    continue;
+                }
+                if (lower.contains("arm64-v8a") || lower.contains("arm64")) {
+                    arm64Url = dlUrl;
+                    arm64Name = assetName;
+                } else if (lower.contains("armeabi-v7a") || lower.contains("armeabi")) {
+                    arm32Url = dlUrl;
+                    arm32Name = assetName;
+                } else if (lower.contains("universal")) {
+                    universalUrl = dlUrl;
+                    universalName = assetName;
+                } else if (!lower.contains("x86") && !lower.contains("mips") && !lower.contains("riscv")) {
+                    if (TextUtils.isEmpty(genericUrl)) {
+                        genericUrl = dlUrl;
+                        genericName = assetName;
+                    }
+                }
+            }
+        }
+
+        boolean supportsArm64 = false;
+        boolean supportsArm32 = false;
+        String[] abis = Build.SUPPORTED_ABIS;
+        if (abis != null) {
+            for (String abi : abis) {
+                if ("arm64-v8a".equalsIgnoreCase(abi)) {
+                    supportsArm64 = true;
+                } else if ("armeabi-v7a".equalsIgnoreCase(abi)) {
+                    supportsArm32 = true;
+                }
+            }
+        }
+
+        if (supportsArm64) {
+            if (!TextUtils.isEmpty(arm64Url)) return new String[]{arm64Url, arm64Name};
+            if (!TextUtils.isEmpty(universalUrl)) return new String[]{universalUrl, universalName};
+            if (supportsArm32 && !TextUtils.isEmpty(arm32Url)) return new String[]{arm32Url, arm32Name};
+            if (!TextUtils.isEmpty(genericUrl)) return new String[]{genericUrl, genericName};
+        } else if (supportsArm32) {
+            if (!TextUtils.isEmpty(arm32Url)) return new String[]{arm32Url, arm32Name};
+            if (!TextUtils.isEmpty(universalUrl)) return new String[]{universalUrl, universalName};
+            if (!TextUtils.isEmpty(genericUrl)) return new String[]{genericUrl, genericName};
+        } else {
+            if (!TextUtils.isEmpty(universalUrl)) return new String[]{universalUrl, universalName};
+            if (!TextUtils.isEmpty(genericUrl)) return new String[]{genericUrl, genericName};
+        }
+        return new String[]{"", ""};
+    }
+
+    private static HttpURLConnection openWithRedirects(String initialUrl, int connectTimeoutMs, int readTimeoutMs, String acceptHeader) throws Exception {
+        String currentUrl = initialUrl;
+        for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
+            HttpURLConnection conn = (HttpURLConnection) new URL(currentUrl).openConnection();
+            conn.setRequestMethod("GET");
+            conn.setInstanceFollowRedirects(false);
+            conn.setConnectTimeout(connectTimeoutMs);
+            conn.setReadTimeout(readTimeoutMs);
+            conn.setRequestProperty("User-Agent", "KronoGram");
+            if (!TextUtils.isEmpty(acceptHeader)) {
+                conn.setRequestProperty("Accept", acceptHeader);
+            }
+            int code = conn.getResponseCode();
+            if (code == HttpURLConnection.HTTP_MOVED_PERM
+                    || code == HttpURLConnection.HTTP_MOVED_TEMP
+                    || code == HttpURLConnection.HTTP_SEE_OTHER
+                    || code == 307
+                    || code == 308) {
+                String location = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (TextUtils.isEmpty(location)) {
+                    throw new RuntimeException("HTTP redirect without Location header");
+                }
+                currentUrl = new URL(new URL(currentUrl), location).toString();
+                continue;
+            }
+            return conn;
+        }
+        throw new RuntimeException("Too many HTTP redirects");
     }
 
     public static int compareVersions(String remote, String current) {
@@ -211,7 +291,7 @@ public final class KronoUpdater {
 
     private static void showUpdateAvailableDialog(BaseFragment fragment, ReleaseInfo info, String currentVersion) {
         Activity activity = fragment.getParentActivity();
-        if (activity == null) {
+        if (isActivityInvalid(activity)) {
             return;
         }
         StringBuilder message = new StringBuilder();
@@ -236,21 +316,36 @@ public final class KronoUpdater {
 
     private static void downloadAndInstallApk(BaseFragment fragment, ReleaseInfo info) {
         Activity activity = fragment.getParentActivity();
-        if (activity == null || TextUtils.isEmpty(info.apkDownloadUrl)) {
+        if (isActivityInvalid(activity) || TextUtils.isEmpty(info.apkDownloadUrl)) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 26 && !activity.getPackageManager().canRequestPackageInstalls()) {
+            try {
+                Intent permIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + activity.getPackageName()));
+                activity.startActivity(permIntent);
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+            BulletinFactory.of(fragment).createSimpleBulletin(R.raw.info, LocaleController.getString(R.string.KronoUpdaterAllowInstallPermission)).show();
             return;
         }
         if (!downloading.compareAndSet(false, true)) {
             return;
         }
-        AlertDialog progressDialog = new AlertDialog(activity, AlertDialog.ALERT_TYPE_SPINNER);
-        progressDialog.setCanCancel(false);
+
+        final Context appContext = activity.getApplicationContext();
+        final AtomicBoolean cancelled = new AtomicBoolean(false);
+        final AlertDialog progressDialog = new AlertDialog(activity, AlertDialog.ALERT_TYPE_LOADING);
+        progressDialog.setCanCancel(true);
+        progressDialog.setOnCancelListener(d -> cancelled.set(true));
+        progressDialog.setProgress(0);
         fragment.showDialog(progressDialog);
 
         Utilities.globalQueue.postRunnable(() -> {
             HttpURLConnection conn = null;
             File outFile = null;
             try {
-                File dir = new File(activity.getCacheDir(), "krono_updates");
+                File dir = new File(appContext.getCacheDir(), "krono_updates");
                 if (!dir.exists()) {
                     dir.mkdirs();
                 }
@@ -268,20 +363,52 @@ public final class KronoUpdater {
                 }
                 outFile = new File(dir, safeName);
 
-                conn = (HttpURLConnection) new URL(info.apkDownloadUrl).openConnection();
-                conn.setInstanceFollowRedirects(true);
-                conn.setConnectTimeout(15000);
-                conn.setReadTimeout(30000);
-                conn.setRequestProperty("User-Agent", "KronoGram");
-                if (conn.getResponseCode() != 200) {
-                    throw new RuntimeException("HTTP " + conn.getResponseCode());
+                conn = openWithRedirects(info.apkDownloadUrl, 15000, 30000, null);
+                int code = conn.getResponseCode();
+                if (code != 200) {
+                    throw new RuntimeException("HTTP " + code);
                 }
+                long totalBytes = conn.getContentLengthLong();
+                long downloadedBytes = 0L;
+                int lastPercent = -1;
                 try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(outFile)) {
                     byte[] buf = new byte[32768];
                     int n;
                     while ((n = in.read(buf)) > 0) {
+                        if (cancelled.get()) {
+                            break;
+                        }
                         out.write(buf, 0, n);
+                        downloadedBytes += n;
+                        if (totalBytes > 0) {
+                            int percent = (int) Math.min(100, (downloadedBytes * 100L) / totalBytes);
+                            if (percent != lastPercent) {
+                                lastPercent = percent;
+                                final int p = percent;
+                                AndroidUtilities.runOnUIThread(() -> {
+                                    if (!cancelled.get()) {
+                                        try {
+                                            progressDialog.setProgress(p);
+                                        } catch (Throwable ignore) {
+                                        }
+                                    }
+                                });
+                            }
+                        }
                     }
+                }
+                if (cancelled.get()) {
+                    if (outFile.exists()) {
+                        outFile.delete();
+                    }
+                    AndroidUtilities.runOnUIThread(() -> {
+                        downloading.set(false);
+                        try {
+                            progressDialog.dismiss();
+                        } catch (Throwable ignore) {
+                        }
+                    });
+                    return;
                 }
                 if (outFile.length() <= 0) {
                     throw new RuntimeException("Empty APK file");
@@ -294,16 +421,10 @@ public final class KronoUpdater {
                     } catch (Throwable ignore) {
                     }
                     Activity act = fragment.getParentActivity();
-                    if (act == null) {
+                    if (isActivityInvalid(act)) {
                         return;
                     }
                     try {
-                        if (Build.VERSION.SDK_INT >= 26 && !act.getPackageManager().canRequestPackageInstalls()) {
-                            Intent permIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + act.getPackageName()));
-                            act.startActivity(permIntent);
-                            BulletinFactory.of(fragment).createSimpleBulletin(R.raw.info, LocaleController.getString(R.string.KronoUpdaterAllowInstallPermission)).show();
-                            return;
-                        }
                         Uri uri = FileProvider.getUriForFile(act, ApplicationLoader.getApplicationId() + ".provider", finalApk);
                         Intent installIntent = new Intent(Intent.ACTION_VIEW);
                         installIntent.setDataAndType(uri, "application/vnd.android.package-archive");
@@ -316,7 +437,7 @@ public final class KronoUpdater {
                 });
             } catch (Throwable e) {
                 FileLog.e(e);
-                if (outFile != null) {
+                if (outFile != null && outFile.exists()) {
                     outFile.delete();
                 }
                 AndroidUtilities.runOnUIThread(() -> {
@@ -325,7 +446,7 @@ public final class KronoUpdater {
                         progressDialog.dismiss();
                     } catch (Throwable ignore) {
                     }
-                    if (fragment.getParentActivity() != null) {
+                    if (!cancelled.get() && !isActivityInvalid(fragment.getParentActivity())) {
                         BulletinFactory.of(fragment).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.KronoUpdaterDownloadFailed)).show();
                     }
                 });

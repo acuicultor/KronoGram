@@ -67,8 +67,7 @@ public class KronoConfig {
     public static volatile boolean confirmSendStickersGifs = false;
     public static volatile boolean confirmSendVoice = false;
     public static volatile boolean autoCheckUpdates = false;
-    private static volatile long manualMarkAsReadDialogId = 0L;
-    private static volatile long manualMarkAsReadUntilMs = 0L;
+    private static final java.util.concurrent.ConcurrentHashMap<Long, Long> manualMarkAsReadUntilByDialog = new java.util.concurrent.ConcurrentHashMap<>();
 
     // 2. Chats, Folders & Files
     public static boolean keepOriginalFilename = false;
@@ -829,6 +828,9 @@ public class KronoConfig {
         loadConfig();
         saveEditHistory = value;
         saveConfig();
+        if (value) {
+            KronoEditHistoryStore.warmCacheAsync();
+        }
     }
 
     public static synchronized void setConfirmBeforeCall(boolean value) {
@@ -909,6 +911,9 @@ public class KronoConfig {
     public static synchronized void syncInitialGlassModeIfNeeded() {
         postInitCompleted = true;
         loadConfig();
+        if (saveEditHistory) {
+            KronoEditHistoryStore.warmCacheAsync();
+        }
         if (!pendingGlassModeMigrationFromLiteMode || preferences == null) {
             return;
         }
@@ -1679,14 +1684,31 @@ public class KronoConfig {
         if (dialogId == 0L) {
             return;
         }
-        manualMarkAsReadDialogId = dialogId;
-        manualMarkAsReadUntilMs = android.os.SystemClock.elapsedRealtime() + 3000L;
+        long now = android.os.SystemClock.elapsedRealtime();
+        manualMarkAsReadUntilByDialog.put(dialogId, now + 5000L);
+        if (manualMarkAsReadUntilByDialog.size() > 8) {
+            for (java.util.Map.Entry<Long, Long> entry : manualMarkAsReadUntilByDialog.entrySet()) {
+                Long expiry = entry.getValue();
+                if (expiry == null || expiry <= now) {
+                    manualMarkAsReadUntilByDialog.remove(entry.getKey(), expiry);
+                }
+            }
+        }
     }
 
     public static boolean isManualMarkAsReadBypassed(long dialogId) {
-        return dialogId != 0L
-                && manualMarkAsReadDialogId == dialogId
-                && android.os.SystemClock.elapsedRealtime() < manualMarkAsReadUntilMs;
+        if (dialogId == 0L) {
+            return false;
+        }
+        Long until = manualMarkAsReadUntilByDialog.get(dialogId);
+        if (until == null) {
+            return false;
+        }
+        if (android.os.SystemClock.elapsedRealtime() < until) {
+            return true;
+        }
+        manualMarkAsReadUntilByDialog.remove(dialogId, until);
+        return false;
     }
 
     public static boolean isGhostDontReadMessages() {

@@ -912,4 +912,18 @@
     <string name="KronoUpdaterNewVersionTitle">Доступне оновлення</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s актуальний</string>
     <string name="KronoUpdatesInfo">Завантажує офіційні релізи KronoGram напряму з GitHub без трекерів.</string>
+    <string name="KronoKeepAliveChannelName">Фонова служба</string>
+    <string name="KronoKeepAliveChannelDesc">Підтримує роботу KronoGram у фоні для отримання повідомлень без затримок</string>
+    <string name="KronoKeepAliveTitle">KronoGram активний у фоні</string>
+    <string name="KronoKeepAliveText">Постійне з\'єднання проти закриття увімкнено</string>
+    <string name="KronoBackupErrContextUnavailable">Контекст застосунку недоступний.</string>
+    <string name="KronoBackupErrInvalidSection">Неприпустимий розділ резервної копії: %1$s</string>
+    <string name="KronoBackupErrCorruptedSection">Пошкоджений розділ резервної копії: %1$s</string>
+    <string name="KronoBackupErrInvalidEntry">Неприпустимий запис резервної копії: %1$s</string>
+    <string name="KronoBackupErrIncompleteEntry">Неповний запис резервної копії: %1$s</string>
+    <string name="KronoBackupErrUnknownType">Невідомий тип значення \'%1$s\' у \'%2$s\'</string>
+    <string name="KronoBackupErrTooManyThemes">Забагато користувацьких тем у резервній копії.</string>
+    <string name="KronoBackupErrInvalidThemeName">Неприпустима назва користувацької теми: %1$s</string>
+    <string name="KronoBackupErrInvalidThemeContent">Неприпустимий вміст користувацької теми: %1$s</string>
+    <string name="KronoBackupErrThemeTooLarge">Користувацька тема завелика: %1$s</string>
 </resources>

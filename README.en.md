@@ -138,7 +138,7 @@
   - **Keep original filenames:** Saves documents with their original name instead of adding numeric prefixes.
   - **Per-message & per-album cache deletion:** Remove cached media for a specific message or album directly from the message context menu or media viewer, showing the exact space freed.
   - **One-tap cache cleaner:** Displays current cache size and clears temporary files without touching chats or your Downloads folder, plus a shortcut to Telegram's advanced Storage Usage manager.
-- **Built-in GitHub Releases Updater:** Check for new releases manually from *KronoGram Settings* (with changelog notes and direct `arm64-v8a` APK download/install) or enable optional automatic checks every 24h *(disabled by default and always respecting Zero Telemetry)*.
+- **Built-in GitHub Releases Updater:** Check for new releases manually from *KronoGram Settings* (with changelog notes, cancellable progress, and automatic ABI selection for `arm64-v8a`, `armeabi-v7a`, or `universal` APKs) or enable optional automatic checks every 24h *(disabled by default and always respecting Zero Telemetry)*.
 - **Settings Search integration:** Every KronoGram setting can be found directly through Telegram's built-in Settings search bar.
 
 ---
@@ -224,16 +224,21 @@ The `com.google.gms.google-services` plugin in `app/build.gradle` is applied **c
   3. **Security best practice:** In *Google Cloud Console → APIs & Services → Credentials*, restrict your Firebase Android API key to your package name and your Debug/Release SHA-1 certificate fingerprints.
 
 ### 3. Development Build (Debug)
-Builds an installable `arm64-v8a` APK signed with the debug keystore:
+Automatically builds all **3 installable APKs** signed with the debug keystore (`arm64-v8a`, `armeabi-v7a`, and a 2-ABI `universal` APK containing both ARM architectures while excluding `x86`/`x86_64`/`mips`):
 
 ```bash
 ./gradlew assembleDebug
 ```
 
-Output path: `app/build/outputs/apk/debug/KronoGram-<kronoVersion>-TG-<tgVersion>-arm64-v8a.apk`.
+*(Optional: pass `-Pabi=arm64-v8a`, `-Pabi=armeabi-v7a`, or `-Pabi=universal` to build a single target quickly during local development).*
+
+Output files in `app/build/outputs/apk/debug/`:
+- `KronoGram-<kronoVersion>-TG-<tgVersion>-arm64-v8a.apk`
+- `KronoGram-<kronoVersion>-TG-<tgVersion>-armeabi-v7a.apk`
+- `KronoGram-<kronoVersion>-TG-<tgVersion>-universal.apk` *(strictly `arm64-v8a` + `armeabi-v7a`)*
 
 ### 4. Production Build (Release APK & AAB)
-Build a release `arm64-v8a` APK signed with your own `.jks` or `.keystore` using environment variables:
+Build all 3 release APKs (`arm64-v8a`, `armeabi-v7a`, and 2-ABI `universal`) signed with your own `.jks` or `.keystore` using environment variables:
 
 ```bash
 KEYSTORE_PATH="/absolute/path/to/your-keystore.jks" \
@@ -243,7 +248,7 @@ KEY_PASSWORD="your_key_password" \
 ./gradlew assembleRelease
 ```
 
-To generate an Android App Bundle (`.aab`) for Google Play (with ABI splits disabled for bundles):
+To generate an Android App Bundle (`.aab`) for Google Play (with `arm64-v8a` + `armeabi-v7a` and ABI splits automatically disabled):
 
 ```bash
 KEYSTORE_PATH="/absolute/path/to/your-keystore.jks" \

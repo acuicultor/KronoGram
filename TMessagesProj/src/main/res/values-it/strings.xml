@@ -2173,4 +2173,18 @@
     <string name="KronoUpdaterNewVersionTitle">Aggiornamento disponibile</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s è aggiornato</string>
     <string name="KronoUpdatesInfo">Scarica le release ufficiali di KronoGram direttamente da GitHub senza tracker.</string>
+    <string name="KronoKeepAliveChannelName">Servizio in background</string>
+    <string name="KronoKeepAliveChannelDesc">Mantiene KronoGram attivo in background per ricevere i messaggi senza ritardi</string>
+    <string name="KronoKeepAliveTitle">KronoGram attivo in background</string>
+    <string name="KronoKeepAliveText">Connessione persistente anti-chiusura attiva</string>
+    <string name="KronoBackupErrContextUnavailable">Contesto dell\'applicazione non disponibile.</string>
+    <string name="KronoBackupErrInvalidSection">Sezione di backup non valida: %1$s</string>
+    <string name="KronoBackupErrCorruptedSection">Sezione di backup danneggiata: %1$s</string>
+    <string name="KronoBackupErrInvalidEntry">Voce di backup non valida: %1$s</string>
+    <string name="KronoBackupErrIncompleteEntry">Voce di backup incompleta: %1$s</string>
+    <string name="KronoBackupErrUnknownType">Tipo di valore sconosciuto \'%1$s\' in \'%2$s\'</string>
+    <string name="KronoBackupErrTooManyThemes">Troppi temi personalizzati nel backup.</string>
+    <string name="KronoBackupErrInvalidThemeName">Nome tema personalizzato non valido: %1$s</string>
+    <string name="KronoBackupErrInvalidThemeContent">Contenuto tema personalizzato non valido: %1$s</string>
+    <string name="KronoBackupErrThemeTooLarge">Il tema personalizzato è troppo grande: %1$s</string>
 </resources>

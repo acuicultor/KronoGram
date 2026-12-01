@@ -635,4 +635,18 @@
     <string name="KronoUpdaterNewVersionTitle">发现新版本</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s 已是最新版本</string>
     <string name="KronoUpdatesInfo">直接从 GitHub 下载 KronoGram 官方版本，无第三方追踪。</string>
+    <string name="KronoKeepAliveChannelName">后台服务</string>
+    <string name="KronoKeepAliveChannelDesc">保持 KronoGram 在后台运行以无延迟接收消息</string>
+    <string name="KronoKeepAliveTitle">KronoGram 正在后台运行</string>
+    <string name="KronoKeepAliveText">防查杀持久连接已启用</string>
+    <string name="KronoBackupErrContextUnavailable">应用上下文不可用。</string>
+    <string name="KronoBackupErrInvalidSection">无效的备份区块：%1$s</string>
+    <string name="KronoBackupErrCorruptedSection">备份区块已损坏：%1$s</string>
+    <string name="KronoBackupErrInvalidEntry">无效的备份条目：%1$s</string>
+    <string name="KronoBackupErrIncompleteEntry">备份条目不完整：%1$s</string>
+    <string name="KronoBackupErrUnknownType">\'%2$s\' 中存在未知值类型 \'%1$s\'</string>
+    <string name="KronoBackupErrTooManyThemes">备份中的自定义主题过多。</string>
+    <string name="KronoBackupErrInvalidThemeName">无效的自定义主题名称：%1$s</string>
+    <string name="KronoBackupErrInvalidThemeContent">无效的自定义主题内容：%1$s</string>
+    <string name="KronoBackupErrThemeTooLarge">自定义主题过大：%1$s</string>
 </resources>

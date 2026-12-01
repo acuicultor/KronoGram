@@ -2126,6 +2126,11 @@ public class ChatActivity extends BaseFragment implements
             action = org.telegram.messenger.KronoConfig.DOUBLE_TAP_ACTION_REPLY;
         }
         if (action == org.telegram.messenger.KronoConfig.DOUBLE_TAP_ACTION_SAVE) {
+            boolean restricted = (currentChat != null && currentChat.noforwards || message.messageOwner != null && message.messageOwner.noforwards)
+                    && !org.telegram.messenger.KronoConfig.allowRestrictedContentBypass;
+            if (restricted) {
+                return;
+            }
             ArrayList<MessageObject> msgsToSave = new ArrayList<>();
             if (message.getGroupId() != 0) {
                 MessageObject.GroupedMessages group = getGroup(message.getGroupId());
@@ -4039,7 +4044,11 @@ public class ChatActivity extends BaseFragment implements
                         }
                     });
                 } else if (id == krono_go_to_first_message) {
-                    scrollToMessageId(1, 0, true, 0, true, 0);
+                    if (ChatObject.isChannel(currentChat)) {
+                        scrollToMessageId(1, 0, true, 0, true, 0);
+                    } else {
+                        jumpToDate(1);
+                    }
                 } else if (id == krono_mark_as_read) {
                     if (dialog_id != 0) {
                         org.telegram.messenger.KronoConfig.allowManualMarkAsReadForDialog(dialog_id);
@@ -7711,7 +7720,7 @@ public class ChatActivity extends BaseFragment implements
                         chatActivityEnterView.addStickerToRecent(document);
                         chatActivityEnterView.setFieldText("");
                     };
-                    if (org.telegram.messenger.KronoConfig.confirmSendStickersGifs && getParentActivity() != null && !getParentActivity().isFinishing()) {
+                    if (org.telegram.messenger.KronoConfig.confirmSendStickersGifs && getParentActivity() != null && !getParentActivity().isFinishing() && !getParentActivity().isDestroyed()) {
                         new AlertDialog.Builder(getParentActivity(), themeDelegate)
                                 .setTitle(LocaleController.getString(R.string.KronoConfirmSendStickerTitle))
                                 .setMessage(LocaleController.getString(R.string.KronoConfirmSendStickerMessage))

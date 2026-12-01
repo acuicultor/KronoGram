@@ -1879,4 +1879,18 @@
     <string name="KronoUpdaterNewVersionTitle">تحديث متاح</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s محدّث</string>
     <string name="KronoUpdatesInfo">تنزيل إصدارات KronoGram الرسمية مباشرة من GitHub بدون أدوات تتبع.</string>
+    <string name="KronoKeepAliveChannelName">خدمة الخلفية</string>
+    <string name="KronoKeepAliveChannelDesc">تُبقي KronoGram نشطًا في الخلفية لتلقي الرسائل دون تأخير</string>
+    <string name="KronoKeepAliveTitle">KronoGram نشط في الخلفية</string>
+    <string name="KronoKeepAliveText">الاتصال المستمر لمنع الإغلاق مفعّل</string>
+    <string name="KronoBackupErrContextUnavailable">سياق التطبيق غير متوفر.</string>
+    <string name="KronoBackupErrInvalidSection">قسم النسخ الاحتياطي غير صالح: %1$s</string>
+    <string name="KronoBackupErrCorruptedSection">قسم النسخ الاحتياطي تالف: %1$s</string>
+    <string name="KronoBackupErrInvalidEntry">إدخال النسخ الاحتياطي غير صالح: %1$s</string>
+    <string name="KronoBackupErrIncompleteEntry">إدخال النسخ الاحتياطي غير مكتمل: %1$s</string>
+    <string name="KronoBackupErrUnknownType">نوع قيمة غير معروف \'%1$s\' في \'%2$s\'</string>
+    <string name="KronoBackupErrTooManyThemes">عدد كبير جدًا من السمات المخصصة في النسخة الاحتياطية.</string>
+    <string name="KronoBackupErrInvalidThemeName">اسم سمة مخصصة غير صالح: %1$s</string>
+    <string name="KronoBackupErrInvalidThemeContent">محتوى سمة مخصصة غير صالح: %1$s</string>
+    <string name="KronoBackupErrThemeTooLarge">السمة المخصصة كبيرة جدًا: %1$s</string>
 </resources>

@@ -635,4 +635,18 @@
     <string name="KronoUpdaterNewVersionTitle">アップデートが利用可能</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s は最新です</string>
     <string name="KronoUpdatesInfo">トラッカーなしでGitHubから公式KronoGramリリースを直接ダウンロードします。</string>
+    <string name="KronoKeepAliveChannelName">バックグラウンドサービス</string>
+    <string name="KronoKeepAliveChannelDesc">メッセージを遅延なく受信するため、KronoGramをバックグラウンドで維持します</string>
+    <string name="KronoKeepAliveTitle">KronoGram はバックグラウンドで動作中</string>
+    <string name="KronoKeepAliveText">強制終了防止の常時接続が有効です</string>
+    <string name="KronoBackupErrContextUnavailable">アプリケーションコンテキストを利用できません。</string>
+    <string name="KronoBackupErrInvalidSection">無効なバックアップセクション: %1$s</string>
+    <string name="KronoBackupErrCorruptedSection">破損したバックアップセクション: %1$s</string>
+    <string name="KronoBackupErrInvalidEntry">無効なバックアップ項目: %1$s</string>
+    <string name="KronoBackupErrIncompleteEntry">不完全なバックアップ項目: %1$s</string>
+    <string name="KronoBackupErrUnknownType">\'%2$s\' に不明な値の型 \'%1$s\' があります</string>
+    <string name="KronoBackupErrTooManyThemes">バックアップ内のカスタムテーマが多すぎます。</string>
+    <string name="KronoBackupErrInvalidThemeName">無効なカスタムテーマ名: %1$s</string>
+    <string name="KronoBackupErrInvalidThemeContent">無効なカスタムテーマの内容: %1$s</string>
+    <string name="KronoBackupErrThemeTooLarge">カスタムテーマのサイズが大きすぎます: %1$s</string>
 </resources>

@@ -121,7 +121,7 @@ public class VoIPHelper {
 				initiateCall(user, null, null, videoCall, canVideoCall, false, null, activity, null, accountInstance);
 			}
 		};
-		if (org.telegram.messenger.KronoConfig.confirmBeforeCall && activity != null && !activity.isFinishing()) {
+		if (org.telegram.messenger.KronoConfig.confirmBeforeCall && activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
 			String targetName = user != null ? org.telegram.messenger.UserObject.getUserName(user) : "";
 			String msg = videoCall
 					? LocaleController.formatString("KronoConfirmVideoCallMessage", R.string.KronoConfirmVideoCallMessage, targetName)

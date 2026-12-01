@@ -138,7 +138,7 @@
   - **Guardar archivos con su nombre original:** Evita prefijos numéricos al descargar documentos.
   - **Eliminar del caché por mensaje o álbum:** Borra del almacenamiento local el archivo multimedia de un mensaje o álbum concreto directamente desde su menú contextual o el visor multimedia, viendo el espacio liberado al instante.
   - **Limpiador rápido de caché:** Muestra el tamaño actual y limpia la caché temporal con un toque (sin tocar tus chats ni la carpeta de Descargas), más acceso directo al administrador avanzado de almacenamiento.
-- **Actualizador integrado vía GitHub Releases:** Comprueba nuevas versiones manualmente desde *Ajustes de KronoGram* (con notas de cambios y descarga/instalación directa del APK `arm64-v8a`) u opcionalmente de forma automática cada 24 h *(desactivado por defecto y respetando siempre el modo Cero Telemetría)*.
+- **Actualizador integrado vía GitHub Releases:** Comprueba nuevas versiones manualmente desde *Ajustes de KronoGram* (con notas de cambios, progreso cancelable y descarga/instalación automática del APK correspondiente a la arquitectura del dispositivo: `arm64-v8a`, `armeabi-v7a` o `universal`) u opcionalmente de forma automática cada 24 h *(desactivado por defecto y respetando siempre el modo Cero Telemetría)*.
 - **Integración con la búsqueda de Ajustes:** Todos los ajustes de KronoGram aparecen directamente en el buscador global de Ajustes de Telegram.
 
 ---
@@ -224,16 +224,21 @@ El plugin `com.google.gms.google-services` en `app/build.gradle` se aplica **de 
   3. **Recomendación de seguridad:** En *Google Cloud Console → APIs & Services → Credentials*, restringe la API Key de Android de tu proyecto Firebase únicamente a tu nombre de paquete y a las huellas SHA-1 de tus certificados de Debug y Release.
 
 ### 3. Versión de desarrollo (Debug)
-Genera un APK (`arm64-v8a`) listo para instalar firmado con el certificado de depuración:
+Genera automáticamente los **3 APKs** listos para instalar firmados con el certificado de depuración (`arm64-v8a`, `armeabi-v7a` y `universal` con ambas arquitecturas conjuntas, excluyendo `x86`/`x86_64`/`mips`):
 
 ```bash
 ./gradlew assembleDebug
 ```
 
-El archivo generado se guardará en `app/build/outputs/apk/debug/` con el formato `KronoGram-<versiónKrono>-TG-<versiónTG>-arm64-v8a.apk`.
+*(Opcional: para compilar una sola arquitectura rápidamente en desarrollo local, añade `-Pabi=arm64-v8a`, `-Pabi=armeabi-v7a` o `-Pabi=universal`).*
+
+Los archivos generados se guardarán en `app/build/outputs/apk/debug/` con el formato:
+- `KronoGram-<versiónKrono>-TG-<versiónTG>-arm64-v8a.apk`
+- `KronoGram-<versiónKrono>-TG-<versiónTG>-armeabi-v7a.apk`
+- `KronoGram-<versiónKrono>-TG-<versiónTG>-universal.apk` *(contiene únicamente `arm64-v8a` + `armeabi-v7a`)*
 
 ### 4. Versión de producción (Release APK y AAB)
-Genera un APK (`arm64-v8a`) firmado con tu propio certificado (`.jks` o `.keystore`) mediante variables de entorno:
+Genera los 3 APKs de producción (`arm64-v8a`, `armeabi-v7a` y `universal` de 2 arquitecturas) firmados con tu propio certificado (`.jks` o `.keystore`) mediante variables de entorno:
 
 ```bash
 KEYSTORE_PATH="/ruta/absoluta/a/tu-keystore.jks" \
@@ -243,7 +248,7 @@ KEY_PASSWORD="tu_key_password" \
 ./gradlew assembleRelease
 ```
 
-Para generar un Android App Bundle (`.aab`) para Google Play (sin división de ABI en el bundle):
+Para generar un Android App Bundle (`.aab`) para Google Play (con `arm64-v8a` y `armeabi-v7a`, desactivando splits automáticamente):
 
 ```bash
 KEYSTORE_PATH="/ruta/absoluta/a/tu-keystore.jks" \

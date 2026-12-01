@@ -1772,4 +1772,18 @@
     <string name="KronoUpdaterNewVersionTitle">업데이트 사용 가능</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s은(는) 최신 버전입니다</string>
     <string name="KronoUpdatesInfo">추적기 없이 GitHub에서 공식 KronoGram 릴리스를 직접 다운로드합니다.</string>
+    <string name="KronoKeepAliveChannelName">백그라운드 서비스</string>
+    <string name="KronoKeepAliveChannelDesc">지연 없이 메시지를 받기 위해 KronoGram을 백그라운드에서 활성 상태로 유지합니다</string>
+    <string name="KronoKeepAliveTitle">KronoGram이 백그라운드에서 실행 중</string>
+    <string name="KronoKeepAliveText">강제 종료 방지 상시 연결 활성화됨</string>
+    <string name="KronoBackupErrContextUnavailable">애플리케이션 컨텍스트를 사용할 수 없습니다.</string>
+    <string name="KronoBackupErrInvalidSection">잘못된 백업 섹션: %1$s</string>
+    <string name="KronoBackupErrCorruptedSection">손상된 백업 섹션: %1$s</string>
+    <string name="KronoBackupErrInvalidEntry">잘못된 백업 항목: %1$s</string>
+    <string name="KronoBackupErrIncompleteEntry">불완전한 백업 항목: %1$s</string>
+    <string name="KronoBackupErrUnknownType">\'%2$s\'의 알 수 없는 값 유형 \'%1$s\'</string>
+    <string name="KronoBackupErrTooManyThemes">백업에 사용자 지정 테마가 너무 많습니다.</string>
+    <string name="KronoBackupErrInvalidThemeName">잘못된 사용자 지정 테마 이름: %1$s</string>
+    <string name="KronoBackupErrInvalidThemeContent">잘못된 사용자 지정 테마 내용: %1$s</string>
+    <string name="KronoBackupErrThemeTooLarge">사용자 지정 테마가 너무 큽니다: %1$s</string>
 </resources>

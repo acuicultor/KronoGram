@@ -2011,4 +2011,18 @@
     <string name="KronoUpdaterNewVersionTitle">Update verfügbar</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s ist aktuell</string>
     <string name="KronoUpdatesInfo">Lädt offizielle KronoGram-Releases direkt von GitHub ohne Tracker herunter.</string>
+    <string name="KronoKeepAliveChannelName">Hintergrunddienst</string>
+    <string name="KronoKeepAliveChannelDesc">Hält KronoGram im Hintergrund aktiv, um Nachrichten ohne Verzögerung zu empfangen</string>
+    <string name="KronoKeepAliveTitle">KronoGram im Hintergrund aktiv</string>
+    <string name="KronoKeepAliveText">Dauerhafte Anti-Kill-Verbindung aktiviert</string>
+    <string name="KronoBackupErrContextUnavailable">Anwendungskontext ist nicht verfügbar.</string>
+    <string name="KronoBackupErrInvalidSection">Ungültiger Backup-Abschnitt: %1$s</string>
+    <string name="KronoBackupErrCorruptedSection">Beschädigter Backup-Abschnitt: %1$s</string>
+    <string name="KronoBackupErrInvalidEntry">Ungültiger Backup-Eintrag: %1$s</string>
+    <string name="KronoBackupErrIncompleteEntry">Unvollständiger Backup-Eintrag: %1$s</string>
+    <string name="KronoBackupErrUnknownType">Unbekannter Werttyp \'%1$s\' in \'%2$s\'</string>
+    <string name="KronoBackupErrTooManyThemes">Zu viele benutzerdefinierte Designs im Backup.</string>
+    <string name="KronoBackupErrInvalidThemeName">Ungültiger Designname: %1$s</string>
+    <string name="KronoBackupErrInvalidThemeContent">Ungültiger Designinhalt: %1$s</string>
+    <string name="KronoBackupErrThemeTooLarge">Benutzerdefiniertes Design ist zu groß: %1$s</string>
 </resources>

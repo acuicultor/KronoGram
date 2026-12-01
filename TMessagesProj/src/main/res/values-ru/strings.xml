@@ -899,4 +899,18 @@
     <string name="KronoUpdaterNewVersionTitle">Доступно обновление</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s актуален</string>
     <string name="KronoUpdatesInfo">Загружает официальные релизы KronoGram напрямую с GitHub без трекеров.</string>
+    <string name="KronoKeepAliveChannelName">Фоновая служба</string>
+    <string name="KronoKeepAliveChannelDesc">Поддерживает работу KronoGram в фоне для получения сообщений без задержек</string>
+    <string name="KronoKeepAliveTitle">KronoGram активен в фоне</string>
+    <string name="KronoKeepAliveText">Постоянное соединение против закрытия включено</string>
+    <string name="KronoBackupErrContextUnavailable">Контекст приложения недоступен.</string>
+    <string name="KronoBackupErrInvalidSection">Неверный раздел резервной копии: %1$s</string>
+    <string name="KronoBackupErrCorruptedSection">Повреждённый раздел резервной копии: %1$s</string>
+    <string name="KronoBackupErrInvalidEntry">Неверная запись резервной копии: %1$s</string>
+    <string name="KronoBackupErrIncompleteEntry">Неполная запись резервной копии: %1$s</string>
+    <string name="KronoBackupErrUnknownType">Неизвестный тип значения \'%1$s\' в \'%2$s\'</string>
+    <string name="KronoBackupErrTooManyThemes">Слишком много пользовательских тем в резервной копии.</string>
+    <string name="KronoBackupErrInvalidThemeName">Неверное имя пользовательской темы: %1$s</string>
+    <string name="KronoBackupErrInvalidThemeContent">Неверное содержимое пользовательской темы: %1$s</string>
+    <string name="KronoBackupErrThemeTooLarge">Пользовательская тема слишком велика: %1$s</string>
 </resources>

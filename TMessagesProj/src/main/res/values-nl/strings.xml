@@ -1720,4 +1720,18 @@
     <string name="KronoUpdaterNewVersionTitle">Update beschikbaar</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s is up-to-date</string>
     <string name="KronoUpdatesInfo">Downloadt officiële KronoGram-releases direct van GitHub zonder trackers.</string>
+    <string name="KronoKeepAliveChannelName">Achtergrondservice</string>
+    <string name="KronoKeepAliveChannelDesc">Houdt KronoGram actief op de achtergrond om berichten zonder vertraging te ontvangen</string>
+    <string name="KronoKeepAliveTitle">KronoGram actief op achtergrond</string>
+    <string name="KronoKeepAliveText">Permanente anti-kill-verbinding ingeschakeld</string>
+    <string name="KronoBackupErrContextUnavailable">Applicatiecontext is niet beschikbaar.</string>
+    <string name="KronoBackupErrInvalidSection">Ongeldige back-upsectie: %1$s</string>
+    <string name="KronoBackupErrCorruptedSection">Beschadigde back-upsectie: %1$s</string>
+    <string name="KronoBackupErrInvalidEntry">Ongeldige back-upinvoer: %1$s</string>
+    <string name="KronoBackupErrIncompleteEntry">Onvolledige back-upinvoer: %1$s</string>
+    <string name="KronoBackupErrUnknownType">Onbekend waardetype \'%1$s\' in \'%2$s\'</string>
+    <string name="KronoBackupErrTooManyThemes">Te veel aangepaste thema\'s in de back-up.</string>
+    <string name="KronoBackupErrInvalidThemeName">Ongeldige naam voor aangepast thema: %1$s</string>
+    <string name="KronoBackupErrInvalidThemeContent">Ongeldige inhoud voor aangepast thema: %1$s</string>
+    <string name="KronoBackupErrThemeTooLarge">Aangepast thema is te groot: %1$s</string>
 </resources>
