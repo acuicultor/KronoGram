@@ -1555,6 +1555,7 @@ public class KronoBackupManager {
                     if (acc >= 0 && acc < UserConfig.MAX_ACCOUNT_COUNT
                             && (acc == account || UserConfig.getInstance(acc).isClientActivated())) {
                         MessagesController.getInstance(acc).syncLocalFavoritesFilter(true);
+                        MessagesController.getInstance(acc).sortDialogs(null);
                         NotificationCenter.getInstance(acc).postNotificationName(NotificationCenter.dialogsNeedReload, true);
                         NotificationCenter.getInstance(acc).postNotificationName(NotificationCenter.mainUserInfoChanged);
                         NotificationCenter.getInstance(acc).postNotificationName(NotificationCenter.dialogFiltersUpdated);

@@ -180,6 +180,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int infiniteFolderScrollRow = -1;
     private int showFavoritesFolderRow = -1;
     private int hideAllChatsTabRow = -1;
+    private int sortUnreadFirstModeRow = -1;
+    private int sortUnreadFirstScopeRow = -1;
     private int autoSendFolderLogsRow = -1;
     private int sendFolderLogsNowRow = -1;
     private int tabsDividerRow = -1;
@@ -411,6 +413,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "infiniteFolderScrollRow": return infiniteFolderScrollRow;
             case "showFavoritesFolderRow": return showFavoritesFolderRow;
             case "hideAllChatsTabRow": return hideAllChatsTabRow;
+            case "sortUnreadFirstModeRow": return sortUnreadFirstModeRow;
+            case "sortUnreadFirstScopeRow": return sortUnreadFirstScopeRow;
             case "autoSendFolderLogsRow": return autoSendFolderLogsRow;
             case "sendFolderLogsNowRow": return sendFolderLogsNowRow;
             case "messageSwipeActionRow": return messageSwipeActionRow;
@@ -620,6 +624,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         infiniteFolderScrollRow = -1;
         showFavoritesFolderRow = -1;
         hideAllChatsTabRow = -1;
+        sortUnreadFirstModeRow = -1;
+        sortUnreadFirstScopeRow = -1;
         autoSendFolderLogsRow = -1;
         sendFolderLogsNowRow = -1;
         tabsDividerRow = -1;
@@ -756,6 +762,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             infiniteFolderScrollRow = rowCount++;
             showFavoritesFolderRow = rowCount++;
             hideAllChatsTabRow = rowCount++;
+            sortUnreadFirstModeRow = rowCount++;
+            sortUnreadFirstScopeRow = rowCount++;
             autoSendFolderLogsRow = rowCount++;
             sendFolderLogsNowRow = rowCount++;
             tabsDividerRow = rowCount++;
@@ -1292,6 +1300,17 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     ((TextCheckCell) view).setChecked(KronoConfig.hideAllChatsTab);
                 }
                 getNotificationCenter().postNotificationName(NotificationCenter.dialogFiltersUpdated);
+            } else if (position == sortUnreadFirstModeRow) {
+                showSortUnreadFirstModeDialog();
+            } else if (position == sortUnreadFirstScopeRow) {
+                if (!KronoConfig.isSortUnreadFirstEnabled()) {
+                    BulletinFactory.of(this).createSimpleBulletin(
+                            R.drawable.msg_info,
+                            LocaleController.getString(R.string.KronoSortUnreadFirstScopeHintOff)
+                    ).show();
+                    return;
+                }
+                showSortUnreadFirstScopeDialog();
             } else if (position == autoSendFolderLogsRow) {
                 KronoConfig.setAutoSendFolderSyncLogs(!KronoConfig.autoSendFolderSyncLogs);
                 if (view instanceof TextCheckCell) {
@@ -1841,6 +1860,161 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         showDialog(builder.create());
     }
 
+    private void applyUnreadFirstSortAcrossAccounts() {
+        for (int acc = 0; acc < UserConfig.MAX_ACCOUNT_COUNT; acc++) {
+            if (acc == currentAccount || UserConfig.getInstance(acc).isClientActivated()) {
+                MessagesController.getInstance(acc).sortDialogs(null);
+                NotificationCenter.getInstance(acc).postNotificationName(NotificationCenter.dialogsNeedReload, true);
+            }
+        }
+    }
+
+    private void showSortUnreadFirstModeDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        Context context = getParentActivity();
+        AlertDialog.Builder builder = new AlertDialog.Builder(context);
+        builder.setTitle(LocaleController.getString(R.string.KronoSortUnreadFirst));
+
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(0, AndroidUtilities.dp(4), 0, AndroidUtilities.dp(4));
+
+        final int[] modes = new int[]{
+                KronoConfig.UNREAD_FIRST_OFF,
+                KronoConfig.UNREAD_FIRST_ALL,
+                KronoConfig.UNREAD_FIRST_UNMUTED
+        };
+        final String[] titles = new String[]{
+                LocaleController.getString(R.string.KronoDisabled),
+                LocaleController.getString(R.string.KronoSortUnreadFirstAll),
+                LocaleController.getString(R.string.KronoSortUnreadFirstUnmuted)
+        };
+        final String[] descs = new String[]{
+                LocaleController.getString(R.string.KronoSortUnreadFirstOffDesc),
+                LocaleController.getString(R.string.KronoSortUnreadFirstAllDesc),
+                LocaleController.getString(R.string.KronoSortUnreadFirstUnmutedDesc)
+        };
+
+        final int currentMode = KronoConfig.sortUnreadFirstMode;
+        final AlertDialog[] dialogRef = new AlertDialog[1];
+
+        for (int i = 0; i < modes.length; i++) {
+            final int mode = modes[i];
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setBackground(Theme.getSelectorDrawable(false));
+            row.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(10), AndroidUtilities.dp(24), AndroidUtilities.dp(10));
+
+            TextView titleView = new TextView(context);
+            titleView.setText((currentMode == mode ? "✓ " : "") + titles[i]);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            titleView.setTypeface(currentMode == mode ? AndroidUtilities.bold() : android.graphics.Typeface.DEFAULT);
+            titleView.setTextColor(Theme.getColor(currentMode == mode ? Theme.key_windowBackgroundWhiteBlueText4 : Theme.key_dialogTextBlack));
+            row.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            TextView descView = new TextView(context);
+            descView.setText(descs[i]);
+            descView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            descView.setMaxLines(3);
+            descView.setTextColor(Theme.getColor(Theme.key_dialogTextGray2));
+            row.addView(descView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+
+            row.setOnClickListener(v -> {
+                KronoConfig.setSortUnreadFirstMode(mode);
+                applyUnreadFirstSortAcrossAccounts();
+                if (listAdapter != null) {
+                    if (sortUnreadFirstModeRow >= 0) {
+                        listAdapter.notifyItemChanged(sortUnreadFirstModeRow);
+                    }
+                    if (sortUnreadFirstScopeRow >= 0) {
+                        listAdapter.notifyItemChanged(sortUnreadFirstScopeRow);
+                    }
+                }
+                if (dialogRef[0] != null) {
+                    dialogRef[0].dismiss();
+                }
+            });
+            container.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        }
+
+        builder.setView(container);
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        AlertDialog dialog = builder.create();
+        dialogRef[0] = dialog;
+        showDialog(dialog);
+    }
+
+    private void showSortUnreadFirstScopeDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        Context context = getParentActivity();
+        AlertDialog.Builder builder = new AlertDialog.Builder(context);
+        builder.setTitle(LocaleController.getString(R.string.KronoSortUnreadFirstScope));
+
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(0, AndroidUtilities.dp(4), 0, AndroidUtilities.dp(4));
+
+        final int[] scopes = new int[]{
+                KronoConfig.UNREAD_FIRST_SCOPE_FOLDERS,
+                KronoConfig.UNREAD_FIRST_SCOPE_ALL_AND_FOLDERS
+        };
+        final String[] titles = new String[]{
+                LocaleController.getString(R.string.KronoSortUnreadFirstScopeFolders),
+                LocaleController.getString(R.string.KronoSortUnreadFirstScopeAllAndFolders)
+        };
+        final String[] descs = new String[]{
+                LocaleController.getString(R.string.KronoSortUnreadFirstScopeFoldersDesc),
+                LocaleController.getString(R.string.KronoSortUnreadFirstScopeAllAndFoldersDesc)
+        };
+
+        final int currentScope = KronoConfig.sortUnreadFirstScope;
+        final AlertDialog[] dialogRef = new AlertDialog[1];
+
+        for (int i = 0; i < scopes.length; i++) {
+            final int scope = scopes[i];
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setBackground(Theme.getSelectorDrawable(false));
+            row.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(10), AndroidUtilities.dp(24), AndroidUtilities.dp(10));
+
+            TextView titleView = new TextView(context);
+            titleView.setText((currentScope == scope ? "✓ " : "") + titles[i]);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            titleView.setTypeface(currentScope == scope ? AndroidUtilities.bold() : android.graphics.Typeface.DEFAULT);
+            titleView.setTextColor(Theme.getColor(currentScope == scope ? Theme.key_windowBackgroundWhiteBlueText4 : Theme.key_dialogTextBlack));
+            row.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            TextView descView = new TextView(context);
+            descView.setText(descs[i]);
+            descView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            descView.setMaxLines(3);
+            descView.setTextColor(Theme.getColor(Theme.key_dialogTextGray2));
+            row.addView(descView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+
+            row.setOnClickListener(v -> {
+                KronoConfig.setSortUnreadFirstScope(scope);
+                applyUnreadFirstSortAcrossAccounts();
+                if (listAdapter != null && sortUnreadFirstScopeRow >= 0) {
+                    listAdapter.notifyItemChanged(sortUnreadFirstScopeRow);
+                }
+                if (dialogRef[0] != null) {
+                    dialogRef[0].dismiss();
+                }
+            });
+            container.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        }
+
+        builder.setView(container);
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        AlertDialog dialog = builder.create();
+        dialogRef[0] = dialog;
+        showDialog(dialog);
+    }
+
     private void showDownloadSpeedBoostDialog() {
         if (getParentActivity() == null) {
             return;
@@ -2276,6 +2450,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == openThemesRow || position == themeEditorRow || position == monetThemeRow || position == uiStyleRow ||
                        position == glassModeRow ||
                        position == tabModeRow || position == tabStyleRow ||
+                       position == sortUnreadFirstModeRow || position == sortUnreadFirstScopeRow ||
                        position == sendFolderLogsNowRow ||
                        position == messageSwipeActionRow || position == messageDoubleTapActionRow ||
                        position == spoilerWordsEditRow || position == downloadSpeedBoostRow || position == clearCacheNowRow ||
@@ -2535,6 +2710,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 }
             } else if (type == 3) {
                 TextSettingsCell settingsCell = (TextSettingsCell) holder.itemView;
+                settingsCell.setAlpha(1.0f);
                 if (position == checkUpdatesNowRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoCheckUpdatesNow), "v" + org.telegram.messenger.BuildConfig.BUILD_VERSION_STRING_KRONO, true);
                 } else if (position == hiddenVaultOpenRow) {
@@ -2565,6 +2741,11 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoTabMode), KronoConfig.getTabModeName(), true);
                 } else if (position == tabStyleRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoTabStyle), KronoConfig.getTabStyleName(), true);
+                } else if (position == sortUnreadFirstModeRow) {
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoSortUnreadFirst), KronoConfig.getSortUnreadFirstModeName(), true);
+                } else if (position == sortUnreadFirstScopeRow) {
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoSortUnreadFirstScope), KronoConfig.getSortUnreadFirstScopeName(), true);
+                    settingsCell.setAlpha(KronoConfig.isSortUnreadFirstEnabled() ? 1.0f : 0.5f);
                 } else if (position == sendFolderLogsNowRow) {
                     String lastFail = FolderSyncLogger.getLastFailureSummary(currentAccount);
                     int events = FolderSyncLogger.getBufferedEventCount();

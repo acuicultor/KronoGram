@@ -125,6 +125,13 @@ public class KronoConfig {
     public static boolean disableTabsSwipe = false;
     public static boolean infiniteFolderScroll = true;
     public static boolean autoSendFolderSyncLogs = false;
+    public static final int UNREAD_FIRST_OFF = 0;
+    public static final int UNREAD_FIRST_ALL = 1;
+    public static final int UNREAD_FIRST_UNMUTED = 2;
+    public static volatile int sortUnreadFirstMode = UNREAD_FIRST_OFF;
+    public static final int UNREAD_FIRST_SCOPE_FOLDERS = 0;
+    public static final int UNREAD_FIRST_SCOPE_ALL_AND_FOLDERS = 1;
+    public static volatile int sortUnreadFirstScope = UNREAD_FIRST_SCOPE_FOLDERS;
 
     // Swipe gesture actions
     public static final int SWIPE_ACTION_REPLY = 0;
@@ -270,6 +277,14 @@ public class KronoConfig {
         disableTabsSwipe = preferences.getBoolean("disableTabsSwipe", false);
         infiniteFolderScroll = preferences.getBoolean("infiniteFolderScroll", true);
         autoSendFolderSyncLogs = preferences.getBoolean("autoSendFolderSyncLogs", false);
+        sortUnreadFirstMode = preferences.getInt("sortUnreadFirstMode", UNREAD_FIRST_OFF);
+        if (sortUnreadFirstMode < UNREAD_FIRST_OFF || sortUnreadFirstMode > UNREAD_FIRST_UNMUTED) {
+            sortUnreadFirstMode = UNREAD_FIRST_OFF;
+        }
+        sortUnreadFirstScope = preferences.getInt("sortUnreadFirstScope", UNREAD_FIRST_SCOPE_FOLDERS);
+        if (sortUnreadFirstScope < UNREAD_FIRST_SCOPE_FOLDERS || sortUnreadFirstScope > UNREAD_FIRST_SCOPE_ALL_AND_FOLDERS) {
+            sortUnreadFirstScope = UNREAD_FIRST_SCOPE_FOLDERS;
+        }
 
         uiStyle = preferences.getInt("uiStyle", UI_STYLE_MATERIAL_YOU);
         if (uiStyle < UI_STYLE_MATERIAL_YOU || uiStyle > UI_STYLE_TELEGRAM_X) {
@@ -418,6 +433,14 @@ public class KronoConfig {
                 ApplicationLoader.reinitPushServices();
             } catch (Throwable ignore) {
             }
+            AndroidUtilities.runOnUIThread(() -> {
+                for (int acc = 0; acc < UserConfig.MAX_ACCOUNT_COUNT; acc++) {
+                    if (UserConfig.getInstance(acc).isClientActivated()) {
+                        MessagesController.getInstance(acc).sortDialogs(null);
+                        NotificationCenter.getInstance(acc).postNotificationName(NotificationCenter.dialogsNeedReload, true);
+                    }
+                }
+            });
         } finally {
             KronoBackupManager.releaseSuppressObserverAfterMainDrain();
         }
@@ -581,6 +604,8 @@ public class KronoConfig {
                 .putBoolean("disableTabsSwipe", disableTabsSwipe)
                 .putBoolean("infiniteFolderScroll", infiniteFolderScroll)
                 .putBoolean("autoSendFolderSyncLogs", autoSendFolderSyncLogs)
+                .putInt("sortUnreadFirstMode", sortUnreadFirstMode)
+                .putInt("sortUnreadFirstScope", sortUnreadFirstScope)
                 .putInt("uiStyle", uiStyle)
                 .putBoolean("disableTitleMarquee", disableTitleMarquee)
                 .putBoolean("smoothSplashAnimation", smoothSplashAnimation)
@@ -670,6 +695,8 @@ public class KronoConfig {
         map.put("disableTabsSwipe", disableTabsSwipe);
         map.put("infiniteFolderScroll", infiniteFolderScroll);
         map.put("autoSendFolderSyncLogs", autoSendFolderSyncLogs);
+        map.put("sortUnreadFirstMode", sortUnreadFirstMode);
+        map.put("sortUnreadFirstScope", sortUnreadFirstScope);
         map.put("uiStyle", uiStyle);
         map.put("disableTitleMarquee", disableTitleMarquee);
         map.put("smoothSplashAnimation", smoothSplashAnimation);
@@ -1106,6 +1133,40 @@ public class KronoConfig {
     public static synchronized void setInfiniteFolderScroll(boolean value) {
         loadConfig();
         infiniteFolderScroll = value;
+        saveConfig();
+    }
+
+    public static boolean isSortUnreadFirstEnabled() {
+        return sortUnreadFirstMode != UNREAD_FIRST_OFF;
+    }
+
+    public static boolean isSortUnreadFirstForFolders() {
+        return sortUnreadFirstMode != UNREAD_FIRST_OFF;
+    }
+
+    public static boolean isSortUnreadFirstForAllChats() {
+        return sortUnreadFirstMode != UNREAD_FIRST_OFF && sortUnreadFirstScope == UNREAD_FIRST_SCOPE_ALL_AND_FOLDERS;
+    }
+
+    public static boolean isSortUnreadFirstUnmutedOnly() {
+        return sortUnreadFirstMode == UNREAD_FIRST_UNMUTED;
+    }
+
+    public static synchronized void setSortUnreadFirstMode(int mode) {
+        loadConfig();
+        if (mode < UNREAD_FIRST_OFF || mode > UNREAD_FIRST_UNMUTED) {
+            mode = UNREAD_FIRST_OFF;
+        }
+        sortUnreadFirstMode = mode;
+        saveConfig();
+    }
+
+    public static synchronized void setSortUnreadFirstScope(int scope) {
+        loadConfig();
+        if (scope < UNREAD_FIRST_SCOPE_FOLDERS || scope > UNREAD_FIRST_SCOPE_ALL_AND_FOLDERS) {
+            scope = UNREAD_FIRST_SCOPE_FOLDERS;
+        }
+        sortUnreadFirstScope = scope;
         saveConfig();
     }
 
@@ -2166,6 +2227,30 @@ public class KronoConfig {
             case TAB_STYLE_DEFAULT:
             default:
                 return LocaleController.getString(R.string.KronoDefault);
+        }
+    }
+
+    public static String getSortUnreadFirstModeName() {
+        loadConfig();
+        switch (sortUnreadFirstMode) {
+            case UNREAD_FIRST_ALL:
+                return LocaleController.getString(R.string.KronoSortUnreadFirstAll);
+            case UNREAD_FIRST_UNMUTED:
+                return LocaleController.getString(R.string.KronoSortUnreadFirstUnmuted);
+            case UNREAD_FIRST_OFF:
+            default:
+                return LocaleController.getString(R.string.KronoDisabled);
+        }
+    }
+
+    public static String getSortUnreadFirstScopeName() {
+        loadConfig();
+        switch (sortUnreadFirstScope) {
+            case UNREAD_FIRST_SCOPE_ALL_AND_FOLDERS:
+                return LocaleController.getString(R.string.KronoSortUnreadFirstScopeAllAndFolders);
+            case UNREAD_FIRST_SCOPE_FOLDERS:
+            default:
+                return LocaleController.getString(R.string.KronoSortUnreadFirstScopeFolders);
         }
     }
 
