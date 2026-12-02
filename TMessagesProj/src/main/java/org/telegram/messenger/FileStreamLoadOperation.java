@@ -28,6 +28,7 @@ import org.telegram.tgnet.TLRPC;
 
 import java.io.EOFException;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.io.UnsupportedEncodingException;
@@ -39,6 +40,12 @@ import java.util.concurrent.CountDownLatch;
 
 @OptIn(markerClass = UnstableApi.class)
 public class FileStreamLoadOperation implements DataSource, FileLoadOperationStream {
+
+    public static class FileLoadFailedException extends FileNotFoundException {
+        public FileLoadFailedException(String message) {
+            super(message);
+        }
+    }
 
     public static final ConcurrentHashMap<Long, FileStreamLoadOperation> allStreams = new ConcurrentHashMap<>();
 
@@ -161,19 +168,43 @@ public class FileStreamLoadOperation implements DataSource, FileLoadOperationStr
                     readLength = (int) bytesRemaining;
                 }
                 while ((availableLength == 0 && opened) || file == null) {
+                    if (loadOperation == null || loadOperation.isFailed()) {
+                        if (loadOperation != null) {
+                            loadOperation.removeStreamListener(this);
+                        }
+                        throw new FileLoadFailedException("File load operation failed");
+                    }
                     availableLength = (int) loadOperation.getDownloadedLengthFromOffset(currentOffset, readLength)[0];
                     if (availableLength == 0) {
                         countDownLatch = new CountDownLatch(1);
                         FileLoadOperation loadOperation = FileLoader.getInstance(currentAccount).loadStreamFile(this, document, null, parentObject, currentOffset, false, getCurrentPriority());
                         if (this.loadOperation != loadOperation) {
 //                            FileLog.e("FileStreamLoadOperation " + document.id + " read: changed operation!");
-                            this.loadOperation.removeStreamListener(this);
+                            if (this.loadOperation != null) {
+                                this.loadOperation.removeStreamListener(this);
+                            }
                             this.loadOperation = loadOperation;
+                        }
+                        if (this.loadOperation == null || this.loadOperation.isFailed()) {
+                            countDownLatch = null;
+                            if (this.loadOperation != null) {
+                                this.loadOperation.removeStreamListener(this);
+                            }
+                            throw new FileLoadFailedException("File load operation failed");
                         }
 //                        FileLog.e("FileStreamLoadOperation " + document.id + " read sleeping.... Zzz");
                         if (countDownLatch != null) {
                             countDownLatch.await();
                             countDownLatch = null;
+                        }
+                        if (this.loadOperation == null || this.loadOperation.isFailed()) {
+                            if (this.loadOperation != null) {
+                                this.loadOperation.removeStreamListener(this);
+                            }
+                            throw new FileLoadFailedException("File load operation failed");
+                        }
+                        if (!opened) {
+                            return 0;
                         }
                     }
 //                    FileLog.e("FileStreamLoadOperation " + document.id + " read availableLength=" + availableLength);
@@ -232,6 +263,8 @@ public class FileStreamLoadOperation implements DataSource, FileLoadOperationStr
             } catch (InterruptedException e) {
                 FileLog.e(e);
                 return C.RESULT_NOTHING_READ;
+            } catch (FileLoadFailedException e) {
+                throw e;
             } catch (Exception e) {
                 throw new IOException(e);
             }

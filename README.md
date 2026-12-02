@@ -23,7 +23,7 @@
 
 ## ¿Qué es KronoGram?
 
-**KronoGram** es un cliente de mensajería para Android basado en el código fuente oficial de **Telegram**. Mantiene toda la velocidad, estabilidad y compatibilidad de Telegram, pero añade un conjunto completo de herramientas enfocadas en **privacidad avanzada, bóveda oculta, motor visual Liquid Glass, editor de temas integrado, transcripción offline, copias de seguridad portables en la nube y productividad diaria**.
+**KronoGram** es un cliente de mensajería para Android basado en el código fuente oficial de **Telegram**. Mantiene toda la velocidad, estabilidad y compatibilidad de Telegram, pero añade un conjunto completo de herramientas enfocadas en **privacidad avanzada, bóveda oculta, motor visual Liquid Glass, editor de temas integrado, asistente de IA gratuito o local, transcripción offline, copias de seguridad portables en la nube y productividad diaria**.
 
 ---
 
@@ -33,7 +33,7 @@
 - [Cero Telemetría, Sin Anuncios y Mapas Privados](#cero-telemetría-sin-anuncios-y-mapas-privados)
 - [Diseño, Apariencia y Personalización](#diseño-apariencia-y-personalización)
 - [Chats, Carpetas, Gestos y Almacenamiento](#chats-carpetas-gestos-y-almacenamiento)
-- [Transcripción de Voz Offline y Traducción Gratuita](#transcripción-de-voz-offline-y-traducción-gratuita)
+- [Asistente IA, Transcripción de Voz Offline y Traducción Gratuita](#asistente-ia-transcripción-de-voz-offline-y-traducción-gratuita)
 - [Copia de Seguridad en la Nube y Local](#copia-de-seguridad-en-la-nube-y-local)
 - [Notificaciones Fiables y Diagnóstico Push](#notificaciones-fiables-y-diagnóstico-push)
 - [Compilación desde el código fuente](#compilación-desde-el-código-fuente)
@@ -116,11 +116,12 @@
   - Contorno sutil en la pestaña activa, opción para ocultar los contadores de no leídos y opción para mostrar el nombre de la carpeta actual en la barra superior.
   - **Scroll infinito entre carpetas:** Desliza en bucle entre la primera y la última carpeta en lugar de saltar a Contactos (o desactiva el deslizamiento horizontal entre carpetas si lo prefieres).
   - **Carpeta local «Favoritos» (⭐)** y opción para ocultar la pestaña «Todos» cuando tengas carpetas personalizadas.
+  - **Ordenar chats no leídos primero:** Muestra automáticamente los chats con mensajes pendientes al principio de la lista (*Desactivado*, *Todos los no leídos* o *Solo no silenciados*), con alcance configurable (*Solo carpetas personalizadas* o *«Todos» y carpetas*).
   - **Orden personalizado persistente de carpetas y diagnóstico opcional:** Conserva tu reordenación manual frente a sincronizaciones con los servidores de Telegram e incluye herramientas opcionales de diagnóstico de carpetas (envío manual de registros a Mensajes Guardados e interruptor de envío automático desactivado por defecto).
   - Añade o quita chats de cualquier carpeta rápidamente manteniendo pulsado un chat en la lista.
 - **Gestos y mejoras en conversaciones:**
   - **Gesto personalizable al deslizar mensajes:** *Responder*, *Editar (si es propio) / Responder*, *Guardar en Mensajes guardados*, *Traducir*, *Reenviar*, *Copiar texto* o *Desactivado*.
-  - **Acción personalizable de doble toque en mensajes:** Elige entre *Reacción rápida* (predeterminado), *Responder*, *Copiar texto*, *Reenviar*, *Guardar en Mensajes guardados*, *Traducir*, *Editar (si es propio)* o *Desactivado*.
+  - **Acción personalizable de doble toque en mensajes:** Elige entre *Reacción rápida* (predeterminado, con **selector de emoji personalizado**), *Responder*, *Copiar texto*, *Reenviar*, *Guardar en Mensajes guardados*, *Traducir*, *Editar (si es propio)* o *Desactivado*.
   - **Confirmaciones anti-accidentes al enviar:** Activa opcionalmente diálogos de confirmación antes de enviar stickers/GIFs o notas de voz y videomensajes *(desactivados por defecto)*.
   - **Editar mensaje propio con gesto:** Desliza a la izquierda sobre un mensaje enviado por ti para editarlo al instante.
   - **«Borrar para todos» por defecto** al eliminar mensajes.
@@ -143,8 +144,16 @@
 
 ---
 
-### Transcripción de Voz Offline y Traducción Gratuita
+### Asistente IA, Transcripción de Voz Offline y Traducción Gratuita
 
+- **Asistente IA integrado (gratuito con tu propia clave o 100% local, sin Telegram Premium):**
+  - **Proveedores compatibles vía API OpenAI:** **Groq**, **Google Gemini**, **OpenRouter (`:free`)**, **Mistral AI**, **Servidor local (Ollama / LM Studio)** y **Personalizado (API OpenAI)** con HTTPS obligatorio para servidores remotos y HTTP permitido en red local / Tailscale.
+  - **Descubrimiento automático de modelos y prueba de conexión:** Obtén los modelos disponibles directamente desde `/models` (con filtrado inteligente de modelos no conversacionales y priorización de modelos recomendados), introduce un ID manual o comprueba la conexión y latencia con un toque.
+  - **Integrado directamente en tus chats con streaming en vivo:**
+    - **Botón dedicado de IA en la barra superior del chat** (y accesos en el menú del perfil del chat) para **resumir la conversación**, **redactar o mejorar mensajes** o abrir los ajustes de IA.
+    - **Botón de IA en el compositor** disponible incluso en borradores cortos (1–2 líneas) para corregir, reescribir o redactar al instante.
+    - **Acciones en mensajes individuales y selección múltiple:** Resume, explica, corrige, traduce o redacta respuestas desde el menú contextual con resultados en tiempo real.
+  - **Personalización y privacidad por diseño:** Configura el idioma de respuesta, el límite de mensajes por resumen (`20 / 50 / 100`), el estilo/temperatura (*Preciso*, *Equilibrado*, *Creativo*) y un **gestor de prompts personalizados**. Incluye **bloqueo automático en chats secretos y en la Bóveda Oculta**, **anonimización opcional de nombres de remitentes** y almacenamiento de claves API estrictamente local en el dispositivo.
 - **Transcripción gratuita de notas de voz y videomensajes (sin Premium ni API keys):**
   - Impulsada por **Vosk** y **Media3 FFmpeg/AudioDecoder**, funcionando de forma 100% local en cualquier versión de Android.
   - **Dos modos:** *Automático (Telegram gratis → Local offline)* o *Siempre local offline (sin servidores)*.
@@ -160,14 +169,14 @@
 - **Copia en la nube de Telegram (`@KronoGramCloudBot`):** Almacena tu configuración en el `CloudStorage` oficial de Telegram mediante MTProto (con compresión GZIP + Base64 fragmentado), sin servidores de terceros ni tokens en el código.
 - **Cuatro modos de sincronización:** *Automático (al realizar cambios, con espera inteligente de 20 s y reintento sin conexión)*, *Diario*, *Semanal* y *Manual*.
 - **Selección granular (al guardar y al restaurar):** Elige exactamente qué incluir:
-  - **Ajustes de KronoGram:** Incluye iconos y orden personalizado de carpetas, motor Liquid/Frosted Glass y controles por barra, animación de inicio, preferencias del Editor de Temas (colores recientes y claves técnicas) y ajustes multi-cuenta.
+  - **Ajustes de KronoGram:** Incluye iconos y orden personalizado de carpetas, ordenación de no leídos primero, motor Liquid/Frosted Glass y controles por barra, animación de inicio, preferencias del Editor de Temas (colores recientes y claves técnicas), configuración y prompts personalizados del Asistente IA (sin claves API) y ajustes multi-cuenta.
   - **Ajustes principales de Telegram** (incluyendo soporte multi-cuenta).
   - **Tema, apariencia y temas personalizados `.attheme`:** Respalda tanto la configuración de temas día/noche como las paletas de color de tus temas locales `.attheme` creados o editados con el Editor de Temas, con remapeo automático de rutas al restaurar en otro dispositivo o tras reinstalar.
   - **Notificaciones de Telegram.**
   - **Lista de la Bóveda Oculta** *(desmarcada por defecto por privacidad)*.
 - **Validación previa y rollback atómico:** Verifica la integridad completa de la copia antes de aplicar cambios y revierte automáticamente tanto preferencias como archivos `.attheme` si ocurre cualquier error de escritura.
 - **Mensajes Guardados y archivos locales (`.kronogram`):** Envía tu copia directamente a *Mensajes Guardados* —toca cualquier archivo `.kronogram` dentro de un chat para restaurarlo al momento— o expórtalo e impórtalo desde el almacenamiento del dispositivo mediante el selector de archivos de Android (SAF).
-- **Privacidad y seguridad por diseño:** Nunca exporta sesiones iniciadas, códigos de bloqueo, tokens, coordenadas dependientes de pantalla ni el PIN/contraseña de la Bóveda Oculta.
+- **Privacidad y seguridad por diseño:** Nunca exporta sesiones iniciadas, códigos de bloqueo, tokens, claves API del Asistente IA, coordenadas dependientes de pantalla ni el PIN/contraseña de la Bóveda Oculta.
 - **Restablecimiento seguro:** Restaura únicamente los valores por defecto de KronoGram (incluyendo el Editor de Temas y modo Glass) con opción para conservar intacta tu Bóveda Oculta.
 
 ---

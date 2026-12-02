@@ -1369,6 +1369,10 @@ public class FileLoadOperation {
         return paused;
     }
 
+    public boolean isFailed() {
+        return state == stateFailed;
+    }
+
     public void setIsPreloadVideoOperation(boolean value) {
         if (isPreloadVideoOperation == value || value && totalBytesCount <= preloadMaxBytes) {
             return;

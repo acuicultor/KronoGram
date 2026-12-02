@@ -23,7 +23,7 @@
 
 ## What is KronoGram?
 
-**KronoGram** is an Android messaging client built on the official **Telegram** source code. It preserves all the speed, stability, and compatibility of Telegram while adding a comprehensive suite of features designed for **advanced privacy, a locked hidden vault, a Liquid Glass visual engine, an integrated Theme Studio, offline voice transcription, portable cloud backups, and everyday productivity**.
+**KronoGram** is an Android messaging client built on the official **Telegram** source code. It preserves all the speed, stability, and compatibility of Telegram while adding a comprehensive suite of features designed for **advanced privacy, a locked hidden vault, a Liquid Glass visual engine, an integrated Theme Studio, a free or local AI assistant, offline voice transcription, portable cloud backups, and everyday productivity**.
 
 ---
 
@@ -33,7 +33,7 @@
 - [Zero Telemetry, Ad-Free & Privacy-Friendly Maps](#zero-telemetry-ad-free--privacy-friendly-maps)
 - [Design, Appearance & Customization](#design-appearance--customization)
 - [Chats, Folders, Gestures & Storage](#chats-folders-gestures--storage)
-- [Offline Voice Transcription & Free Translation](#offline-voice-transcription--free-translation)
+- [AI Assistant, Offline Voice Transcription & Free Translation](#ai-assistant-offline-voice-transcription--free-translation)
 - [Cloud & Local Backup](#cloud--local-backup)
 - [Reliable Notifications & Push Diagnostics](#reliable-notifications--push-diagnostics)
 - [Building from Source](#building-from-source)
@@ -116,11 +116,12 @@
   - Subtle active-tab stroke outline, option to hide unread counters on tabs, and option to display the active folder name in the top header.
   - **Infinite folder scroll:** Loops smoothly between the first and last folder instead of jumping to Contacts (or disable horizontal swipe between folders altogether).
   - **Local "Favorites" (⭐) folder** and an option to hide the "All Chats" tab whenever custom folders exist.
+  - **Sort unread chats first:** Automatically floats chats with unread messages to the top of the list (*Off*, *All unread*, or *Unmuted only*), with configurable scope (*Custom folders only* or *"All Chats" & folders*).
   - **Persistent custom folder order & optional sync diagnostics:** Preserves your manual folder ordering across Telegram server syncs, plus optional folder sync diagnostics (manual log export to Saved Messages and an auto-send switch disabled by default).
   - Quickly add or remove chats from any folder by long-pressing a chat in the list.
 - **Chat gestures & productivity enhancements:**
   - **Customizable message swipe action:** *Reply*, *Edit (if own) / Reply*, *Save to Saved Messages*, *Translate*, *Forward*, *Copy text*, or *Disabled*.
-  - **Customizable message double-tap action:** Choose between *Quick reaction* (default), *Reply*, *Copy text*, *Forward*, *Save to Saved Messages*, *Translate*, *Edit (if own)*, or *Disabled*.
+  - **Customizable message double-tap action:** Choose between *Quick reaction* (default, with a **custom emoji picker**), *Reply*, *Copy text*, *Forward*, *Save to Saved Messages*, *Translate*, *Edit (if own)*, or *Disabled*.
   - **Anti-accident send confirmations:** Optional confirmation prompts before sending stickers/GIFs or voice and video messages *(disabled by default)*.
   - **Swipe to edit own messages:** Swipe left on your own sent messages to edit them immediately.
   - **Check "Delete for everyone" by default** when deleting messages.
@@ -143,8 +144,16 @@
 
 ---
 
-### Offline Voice Transcription & Free Translation
+### AI Assistant, Offline Voice Transcription & Free Translation
 
+- **Built-in AI Assistant (Free BYOK or 100% Local — No Telegram Premium):**
+  - **OpenAI-compatible providers out of the box:** **Groq**, **Google Gemini**, **OpenRouter (`:free`)**, **Mistral AI**, **Local (Ollama / LM Studio)**, and **Custom (OpenAI API)**, enforcing HTTPS for remote endpoints while allowing HTTP on LAN / Tailscale local servers.
+  - **Live model discovery & connection tester:** Fetch available models directly from `/models` (automatically filtering non-chat models and prioritizing recommended models), enter a custom model ID, or test connectivity and latency in one tap.
+  - **Seamless in-chat integration with live streaming responses:**
+    - **Dedicated AI button in the top chat bar** (plus entries inside the chat profile menu) to **summarize conversations**, **compose or improve messages**, or jump straight to AI settings.
+    - **Composer AI button** kept accessible even on short 1–2 line drafts to proofread, rewrite, or draft replies immediately.
+    - **Single-message and multi-select context actions:** Summarize, explain, proofread, translate, or draft replies directly from the message menu with live streaming output.
+  - **Customization & privacy by design:** Configure response language, summary message limit (`20 / 50 / 100`), response style/temperature (*Precise*, *Balanced*, *Creative*), and a **custom prompt manager**. Includes **automatic blocking in Secret Chats and the Hidden Vault**, **optional sender name anonymization**, and strictly on-device API key storage.
 - **Free Voice & Video-Message Transcription (No Premium, No API keys):**
   - Powered by **Vosk** and **Media3 FFmpeg/AudioDecoder**, running 100% locally on any Android version.
   - **Two modes:** *Automatic (Free Telegram → Local offline)* or *Always local offline (no servers)*.
@@ -160,14 +169,14 @@
 - **Telegram CloudStorage Backup (`@KronoGramCloudBot`):** Stores your settings in Telegram's native `CloudStorage` over MTProto (using chunked GZIP + Base64 encoding), with no third-party servers or hardcoded tokens.
 - **Four sync modes:** *Automatic (on settings change, with 20-second smart debounce and offline retry)*, *Daily*, *Weekly*, and *Manual*.
 - **Granular category selection (for both backup and restore):** Choose exactly what to include:
-  - **KronoGram settings:** Includes custom folder icons & ordering, Liquid/Frosted Glass mode & per-bar toggles, Smooth Splash Animation, Theme Editor preferences (recent colors & technical keys toggle), and multi-account entries.
+  - **KronoGram settings:** Includes custom folder icons & ordering, unread-first chat sorting, Liquid/Frosted Glass mode & per-bar toggles, Smooth Splash Animation, Theme Editor preferences (recent colors & technical keys toggle), AI Assistant settings & custom prompts (excluding API keys), and multi-account entries.
   - **Main Telegram settings** (including multi-account support).
   - **Theme, appearance & portable custom `.attheme` themes:** Backs up day/night theme settings together with the color palettes of custom `.attheme` themes created or edited in the Theme Editor, automatically remapping file paths when restoring on a fresh install or another device.
   - **Telegram notifications.**
   - **Hidden Vault list** *(unchecked by default for privacy)*.
 - **Pre-apply validation & atomic rollback:** Validates every section before writing to disk and automatically rolls back both preferences and `.attheme` files if any error occurs during restore.
 - **Saved Messages & local `.kronogram` files:** Send backups directly to *Saved Messages* — tap any `.kronogram` file in a chat to restore immediately — or export/import locally via Android's Storage Access Framework (SAF).
-- **Private & secure by design:** Never exports active login sessions, app passcodes, tokens, screen-dependent overlay coordinates, or your Hidden Vault PIN/password.
+- **Private & secure by design:** Never exports active login sessions, app passcodes, tokens, AI Assistant API keys, screen-dependent overlay coordinates, or your Hidden Vault PIN/password.
 - **Safe defaults reset:** Reset only KronoGram settings (including Theme Editor preferences and Glass defaults) with an option to keep your Hidden Vault untouched.
 
 ---

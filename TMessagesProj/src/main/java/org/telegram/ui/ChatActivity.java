@@ -1306,6 +1306,7 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_EDIT_HISTORY = 1000;
     public final static int OPTION_MESSAGE_DETAILS = 1001;
     public final static int OPTION_COPY_PHOTO = 1002;
+    public final static int OPTION_KRONO_AI = 1003;
 
     private final static int[] allowedNotificationsDuringChatListAnimations = new int[]{
             NotificationCenter.messagesRead,
@@ -1758,7 +1759,16 @@ public class ChatActivity extends BaseFragment implements
     private final static int action_mode_other = 77;
     private final static int krono_go_to_first_message = 78;
     private final static int krono_mark_as_read = 79;
+    private final static int krono_ai_summarize_chat = 80;
+    private final static int krono_ai_compose = 81;
+    private final static int krono_ai_selection = 82;
+    private final static int krono_ai_menu = 83;
+    private final static int krono_ai_settings = 84;
     private ActionBarMenuItem.Item kronoMarkAsReadItem;
+    private ActionBarMenuItem.Item kronoAiSummarizeItem;
+    private ActionBarMenuItem.Item kronoAiComposeItem;
+    private ActionBarMenuItem kronoAiMenuItem;
+    private ActionBarMenuItem.Item kronoAiMenuComposeSubItem;
     private boolean kronoVaultAuthInFlight = false;
     private boolean kronoAddedFlagSecure = false;
     private boolean kronoHadFlagSecureBefore = false;
@@ -2704,7 +2714,7 @@ public class ChatActivity extends BaseFragment implements
      * of the simple headers, on frosted glass crossfaded from the glass of the buttons.
      */
     private void setupHeaderMenuOverlay(ViewGroup parentView) {
-        if (headerItem == null || inPreviewMode || isInsideContainer || parentChatActivity != null || !(fragmentView instanceof FrameLayout)) {
+        if ((headerItem == null && kronoAiMenuItem == null) || inPreviewMode || isInsideContainer || parentChatActivity != null || !(fragmentView instanceof FrameLayout)) {
             return;
         }
         if (glassBackgroundSourceFrostedRenderNode != null) {
@@ -2719,7 +2729,12 @@ public class ChatActivity extends BaseFragment implements
             actionBar.setMenuGlass(menuFactory, menuSource);
         }
         actionBar.setMenuRise(dp(8));
-        headerItem.setSubMenuOverlayProvider(this::getSimpleMenuOverlay);
+        if (headerItem != null) {
+            headerItem.setSubMenuOverlayProvider(this::getSimpleMenuOverlay);
+        }
+        if (kronoAiMenuItem != null) {
+            kronoAiMenuItem.setSubMenuOverlayProvider(this::getSimpleMenuOverlay);
+        }
     }
 
     public boolean isInsideContainer;
@@ -3922,6 +3937,8 @@ public class ChatActivity extends BaseFragment implements
                     openForward(true, false);
                 } else if (id == forward_no_quote) {
                     openForward(true, true);
+                } else if (id == krono_ai_selection) {
+                    kronoOpenAiSelectionMenu();
                 } else if (id == share) {
                     share();
                 } else if (id == open_direct) {
@@ -4072,6 +4089,12 @@ public class ChatActivity extends BaseFragment implements
                             BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.drawable.msg_markread, LocaleController.getString(R.string.KronoMarkedAsReadBulletin)).show();
                         }
                     }
+                } else if (id == krono_ai_summarize_chat) {
+                    kronoOpenAiSummarizeChat();
+                } else if (id == krono_ai_compose) {
+                    kronoOpenAiComposer();
+                } else if (id == krono_ai_settings) {
+                    presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_AI));
                 } else if (id == share_contact) {
                     if (currentUser == null || getParentActivity() == null) {
                         return;
@@ -4448,6 +4471,7 @@ public class ChatActivity extends BaseFragment implements
         );
         otherIcon.setIconTranslate(-dp(6), dp(6.66f));
 
+        createKronoAiMenuItem(menu);
         if (chatMode == MODE_SAVED && isSavedMessagesSidebar()) {
             createTopicsPanelItem(menu);
         }
@@ -4465,6 +4489,14 @@ public class ChatActivity extends BaseFragment implements
                     updateScrimSourceBitmap();
                     if (kronoMarkAsReadItem != null) {
                         kronoMarkAsReadItem.setVisibility(org.telegram.messenger.KronoConfig.isGhostDontReadMessages() ? View.VISIBLE : View.GONE);
+                    }
+                    boolean kronoAiOn = org.telegram.messenger.KronoConfig.isAiAssistantEnabled();
+                    if (kronoAiSummarizeItem != null) {
+                        kronoAiSummarizeItem.setVisibility(kronoAiOn ? View.VISIBLE : View.GONE);
+                    }
+                    if (kronoAiComposeItem != null) {
+                        boolean canCompose = kronoAiOn && chatActivityEnterView != null && chatActivityEnterView.getVisibility() == View.VISIBLE;
+                        kronoAiComposeItem.setVisibility(canCompose ? View.VISIBLE : View.GONE);
                     }
                 }
 
@@ -4589,6 +4621,10 @@ public class ChatActivity extends BaseFragment implements
                 kronoMarkAsReadItem = headerItem.lazilyAddSubItem(krono_mark_as_read, R.drawable.msg_markread, LocaleController.getString(R.string.KronoMarkAsReadManual));
                 kronoMarkAsReadItem.setVisibility(org.telegram.messenger.KronoConfig.isGhostDontReadMessages() ? View.VISIBLE : View.GONE);
             }
+            kronoAiSummarizeItem = headerItem.lazilyAddSubItem(krono_ai_summarize_chat, R.drawable.input_ai, LocaleController.getString(R.string.KronoAiActionSummarizeChat));
+            kronoAiSummarizeItem.setVisibility(org.telegram.messenger.KronoConfig.isAiAssistantEnabled() ? View.VISIBLE : View.GONE);
+            kronoAiComposeItem = headerItem.lazilyAddSubItem(krono_ai_compose, R.drawable.msg_edit, LocaleController.getString(R.string.KronoAiActionCompose));
+            kronoAiComposeItem.setVisibility(org.telegram.messenger.KronoConfig.isAiAssistantEnabled() ? View.VISIBLE : View.GONE);
             if (ChatObject.isBoostSupported(currentChat) && (getUserConfig().isPremium() || ChatObject.isBoosted(chatInfo) || ChatObject.hasAdminRights(currentChat))) {
                 RLottieDrawable drawable = new RLottieDrawable(R.raw.boosts, dp(24), dp(24));
                 headerItem.lazilyAddSubItem(boost_group, drawable, LocaleController.getString(ChatObject.isChannelAndNotMegaGroup(currentChat) ? R.string.BoostingBoostChannelMenu : R.string.BoostingBoostGroupMenu));
@@ -4741,6 +4777,9 @@ public class ChatActivity extends BaseFragment implements
 
         if (headerItem != null) {
             headerItem.setBlurredBackgroundFactory(scrimBlur3Factory, BlurredBackgroundProviderImpl.messageMenuBackground(resourceProvider));
+        }
+        if (kronoAiMenuItem != null) {
+            kronoAiMenuItem.setBlurredBackgroundFactory(scrimBlur3Factory, BlurredBackgroundProviderImpl.messageMenuBackground(resourceProvider));
         }
 
         contentView.setOccupyStatusBar(!inBubbleMode && !isInsideContainer && !inPreviewMode);
@@ -10450,6 +10489,52 @@ public class ChatActivity extends BaseFragment implements
         return (chatMode == 0 && threadMessageId == 0 || chatMode == MODE_SAVED) && dialog_id == getUserConfig().getClientUserId() && !isReport();
     }
 
+    private void createKronoAiMenuItem(ActionBarMenu menu) {
+        if (menu == null || isReport() || inPreviewMode || inMenuMode || (chatMode != 0 && chatMode != MODE_SAVED && chatMode != MODE_SUGGESTIONS)) {
+            return;
+        }
+        kronoAiMenuItem = menu.addItem(krono_ai_menu, R.drawable.input_ai);
+        kronoAiMenuItem.setContentDescription(LocaleController.getString(R.string.KronoAiTitle));
+        kronoAiMenuItem.lazilyAddSubItem(krono_ai_summarize_chat, R.drawable.input_ai, LocaleController.getString(R.string.KronoAiActionSummarizeChat));
+        kronoAiMenuComposeSubItem = kronoAiMenuItem.lazilyAddSubItem(krono_ai_compose, R.drawable.msg_edit, LocaleController.getString(R.string.KronoAiActionCompose));
+        kronoAiMenuItem.lazilyAddColoredGap();
+        kronoAiMenuItem.lazilyAddSubItem(krono_ai_settings, R.drawable.msg_settings_old, LocaleController.getString(R.string.KronoAiTitle));
+        kronoAiMenuItem.setSubMenuDelegate(new ActionBarMenuItem.ActionBarSubMenuItemDelegate() {
+            @Override
+            public void onShowSubMenu() {
+                updateScrimSourceBitmap();
+                if (kronoAiMenuComposeSubItem != null) {
+                    boolean canCompose = chatActivityEnterView != null && chatActivityEnterView.getVisibility() == View.VISIBLE;
+                    kronoAiMenuComposeSubItem.setVisibility(canCompose ? View.VISIBLE : View.GONE);
+                }
+            }
+
+            @Override
+            public void onHideSubMenu() {
+            }
+        });
+        kronoAiMenuItem.setVisibility(View.GONE);
+        updateKronoAiMenuItem();
+    }
+
+    private void updateKronoAiMenuItem() {
+        if (kronoAiMenuItem == null) {
+            return;
+        }
+        final boolean visible = org.telegram.messenger.KronoConfig.isAiAssistantEnabled()
+                && !searchItemVisible
+                && !inPreviewMode
+                && !inMenuMode
+                && (actionBar == null || !actionBar.isActionModeShowed());
+        final int targetVis = visible ? View.VISIBLE : View.GONE;
+        if (kronoAiMenuItem.getVisibility() != targetVis) {
+            kronoAiMenuItem.setVisibility(targetVis);
+            if (actionBar != null) {
+                actionBar.requestLayout();
+            }
+        }
+    }
+
     private void createTopicsPanelItem(ActionBarMenu menu) {
         topicsPanelItem = menu.addItem(chat_menu_topics_panel, R.drawable.menu_sidebar_right);
         topicsPanelItem.setContentDescription(LocaleController.getString(R.string.Topics));
@@ -11256,6 +11341,7 @@ public class ChatActivity extends BaseFragment implements
             }
             actionModeViews.add(actionMode.addItemWithWidth(star, R.drawable.msg_fave, dp(48), LocaleController.getString(R.string.AddToFavorites)));
             actionModeViews.add(actionMode.addItemWithWidth(copy, R.drawable.msg_copy, dp(48), LocaleController.getString(R.string.Copy)));
+            actionModeViews.add(actionMode.addItemWithWidth(krono_ai_selection, R.drawable.input_ai, dp(48), LocaleController.getString(R.string.KronoAiTitle)));
             if (!isSavedMessages && getDialogId() != UserObject.VERIFY) {
                 actionModeViews.add(actionMode.addItemWithWidth(forward, R.drawable.msg_forward, dp(48), LocaleController.getString(R.string.Forward)));
                 ActionBarMenuItem moreFwdItem = actionMode.addItemWithWidth(action_mode_other, R.drawable.ic_ab_other, dp(48), LocaleController.getString(R.string.AccDescrMoreOptions));
@@ -11268,10 +11354,12 @@ public class ChatActivity extends BaseFragment implements
             actionModeViews.add(actionMode.addItemWithWidth(edit, R.drawable.msg_edit, dp(48), LocaleController.getString(R.string.Edit)));
             actionModeViews.add(actionMode.addItemWithWidth(star, R.drawable.msg_fave, dp(48), LocaleController.getString(R.string.AddToFavorites)));
             actionModeViews.add(actionMode.addItemWithWidth(copy, R.drawable.msg_copy, dp(48), LocaleController.getString(R.string.Copy)));
+            actionModeViews.add(actionMode.addItemWithWidth(krono_ai_selection, R.drawable.input_ai, dp(48), LocaleController.getString(R.string.KronoAiTitle)));
             actionModeViews.add(actionMode.addItemWithWidth(delete, R.drawable.msg_delete, dp(48), LocaleController.getString(R.string.Delete)));
         }
         actionMode.setItemVisibility(edit, canEditMessagesCount == 1 && selectedMessagesIds[0].size() + selectedMessagesIds[1].size() == 1 ? View.VISIBLE : View.GONE);
         actionMode.setItemVisibility(copy, (org.telegram.messenger.KronoConfig.isAllowRestrictedContentBypass() || !isPeerNoForwards()) && selectedMessagesCanCopyIds[0].size() + selectedMessagesCanCopyIds[1].size() != 0 ? View.VISIBLE : View.GONE);
+        actionMode.setItemVisibility(krono_ai_selection, org.telegram.messenger.KronoConfig.isAiAssistantEnabled() ? View.VISIBLE : View.GONE);
         actionMode.setItemVisibility(star, selectedMessagesCanStarIds[0].size() + selectedMessagesCanStarIds[1].size() != 0 ? View.VISIBLE : View.GONE);
         actionMode.setItemVisibility(delete, cantDeleteMessagesCount == 0 ? View.VISIBLE : View.GONE);
         actionMode.setItemVisibility(tag_message, getUserConfig().isPremium() ? View.VISIBLE : View.GONE);
@@ -19555,21 +19643,30 @@ public class ChatActivity extends BaseFragment implements
                 }*/ else {
                     showSearchAsIcon = false;
                 }
+                final boolean kronoAiBtnVisible = kronoAiMenuItem != null && kronoAiMenuItem.getVisibility() == View.VISIBLE;
                 if (isUnifiedChatHeader()) {
                     if (avatarContainer != null && avatarContainer.getLayoutParams() != null) {
-                        final boolean extraRightButton = (topicsPanelItem != null && topicsPanelItem.getVisibility() == View.VISIBLE)
-                                || (topicCreateItem != null && topicCreateItem.getVisibility() == View.VISIBLE);
-                        ((ViewGroup.MarginLayoutParams) avatarContainer.getLayoutParams()).rightMargin = AndroidUtilities.dp(extraRightButton ? 92 : 52);
+                        int extraRightButtons = 0;
+                        if (topicsPanelItem != null && topicsPanelItem.getVisibility() == View.VISIBLE) {
+                            extraRightButtons++;
+                        }
+                        if (topicCreateItem != null && topicCreateItem.getVisibility() == View.VISIBLE) {
+                            extraRightButtons++;
+                        }
+                        if (kronoAiBtnVisible) {
+                            extraRightButtons++;
+                        }
+                        ((ViewGroup.MarginLayoutParams) avatarContainer.getLayoutParams()).rightMargin = AndroidUtilities.dp(52 + extraRightButtons * 40);
                     }
                 } else if (showSearchAsIcon || showAudioCallAsIcon || UserObject.isBotForumWithEditableTopics(currentUser)) {
                     if (avatarContainer != null && avatarContainer.getLayoutParams() != null) {
                         // a saved chat has no menu button, but may have the sidebar's button next to the search
                         final boolean oneIcon = chatMode == MODE_SAVED && (topicsPanelItem == null || topicsPanelItem.getVisibility() != View.VISIBLE);
-                        ((ViewGroup.MarginLayoutParams) avatarContainer.getLayoutParams()).rightMargin = AndroidUtilities.dp(oneIcon ? 52 : 92);
+                        ((ViewGroup.MarginLayoutParams) avatarContainer.getLayoutParams()).rightMargin = AndroidUtilities.dp((oneIcon ? 52 : 92) + (kronoAiBtnVisible ? 40 : 0));
                     }
                 } else {
                     if (avatarContainer != null && avatarContainer.getLayoutParams() != null) {
-                        ((ViewGroup.MarginLayoutParams) avatarContainer.getLayoutParams()).rightMargin = AndroidUtilities.dp(52);
+                        ((ViewGroup.MarginLayoutParams) avatarContainer.getLayoutParams()).rightMargin = AndroidUtilities.dp(52 + (kronoAiBtnVisible ? 40 : 0));
                     }
                 }
                 if (showSearchAsIcon) {
@@ -20551,6 +20648,10 @@ public class ChatActivity extends BaseFragment implements
                     copyVisible = copyItem.getVisibility();
                     copyItem.setVisibility(!noforwards && selectedMessagesCanCopyIds[0].size() + selectedMessagesCanCopyIds[1].size() != 0 ? View.VISIBLE : View.GONE);
                     newCopyVisible = copyItem.getVisibility();
+                }
+                ActionBarMenuItem kronoAiSelectionItem = actionBar.createActionMode().getItem(krono_ai_selection);
+                if (kronoAiSelectionItem != null) {
+                    kronoAiSelectionItem.setVisibility(org.telegram.messenger.KronoConfig.isAiAssistantEnabled() ? View.VISIBLE : View.GONE);
                 }
                 if (starItem != null) {
                     starVisible = starItem.getVisibility();
@@ -31249,6 +31350,7 @@ public class ChatActivity extends BaseFragment implements
             }
         }
         checkShowBlur(false);
+        updateKronoAiMenuItem();
         activityResumeTime = System.currentTimeMillis();
         if (openImport && getSendMessagesHelper().getImportingHistory(dialog_id) != null) {
             ImportingAlert alert = new ImportingAlert(getParentActivity(), null, this, themeDelegate);
@@ -35389,6 +35491,15 @@ public class ChatActivity extends BaseFragment implements
                 selectedObjectToEditCaption = null;
                 break;
             }
+            case OPTION_KRONO_AI: {
+                if (selectedObject != null) {
+                    kronoOpenAiMessageMenu(selectedObject);
+                }
+                selectedObject = null;
+                selectedObjectGroup = null;
+                selectedObjectToEditCaption = null;
+                break;
+            }
             case OPTION_DELETE_LOCALLY: {
                 ArrayList<Integer> ids = new ArrayList<>();
                 ArrayList<Long> randoms = currentEncryptedChat != null ? new ArrayList<>() : null;
@@ -36823,6 +36934,9 @@ public class ChatActivity extends BaseFragment implements
             if (topicsPanelItem != null) {
                 topicsPanelItem.setVisibility(View.GONE);
             }
+            if (kronoAiMenuItem != null) {
+                kronoAiMenuItem.setVisibility(View.GONE);
+            }
             searchItemVisible = true;
             updateSearchButtons(0, 0, -1);
             updateBottomOverlay();
@@ -36892,6 +37006,9 @@ public class ChatActivity extends BaseFragment implements
             }
             if (topicsPanelItem != null) {
                 topicsPanelItem.setVisibility(View.GONE);
+            }
+            if (kronoAiMenuItem != null) {
+                kronoAiMenuItem.setVisibility(View.GONE);
             }
             searchItemVisible = true;
             updateSearchButtons(0, 0, -1);
@@ -36987,6 +37104,9 @@ public class ChatActivity extends BaseFragment implements
             if (topicsPanelItem != null) {
                 topicsPanelItem.setVisibility(View.GONE);
             }
+            if (kronoAiMenuItem != null) {
+                kronoAiMenuItem.setVisibility(View.GONE);
+            }
             searchItemVisible = true;
             updateSearchButtons(0, 0, -1);
             updateBottomOverlay();
@@ -37045,6 +37165,9 @@ public class ChatActivity extends BaseFragment implements
             }
             if (topicsPanelItem != null) {
                 topicsPanelItem.setVisibility(View.GONE);
+            }
+            if (kronoAiMenuItem != null) {
+                kronoAiMenuItem.setVisibility(View.GONE);
             }
             searchItemVisible = true;
             updateSearchButtons(0, 0, -1);
@@ -40370,6 +40493,7 @@ public class ChatActivity extends BaseFragment implements
             searchItemVisible = false;
             // after the flag: with it still set the sidebar's button stays hidden and the ⋮ comes back in its place
             updateTopicsPanelItem();
+            updateKronoAiMenuItem();
             getMediaDataController().clearFoundMessageObjects();
             if (searchType == SEARCH_CHANNEL_POSTS) {
                 HashtagSearchController.getInstance(currentAccount).clearSearchResults(SEARCH_CHANNEL_POSTS);
@@ -47923,6 +48047,11 @@ public class ChatActivity extends BaseFragment implements
             options.add(OPTION_COPY_PHOTO);
             icons.add(R.drawable.msg_photos);
         }
+        if (org.telegram.messenger.KronoConfig.isAiAssistantEnabled() && org.telegram.messenger.KronoAiManager.hasReadableContent(selectedObject)) {
+            items.add(LocaleController.getString(R.string.KronoAiTitle));
+            options.add(OPTION_KRONO_AI);
+            icons.add(R.drawable.input_ai);
+        }
         if (selectedObject != null && selectedObject.messageOwner != null && !selectedObject.isSponsored() && !selectedObject.isDateObject) {
             items.add(LocaleController.getString(R.string.KronoMessageDetailsMenu));
             options.add(OPTION_MESSAGE_DETAILS);
@@ -49253,4 +49382,227 @@ public class ChatActivity extends BaseFragment implements
     public void triggerClearHistoryFromProfile(boolean revoke, boolean canDeleteHistory) {
         performHistoryClear(revoke, canDeleteHistory);
     }
+
+    private boolean kronoCheckAiPrivacyAndWarn() {
+        if (org.telegram.messenger.KronoAiManager.isBlockedByPrivacy(currentAccount, dialog_id, currentEncryptedChat != null)) {
+            if (BulletinFactory.canShowBulletin(ChatActivity.this)) {
+                BulletinFactory.of(ChatActivity.this)
+                        .createSimpleBulletin(R.drawable.msg_secret, LocaleController.getString(R.string.KronoAiBlockedPrivateChat))
+                        .show();
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private Utilities.Callback<String> kronoGetInsertComposerCallback() {
+        if (chatActivityEnterView == null || chatActivityEnterView.getVisibility() != View.VISIBLE) {
+            return null;
+        }
+        return text -> {
+            if (chatActivityEnterView != null && text != null) {
+                chatActivityEnterView.setFieldText(text);
+                if (chatActivityEnterView.getEditField() != null) {
+                    chatActivityEnterView.getEditField().setSelection(text.length());
+                }
+            }
+        };
+    }
+
+    private void kronoOpenAiMessageMenu(MessageObject msg) {
+        if (getParentActivity() == null || msg == null || kronoCheckAiPrivacyAndWarn()) {
+            return;
+        }
+        String content = org.telegram.messenger.KronoAiManager.extractMessageText(msg);
+        if (TextUtils.isEmpty(content)) {
+            return;
+        }
+        boolean isVoice = msg.messageOwner != null && !TextUtils.isEmpty(msg.messageOwner.voiceTranscription);
+        ArrayList<String> labels = new ArrayList<>();
+        ArrayList<String> keys = new ArrayList<>();
+        ArrayList<String> customInstrs = new ArrayList<>();
+
+        labels.add(LocaleController.getString(isVoice ? R.string.KronoAiActionSummarizeVoice : R.string.KronoAiActionSummarize));
+        keys.add("summarize");
+        customInstrs.add(null);
+
+        labels.add(LocaleController.getString(R.string.KronoAiActionExplain));
+        keys.add("explain");
+        customInstrs.add(null);
+
+        labels.add(LocaleController.getString(R.string.KronoAiActionReply));
+        keys.add("reply");
+        customInstrs.add(null);
+
+        labels.add(LocaleController.getString(R.string.KronoAiActionTranslate));
+        keys.add("translate");
+        customInstrs.add(null);
+
+        ArrayList<org.telegram.messenger.KronoAiPrompt> customPrompts = org.telegram.messenger.KronoConfig.getAiCustomPrompts();
+        for (int i = 0; i < customPrompts.size(); i++) {
+            org.telegram.messenger.KronoAiPrompt p = customPrompts.get(i);
+            if (p != null && p.appliesToMessage()) {
+                labels.add(p.title);
+                keys.add("custom");
+                customInstrs.add(p.instruction);
+            }
+        }
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+        builder.setTitle(LocaleController.getString(R.string.KronoAiTitle));
+        builder.setItems(labels.toArray(new CharSequence[0]), (dialog, which) -> {
+            if (getParentActivity() == null) return;
+            new KronoAiBottomSheet(
+                    getParentActivity(),
+                    getResourceProvider(),
+                    KronoAiBottomSheet.MODE_MESSAGE,
+                    labels.get(which),
+                    content,
+                    keys.get(which),
+                    customInstrs.get(which),
+                    kronoGetInsertComposerCallback()
+            ).show();
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void kronoOpenAiSelectionMenu() {
+        if (getParentActivity() == null || kronoCheckAiPrivacyAndWarn()) {
+            return;
+        }
+        ArrayList<MessageObject> selected = new ArrayList<>();
+        for (int a = 0; a < 2; a++) {
+            for (int b = 0; b < selectedMessagesIds[a].size(); b++) {
+                MessageObject mo = selectedMessagesIds[a].valueAt(b);
+                if (mo != null) {
+                    selected.add(mo);
+                }
+            }
+        }
+        String transcript = org.telegram.messenger.KronoAiManager.buildConversationTranscript(
+                currentAccount,
+                selected,
+                org.telegram.messenger.KronoConfig.aiAnonymizeSenders,
+                selected.size()
+        );
+        clearSelectionMode();
+        if (TextUtils.isEmpty(transcript)) {
+            if (BulletinFactory.canShowBulletin(ChatActivity.this)) {
+                BulletinFactory.of(ChatActivity.this)
+                        .createSimpleBulletin(R.drawable.msg_info, LocaleController.getString(R.string.KronoAiNoReadableMessages))
+                        .show();
+            }
+            return;
+        }
+        new KronoAiBottomSheet(
+                getParentActivity(),
+                getResourceProvider(),
+                KronoAiBottomSheet.MODE_CHAT_SUMMARY,
+                LocaleController.formatString(R.string.KronoAiSummarizeSelectionTitle, selected.size()),
+                transcript,
+                "summarize_chat",
+                null,
+                kronoGetInsertComposerCallback()
+        ).show();
+    }
+
+    private void kronoOpenAiSummarizeChat() {
+        if (getParentActivity() == null || kronoCheckAiPrivacyAndWarn()) {
+            return;
+        }
+        ArrayList<MessageObject> allLoaded = new ArrayList<>(messages);
+        ArrayList<MessageObject> unreadLoaded = new ArrayList<>();
+        TLRPC.Dialog dialog = getMessagesController().dialogs_dict.get(dialog_id);
+        int readInboxMaxId = dialog != null ? dialog.read_inbox_max_id : 0;
+        if (readInboxMaxId > 0) {
+            for (int i = 0; i < allLoaded.size(); i++) {
+                MessageObject mo = allLoaded.get(i);
+                if (mo != null && !mo.isOutOwner() && mo.getId() > readInboxMaxId && org.telegram.messenger.KronoAiManager.hasReadableContent(mo)) {
+                    unreadLoaded.add(mo);
+                }
+            }
+        }
+        final int maxCount = org.telegram.messenger.KronoConfig.aiSummaryMaxMessages;
+        if (!unreadLoaded.isEmpty()) {
+            CharSequence[] options = new CharSequence[]{
+                    LocaleController.formatString(R.string.KronoAiSummarizeUnreadOption, unreadLoaded.size()),
+                    LocaleController.formatString(R.string.KronoAiSummarizeRecentOption, maxCount)
+            };
+            AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+            builder.setTitle(LocaleController.getString(R.string.KronoAiActionSummarizeChat));
+            builder.setItems(options, (d, which) -> {
+                List<MessageObject> chosen = which == 0 ? unreadLoaded : allLoaded;
+                String title = options[which].toString();
+                kronoLaunchChatSummarySheet(chosen, title, which == 0 ? Math.min(unreadLoaded.size(), 100) : maxCount);
+            });
+            builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+            showDialog(builder.create());
+        } else {
+            kronoLaunchChatSummarySheet(allLoaded, LocaleController.formatString(R.string.KronoAiSummarizeRecentOption, maxCount), maxCount);
+        }
+    }
+
+    private void kronoLaunchChatSummarySheet(List<MessageObject> source, String title, int limit) {
+        if (getParentActivity() == null) {
+            return;
+        }
+        String transcript = org.telegram.messenger.KronoAiManager.buildConversationTranscript(
+                currentAccount,
+                source,
+                org.telegram.messenger.KronoConfig.aiAnonymizeSenders,
+                limit
+        );
+        if (TextUtils.isEmpty(transcript)) {
+            if (BulletinFactory.canShowBulletin(ChatActivity.this)) {
+                BulletinFactory.of(ChatActivity.this)
+                        .createSimpleBulletin(R.drawable.msg_info, LocaleController.getString(R.string.KronoAiNoReadableMessages))
+                        .show();
+            }
+            return;
+        }
+        new KronoAiBottomSheet(
+                getParentActivity(),
+                getResourceProvider(),
+                KronoAiBottomSheet.MODE_CHAT_SUMMARY,
+                title,
+                transcript,
+                "summarize_chat",
+                null,
+                kronoGetInsertComposerCallback()
+        ).show();
+    }
+
+    private void kronoOpenAiComposer() {
+        if (getParentActivity() == null || kronoCheckAiPrivacyAndWarn()) {
+            return;
+        }
+        String draft = "";
+        if (chatActivityEnterView != null && chatActivityEnterView.getEditField() != null && chatActivityEnterView.getEditField().getText() != null) {
+            draft = chatActivityEnterView.getEditField().getText().toString().trim();
+        }
+        new KronoAiBottomSheet(
+                getParentActivity(),
+                getResourceProvider(),
+                KronoAiBottomSheet.MODE_COMPOSER,
+                LocaleController.getString(R.string.KronoAiComposerTitle),
+                draft,
+                TextUtils.isEmpty(draft) ? "compose" : "proofread",
+                null,
+                kronoGetInsertComposerCallback()
+        ).show();
+    }
+
+    public void openAiSummarizeFromProfile() {
+        kronoOpenAiSummarizeChat();
+    }
+
+    public void openAiComposeFromProfile() {
+        kronoOpenAiComposer();
+    }
+
+    public boolean canOpenAiComposeFromProfile() {
+        return chatActivityEnterView != null && chatActivityEnterView.getVisibility() == View.VISIBLE;
+    }
 }
+
