@@ -62,6 +62,15 @@ public class AnimatedFileDrawableStream implements FileLoadOperationStream {
             long availableLength = 0;
             try {
                 while (availableLength == 0) {
+                    if (loadOperation == null || loadOperation.isFailed()) {
+                        synchronized (sync) {
+                            canceled = true;
+                        }
+                        if (loadOperation != null) {
+                            loadOperation.removeStreamListener(this);
+                        }
+                        return 0;
+                    }
                     long[] result = loadOperation.getDownloadedLengthFromOffset(offset, readLength);
                     availableLength = result[0];
                     if (!finishedLoadingFile && result[1] != 0) {
@@ -79,10 +88,22 @@ public class AnimatedFileDrawableStream implements FileLoadOperationStream {
                         if (loadOperation.isPaused() || lastOffset != offset || preview) {
                             FileLoadOperation loadOperation = FileLoader.getInstance(currentAccount).loadStreamFile(this, document, location, parentObject, offset, preview, loadingPriority);
                             if (this.loadOperation != loadOperation) {
-                                this.loadOperation.removeStreamListener(this);
+                                if (this.loadOperation != null) {
+                                    this.loadOperation.removeStreamListener(this);
+                                }
                                 this.loadOperation = loadOperation;
                             }
                             lastOffset = offset + availableLength;
+                        }
+                        if (loadOperation == null || loadOperation.isFailed()) {
+                            countDownLatch = null;
+                            synchronized (sync) {
+                                canceled = true;
+                            }
+                            if (loadOperation != null) {
+                                loadOperation.removeStreamListener(this);
+                            }
+                            return 0;
                         }
                         synchronized (sync) {
                             if (canceled) {
@@ -98,6 +119,18 @@ public class AnimatedFileDrawableStream implements FileLoadOperationStream {
                             waitingForLoad = true;
                             countDownLatch.await();
                             waitingForLoad = false;
+                        }
+                        if (loadOperation == null || loadOperation.isFailed()) {
+                            synchronized (sync) {
+                                canceled = true;
+                            }
+                            if (loadOperation != null) {
+                                loadOperation.removeStreamListener(this);
+                            }
+                            if (!preview) {
+                                FileLoader.getInstance(currentAccount).removeLoadingVideo(document, false, true);
+                            }
+                            return 0;
                         }
                     }
                 }

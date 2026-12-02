@@ -1968,6 +1968,8 @@ public class KronoBackupManager {
         if (TextUtils.isEmpty(key)) return true;
         return key.equals("hiddenLockHash")
                 || key.equals("hiddenLockType")
+                || key.equals("aiApiKey")
+                || key.startsWith("aiApiKey_")
                 || isVaultKronoKey(key)
                 || key.startsWith("lastRemoteFilterOrder_")
                 || key.startsWith("ghost_read_max_")

@@ -195,6 +195,29 @@ public class KronoConfig {
     public static final int TRANSLATE_PROVIDER_LINGVA = 4;
     public static int translationProvider = TRANSLATE_PROVIDER_GOOGLE;
 
+    // 4b. AI Assistant (Phase 1: OpenAI-compatible Free & Local Providers)
+    public static final int AI_PROVIDER_GROQ = 0;
+    public static final int AI_PROVIDER_GEMINI = 1;
+    public static final int AI_PROVIDER_OPENROUTER = 2;
+    public static final int AI_PROVIDER_MISTRAL = 3;
+    public static final int AI_PROVIDER_LOCAL = 4;
+    public static final int AI_PROVIDER_CUSTOM = 5;
+
+    public static final int AI_TEMP_PRECISE = 0;
+    public static final int AI_TEMP_BALANCED = 1;
+    public static final int AI_TEMP_CREATIVE = 2;
+
+    public static volatile boolean aiAssistantEnabled = false;
+    public static volatile int aiProviderPreset = AI_PROVIDER_GROQ;
+    public static volatile String aiBaseUrl = "";
+    public static volatile String aiModel = "";
+    public static volatile String aiResponseLanguage = "auto";
+    public static volatile int aiSummaryMaxMessages = 50;
+    public static volatile int aiTemperatureMode = AI_TEMP_BALANCED;
+    public static volatile boolean aiBlockInPrivateChats = true;
+    public static volatile boolean aiAnonymizeSenders = true;
+    public static volatile String aiCustomPromptsJson = "";
+
     // 5. Cloud & Local Backup
     public static final int CLOUD_BACKUP_MANUAL = 0;
     public static final int CLOUD_BACKUP_DAILY = 1;
@@ -331,6 +354,34 @@ public class KronoConfig {
             translationProvider = TRANSLATE_PROVIDER_GOOGLE;
             preferences.edit().putInt("translationProvider", translationProvider).apply();
         }
+        aiAssistantEnabled = preferences.getBoolean("aiAssistantEnabled", false);
+        aiProviderPreset = preferences.getInt("aiProviderPreset", AI_PROVIDER_GROQ);
+        if (aiProviderPreset < AI_PROVIDER_GROQ || aiProviderPreset > AI_PROVIDER_CUSTOM) {
+            aiProviderPreset = AI_PROVIDER_GROQ;
+        }
+        aiBaseUrl = preferences.getString("aiBaseUrl", getDefaultAiBaseUrl(aiProviderPreset));
+        if (TextUtils.isEmpty(aiBaseUrl)) {
+            aiBaseUrl = getDefaultAiBaseUrl(aiProviderPreset);
+        }
+        aiModel = normalizeAiModelId(aiProviderPreset, preferences.getString("aiModel", getDefaultAiModel(aiProviderPreset)));
+        if (TextUtils.isEmpty(aiModel)) {
+            aiModel = getDefaultAiModel(aiProviderPreset);
+        }
+        aiResponseLanguage = preferences.getString("aiResponseLanguage", "auto");
+        if (TextUtils.isEmpty(aiResponseLanguage)) {
+            aiResponseLanguage = "auto";
+        }
+        aiSummaryMaxMessages = preferences.getInt("aiSummaryMaxMessages", 50);
+        if (aiSummaryMaxMessages != 20 && aiSummaryMaxMessages != 50 && aiSummaryMaxMessages != 100) {
+            aiSummaryMaxMessages = 50;
+        }
+        aiTemperatureMode = preferences.getInt("aiTemperatureMode", AI_TEMP_BALANCED);
+        if (aiTemperatureMode < AI_TEMP_PRECISE || aiTemperatureMode > AI_TEMP_CREATIVE) {
+            aiTemperatureMode = AI_TEMP_BALANCED;
+        }
+        aiBlockInPrivateChats = preferences.getBoolean("aiBlockInPrivateChats", true);
+        aiAnonymizeSenders = preferences.getBoolean("aiAnonymizeSenders", true);
+        aiCustomPromptsJson = preferences.getString("aiCustomPromptsJson", "");
         messageSwipeAction = preferences.getInt("messageSwipeAction", SWIPE_ACTION_REPLY);
         if (messageSwipeAction < SWIPE_ACTION_REPLY || messageSwipeAction > SWIPE_ACTION_DISABLED) {
             messageSwipeAction = SWIPE_ACTION_REPLY;
@@ -622,6 +673,16 @@ public class KronoConfig {
                 .putInt("voiceTranscriptionMode", voiceTranscriptionMode)
                 .putString("voiceTranscriptionLanguage", voiceTranscriptionLanguage)
                 .putInt("translationProvider", translationProvider)
+                .putBoolean("aiAssistantEnabled", aiAssistantEnabled)
+                .putInt("aiProviderPreset", aiProviderPreset)
+                .putString("aiBaseUrl", aiBaseUrl != null ? aiBaseUrl : "")
+                .putString("aiModel", aiModel != null ? aiModel : "")
+                .putString("aiResponseLanguage", !TextUtils.isEmpty(aiResponseLanguage) ? aiResponseLanguage : "auto")
+                .putInt("aiSummaryMaxMessages", aiSummaryMaxMessages)
+                .putInt("aiTemperatureMode", aiTemperatureMode)
+                .putBoolean("aiBlockInPrivateChats", aiBlockInPrivateChats)
+                .putBoolean("aiAnonymizeSenders", aiAnonymizeSenders)
+                .putString("aiCustomPromptsJson", aiCustomPromptsJson != null ? aiCustomPromptsJson : "")
                 .putInt("messageSwipeAction", messageSwipeAction)
                 .putBoolean("swipeToEditOwnMessage", swipeToEditOwnMessage)
                 .putInt("messageDoubleTapAction", messageDoubleTapAction)
@@ -713,6 +774,16 @@ public class KronoConfig {
         map.put("voiceTranscriptionMode", voiceTranscriptionMode);
         map.put("voiceTranscriptionLanguage", !TextUtils.isEmpty(voiceTranscriptionLanguage) ? voiceTranscriptionLanguage : "auto");
         map.put("translationProvider", translationProvider);
+        map.put("aiAssistantEnabled", aiAssistantEnabled);
+        map.put("aiProviderPreset", aiProviderPreset);
+        map.put("aiBaseUrl", aiBaseUrl != null ? aiBaseUrl : "");
+        map.put("aiModel", aiModel != null ? aiModel : "");
+        map.put("aiResponseLanguage", !TextUtils.isEmpty(aiResponseLanguage) ? aiResponseLanguage : "auto");
+        map.put("aiSummaryMaxMessages", aiSummaryMaxMessages);
+        map.put("aiTemperatureMode", aiTemperatureMode);
+        map.put("aiBlockInPrivateChats", aiBlockInPrivateChats);
+        map.put("aiAnonymizeSenders", aiAnonymizeSenders);
+        map.put("aiCustomPromptsJson", aiCustomPromptsJson != null ? aiCustomPromptsJson : "");
         map.put("messageSwipeAction", messageSwipeAction);
         map.put("swipeToEditOwnMessage", swipeToEditOwnMessage);
         map.put("messageDoubleTapAction", messageDoubleTapAction);
@@ -3005,4 +3076,318 @@ public class KronoConfig {
             AndroidUtilities.runOnUIThread(() -> done.run(result, false));
         });
     }
+
+    // ==================== AI Assistant Config ====================
+
+    public static String getDefaultAiBaseUrl(int preset) {
+        switch (preset) {
+            case AI_PROVIDER_GEMINI:
+                return "https://generativelanguage.googleapis.com/v1beta/openai";
+            case AI_PROVIDER_OPENROUTER:
+                return "https://openrouter.ai/api/v1";
+            case AI_PROVIDER_MISTRAL:
+                return "https://api.mistral.ai/v1";
+            case AI_PROVIDER_LOCAL:
+                return "http://192.168.1.100:11434/v1";
+            case AI_PROVIDER_CUSTOM:
+                return "";
+            case AI_PROVIDER_GROQ:
+            default:
+                return "https://api.groq.com/openai/v1";
+        }
+    }
+
+    public static String getDefaultAiModel(int preset) {
+        switch (preset) {
+            case AI_PROVIDER_GEMINI:
+                return "gemini-3.5-flash-lite";
+            case AI_PROVIDER_OPENROUTER:
+                return "openrouter/free";
+            case AI_PROVIDER_MISTRAL:
+                return "mistral-small-latest";
+            case AI_PROVIDER_LOCAL:
+                return "llama3.2";
+            case AI_PROVIDER_CUSTOM:
+                return "";
+            case AI_PROVIDER_GROQ:
+            default:
+                return "openai/gpt-oss-20b";
+        }
+    }
+
+    public static String[] getPresetAiSuggestedModels(int preset) {
+        switch (preset) {
+            case AI_PROVIDER_GEMINI:
+                return new String[]{"gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"};
+            case AI_PROVIDER_OPENROUTER:
+                return new String[]{"openrouter/free", "google/gemma-4-31b-it:free", "google/gemma-4-26b-a4b-it:free", "nvidia/nemotron-3.5-lightning:free"};
+            case AI_PROVIDER_MISTRAL:
+                return new String[]{"mistral-small-latest", "ministral-8b-latest", "mistral-medium-latest"};
+            case AI_PROVIDER_LOCAL:
+                return new String[]{"llama3.2", "qwen2.5:7b", "gemma3:4b", "mistral", "deepseek-r1:8b"};
+            case AI_PROVIDER_CUSTOM:
+                return new String[0];
+            case AI_PROVIDER_GROQ:
+            default:
+                return new String[]{"openai/gpt-oss-20b", "openai/gpt-oss-120b", "llama-3.1-8b-instant", "llama-3.3-70b-versatile"};
+        }
+    }
+
+    public static String stripAiModelPrefix(int preset, String model) {
+        if (model == null) {
+            return "";
+        }
+        String trimmed = model.trim();
+        if (preset == AI_PROVIDER_GEMINI && trimmed.startsWith("models/")) {
+            trimmed = trimmed.substring("models/".length()).trim();
+        }
+        return trimmed;
+    }
+
+    public static String normalizeAiModelId(int preset, String model) {
+        String trimmed = stripAiModelPrefix(preset, model);
+        if (TextUtils.isEmpty(trimmed)) {
+            return "";
+        }
+        String lower = trimmed.toLowerCase(java.util.Locale.US);
+        if (preset == AI_PROVIDER_GROQ && "gemma2-9b-it".equals(lower)) {
+            return getDefaultAiModel(AI_PROVIDER_GROQ);
+        }
+        if (preset == AI_PROVIDER_GEMINI && (
+                lower.startsWith("gemini-2.5-")
+                        || lower.startsWith("gemini-2.0-")
+                        || lower.startsWith("gemini-1.5-")
+                        || lower.startsWith("gemini-1.0-")
+        )) {
+            return getDefaultAiModel(AI_PROVIDER_GEMINI);
+        }
+        if (preset == AI_PROVIDER_MISTRAL && "open-mistral-nemo".equals(lower)) {
+            return getDefaultAiModel(AI_PROVIDER_MISTRAL);
+        }
+        return trimmed;
+    }
+
+    public static boolean isAiProviderLocal(int preset) {
+        return preset == AI_PROVIDER_LOCAL;
+    }
+
+    public static boolean isAiProviderApiKeyRequired(int preset) {
+        return preset != AI_PROVIDER_LOCAL && preset != AI_PROVIDER_CUSTOM;
+    }
+
+    public static String getAiProviderName(int preset) {
+        switch (preset) {
+            case AI_PROVIDER_GEMINI:
+                return LocaleController.getString(R.string.KronoAiProviderGemini);
+            case AI_PROVIDER_OPENROUTER:
+                return LocaleController.getString(R.string.KronoAiProviderOpenRouter);
+            case AI_PROVIDER_MISTRAL:
+                return LocaleController.getString(R.string.KronoAiProviderMistral);
+            case AI_PROVIDER_LOCAL:
+                return LocaleController.getString(R.string.KronoAiProviderLocal);
+            case AI_PROVIDER_CUSTOM:
+                return LocaleController.getString(R.string.KronoAiProviderCustom);
+            case AI_PROVIDER_GROQ:
+            default:
+                return LocaleController.getString(R.string.KronoAiProviderGroq);
+        }
+    }
+
+    public static String getAiProviderName() {
+        loadConfig();
+        return getAiProviderName(aiProviderPreset);
+    }
+
+    public static synchronized void setAiAssistantEnabled(boolean enabled) {
+        loadConfig();
+        aiAssistantEnabled = enabled;
+        saveConfig();
+    }
+
+    public static boolean isAiAssistantEnabled() {
+        loadConfig();
+        return aiAssistantEnabled;
+    }
+
+    public static synchronized void setAiProviderPreset(int preset) {
+        loadConfig();
+        if (preset < AI_PROVIDER_GROQ || preset > AI_PROVIDER_CUSTOM) {
+            preset = AI_PROVIDER_GROQ;
+        }
+        aiProviderPreset = preset;
+        if (preferences != null) {
+            String savedUrl = preferences.getString("aiBaseUrl_" + preset, "");
+            aiBaseUrl = !TextUtils.isEmpty(savedUrl) ? savedUrl : getDefaultAiBaseUrl(preset);
+            String savedModel = normalizeAiModelId(preset, preferences.getString("aiModel_" + preset, ""));
+            aiModel = !TextUtils.isEmpty(savedModel) ? savedModel : getDefaultAiModel(preset);
+        } else {
+            aiBaseUrl = getDefaultAiBaseUrl(preset);
+            aiModel = getDefaultAiModel(preset);
+        }
+        saveConfig();
+    }
+
+    public static synchronized void setAiBaseUrl(String url) {
+        loadConfig();
+        String trimmed = url != null ? url.trim() : "";
+        while (trimmed.endsWith("/")) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1);
+        }
+        aiBaseUrl = trimmed;
+        if (preferences != null) {
+            preferences.edit().putString("aiBaseUrl_" + aiProviderPreset, aiBaseUrl).apply();
+        }
+        saveConfig();
+    }
+
+    public static String getEffectiveAiBaseUrl() {
+        loadConfig();
+        String u = !TextUtils.isEmpty(aiBaseUrl) ? aiBaseUrl.trim() : getDefaultAiBaseUrl(aiProviderPreset);
+        while (u.endsWith("/")) {
+            u = u.substring(0, u.length() - 1);
+        }
+        return u;
+    }
+
+    public static synchronized void setAiModel(String model) {
+        loadConfig();
+        aiModel = normalizeAiModelId(aiProviderPreset, model);
+        if (preferences != null) {
+            preferences.edit().putString("aiModel_" + aiProviderPreset, aiModel).apply();
+        }
+        saveConfig();
+    }
+
+    public static String getEffectiveAiModel() {
+        loadConfig();
+        String normalized = normalizeAiModelId(aiProviderPreset, aiModel);
+        return !TextUtils.isEmpty(normalized) ? normalized : getDefaultAiModel(aiProviderPreset);
+    }
+
+    public static synchronized String getAiApiKey() {
+        return getAiApiKey(aiProviderPreset);
+    }
+
+    public static synchronized String getAiApiKey(int preset) {
+        loadConfig();
+        if (preferences == null) {
+            return "";
+        }
+        String key = preferences.getString("aiApiKey_" + preset, "");
+        if (TextUtils.isEmpty(key)) {
+            key = preferences.getString("aiApiKey", "");
+        }
+        return key != null ? key.trim() : "";
+    }
+
+    public static synchronized void setAiApiKey(String apiKey) {
+        loadConfig();
+        String trimmed = apiKey != null ? apiKey.trim() : "";
+        if (preferences != null) {
+            preferences.edit().putString("aiApiKey_" + aiProviderPreset, trimmed).apply();
+        }
+    }
+
+    public static String getMaskedAiApiKey() {
+        String key = getAiApiKey();
+        if (TextUtils.isEmpty(key)) {
+            return LocaleController.getString(isAiProviderApiKeyRequired(aiProviderPreset)
+                    ? R.string.KronoAiApiKeyNotSet
+                    : R.string.KronoAiApiKeyOptional);
+        }
+        if (key.length() <= 8) {
+            return "••••••";
+        }
+        return key.substring(0, 4) + "••••" + key.substring(key.length() - 4);
+    }
+
+    public static synchronized void setAiResponseLanguage(String lang) {
+        loadConfig();
+        aiResponseLanguage = !TextUtils.isEmpty(lang) ? lang.trim() : "auto";
+        saveConfig();
+    }
+
+    public static String getAiResponseLanguageName() {
+        loadConfig();
+        if (TextUtils.isEmpty(aiResponseLanguage) || "auto".equalsIgnoreCase(aiResponseLanguage)) {
+            return LocaleController.getString(R.string.KronoAiLangAuto);
+        }
+        try {
+            Locale loc = Locale.forLanguageTag(aiResponseLanguage);
+            String display = loc.getDisplayLanguage(Locale.getDefault());
+            if (!TextUtils.isEmpty(display)) {
+                return display.substring(0, 1).toUpperCase(Locale.getDefault()) + display.substring(1);
+            }
+        } catch (Throwable ignore) {
+        }
+        return aiResponseLanguage.toUpperCase(Locale.US);
+    }
+
+    public static synchronized void setAiSummaryMaxMessages(int maxMessages) {
+        loadConfig();
+        if (maxMessages != 20 && maxMessages != 50 && maxMessages != 100) {
+            maxMessages = 50;
+        }
+        aiSummaryMaxMessages = maxMessages;
+        saveConfig();
+    }
+
+    public static synchronized void setAiTemperatureMode(int mode) {
+        loadConfig();
+        if (mode < AI_TEMP_PRECISE || mode > AI_TEMP_CREATIVE) {
+            mode = AI_TEMP_BALANCED;
+        }
+        aiTemperatureMode = mode;
+        saveConfig();
+    }
+
+    public static double getAiTemperatureValue() {
+        loadConfig();
+        switch (aiTemperatureMode) {
+            case AI_TEMP_PRECISE:
+                return 0.2;
+            case AI_TEMP_CREATIVE:
+                return 0.9;
+            case AI_TEMP_BALANCED:
+            default:
+                return 0.6;
+        }
+    }
+
+    public static String getAiTemperatureModeName() {
+        loadConfig();
+        switch (aiTemperatureMode) {
+            case AI_TEMP_PRECISE:
+                return LocaleController.getString(R.string.KronoAiTempPrecise);
+            case AI_TEMP_CREATIVE:
+                return LocaleController.getString(R.string.KronoAiTempCreative);
+            case AI_TEMP_BALANCED:
+            default:
+                return LocaleController.getString(R.string.KronoAiTempBalanced);
+        }
+    }
+
+    public static synchronized void setAiBlockInPrivateChats(boolean enabled) {
+        loadConfig();
+        aiBlockInPrivateChats = enabled;
+        saveConfig();
+    }
+
+    public static synchronized void setAiAnonymizeSenders(boolean enabled) {
+        loadConfig();
+        aiAnonymizeSenders = enabled;
+        saveConfig();
+    }
+
+    public static synchronized ArrayList<KronoAiPrompt> getAiCustomPrompts() {
+        loadConfig();
+        return KronoAiPrompt.parseList(aiCustomPromptsJson);
+    }
+
+    public static synchronized void saveAiCustomPrompts(List<KronoAiPrompt> prompts) {
+        loadConfig();
+        aiCustomPromptsJson = KronoAiPrompt.serializeList(prompts);
+        saveConfig();
+    }
 }
+

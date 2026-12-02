@@ -15,6 +15,7 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
 import android.os.Build;
+import android.os.SystemClock;
 import android.util.Pair;
 import android.util.SparseArray;
 
@@ -83,6 +84,10 @@ public class DownloadController extends BaseController implements NotificationCe
     public final ArrayList<MessageObject> downloadingFiles = new ArrayList<>();
     public final ArrayList<MessageObject> recentDownloadingFiles = new ArrayList<>();
     public final SparseArray<MessageObject> unviewedDownloads = new SparseArray<>();
+
+    private static final long MESSAGE_NOT_FOUND_BULLETIN_COOLDOWN_MS = 3000L;
+    private final LongSparseArray<Long> lastMessageNotFoundBulletinByKey = new LongSparseArray<>();
+    private long lastMessageNotFoundBulletinTime;
 
     public static class Preset {
         public int[] mask = new int[4];
@@ -1572,12 +1577,32 @@ public class DownloadController extends BaseController implements NotificationCe
 
     }
 
+    public boolean shouldShowMessageNotFoundBulletin(long key) {
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastMessageNotFoundBulletinTime < MESSAGE_NOT_FOUND_BULLETIN_COOLDOWN_MS) {
+            return false;
+        }
+        if (key != 0) {
+            Long lastForKey = lastMessageNotFoundBulletinByKey.get(key);
+            if (lastForKey != null && now - lastForKey < MESSAGE_NOT_FOUND_BULLETIN_COOLDOWN_MS) {
+                return false;
+            }
+            lastMessageNotFoundBulletinByKey.put(key, now);
+        }
+        lastMessageNotFoundBulletinTime = now;
+        return true;
+    }
+
     public void onDownloadFail(MessageObject parentObject, int reason) {
         if (parentObject == null) {
             return;
         }
 
         AndroidUtilities.runOnUIThread(() -> {
+            parentObject.putInDownloadsStore = false;
+            if (reason == 0 || reason == -1) {
+                parentObject.loadingCancelled = true;
+            }
             boolean removed = false;
             TLRPC.Document parentDocument = parentObject.getDocument();
             for (int i = 0; i < downloadingFiles.size(); i++) {
@@ -1591,24 +1616,30 @@ public class DownloadController extends BaseController implements NotificationCe
             if (removed) {
                 getNotificationCenter().postNotificationName(NotificationCenter.onDownloadingFilesChanged);
                 if (reason == 0) {
-                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.showBulletin, Bulletin.TYPE_ERROR, LocaleController.formatString("MessageNotFound", R.string.MessageNotFound));
+                    long key = parentDocument != null ? parentDocument.id : parentObject.getId();
+                    if (shouldShowMessageNotFoundBulletin(key)) {
+                        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.showBulletin, Bulletin.TYPE_ERROR, LocaleController.formatString("MessageNotFound", R.string.MessageNotFound));
+                    }
                 } else if (reason == -1) {
                     LaunchActivity.checkFreeDiscSpaceStatic(2);
                 }
             }
         });
 
-        getMessagesStorage().getStorageQueue().postRunnable(() -> {
-            try {
-                SQLitePreparedStatement state = getMessagesStorage().getDatabase().executeFast("DELETE FROM downloading_documents WHERE hash = ? AND id = ?");
-                state.bindInteger(1, parentObject.getDocument().dc_id);
-                state.bindLong(2, parentObject.getDocument().id);
-                state.step();
-                state.dispose();
-            } catch (Exception e) {
-                FileLog.e(e);
-            }
-        });
+        TLRPC.Document doc = parentObject.getDocument();
+        if (doc != null) {
+            getMessagesStorage().getStorageQueue().postRunnable(() -> {
+                try {
+                    SQLitePreparedStatement state = getMessagesStorage().getDatabase().executeFast("DELETE FROM downloading_documents WHERE hash = ? AND id = ?");
+                    state.bindInteger(1, doc.dc_id);
+                    state.bindLong(2, doc.id);
+                    state.step();
+                    state.dispose();
+                } catch (Exception e) {
+                    FileLog.e(e);
+                }
+            });
+        }
     }
 
     Runnable clearUnviewedDownloadsRunnale = new Runnable() {

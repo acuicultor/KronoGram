@@ -36,6 +36,7 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.DocumentObject;
 import org.telegram.messenger.FolderSyncLogger;
 import org.telegram.messenger.ImageLocation;
+import org.telegram.messenger.KronoAiManager;
 import org.telegram.messenger.KronoConfig;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaDataController;
@@ -220,6 +221,22 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int freeChatTranslationRow = -1;
     private int translationProviderRow = -1;
     private int aiInfoRow = -1;
+    private int aiAssistantDividerRow = -1;
+    private int aiAssistantHeaderRow = -1;
+    private int aiAssistantEnabledRow = -1;
+    private int aiProviderRow = -1;
+    private int aiApiKeyRow = -1;
+    private int aiBaseUrlRow = -1;
+    private int aiModelRow = -1;
+    private int aiTestConnectionRow = -1;
+    private int aiResponseLanguageRow = -1;
+    private int aiSummaryMaxMessagesRow = -1;
+    private int aiTemperatureRow = -1;
+    private int aiCustomPromptsRow = -1;
+    private int aiBlockPrivateChatsRow = -1;
+    private int aiAnonymizeSendersRow = -1;
+    private int aiAssistantInfoRow = -1;
+    private boolean aiConnectionTesting = false;
 
     // Notifications & Diagnostics section rows
     private int notifServiceHeaderRow = -1;
@@ -310,6 +327,9 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             refreshCacheSize();
         } else if (currentSection == SECTION_AI) {
             refreshVoiceModelsStatus();
+            if (listAdapter != null && aiCustomPromptsRow >= 0) {
+                listAdapter.notifyItemChanged(aiCustomPromptsRow);
+            }
         }
     }
 
@@ -445,6 +465,18 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "voiceTranscriptionModelsRow": return voiceTranscriptionModelsRow;
             case "freeChatTranslationRow": return freeChatTranslationRow;
             case "translationProviderRow": return translationProviderRow;
+            case "aiAssistantEnabledRow": return aiAssistantEnabledRow;
+            case "aiProviderRow": return aiProviderRow;
+            case "aiApiKeyRow": return aiApiKeyRow;
+            case "aiBaseUrlRow": return aiBaseUrlRow;
+            case "aiModelRow": return aiModelRow;
+            case "aiTestConnectionRow": return aiTestConnectionRow;
+            case "aiResponseLanguageRow": return aiResponseLanguageRow;
+            case "aiSummaryMaxMessagesRow": return aiSummaryMaxMessagesRow;
+            case "aiTemperatureRow": return aiTemperatureRow;
+            case "aiCustomPromptsRow": return aiCustomPromptsRow;
+            case "aiBlockPrivateChatsRow": return aiBlockPrivateChatsRow;
+            case "aiAnonymizeSendersRow": return aiAnonymizeSendersRow;
             // Notifications & Diagnostics section
             case "persistentForegroundServiceRow": return persistentForegroundServiceRow;
             case "backgroundPushConnectionRow": return backgroundPushConnectionRow;
@@ -663,6 +695,21 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         freeChatTranslationRow = -1;
         translationProviderRow = -1;
         aiInfoRow = -1;
+        aiAssistantDividerRow = -1;
+        aiAssistantHeaderRow = -1;
+        aiAssistantEnabledRow = -1;
+        aiProviderRow = -1;
+        aiApiKeyRow = -1;
+        aiBaseUrlRow = -1;
+        aiModelRow = -1;
+        aiTestConnectionRow = -1;
+        aiResponseLanguageRow = -1;
+        aiSummaryMaxMessagesRow = -1;
+        aiTemperatureRow = -1;
+        aiCustomPromptsRow = -1;
+        aiBlockPrivateChatsRow = -1;
+        aiAnonymizeSendersRow = -1;
+        aiAssistantInfoRow = -1;
 
         notifServiceHeaderRow = -1;
         persistentForegroundServiceRow = -1;
@@ -801,6 +848,21 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             freeChatTranslationRow = rowCount++;
             translationProviderRow = rowCount++;
             aiInfoRow = rowCount++;
+            aiAssistantDividerRow = rowCount++;
+            aiAssistantHeaderRow = rowCount++;
+            aiAssistantEnabledRow = rowCount++;
+            aiProviderRow = rowCount++;
+            aiApiKeyRow = rowCount++;
+            aiBaseUrlRow = rowCount++;
+            aiModelRow = rowCount++;
+            aiTestConnectionRow = rowCount++;
+            aiResponseLanguageRow = rowCount++;
+            aiSummaryMaxMessagesRow = rowCount++;
+            aiTemperatureRow = rowCount++;
+            aiCustomPromptsRow = rowCount++;
+            aiBlockPrivateChatsRow = rowCount++;
+            aiAnonymizeSendersRow = rowCount++;
+            aiAssistantInfoRow = rowCount++;
         } else if (currentSection == SECTION_NOTIFICATIONS) {
             notifServiceHeaderRow = rowCount++;
             persistentForegroundServiceRow = rowCount++;
@@ -1375,6 +1437,39 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, 0);
             } else if (position == translationProviderRow) {
                 showTranslationProviderDialog();
+            } else if (position == aiAssistantEnabledRow) {
+                KronoConfig.setAiAssistantEnabled(!KronoConfig.aiAssistantEnabled);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.aiAssistantEnabled);
+                }
+            } else if (position == aiProviderRow) {
+                showAiProviderDialog();
+            } else if (position == aiApiKeyRow) {
+                showAiApiKeyDialog();
+            } else if (position == aiBaseUrlRow) {
+                showAiBaseUrlDialog();
+            } else if (position == aiModelRow) {
+                showAiModelDialog();
+            } else if (position == aiTestConnectionRow) {
+                runAiConnectionTest();
+            } else if (position == aiResponseLanguageRow) {
+                showAiResponseLanguageDialog();
+            } else if (position == aiSummaryMaxMessagesRow) {
+                showAiSummaryMaxMessagesDialog();
+            } else if (position == aiTemperatureRow) {
+                showAiTemperatureDialog();
+            } else if (position == aiCustomPromptsRow) {
+                presentFragment(new KronoAiPromptsActivity());
+            } else if (position == aiBlockPrivateChatsRow) {
+                KronoConfig.setAiBlockInPrivateChats(!KronoConfig.aiBlockInPrivateChats);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.aiBlockInPrivateChats);
+                }
+            } else if (position == aiAnonymizeSendersRow) {
+                KronoConfig.setAiAnonymizeSenders(!KronoConfig.aiAnonymizeSenders);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.aiAnonymizeSenders);
+                }
             } else if (position == persistentForegroundServiceRow) {
                 boolean enabled = !KronoConfig.isPersistentForegroundService();
                 KronoConfig.setPersistentForegroundService(enabled);
@@ -1745,6 +1840,351 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             }
             dialog.dismiss();
             BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_translate, LocaleController.formatString(R.string.KronoProviderApplied, KronoConfig.getTranslationProviderName())).show();
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showAiProviderDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final int[] presets = new int[]{
+                KronoConfig.AI_PROVIDER_GROQ,
+                KronoConfig.AI_PROVIDER_GEMINI,
+                KronoConfig.AI_PROVIDER_OPENROUTER,
+                KronoConfig.AI_PROVIDER_MISTRAL,
+                KronoConfig.AI_PROVIDER_LOCAL,
+                KronoConfig.AI_PROVIDER_CUSTOM
+        };
+        final CharSequence[] items = new CharSequence[presets.length];
+        for (int i = 0; i < presets.length; i++) {
+            items[i] = (KronoConfig.aiProviderPreset == presets[i] ? "✓ " : "") + KronoConfig.getAiProviderName(presets[i]);
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoAiProvider));
+        builder.setItems(items, (dialog, which) -> {
+            KronoConfig.setAiProviderPreset(presets[which]);
+            if (listAdapter != null) {
+                listAdapter.notifyDataSetChanged();
+            }
+            dialog.dismiss();
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showAiApiKeyDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        LinearLayout container = new LinearLayout(getParentActivity());
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(10), AndroidUtilities.dp(20), AndroidUtilities.dp(4));
+
+        EditText editText = new EditText(getParentActivity());
+        editText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        editText.setHint(LocaleController.getString(R.string.KronoAiApiKeyHint));
+        editText.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        editText.setHintTextColor(Theme.getColor(Theme.key_dialogTextGray3));
+        editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        editText.setSingleLine(true);
+        editText.setText(KronoConfig.getAiApiKey());
+        container.addView(editText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextView note = new TextView(getParentActivity());
+        note.setText(LocaleController.getString(R.string.KronoAiApiKeyBackupNote));
+        note.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        note.setTextColor(Theme.getColor(Theme.key_dialogTextGray3));
+        container.addView(note, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 8, 0, 0));
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoAiApiKey));
+        builder.setView(container);
+        builder.setPositiveButton(LocaleController.getString(R.string.Save), (dialog, which) -> {
+            KronoConfig.setAiApiKey(editText.getText().toString().trim());
+            if (listAdapter != null && aiApiKeyRow >= 0) {
+                listAdapter.notifyItemChanged(aiApiKeyRow);
+            }
+        });
+        builder.setNeutralButton(LocaleController.getString(R.string.Clear), (dialog, which) -> {
+            KronoConfig.setAiApiKey("");
+            if (listAdapter != null && aiApiKeyRow >= 0) {
+                listAdapter.notifyItemChanged(aiApiKeyRow);
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showAiBaseUrlDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        LinearLayout container = new LinearLayout(getParentActivity());
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(10), AndroidUtilities.dp(20), AndroidUtilities.dp(4));
+
+        EditText editText = new EditText(getParentActivity());
+        editText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        editText.setHint(KronoConfig.isAiProviderLocal(KronoConfig.aiProviderPreset)
+                ? "http://192.168.1.100:11434/v1"
+                : "https://api.example.com/v1");
+        editText.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        editText.setHintTextColor(Theme.getColor(Theme.key_dialogTextGray3));
+        editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        editText.setSingleLine(true);
+        editText.setText(KronoConfig.getEffectiveAiBaseUrl());
+        container.addView(editText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextView note = new TextView(getParentActivity());
+        note.setText(LocaleController.getString(R.string.KronoAiBaseUrlHint));
+        note.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        note.setTextColor(Theme.getColor(Theme.key_dialogTextGray3));
+        container.addView(note, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 8, 0, 0));
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoAiBaseUrl));
+        builder.setView(container);
+        builder.setPositiveButton(LocaleController.getString(R.string.Save), (dialog, which) -> {
+            String url = editText.getText().toString().trim();
+            String err = KronoAiManager.validateEndpointUrl(url);
+            if (err != null) {
+                BulletinFactory.of(this).createErrorBulletin(err).show();
+                return;
+            }
+            KronoConfig.setAiBaseUrl(url);
+            if (listAdapter != null && aiBaseUrlRow >= 0) {
+                listAdapter.notifyItemChanged(aiBaseUrlRow);
+            }
+        });
+        builder.setNeutralButton(LocaleController.getString(R.string.KronoDefault), (dialog, which) -> {
+            KronoConfig.setAiBaseUrl(KronoConfig.getDefaultAiBaseUrl(KronoConfig.aiProviderPreset));
+            if (listAdapter != null && aiBaseUrlRow >= 0) {
+                listAdapter.notifyItemChanged(aiBaseUrlRow);
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showAiModelDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        String[] suggested = KronoConfig.getPresetAiSuggestedModels(KronoConfig.aiProviderPreset);
+        java.util.ArrayList<String> modelOptions = new java.util.ArrayList<>();
+        String current = KronoConfig.getEffectiveAiModel();
+        for (String m : suggested) {
+            if (!modelOptions.contains(m)) {
+                modelOptions.add(m);
+            }
+        }
+        if (!TextUtils.isEmpty(current) && !modelOptions.contains(current)) {
+            modelOptions.add(0, current);
+        }
+        CharSequence[] items = new CharSequence[modelOptions.size() + 2];
+        for (int i = 0; i < modelOptions.size(); i++) {
+            String m = modelOptions.get(i);
+            items[i] = (TextUtils.equals(m, current) ? "✓ " : "") + m;
+        }
+        items[modelOptions.size()] = LocaleController.getString(R.string.KronoAiFetchModels);
+        items[modelOptions.size() + 1] = LocaleController.getString(R.string.KronoAiCustomModel);
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoAiModel));
+        builder.setItems(items, (dialog, which) -> {
+            dialog.dismiss();
+            if (which < modelOptions.size()) {
+                KronoConfig.setAiModel(modelOptions.get(which));
+                if (listAdapter != null && aiModelRow >= 0) {
+                    listAdapter.notifyItemChanged(aiModelRow);
+                }
+            } else if (which == modelOptions.size()) {
+                fetchAndShowRemoteModels();
+            } else {
+                showCustomAiModelInputDialog();
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void fetchAndShowRemoteModels() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        AlertDialog progress = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
+        progress.setCanCancel(true);
+        progress.show();
+        KronoAiManager.getActiveProvider().fetchModels((models, error) -> {
+            try {
+                progress.dismiss();
+            } catch (Throwable ignore) {
+            }
+            if (getParentActivity() == null) {
+                return;
+            }
+            if (!TextUtils.isEmpty(error)) {
+                BulletinFactory.of(this).createErrorBulletin(error).show();
+                return;
+            }
+            if (models == null || models.isEmpty()) {
+                BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_info, LocaleController.getString(R.string.KronoAiNoModelsFound)).show();
+                return;
+            }
+            String current = KronoConfig.getEffectiveAiModel();
+            CharSequence[] items = new CharSequence[models.size()];
+            for (int i = 0; i < models.size(); i++) {
+                String m = models.get(i);
+                items[i] = (TextUtils.equals(m, current) ? "✓ " : "") + m;
+            }
+            AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
+            b.setTitle(LocaleController.getString(R.string.KronoAiModel));
+            b.setItems(items, (d, idx) -> {
+                KronoConfig.setAiModel(models.get(idx));
+                if (listAdapter != null && aiModelRow >= 0) {
+                    listAdapter.notifyItemChanged(aiModelRow);
+                }
+            });
+            b.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+            showDialog(b.create());
+        });
+    }
+
+    private void showCustomAiModelInputDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        LinearLayout container = new LinearLayout(getParentActivity());
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(10), AndroidUtilities.dp(20), AndroidUtilities.dp(4));
+
+        EditText editText = new EditText(getParentActivity());
+        editText.setHint("e.g. gemini-3.5-flash-lite / openai/gpt-oss-20b");
+        editText.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        editText.setHintTextColor(Theme.getColor(Theme.key_dialogTextGray3));
+        editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        editText.setSingleLine(true);
+        editText.setText(KronoConfig.getEffectiveAiModel());
+        container.addView(editText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoAiCustomModel));
+        builder.setView(container);
+        builder.setPositiveButton(LocaleController.getString(R.string.Save), (dialog, which) -> {
+            String model = editText.getText().toString().trim();
+            if (!TextUtils.isEmpty(model)) {
+                KronoConfig.setAiModel(model);
+                if (listAdapter != null && aiModelRow >= 0) {
+                    listAdapter.notifyItemChanged(aiModelRow);
+                }
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void runAiConnectionTest() {
+        if (aiConnectionTesting || getParentActivity() == null) {
+            return;
+        }
+        aiConnectionTesting = true;
+        if (listAdapter != null && aiTestConnectionRow >= 0) {
+            listAdapter.notifyItemChanged(aiTestConnectionRow);
+        }
+        KronoAiManager.getActiveProvider().testConnection((ok, message, latencyMs) -> {
+            aiConnectionTesting = false;
+            if (listAdapter != null && aiTestConnectionRow >= 0) {
+                listAdapter.notifyItemChanged(aiTestConnectionRow);
+            }
+            if (getParentActivity() == null) {
+                return;
+            }
+            if (ok) {
+                BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_check_s, message).show();
+            } else {
+                AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
+                b.setTitle(LocaleController.getString(R.string.KronoAiErrorTitle));
+                b.setMessage(message);
+                String lower = message != null ? message.toLowerCase(Locale.US) : "";
+                if (lower.contains("400") || lower.contains("404") || lower.contains("model")
+                        || lower.contains("decommissioned") || lower.contains("not found") || lower.contains("not exist")) {
+                    b.setNeutralButton(LocaleController.getString(R.string.KronoAiModel), (d, w) -> fetchAndShowRemoteModels());
+                }
+                b.setPositiveButton(LocaleController.getString(R.string.OK), null);
+                showDialog(b.create());
+            }
+        });
+    }
+
+    private void showAiResponseLanguageDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final String[] codes = new String[]{"auto", "es", "en", "fr", "de", "it", "pt", "ru", "uk", "ar", "tr", "nl", "ja", "ko", "zh"};
+        final CharSequence[] items = new CharSequence[codes.length];
+        for (int i = 0; i < codes.length; i++) {
+            String label;
+            if ("auto".equals(codes[i])) {
+                label = LocaleController.getString(R.string.KronoAiLangAuto);
+            } else {
+                Locale loc = Locale.forLanguageTag(codes[i]);
+                String d = loc.getDisplayLanguage(Locale.getDefault());
+                label = !TextUtils.isEmpty(d) ? (d.substring(0, 1).toUpperCase(Locale.getDefault()) + d.substring(1)) : codes[i].toUpperCase(Locale.US);
+            }
+            items[i] = (codes[i].equalsIgnoreCase(KronoConfig.aiResponseLanguage) ? "✓ " : "") + label;
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoAiResponseLang));
+        builder.setItems(items, (dialog, which) -> {
+            KronoConfig.setAiResponseLanguage(codes[which]);
+            if (listAdapter != null && aiResponseLanguageRow >= 0) {
+                listAdapter.notifyItemChanged(aiResponseLanguageRow);
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showAiSummaryMaxMessagesDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final int[] vals = new int[]{20, 50, 100};
+        final CharSequence[] items = new CharSequence[]{
+                (KronoConfig.aiSummaryMaxMessages == 20 ? "✓ " : "") + LocaleController.formatString(R.string.KronoAiSummaryCountValue, 20),
+                (KronoConfig.aiSummaryMaxMessages == 50 ? "✓ " : "") + LocaleController.formatString(R.string.KronoAiSummaryCountValue, 50),
+                (KronoConfig.aiSummaryMaxMessages == 100 ? "✓ " : "") + LocaleController.formatString(R.string.KronoAiSummaryCountValue, 100)
+        };
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoAiSummaryMax));
+        builder.setItems(items, (dialog, which) -> {
+            KronoConfig.setAiSummaryMaxMessages(vals[which]);
+            if (listAdapter != null && aiSummaryMaxMessagesRow >= 0) {
+                listAdapter.notifyItemChanged(aiSummaryMaxMessagesRow);
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showAiTemperatureDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final CharSequence[] items = new CharSequence[]{
+                (KronoConfig.aiTemperatureMode == KronoConfig.AI_TEMP_PRECISE ? "✓ " : "") + LocaleController.getString(R.string.KronoAiTempPrecise),
+                (KronoConfig.aiTemperatureMode == KronoConfig.AI_TEMP_BALANCED ? "✓ " : "") + LocaleController.getString(R.string.KronoAiTempBalanced),
+                (KronoConfig.aiTemperatureMode == KronoConfig.AI_TEMP_CREATIVE ? "✓ " : "") + LocaleController.getString(R.string.KronoAiTempCreative)
+        };
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoAiTemperature));
+        builder.setItems(items, (dialog, which) -> {
+            KronoConfig.setAiTemperatureMode(which);
+            if (listAdapter != null && aiTemperatureRow >= 0) {
+                listAdapter.notifyItemChanged(aiTemperatureRow);
+            }
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         showDialog(builder.create());
@@ -2439,6 +2879,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == longClickMediaMenuRow || disablePullToNextChannelRow == position ||
                        position == showFavoritesFolderRow || position == hideAllChatsTabRow || position == autoSendFolderLogsRow || position == spoilerWordsToggleRow ||
                        position == keepOriginalFilenameRow || position == freeVoiceTranscriptionRow || position == freeChatTranslationRow ||
+                       position == aiAssistantEnabledRow || position == aiBlockPrivateChatsRow || position == aiAnonymizeSendersRow ||
                        position == persistentForegroundServiceRow || position == backgroundPushConnectionRow ||
                        position == glassSettingsBarRow || position == glassSearchBarsRow ||
                        position == glassBottomBarRow || position == glassChatBarsRow ||
@@ -2457,6 +2898,9 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == openStorageUsageRow || position == voiceTranscriptionModeRow ||
                        position == voiceTranscriptionLanguageRow || position == voiceTranscriptionModelsRow ||
                        position == translationProviderRow ||
+                       position == aiProviderRow || position == aiApiKeyRow || position == aiBaseUrlRow ||
+                       position == aiModelRow || position == aiTestConnectionRow || position == aiResponseLanguageRow ||
+                       position == aiSummaryMaxMessagesRow || position == aiTemperatureRow || position == aiCustomPromptsRow ||
                        position == diagPlayServicesRow || position == diagFcmStatusRow ||
                        position == diagFcmTokenRow || position == diagNotifPermRow ||
                        position == diagBatteryOptRow || position == diagServiceRunningRow ||
@@ -2465,7 +2909,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 return 3; // TextSettingsCell
             } else if (position == doubleTapReactionEmojiRow) {
                 return 6; // Dedicated TextSettingsCell with quick-reaction emoji BackupImageView
-            } else if (position == updatesDividerRow || position == tabsDividerRow || position == chatsDividerRow || position == notifDividerRow) {
+            } else if (position == updatesDividerRow || position == tabsDividerRow || position == chatsDividerRow || position == aiAssistantDividerRow || position == notifDividerRow) {
                 return 5; // ShadowSectionCell
             }
             return 4; // TextInfoPrivacyCell
@@ -2541,6 +2985,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     headerCell.setText(LocaleController.getString(R.string.KronoHeaderStorage));
                 } else if (position == aiHeaderRow) {
                     headerCell.setText(LocaleController.getString(R.string.KronoHeaderAi));
+                } else if (position == aiAssistantHeaderRow) {
+                    headerCell.setText(LocaleController.getString(R.string.KronoHeaderAiAssistant));
                 } else if (position == notifServiceHeaderRow) {
                     headerCell.setText(LocaleController.getString(R.string.KronoHeaderNotifService));
                 } else if (position == diagHeaderRow) {
@@ -2666,6 +3112,12 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoFreeVoice), LocaleController.getString(R.string.KronoFreeVoiceDesc), KronoConfig.freeVoiceTranscription, true, true);
                 } else if (position == freeChatTranslationRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoFreeChatTranslation), LocaleController.getString(R.string.KronoFreeChatTranslationDesc), KronoConfig.freeChatTranslation, true, true);
+                } else if (position == aiAssistantEnabledRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoAiEnable), LocaleController.getString(R.string.KronoAiEnableDesc), KronoConfig.aiAssistantEnabled, true, true);
+                } else if (position == aiBlockPrivateChatsRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoAiBlockPrivate), LocaleController.getString(R.string.KronoAiBlockPrivateDesc), KronoConfig.aiBlockInPrivateChats, true, true);
+                } else if (position == aiAnonymizeSendersRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoAiAnonymize), LocaleController.getString(R.string.KronoAiAnonymizeDesc), KronoConfig.aiAnonymizeSenders, true, false);
                 } else if (position == persistentForegroundServiceRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoPersistentService), LocaleController.getString(R.string.KronoPersistentServiceDesc), KronoConfig.isPersistentForegroundService(), true, true);
                 } else if (position == backgroundPushConnectionRow) {
@@ -2774,6 +3226,27 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoVoiceModels), voiceModelsStatusText, true);
                 } else if (position == translationProviderRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoTranslationProvider), KronoConfig.getTranslationProviderName(), false);
+                } else if (position == aiProviderRow) {
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoAiProvider), KronoConfig.getAiProviderName(), true);
+                } else if (position == aiApiKeyRow) {
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoAiApiKey), KronoConfig.getMaskedAiApiKey(), true);
+                } else if (position == aiBaseUrlRow) {
+                    String url = KronoConfig.getEffectiveAiBaseUrl();
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoAiBaseUrl), TextUtils.isEmpty(url) ? LocaleController.getString(R.string.KronoAiApiKeyNotSet) : url, true);
+                } else if (position == aiModelRow) {
+                    String model = KronoConfig.getEffectiveAiModel();
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoAiModel), TextUtils.isEmpty(model) ? LocaleController.getString(R.string.KronoAiApiKeyNotSet) : model, true);
+                } else if (position == aiTestConnectionRow) {
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoAiTestConnection), LocaleController.getString(aiConnectionTesting ? R.string.KronoAiTesting : R.string.KronoTest), true);
+                } else if (position == aiResponseLanguageRow) {
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoAiResponseLang), KronoConfig.getAiResponseLanguageName(), true);
+                } else if (position == aiSummaryMaxMessagesRow) {
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoAiSummaryMax), LocaleController.formatString(R.string.KronoAiSummaryCountValue, KronoConfig.aiSummaryMaxMessages), true);
+                } else if (position == aiTemperatureRow) {
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoAiTemperature), KronoConfig.getAiTemperatureModeName(), true);
+                } else if (position == aiCustomPromptsRow) {
+                    int count = KronoConfig.getAiCustomPrompts().size();
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoAiCustomPrompts), count == 0 ? LocaleController.getString(R.string.KronoAiPromptsEmpty) : String.valueOf(count), true);
                 } else if (position == diagPlayServicesRow) {
                     boolean hasGms = ApplicationLoader.getPushProvider().hasServices();
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoDiagPlayServices), LocaleController.getString(hasGms ? R.string.KronoAvailable : R.string.KronoUnavailable), true);
@@ -2844,6 +3317,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     infoCell.setText(LocaleController.getString(R.string.KronoStorageInfo));
                 } else if (position == aiInfoRow) {
                     infoCell.setText(LocaleController.getString(R.string.KronoAiInfo));
+                } else if (position == aiAssistantInfoRow) {
+                    infoCell.setText(LocaleController.getString(R.string.KronoAiAssistantInfo));
                 } else if (position == notifServiceInfoRow) {
                     infoCell.setText(LocaleController.getString(R.string.KronoNotifServiceInfo));
                 } else if (position == diagInfoRow) {

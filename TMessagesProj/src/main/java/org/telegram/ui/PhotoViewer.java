@@ -10715,6 +10715,20 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         return;
                     }
                     FileLog.e(e);
+                    if (isFileLoadFailedException(e)) {
+                        if (currentMessageObject != null) {
+                            currentMessageObject.loadingCancelled = true;
+                            currentMessageObject.putInDownloadsStore = false;
+                        }
+                        releasePlayer(false);
+                        long key = currentMessageObject != null
+                                ? (currentMessageObject.getDocument() != null ? currentMessageObject.getDocument().id : currentMessageObject.getId())
+                                : 0;
+                        if (containerView != null && DownloadController.getInstance(currentAccount).shouldShowMessageNotFoundBulletin(key)) {
+                            BulletinFactory.of(containerView, resourcesProvider).createErrorBulletin(getString(R.string.MessageNotFound)).show();
+                        }
+                        return;
+                    }
                     if (!menuItem.isSubItemVisible(gallery_menu_openin)) {
                         return;
                     }
@@ -11108,6 +11122,19 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             flashView.setAlpha(0.0f);
             aspectRatioFrameLayout.addView(flashView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
         }
+    }
+
+    private static boolean isFileLoadFailedException(Throwable e) {
+        Throwable current = e;
+        int depth = 0;
+        while (current != null && depth < 10) {
+            if (current instanceof FileStreamLoadOperation.FileLoadFailedException) {
+                return true;
+            }
+            current = current.getCause();
+            depth++;
+        }
+        return false;
     }
 
     private void releasePlayer(boolean onClose) {

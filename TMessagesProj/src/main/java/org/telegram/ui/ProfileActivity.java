@@ -627,6 +627,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int topic_close_item = 59;
     private final static int clear_chat_history = 60;
     private final static int delete_user_chat = 61;
+    private final static int krono_ai_summarize_item = 62;
+    private final static int krono_ai_compose_item = 63;
 
     private Rect rect = new Rect();
 
@@ -3019,6 +3021,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (sourceChat != null) {
                         finishFragment();
                         sourceChat.openSearchFromProfile();
+                    }
+                } else if (id == krono_ai_summarize_item) {
+                    ChatActivity sourceChat = getSourceChatActivity();
+                    if (sourceChat != null) {
+                        finishFragment();
+                        sourceChat.openAiSummarizeFromProfile();
+                    }
+                } else if (id == krono_ai_compose_item) {
+                    ChatActivity sourceChat = getSourceChatActivity();
+                    if (sourceChat != null) {
+                        finishFragment();
+                        sourceChat.openAiComposeFromProfile();
                     }
                 } else if (id == change_chat_wallpapers) {
                     ChatActivity sourceChat = getSourceChatActivity();
@@ -12546,6 +12560,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 && getMessagesController().getTranslateController().isDialogTranslatable(getDialogId());
         final boolean canSearchChat = !myProfile && currentEncryptedChat == null && sourceChat != null && sourceChat.canOpenSearchFromProfile();
         final boolean canChangeWallpapers = !myProfile && sourceChat != null && sourceChat.isThemeChangeAvailableForProfile();
+        final boolean canUseKronoAi = !myProfile && sourceChat != null && org.telegram.messenger.KronoConfig.isAiAssistantEnabled();
+        final boolean canUseKronoAiCompose = canUseKronoAi && sourceChat.canOpenAiComposeFromProfile();
 
         if (userId != 0) {
             TLRPC.User user = getMessagesController().getUser(userId);
@@ -12575,6 +12591,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 } else {
                     if (canSearchChat) {
                         otherItem.addSubItem(search_chat_messages, R.drawable.msg_search, LocaleController.getString(R.string.Search));
+                    }
+                    if (canUseKronoAi) {
+                        otherItem.addSubItem(krono_ai_summarize_item, R.drawable.input_ai, LocaleController.getString(R.string.KronoAiActionSummarizeChat));
+                    }
+                    if (canUseKronoAiCompose) {
+                        otherItem.addSubItem(krono_ai_compose_item, R.drawable.msg_edit, LocaleController.getString(R.string.KronoAiActionCompose));
                     }
                     if (getMessagesController().getSavedMessagesController().hasDialogs()) {
                         otherItem.addSubItem(view_as_topics_item, R.drawable.msg_topics, LocaleController.getString(R.string.SavedViewAsChats));
@@ -12614,6 +12636,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                         if (canSearchChat) {
                             otherItem.addSubItem(search_chat_messages, R.drawable.msg_search, LocaleController.getString(R.string.Search));
+                        }
+                        if (canUseKronoAi) {
+                            otherItem.addSubItem(krono_ai_summarize_item, R.drawable.input_ai, LocaleController.getString(R.string.KronoAiActionSummarizeChat));
+                        }
+                        if (canUseKronoAiCompose) {
+                            otherItem.addSubItem(krono_ai_compose_item, R.drawable.msg_edit, LocaleController.getString(R.string.KronoAiActionCompose));
                         }
                         if (canTranslateChat) {
                             otherItem.addSubItem(translate_chat, R.drawable.msg_translate, LocaleController.getString(R.string.TranslateMessage));
@@ -12681,6 +12709,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (canSearchChat) {
                         otherItem.addSubItem(search_chat_messages, R.drawable.msg_search, LocaleController.getString(R.string.Search));
                     }
+                    if (canUseKronoAi) {
+                        otherItem.addSubItem(krono_ai_summarize_item, R.drawable.input_ai, LocaleController.getString(R.string.KronoAiActionSummarizeChat));
+                    }
+                    if (canUseKronoAiCompose) {
+                        otherItem.addSubItem(krono_ai_compose_item, R.drawable.msg_edit, LocaleController.getString(R.string.KronoAiActionCompose));
+                    }
                     if (canTranslateChat) {
                         otherItem.addSubItem(translate_chat, R.drawable.msg_translate, LocaleController.getString(R.string.TranslateMessage));
                     }
@@ -12735,6 +12769,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
             if (canSearchChat) {
                 otherItem.addSubItem(search_chat_messages, R.drawable.msg_search, LocaleController.getString(R.string.Search));
+            }
+            if (canUseKronoAi) {
+                otherItem.addSubItem(krono_ai_summarize_item, R.drawable.input_ai, LocaleController.getString(R.string.KronoAiActionSummarizeChat));
+            }
+            if (canUseKronoAiCompose) {
+                otherItem.addSubItem(krono_ai_compose_item, R.drawable.msg_edit, LocaleController.getString(R.string.KronoAiActionCompose));
             }
             if (ChatObject.isBoostSupported(chat) && (getUserConfig().isPremium() || ChatObject.isBoosted(chatInfo) || ChatObject.hasAdminRights(chat))) {
                 RLottieDrawable boostDrawable = new RLottieDrawable(R.raw.boosts, dp(24), dp(24));
@@ -15462,7 +15502,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             list.add(new SearchResult(1001, getString(R.string.KronoSectionPrivacyTitle), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY))).withKeywords("kronogram ghost vault privacy anti-delete view once telemetry modo fantasma boveda oculta").withKronoSection(KronoSettingsActivity.SECTION_PRIVACY));
             list.add(new SearchResult(1002, getString(R.string.KronoSectionAppearanceShort), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_APPEARANCE))).withKeywords("kronogram themes material you monet ui style ios classic liquid glass frosted temas apariencia").withKronoSection(KronoSettingsActivity.SECTION_APPEARANCE));
             list.add(new SearchResult(1003, getString(R.string.KronoSectionChatsShort), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_CHATS))).withKeywords("kronogram folders tabs gestures unlimited pinned cache storage carpetas pestanas").withKronoSection(KronoSettingsActivity.SECTION_CHATS));
-            list.add(new SearchResult(1004, getString(R.string.KronoSectionAiTitle), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_AI))).withKeywords("kronogram voice transcription vosk ai translation voz traduccion").withKronoSection(KronoSettingsActivity.SECTION_AI));
+            list.add(new SearchResult(1004, getString(R.string.KronoSectionAiTitle), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_AI))).withKeywords("kronogram voice transcription vosk ai translation voz traduccion groq gemini openrouter mistral ollama llm assistant asistente").withKronoSection(KronoSettingsActivity.SECTION_AI));
             list.add(new SearchResult(1005, getString(R.string.KronoSectionNotifTitle), getString(R.string.KronoSettingsTitle), R.drawable.settings_kronogram, () -> f.presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_NOTIFICATIONS))).withKeywords("kronogram notifications service fcm push battery diagnostics notificaciones").withKronoSection(KronoSettingsActivity.SECTION_NOTIFICATIONS));
 
             list.add(kronoRowItem(f, 1010, R.string.KronoGhostMaster, "ghostMasterRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram ghost mode read stories typing online modo fantasma"));
@@ -15549,6 +15589,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             list.add(kronoRowItem(f, 1083, R.string.KronoVoiceModels, "voiceTranscriptionModelsRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram vosk models download offline"));
             list.add(kronoRowItem(f, 1084, R.string.KronoFreeChatTranslation, "freeChatTranslationRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram translate chats channels free"));
             list.add(kronoRowItem(f, 1085, R.string.KronoTranslationProvider, "translationProviderRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram translator provider google yandex lingva"));
+            list.add(kronoRowItem(f, 1137, R.string.KronoAiEnable, "aiAssistantEnabledRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram ai assistant ia asistente llm chat summarize resumir"));
+            list.add(kronoRowItem(f, 1138, R.string.KronoAiProvider, "aiProviderRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram ai provider groq gemini openrouter mistral ollama local lm studio"));
+            list.add(kronoRowItem(f, 1139, R.string.KronoAiApiKey, "aiApiKeyRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram ai api key clave token"));
+            list.add(kronoRowItem(f, 1140, R.string.KronoAiBaseUrl, "aiBaseUrlRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram ai url endpoint server ollama local"));
+            list.add(kronoRowItem(f, 1141, R.string.KronoAiModel, "aiModelRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram ai model modelo llama gemini qwen mistral"));
+            list.add(kronoRowItem(f, 1142, R.string.KronoAiTestConnection, "aiTestConnectionRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram ai test connection probar conexion"));
+            list.add(kronoRowItem(f, 1143, R.string.KronoAiResponseLang, "aiResponseLanguageRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram ai language idioma respuesta"));
+            list.add(kronoRowItem(f, 1144, R.string.KronoAiSummaryMax, "aiSummaryMaxMessagesRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram ai summary max messages limite resumen"));
+            list.add(kronoRowItem(f, 1145, R.string.KronoAiTemperature, "aiTemperatureRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram ai temperature creativity estilo creativo preciso"));
+            list.add(kronoRowItem(f, 1146, R.string.KronoAiCustomPrompts, "aiCustomPromptsRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram ai custom prompts personalizados instrucciones"));
+            list.add(kronoRowItem(f, 1147, R.string.KronoAiBlockPrivate, "aiBlockPrivateChatsRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram ai privacy secret chat vault bloqueado privado"));
+            list.add(kronoRowItem(f, 1148, R.string.KronoAiAnonymize, "aiAnonymizeSendersRow", R.string.KronoSectionAiTitle, KronoSettingsActivity.SECTION_AI, "kronogram ai anonymize names privacy anonimizar nombres"));
 
             list.add(kronoRowItem(f, 1090, R.string.KronoPersistentService, "persistentForegroundServiceRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram notifications doze xiaomi samsung huawei background"));
             list.add(kronoRowItem(f, 1091, R.string.KronoBgTcp, "backgroundPushConnectionRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram notifications tcp socket mtproto fcm"));
