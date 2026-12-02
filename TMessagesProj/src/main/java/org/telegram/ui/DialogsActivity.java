@@ -10975,6 +10975,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             updateVisibleRows(MessagesController.UPDATE_MASK_SELECT_DIALOG);
         } else if (id == NotificationCenter.notificationsSettingsUpdated) {
+            if (org.telegram.messenger.KronoConfig.isSortUnreadFirstUnmutedOnly()) {
+                getMessagesController().sortDialogs(null);
+                if (viewPages != null) {
+                    for (int a = 0; a < viewPages.length; a++) {
+                        if (viewPages[a] != null && viewPages[a].dialogsAdapter != null) {
+                            reloadViewPageDialogs(viewPages[a], false);
+                        }
+                    }
+                }
+            }
             updateVisibleRows(0);
         } else if (id == NotificationCenter.messageReceivedByAck || id == NotificationCenter.messageReceivedByServer || id == NotificationCenter.messageSendError) {
             updateVisibleRows(MessagesController.UPDATE_MASK_SEND_STATE);
