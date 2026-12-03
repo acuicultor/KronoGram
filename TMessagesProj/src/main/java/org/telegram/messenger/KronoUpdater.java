@@ -67,7 +67,7 @@ public final class KronoUpdater {
     }
 
     public static void maybeAutoCheck(BaseFragment fragment) {
-        if (!KronoConfig.autoCheckUpdates || KronoConfig.zeroTelemetry) {
+        if (!KronoConfig.autoCheckUpdates) {
             return;
         }
         long now = System.currentTimeMillis();

@@ -11757,6 +11757,8 @@
     <string name="KronoPrivacyExtraInfo">Hide sensitive info, keep deleted messages and view ephemeral media without limits. If \"Don\'t mark messages as read\" is enabled in Ghost Mode, opening view-once media won\'t send an opened receipt either.</string>
     <string name="KronoZeroTelemetry">Zero telemetry / No trackers</string>
     <string name="KronoZeroTelemetryDesc">Full block: disables internal logs, Firebase Analytics, ads &amp; URL trackers</string>
+    <string name="KronoZeroTelemetryEnableAll">Enable all</string>
+    <string name="KronoZeroTelemetryDisableAll">Disable all</string>
     <string name="KronoBlockTgTelemetry">Block internal Telegram telemetry</string>
     <string name="KronoBlockTgTelemetryDesc">Prevents sending appLog events, device stats &amp; install referrer</string>
     <string name="KronoDisableFirebaseAnalytics">Disable Firebase Analytics</string>

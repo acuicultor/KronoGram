@@ -1026,19 +1026,19 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             } else if (position == ghostMasterRow) {
                 boolean newState = !KronoConfig.ghostMode;
                 KronoConfig.setGhostMode(newState);
-                listAdapter.notifyItemRangeChanged(ghostMasterRow, 5);
+                updateVisibleGhostRows();
             } else if (position == ghostDontReadMessagesRow) {
-                KronoConfig.setDontReadMessages(!KronoConfig.dontReadMessages);
-                listAdapter.notifyItemRangeChanged(ghostMasterRow, 5);
+                KronoConfig.setDontReadMessages(!KronoConfig.isGhostDontReadMessages());
+                updateVisibleGhostRows();
             } else if (position == ghostDontReadStoriesRow) {
-                KronoConfig.setDontReadStories(!KronoConfig.dontReadStories);
-                listAdapter.notifyItemRangeChanged(ghostMasterRow, 5);
+                KronoConfig.setDontReadStories(!KronoConfig.isGhostDontReadStories());
+                updateVisibleGhostRows();
             } else if (position == ghostDontSendTypingRow) {
-                KronoConfig.setDontSendTyping(!KronoConfig.dontSendTyping);
-                listAdapter.notifyItemRangeChanged(ghostMasterRow, 5);
+                KronoConfig.setDontSendTyping(!KronoConfig.isGhostDontSendTyping());
+                updateVisibleGhostRows();
             } else if (position == ghostDontSendOnlineRow) {
-                KronoConfig.setDontSendOnline(!KronoConfig.dontSendOnline);
-                listAdapter.notifyItemRangeChanged(ghostMasterRow, 5);
+                KronoConfig.setDontSendOnline(!KronoConfig.isGhostDontSendOnline());
+                updateVisibleGhostRows();
             } else if (position == hiddenVaultOpenRow) {
                 KronoHiddenLockHelper.authenticate(this, LocaleController.getString(R.string.KronoVaultTitle), LocaleController.getString(R.string.KronoVaultOpenPrompt), () -> presentFragment(new KronoHiddenVaultActivity()));
             } else if (position == hiddenVaultLockMethodRow) {
@@ -1145,21 +1145,49 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 }
                 getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, 0);
             } else if (position == zeroTelemetryRow) {
-                boolean newState = !KronoConfig.zeroTelemetry;
-                KronoConfig.setZeroTelemetry(newState);
-                listAdapter.notifyItemRangeChanged(zeroTelemetryRow, 5);
+                boolean enableAll = !KronoConfig.areAllTelemetryBlockersEnabled();
+                KronoConfig.setZeroTelemetry(enableAll);
+                updateVisibleTelemetryActionRow();
+                updateVisibleCheckCell(blockTelegramTelemetryRow, KronoConfig.isBlockTelegramTelemetry());
+                updateVisibleCheckCell(disableFirebaseAnalyticsRow, KronoConfig.isDisableFirebaseAnalytics());
+                updateVisibleCheckCell(blockSponsoredMessagesRow, KronoConfig.isBlockSponsoredMessages());
+                updateVisibleCheckCell(stripUrlTrackersRow, KronoConfig.isStripUrlTrackers());
             } else if (position == blockTelegramTelemetryRow) {
-                KronoConfig.setBlockTelegramTelemetry(!KronoConfig.blockTelegramTelemetry);
-                listAdapter.notifyItemRangeChanged(zeroTelemetryRow, 5);
+                boolean newState = !KronoConfig.isBlockTelegramTelemetry();
+                KronoConfig.setBlockTelegramTelemetry(newState);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(newState);
+                } else {
+                    updateVisibleCheckCell(blockTelegramTelemetryRow, newState);
+                }
+                updateVisibleTelemetryActionRow();
             } else if (position == disableFirebaseAnalyticsRow) {
-                KronoConfig.setDisableFirebaseAnalytics(!KronoConfig.disableFirebaseAnalytics);
-                listAdapter.notifyItemRangeChanged(zeroTelemetryRow, 5);
+                boolean newState = !KronoConfig.isDisableFirebaseAnalytics();
+                KronoConfig.setDisableFirebaseAnalytics(newState);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(newState);
+                } else {
+                    updateVisibleCheckCell(disableFirebaseAnalyticsRow, newState);
+                }
+                updateVisibleTelemetryActionRow();
             } else if (position == blockSponsoredMessagesRow) {
-                KronoConfig.setBlockSponsoredMessages(!KronoConfig.blockSponsoredMessages);
-                listAdapter.notifyItemRangeChanged(zeroTelemetryRow, 5);
+                boolean newState = !KronoConfig.isBlockSponsoredMessages();
+                KronoConfig.setBlockSponsoredMessages(newState);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(newState);
+                } else {
+                    updateVisibleCheckCell(blockSponsoredMessagesRow, newState);
+                }
+                updateVisibleTelemetryActionRow();
             } else if (position == stripUrlTrackersRow) {
-                KronoConfig.setStripUrlTrackers(!KronoConfig.stripUrlTrackers);
-                listAdapter.notifyItemRangeChanged(zeroTelemetryRow, 5);
+                boolean newState = !KronoConfig.isStripUrlTrackers();
+                KronoConfig.setStripUrlTrackers(newState);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(newState);
+                } else {
+                    updateVisibleCheckCell(stripUrlTrackersRow, newState);
+                }
+                updateVisibleTelemetryActionRow();
             } else if (position == disableFirebasePushRow) {
                 KronoConfig.setDisableFirebasePush(!KronoConfig.disableFirebasePush);
                 KronoConfig.applyFirebasePushPreference();
@@ -2684,6 +2712,45 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         }
     }
 
+    private void updateVisibleCheckCell(int position, boolean checked) {
+        if (position < 0 || listView == null) {
+            return;
+        }
+        RecyclerView.ViewHolder holder = listView.findViewHolderForAdapterPosition(position);
+        if (holder != null && holder.itemView instanceof TextCheckCell) {
+            ((TextCheckCell) holder.itemView).setChecked(checked);
+        } else if (listAdapter != null) {
+            listAdapter.notifyItemChanged(position);
+        }
+    }
+
+    private void updateVisibleGhostRows() {
+        updateVisibleCheckCell(ghostMasterRow, KronoConfig.ghostMode);
+        updateVisibleCheckCell(ghostDontReadMessagesRow, KronoConfig.isGhostDontReadMessages());
+        updateVisibleCheckCell(ghostDontReadStoriesRow, KronoConfig.isGhostDontReadStories());
+        updateVisibleCheckCell(ghostDontSendTypingRow, KronoConfig.isGhostDontSendTyping());
+        updateVisibleCheckCell(ghostDontSendOnlineRow, KronoConfig.isGhostDontSendOnline());
+    }
+
+    private void updateVisibleTelemetryActionRow() {
+        if (zeroTelemetryRow < 0 || listView == null) {
+            return;
+        }
+        String actionText = LocaleController.getString(KronoConfig.areAllTelemetryBlockersEnabled()
+                ? R.string.KronoZeroTelemetryDisableAll
+                : R.string.KronoZeroTelemetryEnableAll);
+        RecyclerView.ViewHolder holder = listView.findViewHolderForAdapterPosition(zeroTelemetryRow);
+        if (holder != null && holder.itemView instanceof TextSettingsCell) {
+            ((TextSettingsCell) holder.itemView).setTextAndValue(
+                    LocaleController.getString(R.string.KronoZeroTelemetry),
+                    actionText,
+                    true
+            );
+        } else if (listAdapter != null) {
+            listAdapter.notifyItemChanged(zeroTelemetryRow);
+        }
+    }
+
     private void forcePushTokenReregister() {
         if (KronoConfig.isDisableFirebasePush()) {
             BulletinFactory.of(this).createSimpleBulletin(
@@ -2865,7 +2932,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == antiDeleteMessagesRow || position == antiDeleteExcludeChannelsRow ||
                        position == saveEditHistoryRow || position == confirmBeforeCallRow ||
                        position == unlimitedViewOnceRow || position == viewOnceAllowSaveRow || position == allowRestrictedContentBypassRow ||
-                       position == zeroTelemetryRow || position == blockTelegramTelemetryRow ||
+                       position == blockTelegramTelemetryRow ||
                        position == disableFirebaseAnalyticsRow || position == blockSponsoredMessagesRow ||
                        position == stripUrlTrackersRow || position == disableFirebasePushRow ||
                        position == tabStyleStrokeRow || position == hideTabsCountersRow ||
@@ -2888,6 +2955,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 return 2; // TextCheckCell
             } else if (position == checkUpdatesNowRow ||
                        position == hiddenVaultOpenRow || position == hiddenVaultLockMethodRow ||
+                       position == zeroTelemetryRow ||
                        position == openThemesRow || position == themeEditorRow || position == monetThemeRow || position == uiStyleRow ||
                        position == glassModeRow ||
                        position == tabModeRow || position == tabStyleRow ||
@@ -3051,8 +3119,6 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoViewOnceSave), LocaleController.getString(R.string.KronoViewOnceSaveDesc), KronoConfig.viewOnceAllowSaveAndScreenshots, true, true);
                 } else if (position == allowRestrictedContentBypassRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoBypassRestricted), LocaleController.getString(R.string.KronoBypassRestrictedDesc), KronoConfig.allowRestrictedContentBypass, true, false);
-                } else if (position == zeroTelemetryRow) {
-                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoZeroTelemetry), LocaleController.getString(R.string.KronoZeroTelemetryDesc), KronoConfig.zeroTelemetry, true, true);
                 } else if (position == blockTelegramTelemetryRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoBlockTgTelemetry), LocaleController.getString(R.string.KronoBlockTgTelemetryDesc), KronoConfig.isBlockTelegramTelemetry(), true, true);
                 } else if (position == disableFirebaseAnalyticsRow) {
@@ -3174,6 +3240,14 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoVaultOpen), summary, true);
                 } else if (position == hiddenVaultLockMethodRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoVaultLockMethod), KronoConfig.getHiddenLockSummary(KronoHiddenLockHelper.canUseBiometrics(mContext)), true);
+                } else if (position == zeroTelemetryRow) {
+                    settingsCell.setTextAndValue(
+                            LocaleController.getString(R.string.KronoZeroTelemetry),
+                            LocaleController.getString(KronoConfig.areAllTelemetryBlockersEnabled()
+                                    ? R.string.KronoZeroTelemetryDisableAll
+                                    : R.string.KronoZeroTelemetryEnableAll),
+                            true
+                    );
                 } else if (position == openThemesRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoHeaderThemes), LocaleController.getString(R.string.BrowseThemes), true);
                 } else if (position == themeEditorRow) {

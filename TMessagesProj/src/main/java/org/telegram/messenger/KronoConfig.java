@@ -256,11 +256,12 @@ public class KronoConfig {
         unlimitedViewOnce = preferences.getBoolean("unlimitedViewOnce", false);
         viewOnceAllowSaveAndScreenshots = preferences.getBoolean("viewOnceAllowSaveAndScreenshots", false);
         allowRestrictedContentBypass = preferences.getBoolean("allowRestrictedContentBypass", true);
-        zeroTelemetry = preferences.getBoolean("zeroTelemetry", false);
-        blockTelegramTelemetry = preferences.getBoolean("blockTelegramTelemetry", false);
-        disableFirebaseAnalytics = preferences.getBoolean("disableFirebaseAnalytics", false);
-        blockSponsoredMessages = preferences.getBoolean("blockSponsoredMessages", false);
-        stripUrlTrackers = preferences.getBoolean("stripUrlTrackers", false);
+        boolean legacyZeroTelemetry = preferences.getBoolean("zeroTelemetry", false);
+        blockTelegramTelemetry = preferences.getBoolean("blockTelegramTelemetry", false) || legacyZeroTelemetry;
+        disableFirebaseAnalytics = preferences.getBoolean("disableFirebaseAnalytics", false) || legacyZeroTelemetry;
+        blockSponsoredMessages = preferences.getBoolean("blockSponsoredMessages", false) || legacyZeroTelemetry;
+        stripUrlTrackers = preferences.getBoolean("stripUrlTrackers", false) || legacyZeroTelemetry;
+        zeroTelemetry = blockTelegramTelemetry && disableFirebaseAnalytics && blockSponsoredMessages && stripUrlTrackers;
         disableFirebasePush = preferences.getBoolean("disableFirebasePush", false);
         persistentForegroundService = preferences.getBoolean("persistentForegroundService", false);
         confirmBeforeCall = preferences.getBoolean("confirmBeforeCall", false);
@@ -963,6 +964,7 @@ public class KronoConfig {
         loadConfig();
         disableFirebaseAnalytics = value;
         syncZeroTelemetryMasterState();
+        applyFirebaseAnalyticsPreference(ApplicationLoader.applicationContext);
     }
 
     public static synchronized void setBlockSponsoredMessages(boolean value) {
@@ -1974,45 +1976,20 @@ public class KronoConfig {
 
     public static synchronized void setZeroTelemetry(boolean enabled) {
         loadConfig();
-        if (enabled) {
-            if (!zeroTelemetry && preferences != null) {
-                preferences.edit()
-                        .putBoolean("telemetryPrev_hasSnapshot", true)
-                        .putBoolean("telemetryPrev_blockTelegramTelemetry", blockTelegramTelemetry)
-                        .putBoolean("telemetryPrev_disableFirebaseAnalytics", disableFirebaseAnalytics)
-                        .putBoolean("telemetryPrev_blockSponsoredMessages", blockSponsoredMessages)
-                        .putBoolean("telemetryPrev_stripUrlTrackers", stripUrlTrackers)
-                        .apply();
-            }
-            zeroTelemetry = true;
-            blockTelegramTelemetry = true;
-            disableFirebaseAnalytics = true;
-            blockSponsoredMessages = true;
-            stripUrlTrackers = true;
-        } else {
-            boolean restored = false;
-            if (preferences != null && preferences.getBoolean("telemetryPrev_hasSnapshot", false)) {
-                boolean prevTele = preferences.getBoolean("telemetryPrev_blockTelegramTelemetry", false);
-                boolean prevFb = preferences.getBoolean("telemetryPrev_disableFirebaseAnalytics", false);
-                boolean prevSpon = preferences.getBoolean("telemetryPrev_blockSponsoredMessages", false);
-                boolean prevStrip = preferences.getBoolean("telemetryPrev_stripUrlTrackers", false);
-                preferences.edit().remove("telemetryPrev_hasSnapshot").apply();
-                if (!(prevTele && prevFb && prevSpon && prevStrip)) {
-                    blockTelegramTelemetry = prevTele;
-                    disableFirebaseAnalytics = prevFb;
-                    blockSponsoredMessages = prevSpon;
-                    stripUrlTrackers = prevStrip;
-                    restored = true;
-                }
-            }
-            zeroTelemetry = false;
-            if (!restored) {
-                blockTelegramTelemetry = false;
-                disableFirebaseAnalytics = false;
-                blockSponsoredMessages = false;
-                stripUrlTrackers = false;
-            }
+        if (preferences != null && preferences.getBoolean("telemetryPrev_hasSnapshot", false)) {
+            preferences.edit()
+                    .remove("telemetryPrev_hasSnapshot")
+                    .remove("telemetryPrev_blockTelegramTelemetry")
+                    .remove("telemetryPrev_disableFirebaseAnalytics")
+                    .remove("telemetryPrev_blockSponsoredMessages")
+                    .remove("telemetryPrev_stripUrlTrackers")
+                    .apply();
         }
+        blockTelegramTelemetry = enabled;
+        disableFirebaseAnalytics = enabled;
+        blockSponsoredMessages = enabled;
+        stripUrlTrackers = enabled;
+        zeroTelemetry = enabled;
         saveConfig();
         applyFirebaseAnalyticsPreference(ApplicationLoader.applicationContext);
     }
@@ -2020,31 +1997,41 @@ public class KronoConfig {
     public static synchronized void syncZeroTelemetryMasterState() {
         loadConfig();
         if (preferences != null && preferences.getBoolean("telemetryPrev_hasSnapshot", false)) {
-            preferences.edit().remove("telemetryPrev_hasSnapshot").apply();
+            preferences.edit()
+                    .remove("telemetryPrev_hasSnapshot")
+                    .remove("telemetryPrev_blockTelegramTelemetry")
+                    .remove("telemetryPrev_disableFirebaseAnalytics")
+                    .remove("telemetryPrev_blockSponsoredMessages")
+                    .remove("telemetryPrev_stripUrlTrackers")
+                    .apply();
         }
         zeroTelemetry = blockTelegramTelemetry && disableFirebaseAnalytics && blockSponsoredMessages && stripUrlTrackers;
         saveConfig();
-        applyFirebaseAnalyticsPreference(ApplicationLoader.applicationContext);
+    }
+
+    public static boolean areAllTelemetryBlockersEnabled() {
+        loadConfig();
+        return blockTelegramTelemetry && disableFirebaseAnalytics && blockSponsoredMessages && stripUrlTrackers;
     }
 
     public static boolean isBlockTelegramTelemetry() {
         loadConfig();
-        return zeroTelemetry || blockTelegramTelemetry;
+        return blockTelegramTelemetry;
     }
 
     public static boolean isDisableFirebaseAnalytics() {
         loadConfig();
-        return zeroTelemetry || disableFirebaseAnalytics;
+        return disableFirebaseAnalytics;
     }
 
     public static boolean isBlockSponsoredMessages() {
         loadConfig();
-        return zeroTelemetry || blockSponsoredMessages;
+        return blockSponsoredMessages;
     }
 
     public static boolean isStripUrlTrackers() {
         loadConfig();
-        return zeroTelemetry || stripUrlTrackers;
+        return stripUrlTrackers;
     }
 
     public static boolean isDisableFirebasePush() {
