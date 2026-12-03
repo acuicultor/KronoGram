@@ -1417,6 +1417,12 @@
     <string name="KronoMonetLight">Monet Light (Claro dinámico)</string>
     <string name="KronoMonetDark">Monet Dark (Oscuro dinámico)</string>
     <string name="KronoMonetAmoled">Monet AMOLED (Negro puro)</string>
+    <string name="KronoMonetCustomAccent">Acento Monet dinámico</string>
+    <string name="KronoMonetCustomAccentDesc">Aplica el acento Material You del sistema a cualquier tema creado o estándar y lo actualiza automáticamente</string>
+    <string name="KronoMonetCustomAccentEnabled">Acento Monet dinámico activado</string>
+    <string name="KronoMonetCustomAccentDisabled">Acento Monet dinámico desactivado</string>
+    <string name="KronoThemeEditorMonetAutoOn">Acento Monet automático: SÍ</string>
+    <string name="KronoThemeEditorMonetAutoOff">Acento Monet automático: NO</string>
     <string name="KronoThemeApplied">Tema aplicado: %1$s</string>
     <string name="KronoThemeLoadFailed">No se pudo cargar el tema %1$s</string>
     <string name="KronoDefault">Predeterminado</string>

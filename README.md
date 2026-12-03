@@ -71,7 +71,7 @@
 
 ### Cero Telemetría, Sin Anuncios y Mapas Privados
 
-- **Bloqueo integral con un toque (*Cero Telemetría*)** o activación granular de cada protección:
+- **Acción rápida *Cero Telemetría* (*Activar todo / Desactivar todo*)** y controles 100% independientes para cada protección:
   - **Bloquear telemetría interna de Telegram:** Detiene envíos de `appLog`, estadísticas de dispositivo y *install referrer*.
   - **Desactivar Firebase Analytics:** Deshabilita en tiempo de ejecución la analítica y la recopilación del ID de publicidad.
   - **Bloquear anuncios y métricas patrocinadas:** Oculta mensajes y vídeos patrocinados en canales y evita registrar métricas de impresiones o clics.
@@ -91,9 +91,11 @@
   - **Más de 860 claves de color con descripciones naturales en 15 idiomas** (mostradas en 2 líneas sin recortes, badge `#HEX` y opción para mostrar u ocultar los nombres técnicos de clave).
   - **Estudio a pantalla completa:** Tarjeta de vista previa en vivo, filtros por categoría (*Todo*, *Modificadas*, *Barra superior*, *Lista de chats*, *Burbujas*, *Ventanas*, *Diálogos*, etc.) y búsqueda instantánea.
   - **Selector de color avanzado:** Rueda HSV, deslizadores de brillo y opacidad, entrada directa **HEX y RGBA**, botones rápidos de **Copiar / Pegar HEX**, **indicador de contraste WCAG** en tiempo real, paleta de **colores del tema** y **colores recientes**, con barra fija de confirmación (*Cancelar / Aplicar*).
-  - **Herramientas avanzadas de edición:** **Deshacer / Rehacer** (hasta 50 pasos individuales o en lote), **Generador de acento armónico**, **Buscar y reemplazar color** (exacto o por similitud), selector de fondo de pantalla y gestión completa de archivos `.attheme` (**importar, exportar, duplicar, renombrar, restablecer y eliminar**).
+  - **Herramientas avanzadas de edición:** **Deshacer / Rehacer** (hasta 50 pasos individuales o en lote), **Generador de acento armónico**, interruptor directo de **Acento Monet automático**, **Buscar y reemplazar color** (exacto o por similitud), selector de fondo de pantalla y gestión completa de archivos `.attheme` (**importar, exportar, duplicar, renombrar, restablecer y eliminar**).
   - **Editor Flotante en vivo:** Burbuja minimizable para ajustar y previsualizar colores directamente sobre cualquier pantalla real de la aplicación.
-- **Temas Monet (Material You):** Elige entre *Monet Light*, *Monet Dark* y *Monet AMOLED* (negro puro ideal para pantallas OLED). En Android 12+ toma dinámicamente las paletas tonales del sistema (`system_accent` / `system_neutral`), con paleta armónica azul pizarra en versiones anteriores y armonización de colores en avatares.
+- **Temas Monet (Material You) con actualización en vivo y Acento Monet dinámico:**
+  - Elige entre *Monet Light*, *Monet Dark* y *Monet AMOLED* (negro puro ideal para pantallas OLED). En Android 12+ detectan automáticamente los cambios de fondo o acento del sistema y refrescan la paleta en caliente **sin tener que cerrar KronoGram desde aplicaciones recientes**, con paleta armónica azul pizarra en versiones anteriores y armonización de colores en avatares.
+  - **Acento Monet dinámico para cualquier tema:** Activa el interruptor en *Ajustes de KronoGram → Apariencia* (o en el menú del *Estudio de Temas*) para aplicar y actualizar automáticamente el acento Material You del sistema sobre **cualquier tema integrado o creado/importado por el usuario**, de forma no destructiva (sin sobrescribir tu archivo `.attheme`).
 - **Tres estilos visuales de interfaz:** Cambia al instante el aspecto general de la aplicación entre:
   - **Material You (Material 3 / Monet):** Tarjetas modernas con bordes redondeados e interruptores Material 3.
   - **Estilo iOS:** Cabeceras centradas, píldoras e interruptores inspirados en Cupertino.
@@ -147,9 +149,10 @@
 ### Asistente IA, Transcripción de Voz Offline y Traducción Gratuita
 
 - **Asistente IA integrado (gratuito con tu propia clave o 100% local, sin Telegram Premium):**
-  - **Proveedores compatibles vía API OpenAI:** **Groq**, **Google Gemini**, **OpenRouter (`:free`)**, **Mistral AI**, **Servidor local (Ollama / LM Studio)** y **Personalizado (API OpenAI)** con HTTPS obligatorio para servidores remotos y HTTP permitido en red local / Tailscale.
-  - **Descubrimiento automático de modelos y prueba de conexión:** Obtén los modelos disponibles directamente desde `/models` (con filtrado inteligente de modelos no conversacionales y priorización de modelos recomendados), introduce un ID manual o comprueba la conexión y latencia con un toque.
-  - **Integrado directamente en tus chats con streaming en vivo:**
+  - **Proveedores compatibles vía API OpenAI y modelos actualizados:** **Groq**, **Google Gemini** (con **Gemini 3.5 Flash-Lite** como modelo por defecto), **OpenRouter (`:free`)**, **Mistral AI**, **Servidor local (Ollama / LM Studio)** y **Personalizado (API OpenAI)** con HTTPS obligatorio para servidores remotos y HTTP permitido en red local / Tailscale.
+  - **Descubrimiento automático de modelos y prueba de conexión:** Obtén los modelos disponibles directamente desde `/models` (con filtrado inteligente de modelos no conversacionales y catálogo depurado de modelos activos recomendados), introduce un ID manual o comprueba la conexión y latencia con un toque.
+  - **Integrado directamente en tus chats con streaming en vivo y formato Markdown:**
+    - **Panel de resultados fluido con renderizado Markdown** (encabezados, listas, negritas, cursivas y código en línea) y scroll anidado nativo que evita cierres accidentales al desplazarse.
     - **Botón dedicado de IA en la barra superior del chat** (y accesos en el menú del perfil del chat) para **resumir la conversación**, **redactar o mejorar mensajes** o abrir los ajustes de IA.
     - **Botón de IA en el compositor** disponible incluso en borradores cortos (1–2 líneas) para corregir, reescribir o redactar al instante.
     - **Acciones en mensajes individuales y selección múltiple:** Resume, explica, corrige, traduce o redacta respuestas desde el menú contextual con resultados en tiempo real.
@@ -169,7 +172,7 @@
 - **Copia en la nube de Telegram (`@KronoGramCloudBot`):** Almacena tu configuración en el `CloudStorage` oficial de Telegram mediante MTProto (con compresión GZIP + Base64 fragmentado), sin servidores de terceros ni tokens en el código.
 - **Cuatro modos de sincronización:** *Automático (al realizar cambios, con espera inteligente de 20 s y reintento sin conexión)*, *Diario*, *Semanal* y *Manual*.
 - **Selección granular (al guardar y al restaurar):** Elige exactamente qué incluir:
-  - **Ajustes de KronoGram:** Incluye iconos y orden personalizado de carpetas, ordenación de no leídos primero, motor Liquid/Frosted Glass y controles por barra, animación de inicio, preferencias del Editor de Temas (colores recientes y claves técnicas), configuración y prompts personalizados del Asistente IA (sin claves API) y ajustes multi-cuenta.
+  - **Ajustes de KronoGram:** Incluye iconos y orden personalizado de carpetas, ordenación de no leídos primero, motor Liquid/Frosted Glass y controles por barra, **Acento Monet dinámico**, animación de inicio, preferencias del Editor de Temas (colores recientes y claves técnicas), configuración y prompts personalizados del Asistente IA (sin claves API) y ajustes multi-cuenta.
   - **Ajustes principales de Telegram** (incluyendo soporte multi-cuenta).
   - **Tema, apariencia y temas personalizados `.attheme`:** Respalda tanto la configuración de temas día/noche como las paletas de color de tus temas locales `.attheme` creados o editados con el Editor de Temas, con remapeo automático de rutas al restaurar en otro dispositivo o tras reinstalar.
   - **Notificaciones de Telegram.**

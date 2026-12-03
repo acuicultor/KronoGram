@@ -97,6 +97,7 @@ public class KronoThemeEditorActivity extends BaseFragment {
     private static final int SUB_TECH_KEYS = 110;
     private static final int SUB_RESET_ALL = 111;
     private static final int SUB_DELETE = 112;
+    private static final int SUB_MONET_AUTO = 113;
 
     private static final int[] ACCENT_KEYS = new int[]{
             Theme.key_actionBarDefault,
@@ -192,6 +193,7 @@ public class KronoThemeEditorActivity extends BaseFragment {
     private ActionBarMenuItem redoItem;
     private ActionBarMenuItem saveItem;
     private ActionBarMenuItem moreItem;
+    private ActionBarMenuSubItem monetAutoSubItem;
     private ActionBarMenuSubItem deleteSubItem;
 
     private WallpaperUpdater wallpaperUpdater;
@@ -328,6 +330,11 @@ public class KronoThemeEditorActivity extends BaseFragment {
         moreItem = menu.addItem(MENU_MORE, R.drawable.ic_ab_other);
         moreItem.setContentDescription(LocaleController.getString(R.string.KronoThemeEditorTools));
         moreItem.addSubItem(SUB_FLOATING, R.drawable.msg_theme, LocaleController.getString(R.string.KronoThemeEditorFloatingMode));
+        monetAutoSubItem = moreItem.addSubItem(SUB_MONET_AUTO, R.drawable.msg_palette, LocaleController.getString(
+                org.telegram.messenger.KronoConfig.isMonetCustomThemesAccent()
+                        ? R.string.KronoThemeEditorMonetAutoOn
+                        : R.string.KronoThemeEditorMonetAutoOff
+        ));
         moreItem.addSubItem(SUB_ACCENT, R.drawable.msg_palette, LocaleController.getString(R.string.KronoThemeEditorAccentTool));
         moreItem.addSubItem(SUB_REPLACE, R.drawable.msg_edit, LocaleController.getString(R.string.KronoThemeEditorReplaceTool));
         moreItem.addSubItem(SUB_WALLPAPER, R.drawable.msg_photos, LocaleController.getString(R.string.KronoThemeEditorWallpaper));
@@ -356,6 +363,21 @@ public class KronoThemeEditorActivity extends BaseFragment {
                     saveActiveTheme(true);
                 } else if (id == SUB_FLOATING) {
                     launchFloatingMode();
+                } else if (id == SUB_MONET_AUTO) {
+                    boolean newState = !org.telegram.messenger.KronoConfig.isMonetCustomThemesAccent();
+                    org.telegram.messenger.KronoConfig.setMonetCustomThemesAccent(newState);
+                    Theme.refreshMonetThemeIfChanged(getParentActivity(), true);
+                    updateStateUi();
+                    updateActionBarChrome();
+                    if (adapter != null) {
+                        adapter.notifyDataSetChanged();
+                    }
+                    BulletinFactory.of(KronoThemeEditorActivity.this).createSimpleBulletin(
+                            R.drawable.msg_palette,
+                            LocaleController.getString(newState
+                                    ? R.string.KronoMonetCustomAccentEnabled
+                                    : R.string.KronoMonetCustomAccentDisabled)
+                    ).show();
                 } else if (id == SUB_ACCENT) {
                     ensureEditableThen(KronoThemeEditorActivity.this::openAccentTool);
                 } else if (id == SUB_REPLACE) {
@@ -553,6 +575,13 @@ public class KronoThemeEditorActivity extends BaseFragment {
         boolean editable = isEditableCustomTheme(active);
         if (readOnlyBanner != null) {
             readOnlyBanner.setVisibility(editable ? View.GONE : View.VISIBLE);
+        }
+        if (monetAutoSubItem != null) {
+            monetAutoSubItem.setText(LocaleController.getString(
+                    org.telegram.messenger.KronoConfig.isMonetCustomThemesAccent()
+                            ? R.string.KronoThemeEditorMonetAutoOn
+                            : R.string.KronoThemeEditorMonetAutoOff
+            ));
         }
         if (deleteSubItem != null) {
             deleteSubItem.setVisibility(editable ? View.VISIBLE : View.GONE);
