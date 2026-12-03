@@ -61,6 +61,7 @@ public class KronoAiBottomSheet extends BottomSheet {
 
     private final int mode;
     private final String sourceContent;
+    private ArrayList<String> sourceChunks;
     private final Utilities.Callback<String> onInsertCallback;
 
     private final ArrayList<ChipAction> chipActions = new ArrayList<>();
@@ -82,6 +83,8 @@ public class KronoAiBottomSheet extends BottomSheet {
     private String currentCustomInstruction;
     private String lastCompletedText = "";
     private boolean isStreaming = false;
+    private boolean isLoadingExternal = false;
+    private Runnable onCancelDeferredLoad;
     private boolean userScrolledUp = false;
     private boolean dismissed = false;
     private long lastUiRenderMs = 0L;
@@ -98,9 +101,51 @@ public class KronoAiBottomSheet extends BottomSheet {
             String initialCustomInstruction,
             Utilities.Callback<String> onInsertCallback
     ) {
+        this(context, resourcesProvider, mode, headerTitle, sourceContent, null, initialActionKey, initialCustomInstruction, false, null, null, onInsertCallback);
+    }
+
+    public KronoAiBottomSheet(
+            Context context,
+            Theme.ResourcesProvider resourcesProvider,
+            String headerTitle,
+            ArrayList<String> sourceChunks,
+            String initialActionKey,
+            String initialCustomInstruction,
+            Utilities.Callback<String> onInsertCallback
+    ) {
+        this(context, resourcesProvider, MODE_CHAT_SUMMARY, headerTitle, "", sourceChunks, initialActionKey, initialCustomInstruction, false, null, null, onInsertCallback);
+    }
+
+    public KronoAiBottomSheet(
+            Context context,
+            Theme.ResourcesProvider resourcesProvider,
+            String headerTitle,
+            String initialLoadingStatus,
+            Runnable onCancelDeferredLoad,
+            Utilities.Callback<String> onInsertCallback
+    ) {
+        this(context, resourcesProvider, MODE_CHAT_SUMMARY, headerTitle, "", null, "summarize_chat", null, true, initialLoadingStatus, onCancelDeferredLoad, onInsertCallback);
+    }
+
+    private KronoAiBottomSheet(
+            Context context,
+            Theme.ResourcesProvider resourcesProvider,
+            int mode,
+            String headerTitle,
+            String sourceContent,
+            ArrayList<String> sourceChunks,
+            String initialActionKey,
+            String initialCustomInstruction,
+            boolean deferStart,
+            String initialLoadingStatus,
+            Runnable onCancelDeferredLoad,
+            Utilities.Callback<String> onInsertCallback
+    ) {
         super(context, true, resourcesProvider);
         this.mode = mode;
         this.sourceContent = sourceContent != null ? sourceContent : "";
+        this.sourceChunks = sourceChunks != null ? new ArrayList<>(sourceChunks) : null;
+        this.onCancelDeferredLoad = onCancelDeferredLoad;
         this.onInsertCallback = onInsertCallback;
         this.currentActionKey = initialActionKey;
         this.currentCustomInstruction = initialCustomInstruction;
@@ -171,6 +216,9 @@ public class KronoAiBottomSheet extends BottomSheet {
                 tv.setPadding(dp(12), dp(7), dp(12), dp(7));
                 tv.setSingleLine(true);
                 tv.setOnClickListener(v -> {
+                    if (isLoadingExternal) {
+                        return;
+                    }
                     currentActionKey = chip.key;
                     currentCustomInstruction = chip.customInstruction;
                     updateChipSelection(idx);
@@ -308,12 +356,66 @@ public class KronoAiBottomSheet extends BottomSheet {
         setCustomView(root);
 
         selectInitialChip();
-        if (composeInput != null && TextUtils.isEmpty(sourceContent.trim()) && TextUtils.isEmpty(currentCustomInstruction)) {
+        if (deferStart) {
+            isLoadingExternal = true;
+            resultTextView.setText("");
+            statusView.setText(!TextUtils.isEmpty(initialLoadingStatus) ? initialLoadingStatus : LocaleController.getString(R.string.KronoAiFetchingUnreadStart));
+            statusView.setTextColor(getThemedColor(Theme.key_dialogTextGray3));
+            statusView.setVisibility(View.VISIBLE);
+            progressView.setVisibility(View.VISIBLE);
+            updateFooterState(true);
+        } else if (composeInput != null && TextUtils.isEmpty(sourceContent.trim()) && TextUtils.isEmpty(currentCustomInstruction)) {
             resultTextView.setText(LocaleController.getString(R.string.KronoAiComposePlaceholder));
             updateFooterState(false);
         } else {
             runCurrentRequest();
         }
+    }
+
+    public boolean isDismissedOrCancelled() {
+        return dismissed || !isLoadingExternal;
+    }
+
+    public void updateLoadingStatus(String status) {
+        if (dismissed || !isLoadingExternal || statusView == null) {
+            return;
+        }
+        statusView.setText(status);
+        statusView.setTextColor(getThemedColor(Theme.key_dialogTextGray3));
+        statusView.setVisibility(View.VISIBLE);
+    }
+
+    public void startWithChunks(String updatedTitle, ArrayList<String> chunks) {
+        if (dismissed || !isLoadingExternal) {
+            return;
+        }
+        isLoadingExternal = false;
+        onCancelDeferredLoad = null;
+        sourceChunks = chunks != null ? new ArrayList<>(chunks) : new ArrayList<>();
+        if (!TextUtils.isEmpty(updatedTitle) && titleView != null) {
+            titleView.setText(updatedTitle);
+        }
+        runCurrentRequest();
+    }
+
+    public void showDeferredError(String message) {
+        if (dismissed) {
+            return;
+        }
+        isLoadingExternal = false;
+        onCancelDeferredLoad = null;
+        if (progressView != null) {
+            progressView.setVisibility(View.GONE);
+        }
+        if (statusView != null) {
+            statusView.setText(LocaleController.getString(R.string.KronoAiErrorTitle));
+            statusView.setTextColor(getThemedColor(Theme.key_text_RedRegular));
+            statusView.setVisibility(View.VISIBLE);
+        }
+        if (resultTextView != null) {
+            resultTextView.setText(!TextUtils.isEmpty(message) ? message : LocaleController.getString(R.string.KronoAiNoReadableMessages));
+        }
+        updateFooterState(false);
     }
 
     @Override
@@ -424,7 +526,17 @@ public class KronoAiBottomSheet extends BottomSheet {
         return btn;
     }
 
+    private boolean hasChatSummarySource() {
+        return (sourceChunks != null && !sourceChunks.isEmpty()) || !TextUtils.isEmpty(sourceContent.trim());
+    }
+
     private void runCurrentRequest() {
+        if (isLoadingExternal) {
+            return;
+        }
+        if (mode == MODE_CHAT_SUMMARY && !hasChatSummarySource()) {
+            return;
+        }
         cancelActiveStream();
         if (TextUtils.isEmpty(currentActionKey)) {
             currentActionKey = mode == MODE_COMPOSER ? "proofread" : "summarize";
@@ -436,7 +548,6 @@ public class KronoAiBottomSheet extends BottomSheet {
                 instruction = typed;
             }
         }
-        KronoAiManager.AiRequest req = KronoAiManager.buildMessageActionRequest(currentActionKey, sourceContent, instruction);
         lastCompletedText = "";
         isStreaming = true;
         userScrolledUp = false;
@@ -450,6 +561,66 @@ public class KronoAiBottomSheet extends BottomSheet {
         progressView.setVisibility(View.VISIBLE);
         updateFooterState(true);
 
+        if (sourceChunks != null && !sourceChunks.isEmpty()) {
+            activeHandle = KronoAiManager.streamConversationAction(sourceChunks, currentActionKey, instruction, new KronoAiManager.ChunkedStreamCallback() {
+                @Override
+                public void onStatus(String statusMessage) {
+                    if (dismissed || !isShowing() || TextUtils.isEmpty(statusMessage)) {
+                        return;
+                    }
+                    statusView.setText(statusMessage);
+                    statusView.setTextColor(getThemedColor(Theme.key_dialogTextGray3));
+                    statusView.setVisibility(View.VISIBLE);
+                }
+
+                @Override
+                public void onDelta(String chunk, String fullText) {
+                    if (dismissed || !isShowing()) {
+                        return;
+                    }
+                    lastCompletedText = fullText;
+                    long now = SystemClock.uptimeMillis();
+                    if (now - lastUiRenderMs >= 60L) {
+                        lastUiRenderMs = now;
+                        resultTextView.setText(formatMarkdownForDisplay(fullText));
+                        maybeScrollToBottom(now);
+                    }
+                }
+
+                @Override
+                public void onComplete(String fullText) {
+                    isStreaming = false;
+                    activeHandle = null;
+                    if (dismissed || !isShowing()) {
+                        return;
+                    }
+                    lastCompletedText = fullText;
+                    resultTextView.setText(formatMarkdownForDisplay(fullText));
+                    progressView.setVisibility(View.GONE);
+                    statusView.setText(LocaleController.getString(R.string.KronoAiDone));
+                    statusView.setTextColor(getThemedColor(Theme.key_dialogTextGray3));
+                    updateFooterState(false);
+                }
+
+                @Override
+                public void onError(String message) {
+                    isStreaming = false;
+                    activeHandle = null;
+                    if (dismissed || !isShowing()) {
+                        return;
+                    }
+                    progressView.setVisibility(View.GONE);
+                    statusView.setText(LocaleController.getString(R.string.KronoAiErrorTitle));
+                    statusView.setTextColor(getThemedColor(Theme.key_text_RedRegular));
+                    statusView.setVisibility(View.VISIBLE);
+                    resultTextView.setText(!TextUtils.isEmpty(message) ? message : LocaleController.getString(R.string.KronoAiErrEmptyResponse));
+                    updateFooterState(false);
+                }
+            });
+            return;
+        }
+
+        KronoAiManager.AiRequest req = KronoAiManager.buildMessageActionRequest(currentActionKey, sourceContent, instruction);
         activeHandle = KronoAiManager.getActiveProvider().streamCompletion(req, new KronoAiManager.StreamCallback() {
             @Override
             public void onDelta(String chunk, String fullText) {
@@ -605,6 +776,21 @@ public class KronoAiBottomSheet extends BottomSheet {
     }
 
     private void cancelActiveStream() {
+        if (isLoadingExternal) {
+            isLoadingExternal = false;
+            Runnable cancelTask = onCancelDeferredLoad;
+            onCancelDeferredLoad = null;
+            if (cancelTask != null) {
+                cancelTask.run();
+            }
+            if (progressView != null) {
+                progressView.setVisibility(View.GONE);
+            }
+            if (statusView != null) {
+                statusView.setText(LocaleController.getString(R.string.KronoAiStopped));
+            }
+            updateFooterState(false);
+        }
         if (activeHandle != null) {
             activeHandle.cancel();
             activeHandle = null;
@@ -622,8 +808,11 @@ public class KronoAiBottomSheet extends BottomSheet {
         copyButton.setVisibility(streaming ? View.GONE : View.VISIBLE);
         regenerateButton.setVisibility(streaming ? View.GONE : View.VISIBLE);
         boolean hasText = !TextUtils.isEmpty(lastCompletedText);
+        boolean canRegenerate = mode != MODE_CHAT_SUMMARY || hasChatSummarySource();
         copyButton.setEnabled(hasText);
         copyButton.setAlpha(hasText ? 1f : 0.45f);
+        regenerateButton.setEnabled(canRegenerate);
+        regenerateButton.setAlpha(canRegenerate ? 1f : 0.45f);
         if (insertButton != null) {
             insertButton.setVisibility(streaming ? View.GONE : View.VISIBLE);
             insertButton.setEnabled(hasText);

@@ -5644,7 +5644,6 @@ public class ChatActivityEnterView extends FrameLayout implements
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
             if (isInitLineCount) {
                 lineCount = getLineCount();
-                showAiButton((org.telegram.messenger.KronoConfig.isAiAssistantEnabled() || lineCount > 2) && !TextUtils.isEmpty(getText().toString().trim()));
                 showRichButton(lineCount > 2 && !TextUtils.isEmpty(getText().toString().trim()));
             }
             isInitLineCount = false;
@@ -5902,7 +5901,6 @@ public class ChatActivityEnterView extends FrameLayout implements
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
                 if (lineCount != messageEditText.getLineCount()) {
-                    showAiButton((org.telegram.messenger.KronoConfig.isAiAssistantEnabled() || messageEditText.getLineCount() > 2) && messageEditText.getText() != null && !TextUtils.isEmpty(messageEditText.getText().toString().trim()));
                     showRichButton(messageEditText.getLineCount() > 2 && messageEditText.getText() != null && !TextUtils.isEmpty(messageEditText.getText().toString().trim()));
                 }
             }
@@ -6066,7 +6064,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                         onLineCountChanged(lineCount, messageEditText.getLineCount());
                     }
                     lineCount = messageEditText.getLineCount();
-                    showAiButton((org.telegram.messenger.KronoConfig.isAiAssistantEnabled() || lineCount > 2) && charSequence != null && !TextUtils.isEmpty(charSequence.toString().trim()));
                     showRichButton(lineCount > 2 && charSequence != null && !TextUtils.isEmpty(charSequence.toString().trim()));
                 } else {
                     heightShouldBeChanged = false;
@@ -6180,7 +6177,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
                 }
 
-                showAiButton((org.telegram.messenger.KronoConfig.isAiAssistantEnabled() || lineCount > 2) && editable != null && !TextUtils.isEmpty(editable.toString().trim()));
                 checkIsEphemeralMessage(true);
                 showRichButton(lineCount > 2 && editable != null && !TextUtils.isEmpty(editable.toString().trim()));
             }
@@ -6203,59 +6199,16 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     private boolean shownAiButton;
     private void showAiButton(boolean show_) {
-        final boolean kronoAi = org.telegram.messenger.KronoConfig.isAiAssistantEnabled();
-        final boolean isSecret = parentFragment != null && parentFragment.isSecretChat();
-        final long did = parentFragment != null ? parentFragment.getDialogId() : dialog_id;
-        final boolean allowedSecret = !isSecret || (kronoAi && !org.telegram.messenger.KronoAiManager.isBlockedByPrivacy(currentAccount, did, true));
-        final boolean show = (show_ || richDraftActive) && parentFragment != null && allowedSecret;
-
-        if (shownAiButton == show) return;
-        if (show) {
-            MessagesController.getInstance(currentAccount).getTonesController().load();
+        // KronoGram: AI tools live in the chat top bar button; keep composer AI button permanently hidden
+        shownAiButton = false;
+        if (aiButton != null) {
+            aiButton.animate().cancel();
+            aiButton.setAlpha(0.0f);
+            aiButton.setVisibility(View.GONE);
         }
-        shownAiButton = show;
-        aiButton.setVisibility(View.VISIBLE);
-        aiButton.animate()
-            .alpha(show ? 1.0f : 0.0f)
-            .scaleX(show ? 1.0f : 0.6f)
-            .scaleY(show ? 1.0f : 0.6f)
-            .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
-            .setDuration(420)
-            .withEndAction(() -> {
-                if (!show) {
-                    aiButton.setVisibility(View.GONE);
-                }
-            })
-            .start();
-        if (show) {
-            aiButton.postDelayed(aiButtonIcon::animate, 220);
-
-            if (aiHint != null) {
-                aiHint.hide();
-                aiHint = null;
-            }
-
-            if (
-                MessagesController.getGlobalMainSettings().getInt("aihintshown", 0) < 3
-            ) {
-                final HintView2 thisHint = aiHint = new HintView2(getContext(), HintView2.DIRECTION_BOTTOM);
-                aiHint.setMultilineText(true);
-                aiHint.setText(getString(R.string.AIEditorHint));
-                setHintGlass(aiHint);
-                aiHint.setJointPx(0f, aiButton.getWidth() / 2f + dp(4));
-                addView(aiHint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 200, Gravity.TOP, 0, -200 + 4, 0, 0));
-                aiHint.setOnHiddenListener(() -> removeView(thisHint));
-                aiHint.setDuration(4000L);
-                aiHint.show();
-                MessagesController.getGlobalMainSettings().edit().putInt("aihintshown",
-                    MessagesController.getGlobalMainSettings().getInt("aihintshown", 0) + 1
-                ).apply();
-            }
-        } else {
-            if (aiHint != null) {
-                aiHint.hide();
-                aiHint = null;
-            }
+        if (aiHint != null) {
+            aiHint.hide();
+            aiHint = null;
         }
     }
 
@@ -11046,7 +10999,6 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     private void updateButtons() {
-        showAiButton(messageEditText != null && (org.telegram.messenger.KronoConfig.isAiAssistantEnabled() || messageEditText.getLineCount() > 2) && messageEditText.getText() != null && !TextUtils.isEmpty(messageEditText.getText().toString().trim()));
         showRichButton(messageEditText != null && messageEditText.getLineCount() > 2 && messageEditText.getText() != null && !TextUtils.isEmpty(messageEditText.getText().toString().trim()));
     }
 

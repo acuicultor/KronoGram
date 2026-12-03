@@ -49480,14 +49480,14 @@ public class ChatActivity extends BaseFragment implements
                 }
             }
         }
-        String transcript = org.telegram.messenger.KronoAiManager.buildConversationTranscript(
+        org.telegram.messenger.KronoAiManager.ConversationChunks selectedChunks = org.telegram.messenger.KronoAiManager.buildConversationChunks(
                 currentAccount,
                 selected,
                 org.telegram.messenger.KronoConfig.aiAnonymizeSenders,
                 selected.size()
         );
         clearSelectionMode();
-        if (TextUtils.isEmpty(transcript)) {
+        if (selectedChunks.isEmpty()) {
             if (BulletinFactory.canShowBulletin(ChatActivity.this)) {
                 BulletinFactory.of(ChatActivity.this)
                         .createSimpleBulletin(R.drawable.msg_info, LocaleController.getString(R.string.KronoAiNoReadableMessages))
@@ -49498,14 +49498,15 @@ public class ChatActivity extends BaseFragment implements
         new KronoAiBottomSheet(
                 getParentActivity(),
                 getResourceProvider(),
-                KronoAiBottomSheet.MODE_CHAT_SUMMARY,
-                LocaleController.formatString(R.string.KronoAiSummarizeSelectionTitle, selected.size()),
-                transcript,
+                LocaleController.formatString(R.string.KronoAiSummarizeSelectionTitle, selectedChunks.messageCount),
+                selectedChunks.chunks,
                 "summarize_chat",
                 null,
                 kronoGetInsertComposerCallback()
         ).show();
     }
+
+    private static final int KRONO_AI_MANY_UNREAD_CONFIRM_THRESHOLD = 500;
 
     private void kronoOpenAiSummarizeChat() {
         if (getParentActivity() == null || kronoCheckAiPrivacyAndWarn()) {
@@ -49513,28 +49514,114 @@ public class ChatActivity extends BaseFragment implements
         }
         ArrayList<MessageObject> allLoaded = new ArrayList<>(messages);
         ArrayList<MessageObject> unreadLoaded = new ArrayList<>();
-        TLRPC.Dialog dialog = getMessagesController().dialogs_dict.get(dialog_id);
-        int readInboxMaxId = dialog != null ? dialog.read_inbox_max_id : 0;
-        if (readInboxMaxId > 0) {
-            for (int i = 0; i < allLoaded.size(); i++) {
-                MessageObject mo = allLoaded.get(i);
-                if (mo != null && !mo.isOutOwner() && mo.getId() > readInboxMaxId && org.telegram.messenger.KronoAiManager.hasReadableContent(mo)) {
+        final boolean isInTopic = isTopic && forumTopic != null && threadMessageId > 0;
+        int serverReadInboxMaxId = 0;
+        int serverUnreadCount = 0;
+        int topMessageId = 0;
+        if (isInTopic) {
+            TLRPC.TL_forumTopic liveTopic = getMessagesController().getTopicsController().findTopic(-dialog_id, forumTopic.id);
+            TLRPC.TL_forumTopic topicRef = liveTopic != null ? liveTopic : forumTopic;
+            serverReadInboxMaxId = topicRef.read_inbox_max_id;
+            serverUnreadCount = topicRef.unread_count;
+            topMessageId = topicRef.top_message;
+        } else {
+            TLRPC.Dialog dialog = getMessagesController().dialogs_dict.get(dialog_id);
+            if (dialog != null) {
+                serverReadInboxMaxId = dialog.read_inbox_max_id;
+                serverUnreadCount = dialog.unread_count;
+                topMessageId = dialog.top_message;
+            }
+        }
+        int effectiveReadMaxId = serverReadInboxMaxId;
+        if (unreadMessageObject != null && createUnreadMessageAfterId > 0) {
+            effectiveReadMaxId = effectiveReadMaxId > 0
+                    ? Math.min(effectiveReadMaxId, createUnreadMessageAfterId)
+                    : createUnreadMessageAfterId;
+        }
+
+        int unreadLoadedRawCount = 0;
+        int minLoadedMsgId = Integer.MAX_VALUE;
+        int maxLoadedMsgId = 0;
+        for (int i = 0; i < allLoaded.size(); i++) {
+            MessageObject mo = allLoaded.get(i);
+            if (mo == null || mo.isDateObject || mo.isSponsored()) {
+                continue;
+            }
+            int msgId = mo.getId();
+            if (msgId > 0) {
+                if (msgId < minLoadedMsgId) {
+                    minLoadedMsgId = msgId;
+                }
+                if (msgId > maxLoadedMsgId) {
+                    maxLoadedMsgId = msgId;
+                }
+            }
+            boolean isUnread = false;
+            if (effectiveReadMaxId > 0) {
+                isUnread = !mo.isOutOwner() && msgId > effectiveReadMaxId;
+            } else if (serverUnreadCount > 0) {
+                isUnread = !mo.isOutOwner() && msgId > 0;
+            }
+            if (isUnread) {
+                unreadLoadedRawCount++;
+                if (org.telegram.messenger.KronoAiManager.hasReadableContent(mo)) {
                     unreadLoaded.add(mo);
                 }
             }
         }
+
+        final int estimatedUnreadCount = Math.max(serverUnreadCount, unreadLoadedRawCount);
+        final boolean hasAllUnreadInMemory = DialogObject.isEncryptedDialog(dialog_id)
+                || (effectiveReadMaxId > 0
+                    && minLoadedMsgId != Integer.MAX_VALUE
+                    && minLoadedMsgId <= effectiveReadMaxId
+                    && (topMessageId <= 0 || maxLoadedMsgId >= topMessageId)
+                    && unreadLoadedRawCount >= serverUnreadCount);
+
+        final int finalEffectiveReadMaxId = effectiveReadMaxId;
+        final int finalServerUnreadCount = serverUnreadCount;
         final int maxCount = org.telegram.messenger.KronoConfig.aiSummaryMaxMessages;
-        if (!unreadLoaded.isEmpty()) {
+
+        if (maxCount == org.telegram.messenger.KronoConfig.AI_SUMMARY_ALL_UNREAD) {
+            if (estimatedUnreadCount <= 0) {
+                if (BulletinFactory.canShowBulletin(ChatActivity.this)) {
+                    BulletinFactory.of(ChatActivity.this)
+                            .createSimpleBulletin(R.drawable.msg_info, LocaleController.getString(R.string.KronoAiNoUnreadMessages))
+                            .show();
+                }
+                return;
+            }
+            kronoConfirmAndLaunchAllUnreadSummary(
+                    unreadLoaded,
+                    finalEffectiveReadMaxId,
+                    estimatedUnreadCount,
+                    finalServerUnreadCount,
+                    hasAllUnreadInMemory,
+                    isInTopic
+            );
+            return;
+        }
+
+        if (estimatedUnreadCount > 0) {
             CharSequence[] options = new CharSequence[]{
-                    LocaleController.formatString(R.string.KronoAiSummarizeUnreadOption, unreadLoaded.size()),
+                    LocaleController.formatString(R.string.KronoAiSummarizeUnreadOption, estimatedUnreadCount),
                     LocaleController.formatString(R.string.KronoAiSummarizeRecentOption, maxCount)
             };
             AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
             builder.setTitle(LocaleController.getString(R.string.KronoAiActionSummarizeChat));
             builder.setItems(options, (d, which) -> {
-                List<MessageObject> chosen = which == 0 ? unreadLoaded : allLoaded;
-                String title = options[which].toString();
-                kronoLaunchChatSummarySheet(chosen, title, which == 0 ? Math.min(unreadLoaded.size(), 100) : maxCount);
+                if (which == 0) {
+                    kronoConfirmAndLaunchAllUnreadSummary(
+                            unreadLoaded,
+                            finalEffectiveReadMaxId,
+                            estimatedUnreadCount,
+                            finalServerUnreadCount,
+                            hasAllUnreadInMemory,
+                            isInTopic
+                    );
+                } else {
+                    kronoLaunchChatSummarySheet(allLoaded, options[1].toString(), maxCount);
+                }
             });
             builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
             showDialog(builder.create());
@@ -49543,17 +49630,277 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
+    private void kronoConfirmAndLaunchAllUnreadSummary(
+            ArrayList<MessageObject> unreadLoaded,
+            int effectiveReadMaxId,
+            int estimatedUnreadCount,
+            int serverUnreadCount,
+            boolean hasAllUnreadInMemory,
+            boolean isInTopic
+    ) {
+        if (getParentActivity() == null) {
+            return;
+        }
+        if (estimatedUnreadCount > KRONO_AI_MANY_UNREAD_CONFIRM_THRESHOLD) {
+            AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+            builder.setTitle(LocaleController.getString(R.string.KronoAiConfirmManyUnreadTitle));
+            builder.setMessage(LocaleController.formatString(R.string.KronoAiConfirmManyUnreadMessage, estimatedUnreadCount));
+            builder.setPositiveButton(LocaleController.getString(R.string.KronoAiSummarizeAllConfirm), (d, w) ->
+                    kronoLaunchAllUnreadSummary(unreadLoaded, effectiveReadMaxId, estimatedUnreadCount, serverUnreadCount, hasAllUnreadInMemory, isInTopic)
+            );
+            builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+            showDialog(builder.create());
+            return;
+        }
+        kronoLaunchAllUnreadSummary(unreadLoaded, effectiveReadMaxId, estimatedUnreadCount, serverUnreadCount, hasAllUnreadInMemory, isInTopic);
+    }
+
+    private void kronoLaunchAllUnreadSummary(
+            ArrayList<MessageObject> unreadLoaded,
+            int effectiveReadMaxId,
+            int estimatedUnreadCount,
+            int serverUnreadCount,
+            boolean hasAllUnreadInMemory,
+            boolean isInTopic
+    ) {
+        if (getParentActivity() == null) {
+            return;
+        }
+        if (hasAllUnreadInMemory) {
+            int countForTitle = unreadLoaded.size() > 0 ? unreadLoaded.size() : estimatedUnreadCount;
+            kronoLaunchChatSummarySheet(
+                    unreadLoaded,
+                    LocaleController.formatString(R.string.KronoAiSummarizeUnreadOption, countForTitle),
+                    0
+            );
+            return;
+        }
+        TLRPC.InputPeer inputPeer = getMessagesController().getInputPeer(dialog_id);
+        if (inputPeer == null || inputPeer instanceof TLRPC.TL_inputPeerEmpty) {
+            int countForTitle = unreadLoaded.size() > 0 ? unreadLoaded.size() : estimatedUnreadCount;
+            kronoLaunchChatSummarySheet(
+                    unreadLoaded,
+                    LocaleController.formatString(R.string.KronoAiSummarizeUnreadOption, countForTitle),
+                    0
+            );
+            return;
+        }
+
+        final java.util.concurrent.atomic.AtomicBoolean cancelled = new java.util.concurrent.atomic.AtomicBoolean(false);
+        final int[] activeReqId = new int[]{-1};
+        final KronoAiBottomSheet sheet = new KronoAiBottomSheet(
+                getParentActivity(),
+                getResourceProvider(),
+                LocaleController.formatString(R.string.KronoAiSummarizeUnreadOption, estimatedUnreadCount),
+                LocaleController.getString(R.string.KronoAiFetchingUnreadStart),
+                () -> {
+                    cancelled.set(true);
+                    int reqId = activeReqId[0];
+                    if (reqId != -1) {
+                        activeReqId[0] = -1;
+                        getConnectionsManager().cancelRequest(reqId, true);
+                    }
+                },
+                kronoGetInsertComposerCallback()
+        );
+        sheet.show();
+
+        final ArrayList<MessageObject> collected = new ArrayList<>();
+        final java.util.HashSet<Integer> seenIds = new java.util.HashSet<>();
+        kronoFetchUnreadPage(
+                sheet,
+                inputPeer,
+                isInTopic,
+                (int) threadMessageId,
+                effectiveReadMaxId,
+                serverUnreadCount,
+                0,
+                collected,
+                seenIds,
+                unreadLoaded,
+                cancelled,
+                activeReqId
+        );
+    }
+
+    private void kronoFetchUnreadPage(
+            KronoAiBottomSheet sheet,
+            TLRPC.InputPeer inputPeer,
+            boolean isInTopic,
+            int topicRootMsgId,
+            int effectiveReadMaxId,
+            int serverUnreadCount,
+            int offsetId,
+            ArrayList<MessageObject> collected,
+            java.util.HashSet<Integer> seenIds,
+            ArrayList<MessageObject> localFallback,
+            java.util.concurrent.atomic.AtomicBoolean cancelled,
+            int[] activeReqId
+    ) {
+        if (cancelled.get() || sheet.isDismissedOrCancelled() || getParentActivity() == null) {
+            return;
+        }
+        final org.telegram.tgnet.TLObject request;
+        if (isInTopic && topicRootMsgId > 0) {
+            TLRPC.TL_messages_getReplies req = new TLRPC.TL_messages_getReplies();
+            req.peer = inputPeer;
+            req.msg_id = topicRootMsgId;
+            req.offset_id = offsetId;
+            req.offset_date = 0;
+            req.add_offset = 0;
+            req.limit = 100;
+            req.max_id = 0;
+            req.min_id = 0;
+            request = req;
+        } else {
+            TLRPC.TL_messages_getHistory req = new TLRPC.TL_messages_getHistory();
+            req.peer = inputPeer;
+            req.offset_id = offsetId;
+            req.offset_date = 0;
+            req.add_offset = 0;
+            req.limit = 100;
+            req.max_id = 0;
+            req.min_id = 0;
+            request = req;
+        }
+
+        activeReqId[0] = getConnectionsManager().sendRequest(request, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+            activeReqId[0] = -1;
+            if (cancelled.get() || sheet.isDismissedOrCancelled() || getParentActivity() == null) {
+                return;
+            }
+            if (response instanceof TLRPC.messages_Messages) {
+                TLRPC.messages_Messages res = (TLRPC.messages_Messages) response;
+                java.util.HashMap<Long, TLRPC.User> usersMap = new java.util.HashMap<>();
+                if (res.users != null) {
+                    getMessagesController().putUsers(res.users, true);
+                    for (int i = 0; i < res.users.size(); i++) {
+                        TLRPC.User u = res.users.get(i);
+                        if (u != null) {
+                            usersMap.put(u.id, u);
+                        }
+                    }
+                }
+                java.util.HashMap<Long, TLRPC.Chat> chatsMap = new java.util.HashMap<>();
+                if (res.chats != null) {
+                    getMessagesController().putChats(res.chats, true);
+                    for (int i = 0; i < res.chats.size(); i++) {
+                        TLRPC.Chat c = res.chats.get(i);
+                        if (c != null) {
+                            chatsMap.put(c.id, c);
+                        }
+                    }
+                }
+
+                boolean reachedBoundary = false;
+                int minIdInBatch = Integer.MAX_VALUE;
+                int batchSize = res.messages != null ? res.messages.size() : 0;
+                for (int i = 0; i < batchSize; i++) {
+                    TLRPC.Message msg = res.messages.get(i);
+                    if (msg == null) {
+                        continue;
+                    }
+                    if (msg.id > 0 && msg.id < minIdInBatch) {
+                        minIdInBatch = msg.id;
+                    }
+                    if (effectiveReadMaxId > 0 && msg.id <= effectiveReadMaxId) {
+                        reachedBoundary = true;
+                        break;
+                    }
+                    if (msg instanceof TLRPC.TL_messageEmpty || msg.out) {
+                        continue;
+                    }
+                    if (msg.id > 0 && seenIds.add(msg.id)) {
+                        MessageObject mo = new MessageObject(currentAccount, msg, usersMap, chatsMap, false, false);
+                        collected.add(mo);
+                        if (effectiveReadMaxId == 0 && serverUnreadCount > 0 && collected.size() >= serverUnreadCount) {
+                            reachedBoundary = true;
+                            break;
+                        }
+                    }
+                }
+
+                sheet.updateLoadingStatus(LocaleController.formatString(R.string.KronoAiFetchingUnreadProgress, collected.size()));
+
+                boolean hasMorePages = !reachedBoundary
+                        && batchSize > 0
+                        && minIdInBatch != Integer.MAX_VALUE
+                        && minIdInBatch != offsetId
+                        && (effectiveReadMaxId > 0 || (serverUnreadCount > 0 && collected.size() < serverUnreadCount));
+
+                if (hasMorePages) {
+                    kronoFetchUnreadPage(
+                            sheet,
+                            inputPeer,
+                            isInTopic,
+                            topicRootMsgId,
+                            effectiveReadMaxId,
+                            serverUnreadCount,
+                            minIdInBatch,
+                            collected,
+                            seenIds,
+                            localFallback,
+                            cancelled,
+                            activeReqId
+                    );
+                } else {
+                    kronoFinishUnreadFetchAndStartSummary(sheet, collected, seenIds, localFallback);
+                }
+            } else {
+                if (!collected.isEmpty() || (localFallback != null && !localFallback.isEmpty())) {
+                    kronoFinishUnreadFetchAndStartSummary(sheet, collected, seenIds, localFallback);
+                } else {
+                    String errMsg = error != null && !TextUtils.isEmpty(error.text)
+                            ? error.text
+                            : LocaleController.getString(R.string.KronoAiNoReadableMessages);
+                    sheet.showDeferredError(errMsg);
+                }
+            }
+        }));
+    }
+
+    private void kronoFinishUnreadFetchAndStartSummary(
+            KronoAiBottomSheet sheet,
+            ArrayList<MessageObject> collected,
+            java.util.HashSet<Integer> seenIds,
+            ArrayList<MessageObject> localFallback
+    ) {
+        if (sheet.isDismissedOrCancelled() || getParentActivity() == null) {
+            return;
+        }
+        if (localFallback != null) {
+            for (int i = 0; i < localFallback.size(); i++) {
+                MessageObject mo = localFallback.get(i);
+                if (mo != null && (mo.getId() <= 0 || seenIds.add(mo.getId()))) {
+                    collected.add(mo);
+                }
+            }
+        }
+        org.telegram.messenger.KronoAiManager.ConversationChunks result = org.telegram.messenger.KronoAiManager.buildConversationChunks(
+                currentAccount,
+                collected,
+                org.telegram.messenger.KronoConfig.aiAnonymizeSenders,
+                0
+        );
+        if (result.isEmpty()) {
+            sheet.showDeferredError(LocaleController.getString(R.string.KronoAiNoReadableMessages));
+            return;
+        }
+        String updatedTitle = LocaleController.formatString(R.string.KronoAiSummarizeUnreadOption, result.messageCount);
+        sheet.startWithChunks(updatedTitle, result.chunks);
+    }
+
     private void kronoLaunchChatSummarySheet(List<MessageObject> source, String title, int limit) {
         if (getParentActivity() == null) {
             return;
         }
-        String transcript = org.telegram.messenger.KronoAiManager.buildConversationTranscript(
+        org.telegram.messenger.KronoAiManager.ConversationChunks result = org.telegram.messenger.KronoAiManager.buildConversationChunks(
                 currentAccount,
                 source,
                 org.telegram.messenger.KronoConfig.aiAnonymizeSenders,
                 limit
         );
-        if (TextUtils.isEmpty(transcript)) {
+        if (result.isEmpty()) {
             if (BulletinFactory.canShowBulletin(ChatActivity.this)) {
                 BulletinFactory.of(ChatActivity.this)
                         .createSimpleBulletin(R.drawable.msg_info, LocaleController.getString(R.string.KronoAiNoReadableMessages))
@@ -49564,9 +49911,8 @@ public class ChatActivity extends BaseFragment implements
         new KronoAiBottomSheet(
                 getParentActivity(),
                 getResourceProvider(),
-                KronoAiBottomSheet.MODE_CHAT_SUMMARY,
                 title,
-                transcript,
+                result.chunks,
                 "summarize_chat",
                 null,
                 kronoGetInsertComposerCallback()

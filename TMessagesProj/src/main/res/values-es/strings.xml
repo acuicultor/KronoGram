@@ -2022,6 +2022,16 @@
     <string name="KronoAiLangAuto">Automático (idioma de la app)</string>
     <string name="KronoAiSummaryMax">Máximo de mensajes por resumen</string>
     <string name="KronoAiSummaryCountValue">%1$d mensajes</string>
+    <string name="KronoAiSummaryAllUnread">Todos los sin leer</string>
+    <string name="KronoAiSummaryAllUnreadUnlimited">Todos los sin leer (sin límite)</string>
+    <string name="KronoAiNoUnreadMessages">No hay mensajes sin leer en este chat.</string>
+    <string name="KronoAiConfirmManyUnreadTitle">Muchos mensajes sin leer</string>
+    <string name="KronoAiConfirmManyUnreadMessage">Este chat tiene %1$d mensajes sin leer. Resumirlos todos descargará el historial pendiente y realizará varias peticiones a la IA. ¿Continuar?</string>
+    <string name="KronoAiSummarizeAllConfirm">Resumir todos</string>
+    <string name="KronoAiFetchingUnreadStart">Obteniendo mensajes sin leer…</string>
+    <string name="KronoAiFetchingUnreadProgress">Obteniendo mensajes sin leer (%1$d cargados)…</string>
+    <string name="KronoAiAnalyzingChunk">Analizando bloque %1$d de %2$d…</string>
+    <string name="KronoAiCombiningSummary">Combinando resumen final…</string>
     <string name="KronoAiTemperature">Estilo de respuesta</string>
     <string name="KronoAiTempPrecise">Preciso</string>
     <string name="KronoAiTempBalanced">Equilibrado</string>

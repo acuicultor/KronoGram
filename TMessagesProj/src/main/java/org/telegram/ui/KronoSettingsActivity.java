@@ -2198,11 +2198,12 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         if (getParentActivity() == null) {
             return;
         }
-        final int[] vals = new int[]{20, 50, 100};
+        final int[] vals = new int[]{20, 50, 100, KronoConfig.AI_SUMMARY_ALL_UNREAD};
         final CharSequence[] items = new CharSequence[]{
                 (KronoConfig.aiSummaryMaxMessages == 20 ? "✓ " : "") + LocaleController.formatString(R.string.KronoAiSummaryCountValue, 20),
                 (KronoConfig.aiSummaryMaxMessages == 50 ? "✓ " : "") + LocaleController.formatString(R.string.KronoAiSummaryCountValue, 50),
-                (KronoConfig.aiSummaryMaxMessages == 100 ? "✓ " : "") + LocaleController.formatString(R.string.KronoAiSummaryCountValue, 100)
+                (KronoConfig.aiSummaryMaxMessages == 100 ? "✓ " : "") + LocaleController.formatString(R.string.KronoAiSummaryCountValue, 100),
+                (KronoConfig.aiSummaryMaxMessages == KronoConfig.AI_SUMMARY_ALL_UNREAD ? "✓ " : "") + LocaleController.getString(R.string.KronoAiSummaryAllUnreadUnlimited)
         };
         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
         builder.setTitle(LocaleController.getString(R.string.KronoAiSummaryMax));
@@ -3343,7 +3344,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 } else if (position == aiResponseLanguageRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoAiResponseLang), KronoConfig.getAiResponseLanguageName(), true);
                 } else if (position == aiSummaryMaxMessagesRow) {
-                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoAiSummaryMax), LocaleController.formatString(R.string.KronoAiSummaryCountValue, KronoConfig.aiSummaryMaxMessages), true);
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoAiSummaryMax), KronoConfig.getAiSummaryMaxMessagesLabel(), true);
                 } else if (position == aiTemperatureRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoAiTemperature), KronoConfig.getAiTemperatureModeName(), true);
                 } else if (position == aiCustomPromptsRow) {
