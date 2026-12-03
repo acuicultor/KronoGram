@@ -208,6 +208,8 @@ public class KronoConfig {
     public static final int AI_TEMP_BALANCED = 1;
     public static final int AI_TEMP_CREATIVE = 2;
 
+    public static final int AI_SUMMARY_ALL_UNREAD = 0;
+
     public static volatile boolean aiAssistantEnabled = false;
     public static volatile int aiProviderPreset = AI_PROVIDER_GROQ;
     public static volatile String aiBaseUrl = "";
@@ -375,7 +377,7 @@ public class KronoConfig {
             aiResponseLanguage = "auto";
         }
         aiSummaryMaxMessages = preferences.getInt("aiSummaryMaxMessages", 50);
-        if (aiSummaryMaxMessages != 20 && aiSummaryMaxMessages != 50 && aiSummaryMaxMessages != 100) {
+        if (aiSummaryMaxMessages != AI_SUMMARY_ALL_UNREAD && aiSummaryMaxMessages != 20 && aiSummaryMaxMessages != 50 && aiSummaryMaxMessages != 100) {
             aiSummaryMaxMessages = 50;
         }
         aiTemperatureMode = preferences.getInt("aiTemperatureMode", AI_TEMP_BALANCED);
@@ -3334,11 +3336,19 @@ public class KronoConfig {
 
     public static synchronized void setAiSummaryMaxMessages(int maxMessages) {
         loadConfig();
-        if (maxMessages != 20 && maxMessages != 50 && maxMessages != 100) {
+        if (maxMessages != AI_SUMMARY_ALL_UNREAD && maxMessages != 20 && maxMessages != 50 && maxMessages != 100) {
             maxMessages = 50;
         }
         aiSummaryMaxMessages = maxMessages;
         saveConfig();
+    }
+
+    public static String getAiSummaryMaxMessagesLabel() {
+        loadConfig();
+        if (aiSummaryMaxMessages == AI_SUMMARY_ALL_UNREAD) {
+            return LocaleController.getString(R.string.KronoAiSummaryAllUnread);
+        }
+        return LocaleController.formatString(R.string.KronoAiSummaryCountValue, aiSummaryMaxMessages);
     }
 
     public static synchronized void setAiTemperatureMode(int mode) {

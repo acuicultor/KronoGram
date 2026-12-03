@@ -154,9 +154,8 @@
   - **Seamless in-chat integration with live streaming & Markdown formatting:**
     - **Smooth results sheet with rich Markdown rendering** (headings, lists, bold, italics, and inline code) and native nested scrolling that prevents accidental sheet dismissal while scrolling.
     - **Dedicated AI button in the top chat bar** (plus entries inside the chat profile menu) to **summarize conversations**, **compose or improve messages**, or jump straight to AI settings.
-    - **Composer AI button** kept accessible even on short 1–2 line drafts to proofread, rewrite, or draft replies immediately.
     - **Single-message and multi-select context actions:** Summarize, explain, proofread, translate, or draft replies directly from the message menu with live streaming output.
-  - **Customization & privacy by design:** Configure response language, summary message limit (`20 / 50 / 100`), response style/temperature (*Precise*, *Balanced*, *Creative*), and a **custom prompt manager**. Includes **automatic blocking in Secret Chats and the Hidden Vault**, **optional sender name anonymization**, and strictly on-device API key storage.
+  - **Customization & privacy by design:** Configure response language, summary message limit (`20 / 50 / 100` or **All unread — unlimited**, with paginated pending-history fetching, quick confirmation above 500 unread messages, and **automatic chunked summarization** for long conversations), response style/temperature (*Precise*, *Balanced*, *Creative*), and a **custom prompt manager**. Includes **automatic blocking in Secret Chats and the Hidden Vault**, **optional sender name anonymization**, and strictly on-device API key storage.
 - **Free Voice & Video-Message Transcription (No Premium, No API keys):**
   - Powered by **Vosk** and **Media3 FFmpeg/AudioDecoder**, running 100% locally on any Android version.
   - **Two modes:** *Automatic (Free Telegram → Local offline)* or *Always local offline (no servers)*.

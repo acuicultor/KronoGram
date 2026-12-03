@@ -12382,6 +12382,16 @@
     <string name="KronoAiLangAuto">Automatic (App language)</string>
     <string name="KronoAiSummaryMax">Max messages per summary</string>
     <string name="KronoAiSummaryCountValue">%1$d messages</string>
+    <string name="KronoAiSummaryAllUnread">All unread</string>
+    <string name="KronoAiSummaryAllUnreadUnlimited">All unread (unlimited)</string>
+    <string name="KronoAiNoUnreadMessages">There are no unread messages in this chat.</string>
+    <string name="KronoAiConfirmManyUnreadTitle">Many unread messages</string>
+    <string name="KronoAiConfirmManyUnreadMessage">This chat has %1$d unread messages. Summarizing all of them will download the pending history and make multiple AI requests. Continue?</string>
+    <string name="KronoAiSummarizeAllConfirm">Summarize all</string>
+    <string name="KronoAiFetchingUnreadStart">Fetching unread messages…</string>
+    <string name="KronoAiFetchingUnreadProgress">Fetching unread messages (%1$d loaded)…</string>
+    <string name="KronoAiAnalyzingChunk">Analyzing block %1$d of %2$d…</string>
+    <string name="KronoAiCombiningSummary">Combining final summary…</string>
     <string name="KronoAiTemperature">Response style</string>
     <string name="KronoAiTempPrecise">Precise</string>
     <string name="KronoAiTempBalanced">Balanced</string>

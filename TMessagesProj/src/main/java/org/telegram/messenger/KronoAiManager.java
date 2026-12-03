@@ -18,10 +18,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Modular AI Assistant engine for KronoGram.
@@ -45,6 +47,24 @@ public class KronoAiManager {
         void onDelta(String chunk, String fullText);
         void onComplete(String fullText);
         void onError(String message);
+    }
+
+    public interface ChunkedStreamCallback extends StreamCallback {
+        void onStatus(String statusMessage);
+    }
+
+    public static class ConversationChunks {
+        public final ArrayList<String> chunks;
+        public final int messageCount;
+
+        public ConversationChunks(ArrayList<String> chunks, int messageCount) {
+            this.chunks = chunks != null ? chunks : new ArrayList<>();
+            this.messageCount = messageCount;
+        }
+
+        public boolean isEmpty() {
+            return chunks.isEmpty();
+        }
     }
 
     public interface ModelsCallback {
@@ -223,19 +243,26 @@ public class KronoAiManager {
         return !TextUtils.isEmpty(extractMessageText(msg));
     }
 
-    public static String buildConversationTranscript(int account, List<MessageObject> sourceMessages, boolean anonymize, int maxMessages) {
+    public static ConversationChunks buildConversationChunks(int account, List<MessageObject> sourceMessages, boolean anonymize, int maxMessages) {
+        ArrayList<String> chunks = new ArrayList<>();
         if (sourceMessages == null || sourceMessages.isEmpty()) {
-            return "";
+            return new ConversationChunks(chunks, 0);
         }
         ArrayList<MessageObject> filtered = new ArrayList<>();
+        HashSet<Integer> seenIds = new HashSet<>();
         for (int i = 0; i < sourceMessages.size(); i++) {
             MessageObject m = sourceMessages.get(i);
-            if (hasReadableContent(m)) {
-                filtered.add(m);
+            if (!hasReadableContent(m)) {
+                continue;
             }
+            int id = m.getId();
+            if (id > 0 && !seenIds.add(id)) {
+                continue;
+            }
+            filtered.add(m);
         }
         if (filtered.isEmpty()) {
-            return "";
+            return new ConversationChunks(chunks, 0);
         }
         Collections.sort(filtered, new Comparator<MessageObject>() {
             @Override
@@ -253,7 +280,8 @@ public class KronoAiManager {
         int nextUserIdx = 0;
         long selfId = UserConfig.getInstance(account).getClientUserId();
         MessagesController mc = MessagesController.getInstance(account);
-        StringBuilder sb = new StringBuilder();
+        StringBuilder currentChunk = new StringBuilder();
+        int includedCount = 0;
         for (int i = start; i < filtered.size(); i++) {
             MessageObject m = filtered.get(i);
             String content = extractMessageText(m);
@@ -266,16 +294,32 @@ public class KronoAiManager {
                 nextUserIdx++;
             }
             String line = sender + ": " + content + "\n";
-            if (sb.length() + line.length() > MAX_INPUT_CHARS) {
-                int remaining = MAX_INPUT_CHARS - sb.length();
-                if (remaining > 60) {
-                    sb.append(line, 0, remaining - 3).append("...");
-                }
-                break;
+            if (line.length() > MAX_INPUT_CHARS) {
+                line = line.substring(0, MAX_INPUT_CHARS - 4) + "...\n";
             }
-            sb.append(line);
+            if (currentChunk.length() > 0 && currentChunk.length() + line.length() > MAX_INPUT_CHARS) {
+                String finished = currentChunk.toString().trim();
+                if (!TextUtils.isEmpty(finished)) {
+                    chunks.add(finished);
+                }
+                currentChunk.setLength(0);
+            }
+            currentChunk.append(line);
+            includedCount++;
         }
-        return sb.toString().trim();
+        String tail = currentChunk.toString().trim();
+        if (!TextUtils.isEmpty(tail)) {
+            chunks.add(tail);
+        }
+        return new ConversationChunks(chunks, includedCount);
+    }
+
+    public static String buildConversationTranscript(int account, List<MessageObject> sourceMessages, boolean anonymize, int maxMessages) {
+        ConversationChunks result = buildConversationChunks(account, sourceMessages, anonymize, maxMessages);
+        if (result.isEmpty()) {
+            return "";
+        }
+        return result.chunks.get(0);
     }
 
     private static String resolveSenderLabel(MessagesController mc, MessageObject msg, long selfId, boolean anonymize, Map<Long, String> anonMap, int nextIndex) {
@@ -394,6 +438,220 @@ public class KronoAiManager {
                 break;
         }
         return new AiRequest(system, user, KronoConfig.getAiTemperatureValue());
+    }
+
+    private static AiRequest buildChunkDigestRequest(String chunkContent, int chunkIndex, int totalChunks, boolean isRawConversation, String actionKey, String customInstruction) {
+        String langRule = getResponseLanguageDirective();
+        String focus = "";
+        if ("explain".equals(actionKey)) {
+            focus = " Focus especially on key points, dates, tasks, and important details.";
+        } else if ("reply".equals(actionKey)) {
+            focus = " Focus especially on questions, requests, or topics that require a reply.";
+        } else if ("custom".equals(actionKey) && !TextUtils.isEmpty(customInstruction)) {
+            focus = " Keep details relevant to this user goal: " + customInstruction.trim();
+        }
+        String kind = isRawConversation ? "chronological segment" : "merged digest";
+        String system = "You are analyzing " + kind + " " + (chunkIndex + 1) + " of " + totalChunks
+                + " from a long chat conversation. Extract a concise, faithful bullet-point digest preserving main topics, key facts, decisions/agreements, pending questions, action items, dates, and who said what. Do not invent details."
+                + focus + " " + langRule;
+        return new AiRequest(system, chunkContent, KronoConfig.getAiTemperatureValue());
+    }
+
+    private static AiRequest buildFinalSynthesisRequest(String combinedDigests, int totalOriginalChunks, String actionKey, String customInstruction) {
+        String langRule = getResponseLanguageDirective();
+        String system;
+        String user = combinedDigests;
+        switch (actionKey != null ? actionKey : "summarize_chat") {
+            case "explain":
+                system = "Below are chronological digests covering " + totalOriginalChunks
+                        + " segments of a chat conversation. Synthesize one clear, cohesive list of the key points, dates, tasks, and important details without repeating yourself. Do not invent details. " + langRule;
+                break;
+            case "reply":
+                system = "Below are chronological digests covering " + totalOriginalChunks
+                        + " segments of a chat conversation. Write ONE natural, ready-to-send reply addressing the key open points or latest messages. Output ONLY the reply text without quotes or explanations. " + langRule;
+                break;
+            case "custom":
+                system = "Below are chronological digests covering " + totalOriginalChunks
+                        + " segments of a chat conversation. Follow the user's instruction accurately and concisely based on the full conversation. " + langRule;
+                user = (customInstruction != null ? customInstruction.trim() : "") + "\n\n---\n" + combinedDigests;
+                break;
+            case "summarize_chat":
+            default:
+                system = "Below are chronological digests covering " + totalOriginalChunks
+                        + " segments of a chat conversation. Combine them into ONE cohesive, well-structured summary highlighting: main topics, decisions/agreements, and pending questions or action items. Avoid repetition and keep it scannable with bullet points. " + langRule;
+                break;
+        }
+        return new AiRequest(system, user, KronoConfig.getAiTemperatureValue());
+    }
+
+    public static RequestHandle streamConversationAction(List<String> chunks, String actionKey, String customInstruction, ChunkedStreamCallback callback) {
+        final AtomicBoolean cancelled = new AtomicBoolean(false);
+        final AtomicReference<RequestHandle> currentInner = new AtomicReference<>(null);
+        final RequestHandle composite = new RequestHandle() {
+            @Override
+            public void cancel() {
+                cancelled.set(true);
+                RequestHandle inner = currentInner.getAndSet(null);
+                if (inner != null) {
+                    inner.cancel();
+                }
+            }
+
+            @Override
+            public boolean isCancelled() {
+                return cancelled.get();
+            }
+        };
+
+        if (chunks == null || chunks.isEmpty()) {
+            AndroidUtilities.runOnUIThread(() -> {
+                if (!cancelled.get() && callback != null) {
+                    callback.onError(LocaleController.getString(R.string.KronoAiNoReadableMessages));
+                }
+            });
+            return composite;
+        }
+
+        if (chunks.size() == 1) {
+            AiRequest req = buildMessageActionRequest(actionKey, chunks.get(0), customInstruction);
+            currentInner.set(getActiveProvider().streamCompletion(req, callback));
+            return composite;
+        }
+
+        final int originalTotal = chunks.size();
+        runChunkedReducePass(new ArrayList<>(chunks), true, 0, originalTotal, actionKey, customInstruction, cancelled, currentInner, callback);
+        return composite;
+    }
+
+    private static void runChunkedReducePass(
+            ArrayList<String> blocks,
+            boolean isRawConversation,
+            int passNumber,
+            int originalTotalChunks,
+            String actionKey,
+            String customInstruction,
+            AtomicBoolean cancelled,
+            AtomicReference<RequestHandle> currentInner,
+            ChunkedStreamCallback callback
+    ) {
+        final ArrayList<String> partials = new ArrayList<>(blocks.size());
+        processNextChunk(blocks, 0, partials, isRawConversation, passNumber, originalTotalChunks, actionKey, customInstruction, cancelled, currentInner, callback);
+    }
+
+    private static void processNextChunk(
+            ArrayList<String> blocks,
+            int idx,
+            ArrayList<String> partials,
+            boolean isRawConversation,
+            int passNumber,
+            int originalTotalChunks,
+            String actionKey,
+            String customInstruction,
+            AtomicBoolean cancelled,
+            AtomicReference<RequestHandle> currentInner,
+            ChunkedStreamCallback callback
+    ) {
+        if (cancelled.get()) {
+            return;
+        }
+        final int total = blocks.size();
+        AndroidUtilities.runOnUIThread(() -> {
+            if (!cancelled.get() && callback != null) {
+                callback.onStatus(LocaleController.formatString(R.string.KronoAiAnalyzingChunk, idx + 1, total));
+            }
+        });
+        AiRequest chunkReq = buildChunkDigestRequest(blocks.get(idx), idx, total, isRawConversation, actionKey, customInstruction);
+        RequestHandle h = getActiveProvider().streamCompletion(chunkReq, new StreamCallback() {
+            @Override
+            public void onDelta(String chunk, String fullText) {
+                // Intermediate chunk digest is buffered silently while status reports block progress.
+            }
+
+            @Override
+            public void onComplete(String fullText) {
+                if (cancelled.get()) {
+                    return;
+                }
+                partials.add("[Part " + (idx + 1) + "/" + total + "]\n" + fullText.trim());
+                if (idx + 1 < total) {
+                    processNextChunk(blocks, idx + 1, partials, isRawConversation, passNumber, originalTotalChunks, actionKey, customInstruction, cancelled, currentInner, callback);
+                    return;
+                }
+                StringBuilder combined = new StringBuilder();
+                for (int i = 0; i < partials.size(); i++) {
+                    if (i > 0) {
+                        combined.append("\n\n");
+                    }
+                    combined.append(partials.get(i));
+                }
+                if (combined.length() > MAX_INPUT_CHARS && partials.size() > 1 && passNumber < 3) {
+                    ArrayList<String> superBlocks = new ArrayList<>();
+                    StringBuilder sb = new StringBuilder();
+                    for (int i = 0; i < partials.size(); i++) {
+                        String p = partials.get(i);
+                        if (p.length() > MAX_INPUT_CHARS) {
+                            p = p.substring(0, MAX_INPUT_CHARS - 3) + "...";
+                        }
+                        if (sb.length() > 0 && sb.length() + p.length() + 2 > MAX_INPUT_CHARS) {
+                            superBlocks.add(sb.toString().trim());
+                            sb.setLength(0);
+                        }
+                        if (sb.length() > 0) {
+                            sb.append("\n\n");
+                        }
+                        sb.append(p);
+                    }
+                    if (sb.length() > 0) {
+                        superBlocks.add(sb.toString().trim());
+                    }
+                    if (superBlocks.size() > 1) {
+                        runChunkedReducePass(superBlocks, false, passNumber + 1, originalTotalChunks, actionKey, customInstruction, cancelled, currentInner, callback);
+                        return;
+                    }
+                }
+                String finalInput = combined.toString().trim();
+                if (finalInput.length() > MAX_INPUT_CHARS) {
+                    finalInput = finalInput.substring(0, MAX_INPUT_CHARS - 3) + "...";
+                }
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (!cancelled.get() && callback != null) {
+                        callback.onStatus(LocaleController.getString(R.string.KronoAiCombiningSummary));
+                    }
+                });
+                AiRequest synthReq = buildFinalSynthesisRequest(finalInput, originalTotalChunks, actionKey, customInstruction);
+                RequestHandle synthHandle = getActiveProvider().streamCompletion(synthReq, new StreamCallback() {
+                    @Override
+                    public void onDelta(String chunk, String fullText) {
+                        if (!cancelled.get() && callback != null) {
+                            callback.onDelta(chunk, fullText);
+                        }
+                    }
+
+                    @Override
+                    public void onComplete(String fullText) {
+                        if (!cancelled.get() && callback != null) {
+                            callback.onComplete(fullText);
+                        }
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (!cancelled.get() && callback != null) {
+                            callback.onError(message);
+                        }
+                    }
+                });
+                currentInner.set(synthHandle);
+            }
+
+            @Override
+            public void onError(String message) {
+                if (!cancelled.get() && callback != null) {
+                    callback.onError(message);
+                }
+            }
+        });
+        currentInner.set(h);
     }
 
     // ==================== OpenAI-Compatible Provider ====================
