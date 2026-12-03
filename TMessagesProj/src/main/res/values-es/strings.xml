@@ -1397,6 +1397,8 @@
     <string name="KronoPrivacyExtraInfo">Oculta información sensible, conserva mensajes eliminados por otros usuarios y visualiza multimedia efímera sin límite. Si activas «No marcar mensajes como leídos» en Modo Fantasma, tampoco se enviará confirmación de apertura al ver multimedia de 1 sola vista.</string>
     <string name="KronoZeroTelemetry">Cero telemetría / Sin rastreadores</string>
     <string name="KronoZeroTelemetryDesc">Bloqueo integral: desactiva logs internos, Firebase Analytics, anuncios y URL trackers</string>
+    <string name="KronoZeroTelemetryEnableAll">Activar todo</string>
+    <string name="KronoZeroTelemetryDisableAll">Desactivar todo</string>
     <string name="KronoBlockTgTelemetry">Bloquear telemetría interna de Telegram</string>
     <string name="KronoBlockTgTelemetryDesc">Impide enviar eventos appLog, estadísticas de dispositivo e install referrer</string>
     <string name="KronoDisableFirebaseAnalytics">Desactivar Firebase Analytics</string>
