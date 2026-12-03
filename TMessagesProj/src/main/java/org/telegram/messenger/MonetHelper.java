@@ -186,13 +186,129 @@ public class MonetHelper {
         put("monetAvatarNameDarkViolet", 0xFFC8B4FF);
     }};
 
+    private static volatile java.lang.ref.WeakReference<Context> liveContextRef;
+    private static volatile long lastAppliedPaletteFingerprint = 0L;
+    private static volatile boolean hasAppliedPaletteFingerprint = false;
+
+    public static boolean isSystemMonetSupported() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S;
+    }
+
+    public static void updateLiveContext(Context context) {
+        if (context == null) {
+            return;
+        }
+        if (context instanceof android.app.Activity) {
+            if (!((android.app.Activity) context).isDestroyed()) {
+                liveContextRef = new java.lang.ref.WeakReference<>(context);
+            }
+            return;
+        }
+        java.lang.ref.WeakReference<Context> existingRef = liveContextRef;
+        Context existing = existingRef != null ? existingRef.get() : null;
+        if (existing instanceof android.app.Activity && !((android.app.Activity) existing).isDestroyed()) {
+            return;
+        }
+        liveContextRef = new java.lang.ref.WeakReference<>(context);
+    }
+
+    private static Context resolveContext(Context explicit) {
+        if (explicit instanceof android.app.Activity && !((android.app.Activity) explicit).isDestroyed()) {
+            return explicit;
+        }
+        java.lang.ref.WeakReference<Context> ref = liveContextRef;
+        Context live = ref != null ? ref.get() : null;
+        if (live instanceof android.app.Activity && !((android.app.Activity) live).isDestroyed()) {
+            return live;
+        }
+        org.telegram.ui.LaunchActivity launchActivity = org.telegram.ui.LaunchActivity.instance;
+        if (launchActivity != null && !launchActivity.isDestroyed()) {
+            return launchActivity;
+        }
+        if (explicit != null && !(explicit instanceof android.app.Activity)) {
+            return explicit;
+        }
+        if (live != null && !(live instanceof android.app.Activity)) {
+            return live;
+        }
+        return ApplicationLoader.applicationContext;
+    }
+
+    public static long computeSystemPaletteFingerprint(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            return 0L;
+        }
+        Context ctx = resolveContext(context);
+        if (ctx == null) {
+            return 0L;
+        }
+        final int[] sampleIds = new int[]{
+                android.R.color.system_accent1_200,
+                android.R.color.system_accent1_500,
+                android.R.color.system_accent1_600,
+                android.R.color.system_accent2_500,
+                android.R.color.system_accent3_500,
+                android.R.color.system_neutral1_50,
+                android.R.color.system_neutral1_900
+        };
+        long hash = 1469598103934665603L;
+        for (int resId : sampleIds) {
+            int color = 0;
+            try {
+                color = ctx.getResources().getColor(resId, null);
+            } catch (Exception ignored) {
+                try {
+                    color = ctx.getColor(resId);
+                } catch (Exception ignored2) {
+                }
+            }
+            hash ^= (color & 0xFFFFFFFFL);
+            hash *= 1099511628211L;
+        }
+        return hash;
+    }
+
+    public static boolean hasSystemPaletteChanged(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            return false;
+        }
+        updateLiveContext(context);
+        long current = computeSystemPaletteFingerprint(context);
+        if (current == 0L) {
+            return false;
+        }
+        if (!hasAppliedPaletteFingerprint) {
+            lastAppliedPaletteFingerprint = current;
+            hasAppliedPaletteFingerprint = true;
+            return false;
+        }
+        return current != lastAppliedPaletteFingerprint;
+    }
+
+    public static void markCurrentPaletteApplied(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            return;
+        }
+        updateLiveContext(context);
+        long current = computeSystemPaletteFingerprint(context);
+        if (current != 0L) {
+            lastAppliedPaletteFingerprint = current;
+            hasAppliedPaletteFingerprint = true;
+        }
+    }
+
     @ColorInt
     public static int getColor(String color) {
-        return getColor(color, false);
+        return getColor(color, false, null);
     }
 
     @ColorInt
     public static int getColor(String color, boolean amoled) {
+        return getColor(color, amoled, null);
+    }
+
+    @ColorInt
+    public static int getColor(String color, boolean amoled, Context context) {
         if (color == null) {
             return 0;
         }
@@ -204,7 +320,7 @@ public class MonetHelper {
             Integer special = specialColors.get(key);
             if (special != null) {
                 if (key.startsWith("monetAvatar")) {
-                    int accent = getBaseTokenColor("a1_500");
+                    int accent = getBaseTokenColor("a1_500", context);
                     float ratio = key.startsWith("monetAvatarName") ? 0.14f : 0.18f;
                     return ColorUtils.blendARGB(special, accent, ratio);
                 }
@@ -229,7 +345,7 @@ public class MonetHelper {
                 }
             }
 
-            int baseColor = getBaseTokenColor(key);
+            int baseColor = getBaseTokenColor(key, context);
             if (alphaPercent >= 0 && baseColor != 0) {
                 float factor = Math.max(0f, Math.min(1f, alphaPercent / 100f));
                 return ColorUtils.blendARGB(Color.BLACK, baseColor, factor);
@@ -242,14 +358,18 @@ public class MonetHelper {
     }
 
     @ColorInt
-    private static int getBaseTokenColor(String key) {
+    private static int getBaseTokenColor(String key, Context explicitContext) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            Context context = ApplicationLoader.applicationContext;
+            Context context = resolveContext(explicitContext);
             Integer idObj = ids.get(key);
             if (context != null && idObj != null) {
                 try {
-                    return context.getColor(idObj);
+                    return context.getResources().getColor(idObj, null);
                 } catch (Exception ignored) {
+                    try {
+                        return context.getColor(idObj);
+                    } catch (Exception ignored2) {
+                    }
                 }
             }
         }

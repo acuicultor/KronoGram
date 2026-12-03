@@ -83,6 +83,7 @@ public class KronoAiBottomSheet extends BottomSheet {
     private String lastCompletedText = "";
     private boolean isStreaming = false;
     private boolean userScrolledUp = false;
+    private boolean dismissed = false;
     private long lastUiRenderMs = 0L;
     private long lastAutoScrollMs = 0L;
     private KronoAiManager.RequestHandle activeHandle;
@@ -452,6 +453,9 @@ public class KronoAiBottomSheet extends BottomSheet {
         activeHandle = KronoAiManager.getActiveProvider().streamCompletion(req, new KronoAiManager.StreamCallback() {
             @Override
             public void onDelta(String chunk, String fullText) {
+                if (dismissed || !isShowing()) {
+                    return;
+                }
                 lastCompletedText = fullText;
                 long now = SystemClock.uptimeMillis();
                 if (now - lastUiRenderMs >= 60L) {
@@ -465,6 +469,9 @@ public class KronoAiBottomSheet extends BottomSheet {
             public void onComplete(String fullText) {
                 isStreaming = false;
                 activeHandle = null;
+                if (dismissed || !isShowing()) {
+                    return;
+                }
                 lastCompletedText = fullText;
                 resultTextView.setText(formatMarkdownForDisplay(fullText));
                 progressView.setVisibility(View.GONE);
@@ -477,6 +484,9 @@ public class KronoAiBottomSheet extends BottomSheet {
             public void onError(String message) {
                 isStreaming = false;
                 activeHandle = null;
+                if (dismissed || !isShowing()) {
+                    return;
+                }
                 progressView.setVisibility(View.GONE);
                 statusView.setText(LocaleController.getString(R.string.KronoAiErrorTitle));
                 statusView.setTextColor(getThemedColor(Theme.key_text_RedRegular));
@@ -488,12 +498,12 @@ public class KronoAiBottomSheet extends BottomSheet {
     }
 
     private void maybeScrollToBottom(long now) {
-        if (userScrolledUp || resultScrollView == null || now - lastAutoScrollMs < 120L) {
+        if (dismissed || userScrolledUp || resultScrollView == null || now - lastAutoScrollMs < 120L) {
             return;
         }
         lastAutoScrollMs = now;
         resultScrollView.post(() -> {
-            if (userScrolledUp || resultScrollView == null) {
+            if (dismissed || !isShowing() || userScrolledUp || resultScrollView == null) {
                 return;
             }
             View child = resultScrollView.getChildAt(0);
@@ -623,6 +633,7 @@ public class KronoAiBottomSheet extends BottomSheet {
 
     @Override
     public void dismiss() {
+        dismissed = true;
         cancelActiveStream();
         super.dismiss();
     }

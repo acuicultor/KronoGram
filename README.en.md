@@ -71,7 +71,7 @@
 
 ### Zero Telemetry, Ad-Free & Privacy-Friendly Maps
 
-- **One-tap *Zero Telemetry* master switch** or granular per-option control:
+- **One-tap *Zero Telemetry* quick action (*Enable all / Disable all*)** with 100% independent per-option toggles:
   - **Block internal Telegram telemetry:** Stops `appLog`, device stats, and install referrer reporting.
   - **Disable Firebase Analytics:** Disables analytics and ad ID collection at runtime.
   - **Block ads & sponsored metrics:** Hides sponsored messages and videos in channels and prevents impression/click tracking.
@@ -91,9 +91,11 @@
   - **860+ color keys with natural descriptions in 15 languages** (2-line wrapped labels without clipping, `#HEX` badges, and a toggle to show or hide technical key names).
   - **Full-Screen Theme Studio:** Live mini-preview card, category filters (*All*, *Modified*, *Top Bar*, *Chat List*, *Bubbles*, *Windows*, *Dialogs*, etc.), and instant search.
   - **Advanced Color Picker:** HSV color wheel, brightness and opacity sliders, direct **HEX & RGBA** input, one-tap **Copy / Paste HEX**, real-time **WCAG contrast badge**, **theme color palette**, and **recent colors**, paired with an explicit confirmation bar (*Cancel / Apply*).
-  - **Power editing tools:** **Undo / Redo** (up to 50 single or batch steps), **Accent Palette harmonizer**, **Find & Replace color** (exact or similar), wallpaper picker, and full `.attheme` management (**import, export, duplicate, rename, reset, and delete**).
+  - **Power editing tools:** **Undo / Redo** (up to 50 single or batch steps), **Accent Palette harmonizer**, direct **Auto Monet Accent** toggle, **Find & Replace color** (exact or similar), wallpaper picker, and full `.attheme` management (**import, export, duplicate, rename, reset, and delete**).
   - **Floating Live Editor:** Minimizable floating bubble to tweak and preview colors live over any real screen in the app.
-- **Monet (Material You) Themes:** Choose between *Monet Light*, *Monet Dark*, and *Monet AMOLED* (pure black for OLED displays). On Android 12+, themes adapt dynamically to your system tonal palettes (`system_accent` / `system_neutral`), with a harmonious slate-blue fallback on earlier Android versions and avatar color harmonization.
+- **Live-Refreshing Monet (Material You) Themes & Dynamic Monet Accent:**
+  - Choose between *Monet Light*, *Monet Dark*, and *Monet AMOLED* (pure black for OLED displays). On Android 12+, they detect system wallpaper or accent changes and refresh their palette live **without closing KronoGram from Recents**, with a harmonious slate-blue fallback on earlier Android versions and avatar color harmonization.
+  - **Dynamic Monet Accent for any theme:** Enable the toggle in *KronoGram Settings → Appearance* (or inside the *Theme Studio* menu) to dynamically apply and auto-update the system Material You accent over **any built-in or user-created/imported theme**, non-destructively (without overwriting your `.attheme` file).
 - **Three Visual Interface Styles:** Instantly switch the overall UI look between:
   - **Material You (Material 3 / Monet):** Modern rounded cards and Material 3 switches.
   - **iOS Style:** Centered headers, pills, and Cupertino-inspired toggles.
@@ -147,9 +149,10 @@
 ### AI Assistant, Offline Voice Transcription & Free Translation
 
 - **Built-in AI Assistant (Free BYOK or 100% Local — No Telegram Premium):**
-  - **OpenAI-compatible providers out of the box:** **Groq**, **Google Gemini**, **OpenRouter (`:free`)**, **Mistral AI**, **Local (Ollama / LM Studio)**, and **Custom (OpenAI API)**, enforcing HTTPS for remote endpoints while allowing HTTP on LAN / Tailscale local servers.
-  - **Live model discovery & connection tester:** Fetch available models directly from `/models` (automatically filtering non-chat models and prioritizing recommended models), enter a custom model ID, or test connectivity and latency in one tap.
-  - **Seamless in-chat integration with live streaming responses:**
+  - **OpenAI-compatible providers & curated active models:** **Groq**, **Google Gemini** (defaulting to **Gemini 3.5 Flash-Lite**), **OpenRouter (`:free`)**, **Mistral AI**, **Local (Ollama / LM Studio)**, and **Custom (OpenAI API)**, enforcing HTTPS for remote endpoints while allowing HTTP on LAN / Tailscale local servers.
+  - **Live model discovery & connection tester:** Fetch available models directly from `/models` (automatically filtering non-chat models and prioritizing curated active models), enter a custom model ID, or test connectivity and latency in one tap.
+  - **Seamless in-chat integration with live streaming & Markdown formatting:**
+    - **Smooth results sheet with rich Markdown rendering** (headings, lists, bold, italics, and inline code) and native nested scrolling that prevents accidental sheet dismissal while scrolling.
     - **Dedicated AI button in the top chat bar** (plus entries inside the chat profile menu) to **summarize conversations**, **compose or improve messages**, or jump straight to AI settings.
     - **Composer AI button** kept accessible even on short 1–2 line drafts to proofread, rewrite, or draft replies immediately.
     - **Single-message and multi-select context actions:** Summarize, explain, proofread, translate, or draft replies directly from the message menu with live streaming output.
@@ -169,7 +172,7 @@
 - **Telegram CloudStorage Backup (`@KronoGramCloudBot`):** Stores your settings in Telegram's native `CloudStorage` over MTProto (using chunked GZIP + Base64 encoding), with no third-party servers or hardcoded tokens.
 - **Four sync modes:** *Automatic (on settings change, with 20-second smart debounce and offline retry)*, *Daily*, *Weekly*, and *Manual*.
 - **Granular category selection (for both backup and restore):** Choose exactly what to include:
-  - **KronoGram settings:** Includes custom folder icons & ordering, unread-first chat sorting, Liquid/Frosted Glass mode & per-bar toggles, Smooth Splash Animation, Theme Editor preferences (recent colors & technical keys toggle), AI Assistant settings & custom prompts (excluding API keys), and multi-account entries.
+  - **KronoGram settings:** Includes custom folder icons & ordering, unread-first chat sorting, Liquid/Frosted Glass mode & per-bar toggles, **Dynamic Monet Accent**, Smooth Splash Animation, Theme Editor preferences (recent colors & technical keys toggle), AI Assistant settings & custom prompts (excluding API keys), and multi-account entries.
   - **Main Telegram settings** (including multi-account support).
   - **Theme, appearance & portable custom `.attheme` themes:** Backs up day/night theme settings together with the color palettes of custom `.attheme` themes created or edited in the Theme Editor, automatically remapping file paths when restoring on a fresh install or another device.
   - **Telegram notifications.**

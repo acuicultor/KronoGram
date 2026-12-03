@@ -157,6 +157,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int openThemesRow = -1;
     private int themeEditorRow = -1;
     private int monetThemeRow = -1;
+    private int monetCustomAccentRow = -1;
     private int uiStyleRow = -1;
     private int glassModeRow = -1;
     private int glassSettingsBarRow = -1;
@@ -412,6 +413,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "openThemesRow": return openThemesRow;
             case "themeEditorRow": return themeEditorRow;
             case "monetThemeRow": return monetThemeRow;
+            case "monetCustomAccentRow": return monetCustomAccentRow;
             case "uiStyleRow": return uiStyleRow;
             case "glassModeRow": return glassModeRow;
             case "glassSettingsBarRow": return glassSettingsBarRow;
@@ -633,6 +635,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         openThemesRow = -1;
         themeEditorRow = -1;
         monetThemeRow = -1;
+        monetCustomAccentRow = -1;
         uiStyleRow = -1;
         glassModeRow = -1;
         glassSettingsBarRow = -1;
@@ -786,6 +789,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             openThemesRow = rowCount++;
             themeEditorRow = rowCount++;
             monetThemeRow = rowCount++;
+            monetCustomAccentRow = rowCount++;
             uiStyleRow = rowCount++;
             glassModeRow = rowCount++;
             glassSettingsBarRow = rowCount++;
@@ -1207,6 +1211,21 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 presentFragment(new KronoThemeEditorActivity());
             } else if (position == monetThemeRow) {
                 showMonetThemeSelectorDialog();
+            } else if (position == monetCustomAccentRow) {
+                boolean newState = !KronoConfig.isMonetCustomThemesAccent();
+                KronoConfig.setMonetCustomThemesAccent(newState);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(newState);
+                } else {
+                    updateVisibleCheckCell(monetCustomAccentRow, newState);
+                }
+                Theme.refreshMonetThemeIfChanged(getParentActivity(), true);
+                BulletinFactory.of(this).createSimpleBulletin(
+                        R.drawable.msg_palette,
+                        LocaleController.getString(newState
+                                ? R.string.KronoMonetCustomAccentEnabled
+                                : R.string.KronoMonetCustomAccentDisabled)
+                ).show();
             } else if (position == uiStyleRow) {
                 showUiStyleSelectorDialog();
             } else if (position == glassModeRow) {
@@ -2948,6 +2967,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == keepOriginalFilenameRow || position == freeVoiceTranscriptionRow || position == freeChatTranslationRow ||
                        position == aiAssistantEnabledRow || position == aiBlockPrivateChatsRow || position == aiAnonymizeSendersRow ||
                        position == persistentForegroundServiceRow || position == backgroundPushConnectionRow ||
+                       position == monetCustomAccentRow ||
                        position == glassSettingsBarRow || position == glassSearchBarsRow ||
                        position == glassBottomBarRow || position == glassChatBarsRow ||
                        position == hideContactsTabRow || position == hideStoriesRow || position == showIdAndDcRow ||
@@ -3191,6 +3211,14 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     boolean bgConn = persistent || MessagesController.getGlobalNotificationsSettings().getBoolean("pushConnection", false);
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoBgTcp), LocaleController.getString(R.string.KronoBgTcpDesc), bgConn, true, false);
                     checkCell.setEnabled(!persistent, null);
+                } else if (position == monetCustomAccentRow) {
+                    checkCell.setTextAndValueAndCheck(
+                            LocaleController.getString(R.string.KronoMonetCustomAccent),
+                            LocaleController.getString(R.string.KronoMonetCustomAccentDesc),
+                            KronoConfig.isMonetCustomThemesAccent(),
+                            true,
+                            true
+                    );
                 } else if (position == glassSettingsBarRow) {
                     final boolean glassMasterOn = !KronoConfig.isGlassOff();
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoGlassSettingsBar), LocaleController.getString(R.string.KronoGlassSettingsBarDesc), glassMasterOn && KronoConfig.glassOnSettingsBar, true, true);

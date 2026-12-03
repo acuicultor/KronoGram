@@ -957,6 +957,7 @@ public class KronoBackupManager {
         final boolean prevHideContactsTab = KronoConfig.hideContactsTab;
         final boolean prevDisableFirebasePush = KronoConfig.disableFirebasePush;
         final boolean prevPersistentForegroundService = KronoConfig.persistentForegroundService;
+        final boolean prevMonetCustomThemesAccent = KronoConfig.monetCustomThemesAccent;
 
         RollbackSession rollback = new RollbackSession();
         setSuppressObserver(true);
@@ -1483,6 +1484,13 @@ public class KronoBackupManager {
                     try {
                         ApplicationLoader.reinitPushServices();
                     } catch (Throwable ignore) {}
+                }
+                if (KronoConfig.monetCustomThemesAccent != prevMonetCustomThemesAccent) {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        try {
+                            org.telegram.ui.ActionBar.Theme.refreshMonetThemeIfChanged(org.telegram.ui.LaunchActivity.instance, true);
+                        } catch (Throwable ignore) {}
+                    });
                 }
             }
 

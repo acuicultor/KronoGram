@@ -171,6 +171,7 @@ public class KronoConfig {
     public static boolean hideContactsTab = false;
     public static boolean hideStories = false;
     public static boolean showIdAndDc = false;
+    public static volatile boolean monetCustomThemesAccent = false;
 
     // 3b. Glass / Blur Mode & Per-Component Toggles
     public static final int GLASS_MODE_LIQUID = 0;
@@ -319,6 +320,7 @@ public class KronoConfig {
         hideContactsTab = preferences.getBoolean("hideContactsTab", false);
         hideStories = preferences.getBoolean("hideStories", false);
         showIdAndDc = preferences.getBoolean("showIdAndDc", false);
+        monetCustomThemesAccent = preferences.getBoolean("monetCustomThemesAccent", false);
         messageDoubleTapAction = preferences.getInt("messageDoubleTapAction", DOUBLE_TAP_ACTION_REACTION);
         if (messageDoubleTapAction < DOUBLE_TAP_ACTION_REACTION || messageDoubleTapAction > DOUBLE_TAP_ACTION_DISABLED) {
             messageDoubleTapAction = DOUBLE_TAP_ACTION_REACTION;
@@ -452,6 +454,7 @@ public class KronoConfig {
             boolean savedMuteNotif = hiddenMuteNotifications;
             boolean savedHideFolderChats = hiddenHideFolderChatsEverywhere;
             boolean savedAutoLock = hiddenAutoLockOnBackground;
+            final boolean hadMonetCustomAccent = monetCustomThemesAccent;
             java.util.Map<String, ?> all = prefs.getAll();
             SharedPreferences.Editor editor = prefs.edit();
             editor.clear();
@@ -486,6 +489,12 @@ public class KronoConfig {
             } catch (Throwable ignore) {
             }
             AndroidUtilities.runOnUIThread(() -> {
+                if (hadMonetCustomAccent) {
+                    try {
+                        org.telegram.ui.ActionBar.Theme.refreshMonetThemeIfChanged(org.telegram.ui.LaunchActivity.instance, true);
+                    } catch (Throwable ignore) {
+                    }
+                }
                 for (int acc = 0; acc < UserConfig.MAX_ACCOUNT_COUNT; acc++) {
                     if (UserConfig.getInstance(acc).isClientActivated()) {
                         MessagesController.getInstance(acc).sortDialogs(null);
@@ -664,6 +673,7 @@ public class KronoConfig {
                 .putBoolean("hideContactsTab", hideContactsTab)
                 .putBoolean("hideStories", hideStories)
                 .putBoolean("showIdAndDc", showIdAndDc)
+                .putBoolean("monetCustomThemesAccent", monetCustomThemesAccent)
                 .putInt("glassMode", glassMode)
                 .putBoolean("glassOnSettingsBar", glassOnSettingsBar)
                 .putBoolean("glassOnSearchBars", glassOnSearchBars)
@@ -765,6 +775,7 @@ public class KronoConfig {
         map.put("hideContactsTab", hideContactsTab);
         map.put("hideStories", hideStories);
         map.put("showIdAndDc", showIdAndDc);
+        map.put("monetCustomThemesAccent", monetCustomThemesAccent);
         map.put("glassMode", glassMode);
         map.put("glassOnSettingsBar", glassOnSettingsBar);
         map.put("glassOnSearchBars", glassOnSearchBars);
@@ -1007,6 +1018,17 @@ public class KronoConfig {
     public static synchronized void setSmoothSplashAnimation(boolean value) {
         loadConfig();
         smoothSplashAnimation = value;
+        saveConfig();
+    }
+
+    public static boolean isMonetCustomThemesAccent() {
+        loadConfig();
+        return monetCustomThemesAccent;
+    }
+
+    public static synchronized void setMonetCustomThemesAccent(boolean value) {
+        loadConfig();
+        monetCustomThemesAccent = value;
         saveConfig();
     }
 

@@ -424,9 +424,11 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
 
         instance = this;
+        org.telegram.messenger.MonetHelper.updateLiveContext(this);
         ApplicationLoader.postInitApplication();
         AndroidUtilities.checkDisplaySize(this, getResources().getConfiguration());
         currentAccount = UserConfig.selectedAccount;
+        registerMonetWallpaperListener();
         if (BuildVars.DEBUG_VERSION || BuildVars.DEBUG_PRIVATE_VERSION) {
             registerDebugThemeReceiver();
         }
@@ -7047,6 +7049,68 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
     }
 
+    private Object monetWallpaperColorsListener;
+    private final Runnable monetDelayedRefreshRunnable = () -> {
+        if (!isDestroyed() && !isFinishing()) {
+            Theme.refreshMonetThemeIfChanged(this, false);
+        }
+    };
+
+    private void registerMonetWallpaperListener() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || monetWallpaperColorsListener != null) {
+            return;
+        }
+        try {
+            android.app.WallpaperManager wm = android.app.WallpaperManager.getInstance(this);
+            if (wm != null) {
+                android.app.WallpaperManager.OnColorsChangedListener listener = (colors, which) -> {
+                    AndroidUtilities.cancelRunOnUIThread(monetDelayedRefreshRunnable);
+                    AndroidUtilities.runOnUIThread(monetDelayedRefreshRunnable, 280);
+                };
+                wm.addOnColorsChangedListener(listener, new android.os.Handler(android.os.Looper.getMainLooper()));
+                monetWallpaperColorsListener = listener;
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void unregisterMonetWallpaperListener() {
+        AndroidUtilities.cancelRunOnUIThread(monetDelayedRefreshRunnable);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && monetWallpaperColorsListener instanceof android.app.WallpaperManager.OnColorsChangedListener) {
+            try {
+                android.app.WallpaperManager wm = android.app.WallpaperManager.getInstance(this);
+                if (wm != null) {
+                    wm.removeOnColorsChangedListener((android.app.WallpaperManager.OnColorsChangedListener) monetWallpaperColorsListener);
+                }
+            } catch (Throwable ignored) {
+            }
+            monetWallpaperColorsListener = null;
+        }
+    }
+
+    public void onMonetPaletteRefreshed() {
+        if (isDestroyed() || isFinishing()) {
+            return;
+        }
+        try {
+            ThemeBind.updateAll();
+            if (drawerLayoutContainer != null) {
+                invalidateCachedViews(drawerLayoutContainer);
+            }
+            notifyThemeColorsChanged();
+            if (actionBarLayout != null) {
+                actionBarLayout.rebuildFragments(INavigationLayout.REBUILD_FLAG_REBUILD_LAST);
+            }
+            if (AndroidUtilities.isTablet() && rightActionBarLayout != null) {
+                rightActionBarLayout.rebuildFragments(INavigationLayout.REBUILD_FLAG_REBUILD_LAST);
+            }
+            setTaskDescription(new ActivityManager.TaskDescription(null, null, Theme.getColor(Theme.key_actionBarDefault) | 0xff000000));
+            checkSystemBarColors(false, true, !isNavigationBarColorFrozen && (actionBarLayout == null || !actionBarLayout.isTransitionAnimationInProgress()));
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
     /** onThemeColorsChanged() of every fragment in every navigation layout (ThemeBind / Colorable are updated separately) */
     public void notifyThemeColorsChanged() {
         for (INavigationLayout layout : new INavigationLayout[] { actionBarLayout, layersActionBarLayout, rightActionBarLayout }) {
@@ -7278,6 +7342,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             unregisterReceiver(debugThemeReceiver);
             debugThemeReceiver = null;
         }
+        unregisterMonetWallpaperListener();
 
         if (activeInstanceCount == 0) {
             onDestroyStaticResources();
@@ -7400,6 +7465,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         if (Theme.selectedAutoNightType == Theme.AUTO_NIGHT_TYPE_SYSTEM) {
             Theme.checkAutoNightThemeConditions();
         }
+        Theme.refreshMonetThemeIfChanged(this, false);
         LocationController.onAppResumed();
         checkWasMutedByAdmin(true);
         //FileLog.d("UI resume time = " + (SystemClock.elapsedRealtime() - ApplicationLoader.startTime));
@@ -7592,6 +7658,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
         if (Theme.selectedAutoNightType == Theme.AUTO_NIGHT_TYPE_SYSTEM) {
             Theme.checkAutoNightThemeConditions();
+        }
+        if (!Theme.refreshMonetThemeIfChanged(this, false)) {
+            AndroidUtilities.cancelRunOnUIThread(monetDelayedRefreshRunnable);
+            AndroidUtilities.runOnUIThread(monetDelayedRefreshRunnable, 220);
         }
     }
 

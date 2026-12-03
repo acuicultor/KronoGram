@@ -11777,6 +11777,12 @@
     <string name="KronoMonetLight">Monet Light (Dynamic light)</string>
     <string name="KronoMonetDark">Monet Dark (Dynamic dark)</string>
     <string name="KronoMonetAmoled">Monet AMOLED (Pure black)</string>
+    <string name="KronoMonetCustomAccent">Dynamic Monet accent</string>
+    <string name="KronoMonetCustomAccentDesc">Applies the system Material You accent to any custom or standard theme and updates it automatically</string>
+    <string name="KronoMonetCustomAccentEnabled">Dynamic Monet accent enabled</string>
+    <string name="KronoMonetCustomAccentDisabled">Dynamic Monet accent disabled</string>
+    <string name="KronoThemeEditorMonetAutoOn">Auto Monet accent: ON</string>
+    <string name="KronoThemeEditorMonetAutoOff">Auto Monet accent: OFF</string>
     <string name="KronoThemeApplied">Theme applied: %1$s</string>
     <string name="KronoThemeLoadFailed">Could not load theme %1$s</string>
     <string name="KronoDefault">Default</string>

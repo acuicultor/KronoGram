@@ -6268,6 +6268,12 @@ public class Theme {
         if (accent != null) {
             gradientIcons = accent.fillAccentColors(currentColorsNoAccent, colors);
         }
+        if (org.telegram.messenger.KronoConfig.isMonetCustomThemesAccent() && !isBuiltInMonetTheme(currentTheme)) {
+            applyMonetDynamicAccentOverlay(colors, currentTheme.isDark());
+            org.telegram.messenger.MonetHelper.markCurrentPaletteApplied(null);
+        } else if (isBuiltInMonetTheme(currentTheme)) {
+            org.telegram.messenger.MonetHelper.markCurrentPaletteApplied(null);
+        }
         applyCalculatedTableColors(currentColorsNoAccent, colors, currentTheme.isDark());
         applyCalculatedArticleCodeColors(currentColorsNoAccent, colors, currentTheme.isDark());
         shouldDrawGradientIcons = gradientIcons;
@@ -6282,6 +6288,235 @@ public class Theme {
         applyChatTheme(false, bg);
         boolean checkNavigationBarColor = !hasPreviousTheme;
         AndroidUtilities.runOnUIThread(() -> NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewTheme, false, checkNavigationBarColor));
+    }
+
+    public static boolean isBuiltInMonetTheme(ThemeInfo themeInfo) {
+        if (themeInfo == null) {
+            return false;
+        }
+        if ("Monet Light".equals(themeInfo.name)
+                || "Monet Dark".equals(themeInfo.name)
+                || "Monet AMOLED".equals(themeInfo.name)) {
+            return true;
+        }
+        return themeInfo.assetName != null && themeInfo.assetName.startsWith("monet_");
+    }
+
+    private static boolean hasMonetTokensInThemeFile(ThemeInfo themeInfo) {
+        if (themeInfo == null || themeInfo.pathToFile == null) {
+            return false;
+        }
+        File file = new File(themeInfo.pathToFile);
+        if (!file.exists() || !file.isFile()) {
+            return false;
+        }
+        FileInputStream stream = null;
+        try {
+            stream = new FileInputStream(file);
+            java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(stream));
+            String line;
+            int linesRead = 0;
+            while ((line = reader.readLine()) != null && linesRead < 2500) {
+                linesRead++;
+                if (line.startsWith("WPS")) {
+                    break;
+                }
+                int idx = line.indexOf('=');
+                if (idx > 0 && idx < line.length() - 1) {
+                    String param = line.substring(idx + 1).trim();
+                    if (org.telegram.messenger.MonetHelper.isMonetColor(param)) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            try {
+                if (stream != null) {
+                    stream.close();
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return false;
+    }
+
+    private static void applyMonetDynamicAccentOverlay(SparseIntArray colors, boolean isDark) {
+        if (colors == null) {
+            return;
+        }
+        final int accentPrimary = org.telegram.messenger.MonetHelper.getColor(isDark ? "a1_200" : "a1_600");
+        final int accentControl = org.telegram.messenger.MonetHelper.getColor(isDark ? "a1_300" : "a1_600");
+        final int accentControlPressed = org.telegram.messenger.MonetHelper.getColor(isDark ? "a1_400" : "a1_700");
+        final int onAccent = org.telegram.messenger.MonetHelper.getColor(isDark ? "a1_900" : "a1_0");
+        final int switchTrack = ColorUtils.setAlphaComponent(accentPrimary, isDark ? 0x80 : 0x70);
+        final int outBubble = org.telegram.messenger.MonetHelper.getColor(isDark ? "a1_800" : "a1_100");
+        final int outBubbleSelected = org.telegram.messenger.MonetHelper.getColor(isDark ? "a1_700" : "a1_200");
+        final int outBubbleText = org.telegram.messenger.MonetHelper.getColor(isDark ? "n1_50" : "a1_900");
+        final int outBubbleCheck = org.telegram.messenger.MonetHelper.getColor(isDark ? "a1_200" : "a1_700");
+
+        // Tabs, glass tabs & profile accents
+        colors.put(key_actionBarTabActiveText, accentPrimary);
+        colors.put(key_actionBarTabLine, accentPrimary);
+        colors.put(key_actionBarTabSelector, ColorUtils.setAlphaComponent(accentPrimary, 0x2E));
+        colors.put(key_glass_tabSelected, accentPrimary);
+        colors.put(key_glass_tabSelectedText, accentPrimary);
+        colors.put(key_profile_tabSelectedText, accentPrimary);
+        colors.put(key_profile_tabSelectedLine, accentPrimary);
+        colors.put(key_profile_actionIcon, accentPrimary);
+
+        // Window / Settings headers, values, buttons & links
+        colors.put(key_windowBackgroundWhiteBlueHeader, accentPrimary);
+        colors.put(key_windowBackgroundWhiteBlueText, accentPrimary);
+        colors.put(key_windowBackgroundWhiteBlueText2, accentPrimary);
+        colors.put(key_windowBackgroundWhiteBlueText3, accentPrimary);
+        colors.put(key_windowBackgroundWhiteBlueText4, accentPrimary);
+        colors.put(key_windowBackgroundWhiteBlueText5, accentPrimary);
+        colors.put(key_windowBackgroundWhiteBlueText6, accentPrimary);
+        colors.put(key_windowBackgroundWhiteBlueText7, accentPrimary);
+        colors.put(key_windowBackgroundWhiteBlueButton, accentPrimary);
+        colors.put(key_windowBackgroundWhiteBlueIcon, accentPrimary);
+        colors.put(key_windowBackgroundWhiteValueText, accentPrimary);
+        colors.put(key_windowBackgroundWhiteLinkText, accentPrimary);
+
+        // Switches, checkboxes & radio buttons
+        colors.put(key_switchTrackChecked, switchTrack);
+        colors.put(key_switch2TrackChecked, switchTrack);
+        colors.put(key_switchTrackBlueChecked, accentControl);
+        colors.put(key_switchTrackBlueThumbChecked, onAccent);
+        colors.put(key_checkbox, accentControl);
+        colors.put(key_checkboxCheck, onAccent);
+        colors.put(key_checkboxSquareBackground, accentControl);
+        colors.put(key_checkboxSquareCheck, onAccent);
+        colors.put(key_radioBackgroundChecked, accentPrimary);
+        colors.put(key_dialogCheckboxSquareBackground, accentControl);
+        colors.put(key_dialogCheckboxSquareCheck, onAccent);
+        colors.put(key_dialogRoundCheckBox, accentControl);
+        colors.put(key_dialogRoundCheckBoxCheck, onAccent);
+        colors.put(key_dialogRadioBackgroundChecked, accentPrimary);
+
+        // Dialogs & action buttons
+        colors.put(key_dialogButton, accentPrimary);
+        colors.put(key_dialogTextBlue, accentPrimary);
+        colors.put(key_dialogTextBlue2, accentPrimary);
+        colors.put(key_dialogTextBlue4, accentPrimary);
+        colors.put(key_dialogTextLink, accentPrimary);
+        colors.put(key_featuredStickers_addButton, accentControl);
+        colors.put(key_featuredStickers_addButton2, accentControl);
+        colors.put(key_featuredStickers_addButtonPressed, accentControlPressed);
+        colors.put(key_featuredStickers_buttonText, onAccent);
+
+        // Chat list FAB, counters, badges & indicators
+        colors.put(key_chats_actionBackground, accentControl);
+        colors.put(key_chats_actionPressedBackground, accentControlPressed);
+        colors.put(key_chats_actionIcon, onAccent);
+        colors.put(key_chats_unreadCounter, accentControl);
+        colors.put(key_chats_unreadCounterText, onAccent);
+        colors.put(key_chats_tabUnreadActiveBackground, accentControl);
+        colors.put(key_chats_onlineCircle, accentPrimary);
+        colors.put(key_chats_pinnedIcon, accentPrimary);
+        colors.put(key_chats_sentCheck, accentPrimary);
+        colors.put(key_chats_sentReadCheck, accentPrimary);
+        colors.put(key_chats_verifiedBackground, accentControl);
+        colors.put(key_chats_verifiedCheck, onAccent);
+
+        // Chat links, composer, replies, outgoing bubbles & player progress
+        colors.put(key_chat_messageLinkIn, accentPrimary);
+        colors.put(key_chat_messageLinkOut, accentPrimary);
+        colors.put(key_chat_messagePanelSend, accentPrimary);
+        colors.put(key_chat_messagePanelVoiceBackground, accentControl);
+        colors.put(key_chat_inReplyLine, accentPrimary);
+        colors.put(key_chat_inReplyNameText, accentPrimary);
+        colors.put(key_chat_outReplyLine, accentPrimary);
+        colors.put(key_chat_outReplyLine2, accentPrimary);
+        colors.put(key_chat_outReplyNameText, accentPrimary);
+        colors.put(key_chat_outBubble, outBubble);
+        colors.put(key_chat_outBubbleSelected, outBubbleSelected);
+        colors.put(key_chat_outBubbleGradient1, outBubble);
+        colors.put(key_chat_outBubbleGradient2, outBubble);
+        colors.put(key_chat_outBubbleGradient3, outBubble);
+        colors.put(key_chat_messageTextOut, outBubbleText);
+        colors.put(key_chat_outSentCheck, outBubbleCheck);
+        colors.put(key_chat_outSentCheckSelected, outBubbleCheck);
+        colors.put(key_chat_outSentCheckRead, outBubbleCheck);
+        colors.put(key_chat_outSentCheckReadSelected, outBubbleCheck);
+        colors.put(key_player_progress, accentPrimary);
+    }
+
+    public static void updateMonetPreviewColors(Context context) {
+        if (themesDict == null) {
+            return;
+        }
+        ThemeInfo light = themesDict.get("Monet Light");
+        if (light != null) {
+            light.previewBackgroundColor = org.telegram.messenger.MonetHelper.getColor("n1_50", false, context);
+            light.previewInColor = org.telegram.messenger.MonetHelper.getColor("n1_10", false, context);
+            light.previewOutColor = org.telegram.messenger.MonetHelper.getColor("a1_600", false, context);
+        }
+        ThemeInfo dark = themesDict.get("Monet Dark");
+        if (dark != null) {
+            dark.previewBackgroundColor = org.telegram.messenger.MonetHelper.getColor("n1_900", false, context);
+            dark.previewInColor = org.telegram.messenger.MonetHelper.getColor("n1_800", false, context);
+            dark.previewOutColor = org.telegram.messenger.MonetHelper.getColor("a1_500", false, context);
+        }
+        ThemeInfo amoled = themesDict.get("Monet AMOLED");
+        if (amoled != null) {
+            amoled.previewBackgroundColor = org.telegram.messenger.MonetHelper.getColor("n1_1000", true, context);
+            amoled.previewInColor = org.telegram.messenger.MonetHelper.getColor("n1_900", true, context);
+            amoled.previewOutColor = org.telegram.messenger.MonetHelper.getColor("a1_500", true, context);
+        }
+    }
+
+    public static boolean refreshMonetThemeIfChanged(Context context, boolean force) {
+        org.telegram.messenger.MonetHelper.updateLiveContext(context);
+        boolean paletteChanged = org.telegram.messenger.MonetHelper.hasSystemPaletteChanged(context);
+        if (!force && !paletteChanged) {
+            return false;
+        }
+        org.telegram.messenger.MonetHelper.markCurrentPaletteApplied(context);
+        updateMonetPreviewColors(context);
+        if (paletteChanged) {
+            AndroidUtilities.runOnUIThread(() -> NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.themeListUpdated));
+        }
+
+        ThemeInfo active = getActiveTheme();
+        if (active == null) {
+            return false;
+        }
+        boolean usesMonetTokens = isBuiltInMonetTheme(active) || hasMonetTokensInThemeFile(active);
+        boolean usesDynamicAccent = org.telegram.messenger.KronoConfig.isMonetCustomThemesAccent() && !isBuiltInMonetTheme(active);
+        if (!usesMonetTokens && !usesDynamicAccent && !force) {
+            return false;
+        }
+
+        try {
+            if (usesMonetTokens) {
+                SparseIntArray reloaded = null;
+                if (active.assetName != null) {
+                    reloaded = getThemeFileValues(null, active.assetName, null);
+                } else if (active.pathToFile != null) {
+                    reloaded = getThemeFileValues(new File(active.pathToFile), null, null);
+                }
+                if (reloaded != null && reloaded.size() > 0) {
+                    currentColorsNoAccent = reloaded;
+                }
+            }
+            refreshThemeColors(true, false);
+            org.telegram.utils.glass.GlassEngine.refreshFromSettings();
+            AndroidUtilities.runOnUIThread(() -> {
+                try {
+                    ThemeBind.updateAll();
+                    if (LaunchActivity.instance != null && !LaunchActivity.instance.isDestroyed()) {
+                        LaunchActivity.instance.onMonetPaletteRefreshed();
+                    }
+                } catch (Throwable ignored) {
+                }
+            });
+            return true;
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return false;
+        }
     }
 
     public static boolean hasHue(int color) {
@@ -6953,7 +7188,18 @@ public class Theme {
         }
         ThemeAccent accent = currentTheme.getAccent(false);
         boolean useDefaultColors = currentTheme.firstAccentIsDefault && accent.id == DEFALT_THEME_ACCENT_ID;
-        SparseIntArray colorsMap = useDefaultColors ? null : currentColors;
+        SparseIntArray colorsMap;
+        if (useDefaultColors) {
+            colorsMap = null;
+        } else if (org.telegram.messenger.KronoConfig.isMonetCustomThemesAccent() && !isBuiltInMonetTheme(currentTheme) && currentColorsNoAccent != null) {
+            // Save the underlying theme colors without baking the temporary Dynamic Monet overlay into the .attheme file
+            colorsMap = currentColorsNoAccent.clone();
+            if (accent != null) {
+                accent.fillAccentColors(currentColorsNoAccent, colorsMap);
+            }
+        } else {
+            colorsMap = currentColors;
+        }
 
         StringBuilder result = new StringBuilder();
         if (!useDefaultColors) {
@@ -9320,8 +9566,14 @@ public class Theme {
 
         if (useDefault) {
             currentColors.delete(key);
+            if (currentColorsNoAccent != null) {
+                currentColorsNoAccent.delete(key);
+            }
         } else {
             currentColors.put(key, color);
+            if (currentColorsNoAccent != null) {
+                currentColorsNoAccent.put(key, color);
+            }
         }
 
         if (key == key_chat_selectedBackground) {

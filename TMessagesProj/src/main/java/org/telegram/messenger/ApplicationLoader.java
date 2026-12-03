@@ -451,6 +451,16 @@ public class ApplicationLoader extends Application {
             AndroidUtilities.checkDisplaySize(applicationContext, newConfig);
             VideoCapturerDevice.checkScreenCapturerSize();
             AndroidUtilities.resetTabletFlag();
+            android.content.Context monetCtx = org.telegram.ui.LaunchActivity.instance != null && !org.telegram.ui.LaunchActivity.instance.isDestroyed()
+                    ? org.telegram.ui.LaunchActivity.instance
+                    : applicationContext;
+            MonetHelper.updateLiveContext(monetCtx);
+            AndroidUtilities.runOnUIThread(() -> {
+                android.content.Context ctx = org.telegram.ui.LaunchActivity.instance != null && !org.telegram.ui.LaunchActivity.instance.isDestroyed()
+                        ? org.telegram.ui.LaunchActivity.instance
+                        : applicationContext;
+                org.telegram.ui.ActionBar.Theme.refreshMonetThemeIfChanged(ctx, false);
+            });
         } catch (Exception e) {
             e.printStackTrace();
         }
