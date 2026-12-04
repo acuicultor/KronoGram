@@ -1071,7 +1071,11 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     BulletinFactory.of(this).createSimpleBulletin(R.drawable.fingerprint, LocaleController.getString(R.string.KronoVaultNoBioDevice)).show();
                 } else {
                     Runnable toggleBio = () -> {
-                        KronoConfig.setHiddenUseBiometric(!KronoConfig.hiddenUseBiometric);
+                        boolean newVal = !KronoConfig.hiddenUseBiometric;
+                        KronoConfig.setHiddenUseBiometric(newVal);
+                        if (newVal) {
+                            KronoConfig.markHiddenBiometricConfirmed();
+                        }
                         if (listAdapter != null) {
                             if (hiddenVaultBiometricRow >= 0) {
                                 listAdapter.notifyItemChanged(hiddenVaultBiometricRow);
@@ -1095,20 +1099,62 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     }
                 }
             } else if (position == hiddenVaultMuteNotifRow) {
-                KronoConfig.setHiddenMuteNotifications(!KronoConfig.hiddenMuteNotifications);
-                if (view instanceof TextCheckCell) {
-                    ((TextCheckCell) view).setChecked(KronoConfig.hiddenMuteNotifications);
+                Runnable toggleMute = () -> {
+                    KronoConfig.setHiddenMuteNotifications(!KronoConfig.hiddenMuteNotifications);
+                    if (listAdapter != null && hiddenVaultMuteNotifRow >= 0) {
+                        listAdapter.notifyItemChanged(hiddenVaultMuteNotifRow);
+                    }
+                };
+                if (KronoHiddenLockHelper.isProtectionConfigured(getParentActivity())) {
+                    KronoHiddenLockHelper.authenticate(
+                            this,
+                            LocaleController.getString(R.string.KronoVaultTitle),
+                            LocaleController.getString(R.string.KronoVaultMuteNotif),
+                            true,
+                            toggleMute,
+                            null
+                    );
+                } else {
+                    toggleMute.run();
                 }
             } else if (position == hiddenVaultHideFolderChatsRow) {
-                KronoConfig.setHiddenHideFolderChatsEverywhere(!KronoConfig.hiddenHideFolderChatsEverywhere);
-                if (view instanceof TextCheckCell) {
-                    ((TextCheckCell) view).setChecked(KronoConfig.hiddenHideFolderChatsEverywhere);
+                Runnable toggleHideFolderChats = () -> {
+                    KronoConfig.setHiddenHideFolderChatsEverywhere(!KronoConfig.hiddenHideFolderChatsEverywhere);
+                    if (listAdapter != null && hiddenVaultHideFolderChatsRow >= 0) {
+                        listAdapter.notifyItemChanged(hiddenVaultHideFolderChatsRow);
+                    }
+                    getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
+                };
+                if (KronoHiddenLockHelper.isProtectionConfigured(getParentActivity())) {
+                    KronoHiddenLockHelper.authenticate(
+                            this,
+                            LocaleController.getString(R.string.KronoVaultTitle),
+                            LocaleController.getString(R.string.KronoVaultHideFolderChats),
+                            true,
+                            toggleHideFolderChats,
+                            null
+                    );
+                } else {
+                    toggleHideFolderChats.run();
                 }
-                getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
             } else if (position == hiddenVaultAutoLockRow) {
-                KronoConfig.setHiddenAutoLockOnBackground(!KronoConfig.hiddenAutoLockOnBackground);
-                if (view instanceof TextCheckCell) {
-                    ((TextCheckCell) view).setChecked(KronoConfig.hiddenAutoLockOnBackground);
+                Runnable toggleAutoLock = () -> {
+                    KronoConfig.setHiddenAutoLockOnBackground(!KronoConfig.hiddenAutoLockOnBackground);
+                    if (listAdapter != null && hiddenVaultAutoLockRow >= 0) {
+                        listAdapter.notifyItemChanged(hiddenVaultAutoLockRow);
+                    }
+                };
+                if (KronoHiddenLockHelper.isProtectionConfigured(getParentActivity())) {
+                    KronoHiddenLockHelper.authenticate(
+                            this,
+                            LocaleController.getString(R.string.KronoVaultTitle),
+                            LocaleController.getString(R.string.KronoVaultAutoLock),
+                            true,
+                            toggleAutoLock,
+                            null
+                    );
+                } else {
+                    toggleAutoLock.run();
                 }
             } else if (position == hidePhoneNumberRow) {
                 KronoConfig.setHidePhoneNumber(!KronoConfig.hidePhoneNumber);
@@ -1964,7 +2010,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         builder.setTitle(LocaleController.getString(R.string.KronoAiApiKey));
         builder.setView(container);
         builder.setPositiveButton(LocaleController.getString(R.string.Save), (dialog, which) -> {
-            KronoConfig.setAiApiKey(editText.getText().toString().trim());
+            boolean ok = KronoConfig.setAiApiKey(editText.getText().toString().trim());
+            if (!ok && getParentActivity() != null && fragmentView != null && BulletinFactory.canShowBulletin(this)) {
+                BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.KronoAiApiKeyEncryptError)).show();
+            }
             if (listAdapter != null && aiApiKeyRow >= 0) {
                 listAdapter.notifyItemChanged(aiApiKeyRow);
             }

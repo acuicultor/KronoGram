@@ -112,6 +112,7 @@ public class KronoConfig {
     public static int hiddenLockType = HIDDEN_LOCK_NONE;
     public static String hiddenLockHash = "";
     public static boolean hiddenUseBiometric = true;
+    public static boolean hiddenBiometricConfirmed = false;
     public static boolean hiddenMuteNotifications = true;
     public static boolean hiddenHideFolderChatsEverywhere = true;
     public static boolean hiddenAutoLockOnBackground = true;
@@ -411,6 +412,7 @@ public class KronoConfig {
         hiddenLockType = preferences.getInt("hiddenLockType", HIDDEN_LOCK_NONE);
         hiddenLockHash = preferences.getString("hiddenLockHash", "");
         hiddenUseBiometric = preferences.getBoolean("hiddenUseBiometric", true);
+        hiddenBiometricConfirmed = preferences.getBoolean("hiddenBiometricConfirmed", false);
         hiddenMuteNotifications = preferences.getBoolean("hiddenMuteNotifications", true);
         hiddenHideFolderChatsEverywhere = preferences.getBoolean("hiddenHideFolderChatsEverywhere", true);
         hiddenAutoLockOnBackground = preferences.getBoolean("hiddenAutoLockOnBackground", true);
@@ -468,9 +470,12 @@ public class KronoConfig {
             int savedLockType = hiddenLockType;
             String savedLockHash = hiddenLockHash;
             boolean savedUseBio = hiddenUseBiometric;
+            boolean savedBioConfirmed = hiddenBiometricConfirmed;
             boolean savedMuteNotif = hiddenMuteNotifications;
             boolean savedHideFolderChats = hiddenHideFolderChatsEverywhere;
             boolean savedAutoLock = hiddenAutoLockOnBackground;
+            int savedFailCount = prefs.getInt("hiddenLockFailCount", 0);
+            long savedLockUntilMs = prefs.getLong("hiddenLockUntilMs", 0L);
             final boolean hadMonetCustomAccent = monetCustomThemesAccent;
             java.util.Map<String, ?> all = prefs.getAll();
             SharedPreferences.Editor editor = prefs.edit();
@@ -480,9 +485,16 @@ public class KronoConfig {
                 editor.putInt("hiddenLockType", savedLockType);
                 editor.putString("hiddenLockHash", savedLockHash != null ? savedLockHash : "");
                 editor.putBoolean("hiddenUseBiometric", savedUseBio);
+                editor.putBoolean("hiddenBiometricConfirmed", savedBioConfirmed);
                 editor.putBoolean("hiddenMuteNotifications", savedMuteNotif);
                 editor.putBoolean("hiddenHideFolderChatsEverywhere", savedHideFolderChats);
                 editor.putBoolean("hiddenAutoLockOnBackground", savedAutoLock);
+                if (savedFailCount > 0) {
+                    editor.putInt("hiddenLockFailCount", savedFailCount);
+                }
+                if (savedLockUntilMs > 0L) {
+                    editor.putLong("hiddenLockUntilMs", savedLockUntilMs);
+                }
                 if (all != null) {
                     for (java.util.Map.Entry<String, ?> entry : all.entrySet()) {
                         String k = entry.getKey();
@@ -717,6 +729,7 @@ public class KronoConfig {
                 .putInt("hiddenLockType", hiddenLockType)
                 .putString("hiddenLockHash", hiddenLockHash != null ? hiddenLockHash : "")
                 .putBoolean("hiddenUseBiometric", hiddenUseBiometric)
+                .putBoolean("hiddenBiometricConfirmed", hiddenBiometricConfirmed)
                 .putBoolean("hiddenMuteNotifications", hiddenMuteNotifications)
                 .putBoolean("hiddenHideFolderChatsEverywhere", hiddenHideFolderChatsEverywhere)
                 .putBoolean("hiddenAutoLockOnBackground", hiddenAutoLockOnBackground)
@@ -913,7 +926,33 @@ public class KronoConfig {
     public static synchronized void setHiddenUseBiometric(boolean value) {
         loadConfig();
         hiddenUseBiometric = value;
+        if (!value) {
+            hiddenBiometricConfirmed = false;
+        }
         saveConfig();
+    }
+
+    public static synchronized void markHiddenBiometricConfirmed() {
+        loadConfig();
+        if (!hiddenBiometricConfirmed) {
+            hiddenBiometricConfirmed = true;
+            saveConfig();
+        }
+    }
+
+    public static synchronized boolean hasAnyHiddenContent() {
+        loadConfig();
+        for (int acc = 0; acc < UserConfig.MAX_ACCOUNT_COUNT; acc++) {
+            if (!getOrLoadHiddenDialogsLocked(acc).isEmpty() || !getOrLoadHiddenFiltersLocked(acc).isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static synchronized boolean isBiometricVaultProtectionActive() {
+        loadConfig();
+        return hiddenUseBiometric && (hiddenBiometricConfirmed || hasAnyHiddenContent());
     }
 
     public static synchronized void setHiddenMuteNotifications(boolean value) {
@@ -1513,24 +1552,92 @@ public class KronoConfig {
     }
 
     private static final String PBKDF2_PREFIX = "pbkdf2$";
+    private static final String PBKDF2_SHA1_PREFIX = "pbkdf2sha1$";
     private static final int PBKDF2_ITERATIONS = 100000;
     private static final int PBKDF2_KEY_BITS = 256;
+    private static final String PREF_HIDDEN_LOCK_FAIL_COUNT = "hiddenLockFailCount";
+    private static final String PREF_HIDDEN_LOCK_UNTIL_MS = "hiddenLockUntilMs";
+    private static final long MAX_VAULT_LOCKOUT_MS = 60_000L;
+
+    public static synchronized long getHiddenVaultLockoutRemainingMs() {
+        loadConfig();
+        if (preferences == null) {
+            return 0L;
+        }
+        long until = preferences.getLong(PREF_HIDDEN_LOCK_UNTIL_MS, 0L);
+        long now = System.currentTimeMillis();
+        if (until <= now) {
+            return 0L;
+        }
+        long remaining = until - now;
+        // Clamp against backwards system clock jumps so the user is never permanently locked out.
+        if (remaining > MAX_VAULT_LOCKOUT_MS * 2L) {
+            long clampedUntil = now + MAX_VAULT_LOCKOUT_MS;
+            preferences.edit().putLong(PREF_HIDDEN_LOCK_UNTIL_MS, clampedUntil).apply();
+            return MAX_VAULT_LOCKOUT_MS;
+        }
+        return remaining;
+    }
+
+    public static synchronized long recordHiddenVaultFailedAttempt() {
+        loadConfig();
+        if (preferences == null) {
+            return 0L;
+        }
+        int failCount = preferences.getInt(PREF_HIDDEN_LOCK_FAIL_COUNT, 0) + 1;
+        long cooldownMs = 0L;
+        if (failCount == 5) {
+            cooldownMs = 5_000L;
+        } else if (failCount == 6) {
+            cooldownMs = 15_000L;
+        } else if (failCount == 7) {
+            cooldownMs = 30_000L;
+        } else if (failCount >= 8) {
+            cooldownMs = MAX_VAULT_LOCKOUT_MS;
+        }
+        SharedPreferences.Editor editor = preferences.edit().putInt(PREF_HIDDEN_LOCK_FAIL_COUNT, failCount);
+        if (cooldownMs > 0L) {
+            editor.putLong(PREF_HIDDEN_LOCK_UNTIL_MS, System.currentTimeMillis() + cooldownMs);
+        }
+        editor.apply();
+        return cooldownMs;
+    }
+
+    public static synchronized void resetHiddenVaultFailedAttempts() {
+        loadConfig();
+        if (preferences != null) {
+            preferences.edit()
+                    .remove(PREF_HIDDEN_LOCK_FAIL_COUNT)
+                    .remove(PREF_HIDDEN_LOCK_UNTIL_MS)
+                    .apply();
+        }
+    }
 
     public static synchronized void setHiddenPasscode(int type, String rawSecret) {
         loadConfig();
         if (type == HIDDEN_LOCK_NONE || TextUtils.isEmpty(rawSecret)) {
             hiddenLockType = HIDDEN_LOCK_NONE;
             hiddenLockHash = "";
+            resetHiddenVaultFailedAttempts();
             saveConfig();
             return;
         }
         byte[] salt = new byte[16];
         Utilities.random.nextBytes(salt);
         String saltHex = Utilities.bytesToHex(salt);
-        String pbkdf2Hex = pbkdf2Hex(rawSecret, salt, PBKDF2_ITERATIONS);
+        String pbkdf2Hex = pbkdf2Hex(rawSecret, salt, PBKDF2_ITERATIONS, "PBKDF2WithHmacSHA256");
         if (!TextUtils.isEmpty(pbkdf2Hex)) {
             hiddenLockType = type;
             hiddenLockHash = PBKDF2_PREFIX + PBKDF2_ITERATIONS + "$" + saltHex + "$" + pbkdf2Hex;
+            resetHiddenVaultFailedAttempts();
+            saveConfig();
+            return;
+        }
+        String pbkdf2Sha1Hex = pbkdf2Hex(rawSecret, salt, PBKDF2_ITERATIONS, "PBKDF2WithHmacSHA1");
+        if (!TextUtils.isEmpty(pbkdf2Sha1Hex)) {
+            hiddenLockType = type;
+            hiddenLockHash = PBKDF2_SHA1_PREFIX + PBKDF2_ITERATIONS + "$" + saltHex + "$" + pbkdf2Sha1Hex;
+            resetHiddenVaultFailedAttempts();
             saveConfig();
             return;
         }
@@ -1538,6 +1645,7 @@ public class KronoConfig {
         if (!TextUtils.isEmpty(digestHex)) {
             hiddenLockType = type;
             hiddenLockHash = saltHex + ":" + digestHex;
+            resetHiddenVaultFailedAttempts();
             saveConfig();
         }
     }
@@ -1546,6 +1654,7 @@ public class KronoConfig {
         loadConfig();
         hiddenLockType = HIDDEN_LOCK_NONE;
         hiddenLockHash = "";
+        resetHiddenVaultFailedAttempts();
         saveConfig();
     }
 
@@ -1554,7 +1663,9 @@ public class KronoConfig {
         if (!hasHiddenPasscode() || TextUtils.isEmpty(input)) {
             return false;
         }
-        if (hiddenLockHash.startsWith(PBKDF2_PREFIX)) {
+        boolean isSha256Pbkdf2 = hiddenLockHash.startsWith(PBKDF2_PREFIX);
+        boolean isSha1Pbkdf2 = !isSha256Pbkdf2 && hiddenLockHash.startsWith(PBKDF2_SHA1_PREFIX);
+        if (isSha256Pbkdf2 || isSha1Pbkdf2) {
             String[] parts = hiddenLockHash.split("\\$");
             if (parts.length != 4) {
                 return false;
@@ -1572,8 +1683,14 @@ public class KronoConfig {
             if (salt == null || salt.length == 0) {
                 return false;
             }
-            String actualHex = pbkdf2Hex(input, salt, iterations);
-            return constantTimeEquals(actualHex, parts[3]);
+            String algo = isSha256Pbkdf2 ? "PBKDF2WithHmacSHA256" : "PBKDF2WithHmacSHA1";
+            String actualHex = pbkdf2Hex(input, salt, iterations, algo);
+            boolean matched = constantTimeEquals(actualHex, parts[3]);
+            if (matched && isSha1Pbkdf2 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                // Upgrade PBKDF2-SHA1 hash to PBKDF2-SHA256 on API 26+.
+                setHiddenPasscode(hiddenLockType, input);
+            }
+            return matched;
         }
         // Legacy SHA-256 format (saltHex:digestHex) — migrate silently on success
         int sep = hiddenLockHash.indexOf(':');
@@ -1601,11 +1718,11 @@ public class KronoConfig {
         return diff == 0;
     }
 
-    private static String pbkdf2Hex(String secret, byte[] salt, int iterations) {
+    private static String pbkdf2Hex(String secret, byte[] salt, int iterations, String algorithm) {
         try {
             PBEKeySpec spec = new PBEKeySpec(secret.toCharArray(), salt, iterations, PBKDF2_KEY_BITS);
             try {
-                SecretKeyFactory skf = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+                SecretKeyFactory skf = SecretKeyFactory.getInstance(algorithm);
                 byte[] derived = skf.generateSecret(spec).getEncoded();
                 return Utilities.bytesToHex(derived);
             } finally {
@@ -3308,17 +3425,26 @@ public class KronoConfig {
     private static final String AI_KEYSTORE_ALIAS = "krono_ai_api_key_v1";
     private static final String AI_KEY_ENC_PREFIX = "enc_v1$";
 
-    private static SecretKey getOrCreateAiSecretKey() throws Exception {
+    private static SecretKey getOrCreateAiSecretKey(boolean forceRegenerate) throws Exception {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
             return null;
         }
         KeyStore ks = KeyStore.getInstance(AI_KEYSTORE_PROVIDER);
         ks.load(null);
-        KeyStore.Entry existing = ks.getEntry(AI_KEYSTORE_ALIAS, null);
-        if (existing instanceof KeyStore.SecretKeyEntry) {
-            SecretKey key = ((KeyStore.SecretKeyEntry) existing).getSecretKey();
-            if (key != null) {
-                return key;
+        if (forceRegenerate) {
+            try {
+                if (ks.containsAlias(AI_KEYSTORE_ALIAS)) {
+                    ks.deleteEntry(AI_KEYSTORE_ALIAS);
+                }
+            } catch (Throwable ignore) {
+            }
+        } else {
+            KeyStore.Entry existing = ks.getEntry(AI_KEYSTORE_ALIAS, null);
+            if (existing instanceof KeyStore.SecretKeyEntry) {
+                SecretKey key = ((KeyStore.SecretKeyEntry) existing).getSecretKey();
+                if (key != null) {
+                    return key;
+                }
             }
         }
         KeyGenerator keyGen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, AI_KEYSTORE_PROVIDER);
@@ -3334,6 +3460,25 @@ public class KronoConfig {
         return keyGen.generateKey();
     }
 
+    private static String encryptAiApiKeyOnce(String plaintext, boolean forceRegenerate) throws Exception {
+        SecretKey secretKey = getOrCreateAiSecretKey(forceRegenerate);
+        if (secretKey == null) {
+            return null;
+        }
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey);
+        byte[] iv = cipher.getIV();
+        byte[] cipherBytes = cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8));
+        if (iv == null || iv.length == 0 || iv.length > 64) {
+            return null;
+        }
+        byte[] combined = new byte[1 + iv.length + cipherBytes.length];
+        combined[0] = (byte) iv.length;
+        System.arraycopy(iv, 0, combined, 1, iv.length);
+        System.arraycopy(cipherBytes, 0, combined, 1 + iv.length, cipherBytes.length);
+        return AI_KEY_ENC_PREFIX + Base64.encodeToString(combined, Base64.NO_WRAP);
+    }
+
     private static String encryptAiApiKey(String plaintext) {
         if (TextUtils.isEmpty(plaintext)) {
             return "";
@@ -3342,26 +3487,24 @@ public class KronoConfig {
             return plaintext;
         }
         try {
-            SecretKey secretKey = getOrCreateAiSecretKey();
-            if (secretKey == null) {
-                return plaintext;
+            String encrypted = encryptAiApiKeyOnce(plaintext, false);
+            if (!TextUtils.isEmpty(encrypted)) {
+                return encrypted;
             }
-            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.ENCRYPT_MODE, secretKey);
-            byte[] iv = cipher.getIV();
-            byte[] cipherBytes = cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8));
-            if (iv == null || iv.length == 0 || iv.length > 64) {
-                return plaintext;
-            }
-            byte[] combined = new byte[1 + iv.length + cipherBytes.length];
-            combined[0] = (byte) iv.length;
-            System.arraycopy(iv, 0, combined, 1, iv.length);
-            System.arraycopy(cipherBytes, 0, combined, 1 + iv.length, cipherBytes.length);
-            return AI_KEY_ENC_PREFIX + Base64.encodeToString(combined, Base64.NO_WRAP);
         } catch (Throwable e) {
             FileLog.e(e);
-            return plaintext;
         }
+        // Retry once by regenerating a fresh Android Keystore AES-256-GCM key.
+        try {
+            String encrypted = encryptAiApiKeyOnce(plaintext, true);
+            if (!TextUtils.isEmpty(encrypted)) {
+                return encrypted;
+            }
+        } catch (Throwable retryErr) {
+            FileLog.e(retryErr);
+        }
+        // Fail closed on API 23+: never silently persist API keys in plaintext.
+        return null;
     }
 
     private static String decryptAiApiKey(String stored) {
@@ -3433,7 +3576,7 @@ public class KronoConfig {
         String plain = stored.trim();
         if (!TextUtils.isEmpty(plain) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             String encrypted = encryptAiApiKey(plain);
-            if (encrypted.startsWith(AI_KEY_ENC_PREFIX)) {
+            if (!TextUtils.isEmpty(encrypted) && encrypted.startsWith(AI_KEY_ENC_PREFIX)) {
                 SharedPreferences.Editor editor = preferences.edit().putString("aiApiKey_" + preset, encrypted);
                 if (fromLegacyKey) {
                     editor.remove("aiApiKey");
@@ -3444,19 +3587,28 @@ public class KronoConfig {
         return plain;
     }
 
-    public static synchronized void setAiApiKey(String apiKey) {
+    public static synchronized boolean setAiApiKey(String apiKey) {
         loadConfig();
         String trimmed = apiKey != null ? apiKey.trim() : "";
         if (preferences != null) {
             SharedPreferences.Editor editor = preferences.edit();
             if (TextUtils.isEmpty(trimmed)) {
                 editor.remove("aiApiKey_" + aiProviderPreset);
+                editor.remove("aiApiKey");
+                editor.apply();
+                return true;
             } else {
-                editor.putString("aiApiKey_" + aiProviderPreset, encryptAiApiKey(trimmed));
+                String encrypted = encryptAiApiKey(trimmed);
+                if (TextUtils.isEmpty(encrypted)) {
+                    return false;
+                }
+                editor.putString("aiApiKey_" + aiProviderPreset, encrypted);
+                editor.remove("aiApiKey");
+                editor.apply();
+                return true;
             }
-            editor.remove("aiApiKey");
-            editor.apply();
         }
+        return false;
     }
 
     public static String getMaskedAiApiKey() {

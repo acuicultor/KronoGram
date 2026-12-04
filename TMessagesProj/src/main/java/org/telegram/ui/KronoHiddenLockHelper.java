@@ -1,8 +1,10 @@
 package org.telegram.ui;
 
 import android.app.Activity;
+import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.os.Build;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -27,6 +29,7 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.KronoConfig;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -59,9 +62,31 @@ public final class KronoHiddenLockHelper {
         }
     }
 
+    public static boolean canUseDeviceCredential(Context context) {
+        if (context == null) {
+            context = ApplicationLoader.applicationContext;
+        }
+        if (context == null) {
+            return false;
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                int res = BiometricManager.from(context).canAuthenticate(BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+                return res == BiometricManager.BIOMETRIC_SUCCESS;
+            }
+            KeyguardManager km = (KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE);
+            return km != null && km.isDeviceSecure();
+        } catch (Throwable t) {
+            FileLog.e(t);
+            return false;
+        }
+    }
+
     public static boolean isProtectionConfigured(Context context) {
         KronoConfig.loadConfig();
-        return KronoConfig.hasHiddenPasscode() || (KronoConfig.hiddenUseBiometric && canUseBiometrics(context));
+        return KronoConfig.hasHiddenPasscode()
+                || KronoConfig.isBiometricVaultProtectionActive()
+                || (KronoConfig.hiddenUseBiometric && canUseBiometrics(context));
     }
 
     public static void ensureProtectionConfigured(BaseFragment fragment, Runnable onReady) {
@@ -152,6 +177,8 @@ public final class KronoHiddenLockHelper {
 
         if (hasBio && activity instanceof FragmentActivity) {
             showBiometricPrompt((FragmentActivity) activity, title, subtitle, hasPass, () -> {
+                KronoConfig.markHiddenBiometricConfirmed();
+                KronoConfig.resetHiddenVaultFailedAttempts();
                 KronoConfig.setHiddenVaultUnlocked(true);
                 if (onSuccess != null) {
                     onSuccess.run();
@@ -165,8 +192,75 @@ public final class KronoHiddenLockHelper {
             }, onCancel);
         } else if (hasPass) {
             showVerifyPasscodeDialog(fragment, forceReauth, onSuccess, onCancel);
+        } else if (KronoConfig.isBiometricVaultProtectionActive()) {
+            // Fail-closed: vault was protected with biometrics-only, and biometrics is currently unavailable.
+            // Try OS device credential (screen lock PIN/pattern/password) if configured; never reset lock without auth.
+            if (activity instanceof FragmentActivity && canUseDeviceCredential(activity)) {
+                showDeviceCredentialPrompt((FragmentActivity) activity, title, subtitle, () -> {
+                    KronoConfig.resetHiddenVaultFailedAttempts();
+                    KronoConfig.setHiddenVaultUnlocked(true);
+                    if (onSuccess != null) {
+                        onSuccess.run();
+                    }
+                }, onCancel);
+            } else {
+                Toast.makeText(activity, LocaleController.getString(R.string.KronoVaultBioUnavailableFailClosed), Toast.LENGTH_LONG).show();
+                if (onCancel != null) {
+                    onCancel.run();
+                }
+            }
         } else if (onCancel != null) {
             onCancel.run();
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void showDeviceCredentialPrompt(FragmentActivity activity, String title, String subtitle, Runnable onSuccess, Runnable onCancel) {
+        try {
+            Executor executor = ContextCompat.getMainExecutor(activity);
+            BiometricPrompt prompt = new BiometricPrompt(activity, executor, new BiometricPrompt.AuthenticationCallback() {
+                @Override
+                public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
+                    if (errorCode != BiometricPrompt.ERROR_USER_CANCELED && errorCode != BiometricPrompt.ERROR_CANCELED) {
+                        String msg = !TextUtils.isEmpty(errString) ? errString.toString() : LocaleController.getString(R.string.KronoVaultBioUnavailableFailClosed);
+                        Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show();
+                    }
+                    if (onCancel != null) {
+                        onCancel.run();
+                    }
+                }
+
+                @Override
+                public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
+                    if (onSuccess != null) {
+                        onSuccess.run();
+                    }
+                }
+
+                @Override
+                public void onAuthenticationFailed() {
+                    // System screen lock handles retries.
+                }
+            });
+            BiometricPrompt.PromptInfo.Builder infoBuilder = new BiometricPrompt.PromptInfo.Builder()
+                    .setTitle(TextUtils.isEmpty(title) ? LocaleController.getString(R.string.KronoVaultTitle) : title)
+                    .setSubtitle(TextUtils.isEmpty(subtitle) ? LocaleController.getString(R.string.KronoVaultVerifySubtitle) : subtitle);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                infoBuilder.setAllowedAuthenticators(
+                        BiometricManager.Authenticators.BIOMETRIC_STRONG
+                                | BiometricManager.Authenticators.BIOMETRIC_WEAK
+                                | BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                );
+            } else {
+                infoBuilder.setDeviceCredentialAllowed(true);
+            }
+            prompt.authenticate(infoBuilder.build());
+        } catch (Throwable t) {
+            FileLog.e(t);
+            Toast.makeText(activity, LocaleController.getString(R.string.KronoVaultBioUnavailableFailClosed), Toast.LENGTH_LONG).show();
+            if (onCancel != null) {
+                onCancel.run();
+            }
         }
     }
 
@@ -313,22 +407,68 @@ public final class KronoHiddenLockHelper {
             return;
         }
 
+        final View posBtn = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+        final boolean[] verifying = new boolean[1];
+
+        long initialRemainingMs = KronoConfig.getHiddenVaultLockoutRemainingMs();
+        if (initialRemainingMs > 0L) {
+            int sec = Math.max(1, (int) Math.ceil(initialRemainingMs / 1000.0));
+            errorView.setText(LocaleController.formatString(R.string.KronoVaultLockedCooldown, sec));
+            errorView.setVisibility(View.VISIBLE);
+        }
+
         Runnable submitAction = () -> {
-            String value = editText.getText() != null ? editText.getText().toString() : "";
-            if (KronoConfig.verifyHiddenPasscode(value)) {
-                resolved[0] = true;
-                AndroidUtilities.hideKeyboard(editText);
-                dialog.dismiss();
-                KronoConfig.setHiddenVaultUnlocked(true);
-                if (onSuccess != null) {
-                    onSuccess.run();
-                }
-            } else {
-                errorView.setText(LocaleController.getString(isPin ? R.string.KronoWrongPin : R.string.KronoWrongPass));
-                errorView.setVisibility(View.VISIBLE);
-                editText.setText("");
-                AndroidUtilities.shakeView(editText);
+            if (verifying[0] || resolved[0]) {
+                return;
             }
+            long remainingMs = KronoConfig.getHiddenVaultLockoutRemainingMs();
+            if (remainingMs > 0L) {
+                int sec = Math.max(1, (int) Math.ceil(remainingMs / 1000.0));
+                errorView.setText(LocaleController.formatString(R.string.KronoVaultLockedCooldown, sec));
+                errorView.setVisibility(View.VISIBLE);
+                AndroidUtilities.shakeView(editText);
+                return;
+            }
+            final String value = editText.getText() != null ? editText.getText().toString() : "";
+            verifying[0] = true;
+            if (posBtn != null) {
+                posBtn.setEnabled(false);
+            }
+            Utilities.globalQueue.postRunnable(() -> {
+                final boolean matched = KronoConfig.verifyHiddenPasscode(value);
+                final long cooldownMs = matched ? 0L : KronoConfig.recordHiddenVaultFailedAttempt();
+                if (matched) {
+                    KronoConfig.resetHiddenVaultFailedAttempts();
+                }
+                AndroidUtilities.runOnUIThread(() -> {
+                    verifying[0] = false;
+                    if (posBtn != null) {
+                        posBtn.setEnabled(true);
+                    }
+                    if (resolved[0] || fragment.getParentActivity() == null || !dialog.isShowing()) {
+                        return;
+                    }
+                    if (matched) {
+                        resolved[0] = true;
+                        AndroidUtilities.hideKeyboard(editText);
+                        dialog.dismiss();
+                        KronoConfig.setHiddenVaultUnlocked(true);
+                        if (onSuccess != null) {
+                            onSuccess.run();
+                        }
+                    } else {
+                        if (cooldownMs > 0L) {
+                            int sec = Math.max(1, (int) Math.ceil(cooldownMs / 1000.0));
+                            errorView.setText(LocaleController.formatString(R.string.KronoVaultLockedCooldown, sec));
+                        } else {
+                            errorView.setText(LocaleController.getString(isPin ? R.string.KronoWrongPin : R.string.KronoWrongPass));
+                        }
+                        errorView.setVisibility(View.VISIBLE);
+                        editText.setText("");
+                        AndroidUtilities.shakeView(editText);
+                    }
+                });
+            });
         };
 
         editText.setOnEditorActionListener((v, actionId, event) -> {
@@ -339,7 +479,6 @@ public final class KronoHiddenLockHelper {
             return false;
         });
 
-        View posBtn = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
         if (posBtn != null) {
             posBtn.setOnClickListener(v -> submitAction.run());
         }
@@ -400,6 +539,7 @@ public final class KronoHiddenLockHelper {
             actions.add(() -> {
                 KronoConfig.clearHiddenPasscode();
                 KronoConfig.setHiddenUseBiometric(true);
+                KronoConfig.markHiddenBiometricConfirmed();
                 if (fragment.getParentActivity() != null && fragment.getFragmentView() != null && BulletinFactory.canShowBulletin(fragment)) {
                     BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(R.string.KronoBioEnabled)).show();
                 }
@@ -409,7 +549,7 @@ public final class KronoHiddenLockHelper {
             });
         }
 
-        if (hasPass || (bioAvailable && KronoConfig.hiddenUseBiometric)) {
+        if (hasPass || KronoConfig.hiddenUseBiometric) {
             labels.add(LocaleController.getString(R.string.KronoDisableLock));
             actions.add(() -> {
                 KronoConfig.clearHiddenPasscode();
@@ -520,8 +660,14 @@ public final class KronoHiddenLockHelper {
             return;
         }
 
+        final View posBtn = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+        final boolean[] saving = new boolean[1];
+
         Runnable saveAction = () -> {
-            String v1 = firstInput.getText() != null ? firstInput.getText().toString() : "";
+            if (saving[0] || saved[0]) {
+                return;
+            }
+            final String v1 = firstInput.getText() != null ? firstInput.getText().toString() : "";
             String v2 = confirmInput.getText() != null ? confirmInput.getText().toString() : "";
             if (v1.length() < 4) {
                 errorView.setText(LocaleController.getString(isPin ? R.string.KronoPinMinErr : R.string.KronoPassMinErr));
@@ -536,16 +682,30 @@ public final class KronoHiddenLockHelper {
                 AndroidUtilities.shakeView(confirmInput);
                 return;
             }
-            saved[0] = true;
-            KronoConfig.setHiddenPasscode(lockType, v1);
-            AndroidUtilities.hideKeyboard(confirmInput);
-            dialog.dismiss();
-            if (fragment.getParentActivity() != null && fragment.getFragmentView() != null && BulletinFactory.canShowBulletin(fragment)) {
-                BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(isPin ? R.string.KronoPinSaved : R.string.KronoPassSaved)).show();
+            saving[0] = true;
+            if (posBtn != null) {
+                posBtn.setEnabled(false);
             }
-            if (onUpdated != null) {
-                onUpdated.run();
-            }
+            Utilities.globalQueue.postRunnable(() -> {
+                KronoConfig.setHiddenPasscode(lockType, v1);
+                AndroidUtilities.runOnUIThread(() -> {
+                    saving[0] = false;
+                    saved[0] = true;
+                    AndroidUtilities.hideKeyboard(confirmInput);
+                    try {
+                        if (dialog.isShowing()) {
+                            dialog.dismiss();
+                        }
+                    } catch (Exception ignore) {
+                    }
+                    if (fragment.getParentActivity() != null && fragment.getFragmentView() != null && BulletinFactory.canShowBulletin(fragment)) {
+                        BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(isPin ? R.string.KronoPinSaved : R.string.KronoPassSaved)).show();
+                    }
+                    if (onUpdated != null) {
+                        onUpdated.run();
+                    }
+                });
+            });
         };
 
         confirmInput.setOnEditorActionListener((v, actionId, event) -> {
@@ -556,7 +716,6 @@ public final class KronoHiddenLockHelper {
             return false;
         });
 
-        View posBtn = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
         if (posBtn != null) {
             posBtn.setOnClickListener(v -> saveAction.run());
         }

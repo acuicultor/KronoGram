@@ -68,6 +68,7 @@ public final class KronoVoiceTranscriber {
     private static final String MODELS_ROOT_DIR = "vosk-models";
     private static final String READY_MARKER = ".ready";
     private static final long MAX_MODEL_EXTRACTED_BYTES = 256L * 1024L * 1024L;
+    private static final int MAX_MODEL_ZIP_ENTRIES = 512;
     private static final int MAX_AUDIO_STAGING_BYTES = 16 * 1024 * 1024;
     private static final int MAX_PLATFORM_IDLE_ITERATIONS = 5000;
 
@@ -639,9 +640,14 @@ public final class KronoVoiceTranscriber {
         String stripPrefix = expectedTopPrefix + "/";
         byte[] buffer = new byte[16384];
         long totalExtractedBytes = 0L;
+        int entryCount = 0;
         try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(new java.io.FileInputStream(zipFile), 32768))) {
             ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
+                entryCount++;
+                if (entryCount > MAX_MODEL_ZIP_ENTRIES) {
+                    throw new IOException(LocaleController.getString(R.string.KronoVoiceErrModelCorrupt));
+                }
                 String name = entry.getName();
                 if (TextUtils.isEmpty(name)) {
                     continue;

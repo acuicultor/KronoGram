@@ -49470,10 +49470,15 @@ public class ChatActivity extends BaseFragment implements
                     keys.get(which),
                     customInstrs.get(which),
                     kronoGetInsertComposerCallback()
-            ).show();
+            ).setSensitiveContent(kronoIsSensitiveChat()).show();
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         showDialog(builder.create());
+    }
+
+    private boolean kronoIsSensitiveChat() {
+        return currentEncryptedChat != null
+                || org.telegram.messenger.KronoConfig.isDialogOrFolderHidden(currentAccount, dialog_id);
     }
 
     private void kronoOpenAiSelectionMenu() {
@@ -49512,10 +49517,12 @@ public class ChatActivity extends BaseFragment implements
                 "summarize_chat",
                 null,
                 kronoGetInsertComposerCallback()
-        ).show();
+        ).setSensitiveContent(kronoIsSensitiveChat()).show();
     }
 
     private static final int KRONO_AI_MANY_UNREAD_CONFIRM_THRESHOLD = 500;
+    private static final int KRONO_AI_MAX_UNREAD_PAGES = 30;
+    private static final int KRONO_AI_MAX_UNREAD_MESSAGES = 3000;
 
     private void kronoOpenAiSummarizeChat() {
         if (getParentActivity() == null || kronoCheckAiPrivacyAndWarn()) {
@@ -49714,7 +49721,7 @@ public class ChatActivity extends BaseFragment implements
                     }
                 },
                 kronoGetInsertComposerCallback()
-        );
+        ).setSensitiveContent(kronoIsSensitiveChat());
         sheet.show();
 
         final ArrayList<MessageObject> collected = new ArrayList<>();
@@ -49726,6 +49733,7 @@ public class ChatActivity extends BaseFragment implements
                 (int) threadMessageId,
                 effectiveReadMaxId,
                 serverUnreadCount,
+                0,
                 0,
                 collected,
                 seenIds,
@@ -49743,13 +49751,14 @@ public class ChatActivity extends BaseFragment implements
             int effectiveReadMaxId,
             int serverUnreadCount,
             int offsetId,
+            int pageCount,
             ArrayList<MessageObject> collected,
             java.util.HashSet<Integer> seenIds,
             ArrayList<MessageObject> localFallback,
             java.util.concurrent.atomic.AtomicBoolean cancelled,
             int[] activeReqId
     ) {
-        if (cancelled.get() || sheet.isDismissedOrCancelled() || getParentActivity() == null) {
+        if (cancelled.get() || sheet.isDismissedOrCancelled() || isFinishing() || fragmentView == null || getParentActivity() == null) {
             return;
         }
         final org.telegram.tgnet.TLObject request;
@@ -49778,7 +49787,7 @@ public class ChatActivity extends BaseFragment implements
 
         activeReqId[0] = getConnectionsManager().sendRequest(request, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             activeReqId[0] = -1;
-            if (cancelled.get() || sheet.isDismissedOrCancelled() || getParentActivity() == null) {
+            if (cancelled.get() || sheet.isDismissedOrCancelled() || isFinishing() || fragmentView == null || getParentActivity() == null) {
                 return;
             }
             if (response instanceof TLRPC.messages_Messages) {
@@ -49825,7 +49834,8 @@ public class ChatActivity extends BaseFragment implements
                     if (msg.id > 0 && seenIds.add(msg.id)) {
                         MessageObject mo = new MessageObject(currentAccount, msg, usersMap, chatsMap, false, false);
                         collected.add(mo);
-                        if (effectiveReadMaxId == 0 && serverUnreadCount > 0 && collected.size() >= serverUnreadCount) {
+                        if (collected.size() >= KRONO_AI_MAX_UNREAD_MESSAGES
+                                || (effectiveReadMaxId == 0 && serverUnreadCount > 0 && collected.size() >= serverUnreadCount)) {
                             reachedBoundary = true;
                             break;
                         }
@@ -49835,6 +49845,8 @@ public class ChatActivity extends BaseFragment implements
                 sheet.updateLoadingStatus(LocaleController.formatString(R.string.KronoAiFetchingUnreadProgress, collected.size()));
 
                 boolean hasMorePages = !reachedBoundary
+                        && (pageCount + 1) < KRONO_AI_MAX_UNREAD_PAGES
+                        && collected.size() < KRONO_AI_MAX_UNREAD_MESSAGES
                         && batchSize > 0
                         && minIdInBatch != Integer.MAX_VALUE
                         && minIdInBatch != offsetId
@@ -49849,6 +49861,7 @@ public class ChatActivity extends BaseFragment implements
                             effectiveReadMaxId,
                             serverUnreadCount,
                             minIdInBatch,
+                            pageCount + 1,
                             collected,
                             seenIds,
                             localFallback,
@@ -49877,7 +49890,7 @@ public class ChatActivity extends BaseFragment implements
             java.util.HashSet<Integer> seenIds,
             ArrayList<MessageObject> localFallback
     ) {
-        if (sheet.isDismissedOrCancelled() || getParentActivity() == null) {
+        if (sheet.isDismissedOrCancelled() || isFinishing() || fragmentView == null || getParentActivity() == null) {
             return;
         }
         if (localFallback != null) {
@@ -49928,7 +49941,7 @@ public class ChatActivity extends BaseFragment implements
                 "summarize_chat",
                 null,
                 kronoGetInsertComposerCallback()
-        ).show();
+        ).setSensitiveContent(kronoIsSensitiveChat()).show();
     }
 
     private void kronoOpenAiComposer() {
@@ -49948,7 +49961,7 @@ public class ChatActivity extends BaseFragment implements
                 TextUtils.isEmpty(draft) ? "compose" : "proofread",
                 null,
                 kronoGetInsertComposerCallback()
-        ).show();
+        ).setSensitiveContent(kronoIsSensitiveChat()).show();
     }
 
     public void openAiSummarizeFromProfile() {

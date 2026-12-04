@@ -48,6 +48,7 @@ public final class KronoUpdater {
     private static final long AUTO_CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L;
     private static final int MAX_REDIRECTS = 5;
     private static final long MAX_APK_BYTES = 250L * 1024L * 1024L;
+    private static final int MAX_RELEASE_JSON_CHARS = 512 * 1024;
 
     private static final AtomicBoolean checking = new AtomicBoolean(false);
     private static final AtomicBoolean downloading = new AtomicBoolean(false);
@@ -151,10 +152,16 @@ public final class KronoUpdater {
                 return null;
             }
             StringBuilder sb = new StringBuilder();
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    sb.append(line);
+            char[] buf = new char[4096];
+            try (InputStreamReader reader = new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8)) {
+                int read;
+                while ((read = reader.read(buf)) != -1) {
+                    if (read > 0) {
+                        if (sb.length() + read > MAX_RELEASE_JSON_CHARS) {
+                            throw new java.io.IOException("Release metadata response too large");
+                        }
+                        sb.append(buf, 0, read);
+                    }
                 }
             }
             JSONObject obj = new JSONObject(sb.toString());

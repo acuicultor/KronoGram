@@ -280,7 +280,12 @@ public class KronoBackupActivity extends BaseFragment {
                     LocaleController.getString(R.string.KronoBackupSaveCloudBtn),
                     KronoBackupManager.BackupOptions.createDefault(),
                     null,
-                    this::performCloudUpload
+                    options -> runWithVaultAuthIfNeeded(
+                            this,
+                            options != null && options.includeHiddenVault,
+                            LocaleController.getString(R.string.KronoBackupCloudSave),
+                            () -> performCloudUpload(options)
+                    )
             );
         } else if (position == cloudRestoreRow) {
             performCloudDownloadAndRestore();
@@ -298,7 +303,12 @@ public class KronoBackupActivity extends BaseFragment {
                     LocaleController.getString(R.string.KronoBackupSendBtn),
                     KronoBackupManager.BackupOptions.createDefault(),
                     null,
-                    this::performSavedMessagesExport
+                    options -> runWithVaultAuthIfNeeded(
+                            this,
+                            options != null && options.includeHiddenVault,
+                            LocaleController.getString(R.string.KronoBackupSendSaved),
+                            () -> performSavedMessagesExport(options)
+                    )
             );
         } else if (position == exportFileRow) {
             showCategoryPickerDialog(
@@ -308,16 +318,43 @@ public class KronoBackupActivity extends BaseFragment {
                     LocaleController.getString(R.string.KronoBackupChooseLoc),
                     KronoBackupManager.BackupOptions.createDefault(),
                     null,
-                    options -> {
-                        pendingExportOptions = options;
-                        launchCreateDocumentPicker();
-                    }
+                    options -> runWithVaultAuthIfNeeded(
+                            this,
+                            options != null && options.includeHiddenVault,
+                            LocaleController.getString(R.string.KronoBackupExportTitle),
+                            () -> {
+                                pendingExportOptions = options;
+                                launchCreateDocumentPicker();
+                            }
+                    )
             );
         } else if (position == importFileRow) {
             launchOpenDocumentPicker();
         } else if (position == resetKronoRow) {
             showResetKronoDialog();
         }
+    }
+
+    private static void runWithVaultAuthIfNeeded(BaseFragment fragment, boolean requiresVaultAuth, String subtitle, Runnable action) {
+        if (action == null) {
+            return;
+        }
+        if (!requiresVaultAuth || !isFragmentAlive(fragment) || !KronoHiddenLockHelper.isProtectionConfigured(fragment.getParentActivity())) {
+            action.run();
+            return;
+        }
+        KronoHiddenLockHelper.authenticate(
+                fragment,
+                LocaleController.getString(R.string.KronoVaultTitle),
+                subtitle,
+                true,
+                () -> {
+                    if (isFragmentAlive(fragment)) {
+                        action.run();
+                    }
+                },
+                null
+        );
     }
 
     private boolean isFragmentAlive() {
@@ -511,17 +548,25 @@ public class KronoBackupActivity extends BaseFragment {
                 null,
                 true,
                 selected -> {
-                    KronoConfig.setCloudAutoBackupScope(
-                            selected.includeTelegramMain,
-                            selected.includeTelegramTheme,
-                            selected.includeTelegramNotifications,
-                            selected.includeHiddenVault
+                    boolean enablingVault = selected != null && selected.includeHiddenVault && !KronoConfig.cloudAutoIncludeVault;
+                    runWithVaultAuthIfNeeded(
+                            this,
+                            enablingVault,
+                            LocaleController.getString(R.string.KronoBackupAutoScopeTitle),
+                            () -> {
+                                KronoConfig.setCloudAutoBackupScope(
+                                        selected.includeTelegramMain,
+                                        selected.includeTelegramTheme,
+                                        selected.includeTelegramNotifications,
+                                        selected.includeHiddenVault
+                                );
+                                if (!isFragmentAlive()) return;
+                                if (listAdapter != null && cloudAutoScopeRow >= 0) {
+                                    listAdapter.notifyItemChanged(cloudAutoScopeRow);
+                                }
+                                BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(R.string.KronoBackupScopeUpdated)).show();
+                            }
                     );
-                    if (!isFragmentAlive()) return;
-                    if (listAdapter != null && cloudAutoScopeRow >= 0) {
-                        listAdapter.notifyItemChanged(cloudAutoScopeRow);
-                    }
-                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(R.string.KronoBackupScopeUpdated)).show();
                 }
         );
     }
@@ -673,26 +718,34 @@ public class KronoBackupActivity extends BaseFragment {
         builder.setView(container);
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         builder.setPositiveButton(LocaleController.getString(R.string.KronoReset), (dialog, which) -> {
-            KronoConfig.resetKronoDefaults(preserveVault[0]);
-            Theme.refreshThemeColors();
-            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewTheme, false, true);
-            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
-            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.contactsTabVisibleToggled);
-            NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogsNeedReload, true);
-            NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.mainUserInfoChanged);
-            NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogFiltersUpdated);
-            if (!isFragmentAlive()) return;
-            if (parentLayout != null) {
-                parentLayout.rebuildAllFragmentViews(false, false);
-            }
-            if (listAdapter != null) {
-                listAdapter.notifyDataSetChanged();
-            }
-            BulletinFactory.of(this).createSimpleBulletin(
-                    R.raw.contact_check,
-                    LocaleController.getString(R.string.KronoBackupResetDone),
-                    LocaleController.getString(R.string.KronoBackupResetRestartHint)
-            ).show();
+            final boolean keepVault = preserveVault[0];
+            runWithVaultAuthIfNeeded(
+                    this,
+                    !keepVault,
+                    LocaleController.getString(R.string.KronoBackupResetTitle),
+                    () -> {
+                        KronoConfig.resetKronoDefaults(keepVault);
+                        Theme.refreshThemeColors();
+                        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewTheme, false, true);
+                        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
+                        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.contactsTabVisibleToggled);
+                        NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogsNeedReload, true);
+                        NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.mainUserInfoChanged);
+                        NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogFiltersUpdated);
+                        if (!isFragmentAlive()) return;
+                        if (parentLayout != null) {
+                            parentLayout.rebuildAllFragmentViews(false, false);
+                        }
+                        if (listAdapter != null) {
+                            listAdapter.notifyDataSetChanged();
+                        }
+                        BulletinFactory.of(this).createSimpleBulletin(
+                                R.raw.contact_check,
+                                LocaleController.getString(R.string.KronoBackupResetDone),
+                                LocaleController.getString(R.string.KronoBackupResetRestartHint)
+                        ).show();
+                    }
+            );
         });
         AlertDialog alert = builder.create();
         showDialog(alert);
@@ -763,46 +816,51 @@ public class KronoBackupActivity extends BaseFragment {
                 defaults,
                 meta,
                 false,
-                chosen -> {
-                    if (!isFragmentAlive(fragment)) return;
-                    AlertDialog progress = new AlertDialog(fragment.getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
-                    progress.setCanCancel(false);
-                    fragment.showDialog(progress);
+                chosen -> runWithVaultAuthIfNeeded(
+                        fragment,
+                        chosen != null && chosen.includeHiddenVault,
+                        title,
+                        () -> {
+                            if (!isFragmentAlive(fragment)) return;
+                            AlertDialog progress = new AlertDialog(fragment.getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
+                            progress.setCanCancel(false);
+                            fragment.showDialog(progress);
 
-                    Utilities.globalQueue.postRunnable(() -> {
-                        try {
-                            KronoBackupManager.RestoreResult res = KronoBackupManager.applyBackup(account, parsed, chosen);
-                            AndroidUtilities.runOnUIThread(() -> {
+                            Utilities.globalQueue.postRunnable(() -> {
                                 try {
-                                    progress.dismiss();
-                                } catch (Exception ignore) {}
-                                if (onAfterRestore != null) {
-                                    onAfterRestore.run();
+                                    KronoBackupManager.RestoreResult res = KronoBackupManager.applyBackup(account, parsed, chosen);
+                                    AndroidUtilities.runOnUIThread(() -> {
+                                        try {
+                                            progress.dismiss();
+                                        } catch (Exception ignore) {}
+                                        if (onAfterRestore != null) {
+                                            onAfterRestore.run();
+                                        }
+                                        if (!isFragmentAlive(fragment)) return;
+                                        if (res.requiresRestart) {
+                                            showRestartPrompt(fragment, res);
+                                        } else {
+                                            String msg = LocaleController.formatString(R.string.KronoBackupRestoredCount, res.appliedKeysCount);
+                                            if (res.restoredVault) {
+                                                msg += LocaleController.getString(R.string.KronoBackupVaultPinKept);
+                                            }
+                                            BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, msg).show();
+                                        }
+                                    });
+                                } catch (Exception e) {
+                                    FileLog.e(e);
+                                    String errMsg = e.getMessage() != null ? e.getMessage() : LocaleController.getString(R.string.KronoBackupApplyErr);
+                                    AndroidUtilities.runOnUIThread(() -> {
+                                        try {
+                                            progress.dismiss();
+                                        } catch (Exception ignore) {}
+                                        if (!isFragmentAlive(fragment)) return;
+                                        BulletinFactory.of(fragment).createErrorBulletin(errMsg).show();
+                                    });
                                 }
-                                if (!isFragmentAlive(fragment)) return;
-                                if (res.requiresRestart) {
-                                    showRestartPrompt(fragment, res);
-                                } else {
-                                    String msg = LocaleController.formatString(R.string.KronoBackupRestoredCount, res.appliedKeysCount);
-                                    if (res.restoredVault) {
-                                        msg += LocaleController.getString(R.string.KronoBackupVaultPinKept);
-                                    }
-                                    BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, msg).show();
-                                }
-                            });
-                        } catch (Exception e) {
-                            FileLog.e(e);
-                            String errMsg = e.getMessage() != null ? e.getMessage() : LocaleController.getString(R.string.KronoBackupApplyErr);
-                            AndroidUtilities.runOnUIThread(() -> {
-                                try {
-                                    progress.dismiss();
-                                } catch (Exception ignore) {}
-                                if (!isFragmentAlive(fragment)) return;
-                                BulletinFactory.of(fragment).createErrorBulletin(errMsg).show();
                             });
                         }
-                    });
-                }
+                )
         );
     }
 
