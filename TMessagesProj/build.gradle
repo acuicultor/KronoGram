@@ -187,6 +187,7 @@ android {
             buildConfigField("boolean", "DEBUG_VERSION", "false")
             buildConfigField("boolean", "DEBUG_PRIVATE_VERSION", "false")
             buildConfigField("boolean", "BUNDLE", "false")
+            buildConfigField("boolean", "IS_PLAY_BUILD", "false")
 
             buildConfigField("int", "API_ID", "${resolvedApiId}")
             buildConfigField("String", "API_HASH", "\"${escapedApiHash}\"")
@@ -203,6 +204,7 @@ android {
             buildConfigField("boolean", "DEBUG_VERSION", "false")
             buildConfigField("boolean", "DEBUG_PRIVATE_VERSION", "false")
             buildConfigField("boolean", "BUNDLE", "false")
+            buildConfigField("boolean", "IS_PLAY_BUILD", "false")
 
             buildConfigField("int", "API_ID", "${resolvedApiId}")
             buildConfigField("String", "API_HASH", "\"${escapedApiHash}\"")

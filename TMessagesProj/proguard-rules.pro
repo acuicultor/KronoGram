@@ -104,8 +104,8 @@
 -keep class org.telegram.messenger.car.** { *; }
 -keep class androidx.car.app.** { *; }
 
-# Keep RecyclerListView and *Row field names on Settings fragments for scrollToFragmentRow reflection
--keepclassmembernames class * extends org.telegram.ui.ActionBar.BaseFragment {
+# Keep RecyclerListView and *Row fields on Settings fragments for scrollToFragmentRow reflection
+-keepclassmembers class * extends org.telegram.ui.ActionBar.BaseFragment {
     *** listView;
     int *Row;
     int badgeNumberSection;

@@ -12453,4 +12453,7 @@
     <string name="KronoAiErrUnauthorized">Invalid or unauthorized API key.</string>
     <string name="KronoAiErrRateLimit">Rate limit or free quota reached. Try again shortly or switch model/provider.</string>
     <string name="KronoAiErrNetwork">Connection error: %1$s</string>
+    <string name="KronoPrivacyPolicy">Privacy Policy</string>
+    <string name="KronoUpdatesInfoPlay">Updates for this edition are managed through Google Play.</string>
+    <string name="KronoApkInstallPlayDisabled">Installing APK files directly is disabled in the Google Play edition.</string>
 </resources>

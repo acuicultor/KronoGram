@@ -50,6 +50,7 @@ import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.SvgHelper;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
+import org.telegram.messenger.browser.Browser;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -113,6 +114,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int updatesHeaderRow = -1;
     private int checkUpdatesNowRow = -1;
     private int autoCheckUpdatesRow = -1;
+    private int privacyPolicyRow = -1;
     private int updatesInfoRow = -1;
 
     // Privacy section rows
@@ -381,6 +383,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "backupCategoryRow": return backupCategoryRow;
             case "checkUpdatesNowRow": return checkUpdatesNowRow;
             case "autoCheckUpdatesRow": return autoCheckUpdatesRow;
+            case "privacyPolicyRow": return privacyPolicyRow;
             // Privacy section
             case "ghostMasterRow": return ghostMasterRow;
             case "ghostDontReadMessagesRow": return ghostDontReadMessagesRow;
@@ -593,6 +596,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         updatesHeaderRow = -1;
         checkUpdatesNowRow = -1;
         autoCheckUpdatesRow = -1;
+        privacyPolicyRow = -1;
         updatesInfoRow = -1;
 
         ghostHeaderRow = -1;
@@ -746,7 +750,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             updatesDividerRow = rowCount++;
             updatesHeaderRow = rowCount++;
             checkUpdatesNowRow = rowCount++;
-            autoCheckUpdatesRow = rowCount++;
+            if (!KronoConfig.isPlayBuild()) {
+                autoCheckUpdatesRow = rowCount++;
+            }
+            privacyPolicyRow = rowCount++;
             updatesInfoRow = rowCount++;
         } else if (currentSection == SECTION_PRIVACY) {
             ghostHeaderRow = rowCount++;
@@ -772,15 +779,19 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             antiDeleteExcludeChannelsRow = rowCount++;
             saveEditHistoryRow = rowCount++;
             confirmBeforeCallRow = rowCount++;
-            unlimitedViewOnceRow = rowCount++;
-            viewOnceAllowSaveRow = rowCount++;
-            allowRestrictedContentBypassRow = rowCount++;
+            if (!KronoConfig.isPlayBuild()) {
+                unlimitedViewOnceRow = rowCount++;
+                viewOnceAllowSaveRow = rowCount++;
+                allowRestrictedContentBypassRow = rowCount++;
+            }
             privacyExtraInfoRow = rowCount++;
             telemetryHeaderRow = rowCount++;
             zeroTelemetryRow = rowCount++;
             blockTelegramTelemetryRow = rowCount++;
             disableFirebaseAnalyticsRow = rowCount++;
-            blockSponsoredMessagesRow = rowCount++;
+            if (!KronoConfig.isPlayBuild()) {
+                blockSponsoredMessagesRow = rowCount++;
+            }
             stripUrlTrackersRow = rowCount++;
             disableFirebasePushRow = rowCount++;
             telemetryInfoRow = rowCount++;
@@ -1026,6 +1037,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 KronoConfig.setAutoCheckUpdates(!KronoConfig.autoCheckUpdates);
                 if (view instanceof TextCheckCell) {
                     ((TextCheckCell) view).setChecked(KronoConfig.autoCheckUpdates);
+                }
+            } else if (position == privacyPolicyRow) {
+                if (getParentActivity() != null) {
+                    Browser.openUrl(getParentActivity(), KronoConfig.PRIVACY_POLICY_URL);
                 }
             } else if (position == ghostMasterRow) {
                 boolean newState = !KronoConfig.ghostMode;
@@ -2682,6 +2697,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         if (getParentActivity() == null) {
             return;
         }
+        if (KronoConfig.isPlayBuild()) {
+            openBatteryOptimizationSettings();
+            return;
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             try {
                 Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
@@ -2974,7 +2993,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == hideContactsTabRow || position == hideStoriesRow || position == showIdAndDcRow ||
                        position == disableTitleMarqueeRow || position == smoothSplashAnimationRow) {
                 return 2; // TextCheckCell
-            } else if (position == checkUpdatesNowRow ||
+            } else if (position == checkUpdatesNowRow || position == privacyPolicyRow ||
                        position == hiddenVaultOpenRow || position == hiddenVaultLockMethodRow ||
                        position == zeroTelemetryRow ||
                        position == openThemesRow || position == themeEditorRow || position == monetThemeRow || position == uiStyleRow ||
@@ -3099,7 +3118,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             } else if (type == 2) {
                 TextCheckCell checkCell = (TextCheckCell) holder.itemView;
                 if (position == autoCheckUpdatesRow) {
-                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoAutoCheckUpdates), LocaleController.getString(R.string.KronoAutoCheckUpdatesDesc), KronoConfig.autoCheckUpdates, true, false);
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoAutoCheckUpdates), LocaleController.getString(R.string.KronoAutoCheckUpdatesDesc), KronoConfig.autoCheckUpdates, true, true);
                 } else if (position == ghostMasterRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoGhostMaster), LocaleController.getString(R.string.KronoGhostMasterDesc), KronoConfig.ghostMode, true, true);
                 } else if (position == ghostDontReadMessagesRow) {
@@ -3133,7 +3152,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 } else if (position == saveEditHistoryRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoSaveEditHistory), LocaleController.getString(R.string.KronoSaveEditHistoryDesc), KronoConfig.saveEditHistory, true, true);
                 } else if (position == confirmBeforeCallRow) {
-                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoConfirmBeforeCall), LocaleController.getString(R.string.KronoConfirmBeforeCallDesc), KronoConfig.confirmBeforeCall, true, true);
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoConfirmBeforeCall), LocaleController.getString(R.string.KronoConfirmBeforeCallDesc), KronoConfig.confirmBeforeCall, true, !KronoConfig.isPlayBuild());
                 } else if (position == unlimitedViewOnceRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoUnlimitedViewOnce), LocaleController.getString(R.string.KronoUnlimitedViewOnceDesc), KronoConfig.unlimitedViewOnce, true, true);
                 } else if (position == viewOnceAllowSaveRow) {
@@ -3260,6 +3279,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 settingsCell.setAlpha(1.0f);
                 if (position == checkUpdatesNowRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoCheckUpdatesNow), "v" + org.telegram.messenger.BuildConfig.BUILD_VERSION_STRING_KRONO, true);
+                } else if (position == privacyPolicyRow) {
+                    settingsCell.setText(LocaleController.getString(R.string.KronoPrivacyPolicy), false);
                 } else if (position == hiddenVaultOpenRow) {
                     int chatsCount = KronoConfig.getHiddenDialogs(currentAccount).size();
                     int foldersCount = KronoConfig.getHiddenFilterIds(currentAccount).size();
@@ -3405,7 +3426,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             } else if (type == 4) {
                 TextInfoPrivacyCell infoCell = (TextInfoPrivacyCell) holder.itemView;
                 if (position == updatesInfoRow) {
-                    infoCell.setText(LocaleController.getString(R.string.KronoUpdatesInfo));
+                    infoCell.setText(LocaleController.getString(KronoConfig.isPlayBuild() ? R.string.KronoUpdatesInfoPlay : R.string.KronoUpdatesInfo));
                 } else if (position == ghostInfoRow) {
                     infoCell.setText(LocaleController.getString(R.string.KronoGhostInfo));
                 } else if (position == hiddenVaultInfoRow) {

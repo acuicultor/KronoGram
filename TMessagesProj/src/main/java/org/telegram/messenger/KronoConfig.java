@@ -44,6 +44,12 @@ import javax.crypto.spec.PBEKeySpec;
 
 public class KronoConfig {
 
+    public static final String PRIVACY_POLICY_URL = "https://acuicultor.github.io/KronoGram/privacy-policy.html";
+
+    public static boolean isPlayBuild() {
+        return BuildConfig.IS_PLAY_BUILD;
+    }
+
     private static final String PREFS_NAME = "kronoconfig";
     private static SharedPreferences preferences;
     private static volatile boolean loaded = false;
@@ -64,7 +70,7 @@ public class KronoConfig {
     public static volatile boolean saveEditHistory = false;
     public static boolean unlimitedViewOnce = false;
     public static boolean viewOnceAllowSaveAndScreenshots = false;
-    public static boolean allowRestrictedContentBypass = true;
+    public static boolean allowRestrictedContentBypass = !BuildConfig.IS_PLAY_BUILD;
     public static volatile boolean zeroTelemetry = false;
     public static volatile boolean blockTelegramTelemetry = false;
     public static volatile boolean disableFirebaseAnalytics = false;
@@ -265,21 +271,21 @@ public class KronoConfig {
         antiDeleteMessages = preferences.getBoolean("antiDeleteMessages", false);
         antiDeleteExcludeChannels = preferences.getBoolean("antiDeleteExcludeChannels", true);
         saveEditHistory = preferences.getBoolean("saveEditHistory", false);
-        unlimitedViewOnce = preferences.getBoolean("unlimitedViewOnce", false);
-        viewOnceAllowSaveAndScreenshots = preferences.getBoolean("viewOnceAllowSaveAndScreenshots", false);
-        allowRestrictedContentBypass = preferences.getBoolean("allowRestrictedContentBypass", true);
+        unlimitedViewOnce = !isPlayBuild() && preferences.getBoolean("unlimitedViewOnce", false);
+        viewOnceAllowSaveAndScreenshots = !isPlayBuild() && preferences.getBoolean("viewOnceAllowSaveAndScreenshots", false);
+        allowRestrictedContentBypass = !isPlayBuild() && preferences.getBoolean("allowRestrictedContentBypass", true);
         boolean legacyZeroTelemetry = preferences.getBoolean("zeroTelemetry", false);
         blockTelegramTelemetry = preferences.getBoolean("blockTelegramTelemetry", false) || legacyZeroTelemetry;
         disableFirebaseAnalytics = preferences.getBoolean("disableFirebaseAnalytics", false) || legacyZeroTelemetry;
-        blockSponsoredMessages = preferences.getBoolean("blockSponsoredMessages", false) || legacyZeroTelemetry;
+        blockSponsoredMessages = !isPlayBuild() && (preferences.getBoolean("blockSponsoredMessages", false) || legacyZeroTelemetry);
         stripUrlTrackers = preferences.getBoolean("stripUrlTrackers", false) || legacyZeroTelemetry;
-        zeroTelemetry = blockTelegramTelemetry && disableFirebaseAnalytics && blockSponsoredMessages && stripUrlTrackers;
+        zeroTelemetry = blockTelegramTelemetry && disableFirebaseAnalytics && stripUrlTrackers && (isPlayBuild() || blockSponsoredMessages);
         disableFirebasePush = preferences.getBoolean("disableFirebasePush", false);
         persistentForegroundService = preferences.getBoolean("persistentForegroundService", false);
         confirmBeforeCall = preferences.getBoolean("confirmBeforeCall", false);
         confirmSendStickersGifs = preferences.getBoolean("confirmSendStickersGifs", false);
         confirmSendVoice = preferences.getBoolean("confirmSendVoice", false);
-        autoCheckUpdates = preferences.getBoolean("autoCheckUpdates", false);
+        autoCheckUpdates = !isPlayBuild() && preferences.getBoolean("autoCheckUpdates", false);
 
         keepOriginalFilename = preferences.getBoolean("keepOriginalFilename", false);
         downloadSpeedBoost = preferences.getInt("downloadSpeedBoost", DOWNLOAD_SPEED_BOOST_OFF);
@@ -960,19 +966,19 @@ public class KronoConfig {
 
     public static synchronized void setUnlimitedViewOnce(boolean value) {
         loadConfig();
-        unlimitedViewOnce = value;
+        unlimitedViewOnce = !isPlayBuild() && value;
         saveConfig();
     }
 
     public static synchronized void setViewOnceAllowSaveAndScreenshots(boolean value) {
         loadConfig();
-        viewOnceAllowSaveAndScreenshots = value;
+        viewOnceAllowSaveAndScreenshots = !isPlayBuild() && value;
         saveConfig();
     }
 
     public static synchronized void setAllowRestrictedContentBypass(boolean value) {
         loadConfig();
-        allowRestrictedContentBypass = value;
+        allowRestrictedContentBypass = !isPlayBuild() && value;
         saveConfig();
     }
 
@@ -991,7 +997,7 @@ public class KronoConfig {
 
     public static synchronized void setBlockSponsoredMessages(boolean value) {
         loadConfig();
-        blockSponsoredMessages = value;
+        blockSponsoredMessages = !isPlayBuild() && value;
         syncZeroTelemetryMasterState();
     }
 
@@ -1117,7 +1123,7 @@ public class KronoConfig {
 
     public static synchronized void setAutoCheckUpdates(boolean value) {
         loadConfig();
-        autoCheckUpdates = value;
+        autoCheckUpdates = !isPlayBuild() && value;
         saveConfig();
     }
 
@@ -2010,7 +2016,7 @@ public class KronoConfig {
 
     public static boolean isAllowRestrictedContentBypass() {
         loadConfig();
-        return allowRestrictedContentBypass;
+        return !isPlayBuild() && allowRestrictedContentBypass;
     }
 
     public static boolean isFreeChatTranslation() {
@@ -2031,7 +2037,7 @@ public class KronoConfig {
         }
         blockTelegramTelemetry = enabled;
         disableFirebaseAnalytics = enabled;
-        blockSponsoredMessages = enabled;
+        blockSponsoredMessages = !isPlayBuild() && enabled;
         stripUrlTrackers = enabled;
         zeroTelemetry = enabled;
         saveConfig();
@@ -2049,13 +2055,13 @@ public class KronoConfig {
                     .remove("telemetryPrev_stripUrlTrackers")
                     .apply();
         }
-        zeroTelemetry = blockTelegramTelemetry && disableFirebaseAnalytics && blockSponsoredMessages && stripUrlTrackers;
+        zeroTelemetry = blockTelegramTelemetry && disableFirebaseAnalytics && stripUrlTrackers && (isPlayBuild() || blockSponsoredMessages);
         saveConfig();
     }
 
     public static boolean areAllTelemetryBlockersEnabled() {
         loadConfig();
-        return blockTelegramTelemetry && disableFirebaseAnalytics && blockSponsoredMessages && stripUrlTrackers;
+        return blockTelegramTelemetry && disableFirebaseAnalytics && stripUrlTrackers && (isPlayBuild() || blockSponsoredMessages);
     }
 
     public static boolean isBlockTelegramTelemetry() {
@@ -2070,7 +2076,7 @@ public class KronoConfig {
 
     public static boolean isBlockSponsoredMessages() {
         loadConfig();
-        return blockSponsoredMessages;
+        return !isPlayBuild() && blockSponsoredMessages;
     }
 
     public static boolean isStripUrlTrackers() {
@@ -2957,14 +2963,8 @@ public class KronoConfig {
                 conn.setReadTimeout(8000);
                 conn.setRequestProperty("User-Agent", "Mozilla/5.0");
                 if (conn.getResponseCode() == 200) {
-                    StringBuilder sb = new StringBuilder();
-                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-                        String line;
-                        while ((line = reader.readLine()) != null) {
-                            sb.append(line);
-                        }
-                    }
-                    JSONObject obj = new JSONObject(sb.toString());
+                    String bodyStr = readBoundedUtf8Response(conn.getInputStream());
+                    JSONObject obj = new JSONObject(bodyStr);
                     if (obj.has("translation")) {
                         combined.append(obj.getString("translation"));
                         continue;
@@ -3000,14 +3000,8 @@ public class KronoConfig {
                 os.write(body);
             }
             if (conn.getResponseCode() == 200) {
-                StringBuilder sb = new StringBuilder();
-                try (BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        sb.append(line);
-                    }
-                }
-                JSONObject obj = new JSONObject(sb.toString());
+                String bodyStr = readBoundedUtf8Response(conn.getInputStream());
+                JSONObject obj = new JSONObject(bodyStr);
                 JSONArray texts = obj.optJSONArray("text");
                 if (texts != null && texts.length() > 0) {
                     StringBuilder out = new StringBuilder();
@@ -3063,14 +3057,8 @@ public class KronoConfig {
             conn.setReadTimeout(8000);
             conn.setRequestProperty("User-Agent", "Mozilla/5.0");
             if (conn.getResponseCode() == 200) {
-                StringBuilder sb = new StringBuilder();
-                try (BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        sb.append(line);
-                    }
-                }
-                JSONArray root = new JSONArray(sb.toString());
+                String bodyStr = readBoundedUtf8Response(conn.getInputStream());
+                JSONArray root = new JSONArray(bodyStr);
                 JSONArray sentences = root.getJSONArray(0);
                 StringBuilder translated = new StringBuilder();
                 for (int i = 0; i < sentences.length(); i++) {
@@ -3089,6 +3077,27 @@ public class KronoConfig {
             }
         }
         return null;
+    }
+
+    private static final int MAX_TRANSLATE_RESPONSE_CHARS = 256 * 1024;
+
+    private static String readBoundedUtf8Response(java.io.InputStream is) throws Exception {
+        if (is == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+            char[] buf = new char[4096];
+            int n;
+            while ((n = reader.read(buf)) != -1) {
+                int remaining = MAX_TRANSLATE_RESPONSE_CHARS - sb.length();
+                if (remaining <= 0) {
+                    break;
+                }
+                sb.append(buf, 0, Math.min(n, remaining));
+            }
+        }
+        return sb.toString();
     }
 
     public static void translateWithSelectedEngine(String text, boolean isUrlEncoded, String fromLng, String toLng, Utilities.Callback2<String, Boolean> done) {

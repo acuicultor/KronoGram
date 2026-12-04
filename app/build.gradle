@@ -33,7 +33,7 @@ android {
             ]
         }
         jniLibs {
-            useLegacyPackaging = true
+            useLegacyPackaging = !gradle.startParameter.taskNames.any { it.toLowerCase(java.util.Locale.ROOT).contains("bundle") }
             pickFirsts += [
                 'lib/arm64-v8a/*.so',
                 'lib/armeabi-v7a/*.so'

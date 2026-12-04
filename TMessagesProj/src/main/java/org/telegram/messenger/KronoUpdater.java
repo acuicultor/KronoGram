@@ -75,7 +75,7 @@ public final class KronoUpdater {
     }
 
     public static void maybeAutoCheck(BaseFragment fragment) {
-        if (!KronoConfig.autoCheckUpdates || KronoConfig.areAllTelemetryBlockersEnabled()) {
+        if (KronoConfig.isPlayBuild() || !KronoConfig.autoCheckUpdates || KronoConfig.areAllTelemetryBlockersEnabled()) {
             return;
         }
         long now = System.currentTimeMillis();
@@ -88,6 +88,12 @@ public final class KronoUpdater {
 
     public static void checkForUpdates(BaseFragment fragment, boolean manual) {
         if (fragment == null || isActivityInvalid(fragment.getParentActivity())) {
+            return;
+        }
+        if (KronoConfig.isPlayBuild()) {
+            if (manual) {
+                Browser.openUrl(fragment.getParentActivity(), BuildVars.PLAYSTORE_APP_URL);
+            }
             return;
         }
         if (!checking.compareAndSet(false, true)) {
