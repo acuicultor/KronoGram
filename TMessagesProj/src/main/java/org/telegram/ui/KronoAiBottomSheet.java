@@ -3,9 +3,12 @@ package org.telegram.ui;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.ClipData;
+import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Typeface;
+import android.os.Build;
+import android.os.PersistableBundle;
 import android.os.SystemClock;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -87,9 +90,15 @@ public class KronoAiBottomSheet extends BottomSheet {
     private Runnable onCancelDeferredLoad;
     private boolean userScrolledUp = false;
     private boolean dismissed = false;
+    private boolean sensitiveContent = false;
     private long lastUiRenderMs = 0L;
     private long lastAutoScrollMs = 0L;
     private KronoAiManager.RequestHandle activeHandle;
+
+    public KronoAiBottomSheet setSensitiveContent(boolean sensitive) {
+        this.sensitiveContent = sensitive;
+        return this;
+    }
 
     public KronoAiBottomSheet(
             Context context,
@@ -330,7 +339,17 @@ public class KronoAiBottomSheet extends BottomSheet {
             if (!TextUtils.isEmpty(lastCompletedText)) {
                 ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
                 if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText("KronoGram AI", lastCompletedText));
+                    ClipData clip = ClipData.newPlainText("KronoGram AI", lastCompletedText);
+                    if (sensitiveContent && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                        PersistableBundle extras = new PersistableBundle();
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
+                        } else {
+                            extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+                        }
+                        clip.getDescription().setExtras(extras);
+                    }
+                    cm.setPrimaryClip(clip);
                     Toast.makeText(context, LocaleController.getString(R.string.TextCopied), Toast.LENGTH_SHORT).show();
                 }
             }

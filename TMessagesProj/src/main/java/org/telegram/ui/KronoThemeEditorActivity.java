@@ -1402,7 +1402,7 @@ public class KronoThemeEditorActivity extends BaseFragment {
             return;
         }
         Utilities.globalQueue.postRunnable(() -> {
-            File tempFile;
+            File tempFile = null;
             try {
                 String rawName = "Imported_" + (System.currentTimeMillis() % 100000);
                 String lastSeg = uri.getLastPathSegment();
@@ -1438,6 +1438,8 @@ public class KronoThemeEditorActivity extends BaseFragment {
                 final String finalName = rawName;
                 AndroidUtilities.runOnUIThread(() -> {
                     if (isFinishing() || fragmentView == null) {
+                        //noinspection ResultOfMethodCallIgnored
+                        readyFile.delete();
                         return;
                     }
                     try {
@@ -1459,6 +1461,8 @@ public class KronoThemeEditorActivity extends BaseFragment {
                                 LocaleController.formatString(R.string.KronoThemeEditorThemeImported, imported.name)
                         ).show();
                     } catch (Exception e) {
+                        //noinspection ResultOfMethodCallIgnored
+                        readyFile.delete();
                         FileLog.e(e);
                         BulletinFactory.of(this).createSimpleBulletin(
                                 R.drawable.msg_info,
@@ -1467,6 +1471,10 @@ public class KronoThemeEditorActivity extends BaseFragment {
                     }
                 });
             } catch (Exception e) {
+                if (tempFile != null && tempFile.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tempFile.delete();
+                }
                 FileLog.e(e);
                 AndroidUtilities.runOnUIThread(() -> {
                     if (isFinishing() || fragmentView == null) {

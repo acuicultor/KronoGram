@@ -606,13 +606,20 @@ public class KronoAiManager {
 
         if (chunks.size() == 1) {
             AiRequest req = buildMessageActionRequest(actionKey, chunks.get(0), customInstruction);
-            currentInner.set(getActiveProvider().streamCompletion(req, callback));
+            setInnerHandle(cancelled, currentInner, getActiveProvider().streamCompletion(req, callback));
             return composite;
         }
 
         final int originalTotal = chunks.size();
         runChunkedReducePass(new ArrayList<>(chunks), true, 0, originalTotal, actionKey, customInstruction, cancelled, currentInner, callback);
         return composite;
+    }
+
+    private static void setInnerHandle(AtomicBoolean cancelled, AtomicReference<RequestHandle> currentInner, RequestHandle handle) {
+        currentInner.set(handle);
+        if (cancelled.get() && handle != null) {
+            handle.cancel();
+        }
     }
 
     private static void runChunkedReducePass(
@@ -733,7 +740,7 @@ public class KronoAiManager {
                         }
                     }
                 });
-                currentInner.set(synthHandle);
+                setInnerHandle(cancelled, currentInner, synthHandle);
             }
 
             @Override
@@ -743,7 +750,7 @@ public class KronoAiManager {
                 }
             }
         });
-        currentInner.set(h);
+        setInnerHandle(cancelled, currentInner, h);
     }
 
     // ==================== OpenAI-Compatible Provider ====================
@@ -1161,16 +1168,16 @@ public class KronoAiManager {
         }
 
         private static String readStreamSafe(InputStream is, int maxChars) {
-            if (is == null) {
+            if (is == null || maxChars <= 0) {
                 return "";
             }
             StringBuilder sb = new StringBuilder();
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    sb.append(line).append('\n');
-                    if (sb.length() > maxChars) {
-                        break;
+            char[] buf = new char[4096];
+            try (InputStreamReader reader = new InputStreamReader(is, StandardCharsets.UTF_8)) {
+                int read;
+                while (sb.length() < maxChars && (read = reader.read(buf, 0, Math.min(buf.length, maxChars - sb.length()))) != -1) {
+                    if (read > 0) {
+                        sb.append(buf, 0, read);
                     }
                 }
             } catch (Throwable ignore) {

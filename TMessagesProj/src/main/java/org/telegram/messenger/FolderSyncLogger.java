@@ -125,8 +125,6 @@ public final class FolderSyncLogger {
             } else {
                 FileLog.d("[" + TAG + "] " + line);
             }
-        } else if (LEVEL_ERROR.equals(safeLevel)) {
-            Log.e(TAG, line);
         }
 
         getLogQueue().postRunnable(() -> appendLineToDisk(account, line));
@@ -378,25 +376,27 @@ public final class FolderSyncLogger {
                             sb.append("  [").append(i).append("] null\n");
                             continue;
                         }
+                        boolean isHidden = KronoConfig.isFilterHidden(account, f.id);
                         sb.append("  [").append(i).append("] id=").append(f.id)
                                 .append(" localId=").append(f.localId)
                                 .append(" ord=").append(f.order)
-                                .append(" name=\"").append(f.name).append("\"")
+                                .append(" name=\"").append(isHidden ? "[HIDDEN]" : f.name).append("\"")
                                 .append(" flags=").append(f.flags)
                                 .append(" always=").append(f.alwaysShow.size())
                                 .append(" never=").append(f.neverShow.size())
                                 .append(" pinned=").append(f.pinnedDialogs.size())
                                 .append(" dialogs=").append(f.dialogs.size())
                                 .append(" unread=").append(f.unreadCount)
-                                .append(" hidden=").append(KronoConfig.isFilterHidden(account, f.id))
+                                .append(" hidden=").append(isHidden)
                                 .append(" locked=").append(f.locked)
                                 .append('\n');
                     }
                 }
                 for (int s = 0; s < mc.selectedDialogFilter.length; s++) {
                     MessagesController.DialogFilter sel = mc.selectedDialogFilter[s];
+                    boolean selHidden = sel != null && KronoConfig.isFilterHidden(account, sel.id);
                     sb.append("selectedDialogFilter[").append(s).append("]=")
-                            .append(sel != null ? ("id=" + sel.id + " name=\"" + sel.name + "\"") : "null")
+                            .append(sel != null ? ("id=" + sel.id + " name=\"" + (selHidden ? "[HIDDEN]" : sel.name) + "\"") : "null")
                             .append('\n');
                 }
             }

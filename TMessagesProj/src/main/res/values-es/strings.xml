@@ -1664,6 +1664,9 @@
     <string name="KronoMismatchRetry">No coinciden, inténtalo de nuevo</string>
     <string name="KronoPinSaved">PIN guardado</string>
     <string name="KronoPassSaved">Contraseña guardada</string>
+    <string name="KronoVaultLockedCooldown">Demasiados intentos. Inténtalo en %1$d s</string>
+    <string name="KronoVaultBioUnavailableFailClosed">Biometría no disponible y no hay PIN/contraseña de respaldo ni bloqueo de pantalla del dispositivo. Reactiva la biometría en los ajustes del sistema para desbloquear la bóveda.</string>
+    <string name="KronoAiApiKeyEncryptError">No se pudo cifrar la clave API en Android Keystore. La clave no se guardó.</string>
     <string name="KronoBackupCloudHeader">Nube de Telegram</string>
     <string name="KronoBackupLocalHeader">Archivo local y Mensajes Guardados</string>
     <string name="KronoBackupResetHeader">Restablecimiento</string>

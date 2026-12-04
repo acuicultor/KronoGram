@@ -12024,6 +12024,9 @@
     <string name="KronoMismatchRetry">Do not match, try again</string>
     <string name="KronoPinSaved">PIN saved</string>
     <string name="KronoPassSaved">Password saved</string>
+    <string name="KronoVaultLockedCooldown">Too many attempts. Try again in %1$d s</string>
+    <string name="KronoVaultBioUnavailableFailClosed">Biometrics unavailable and no backup PIN/password or device screen lock is set. Re-enable biometrics in system settings to unlock the vault.</string>
+    <string name="KronoAiApiKeyEncryptError">Could not encrypt the API key in Android Keystore. Key was not saved.</string>
     <string name="KronoBackupCloudHeader">Telegram Cloud</string>
     <string name="KronoBackupLocalHeader">Local file &amp; Saved Messages</string>
     <string name="KronoBackupResetHeader">Reset</string>
