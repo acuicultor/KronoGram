@@ -259,19 +259,19 @@ KEY_PASSWORD="your_key_password" \
 ./gradlew assembleRelease
 ```
 
-To generate an Android App Bundle (`.aab`) for Google Play (with `arm64-v8a` + `armeabi-v7a` and ABI splits automatically disabled):
+To generate a **Google Play Store-compliant** Android App Bundle (`.aab`) using the dedicated **`play`** build type (which strips `REQUEST_INSTALL_PACKAGES`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, the GitHub APK self-updater, and Play-restricted toggles, with `arm64-v8a` + `armeabi-v7a` and uncompressed `.so` alignment for 16 KB page support):
 
 ```bash
 KEYSTORE_PATH="/absolute/path/to/your-keystore.jks" \
 STORE_PASSWORD="your_store_password" \
 KEY_ALIAS="your_key_alias" \
 KEY_PASSWORD="your_key_password" \
-./gradlew bundleRelease
+./gradlew bundlePlay
 ```
 
 Generated artifacts can be found in:
-- **APK:** `app/build/outputs/apk/release/`
-- **AAB:** `app/build/outputs/bundle/release/`
+- **APK (GitHub / direct):** `app/build/outputs/apk/release/`
+- **AAB (Google Play Store):** `app/build/outputs/bundle/play/`
 
 *(If `KEY_ALIAS` is omitted while `KEYSTORE_PATH` is set, it defaults to `"upload"`. Running `assembleRelease` without `KEYSTORE_PATH` falls back to the bundled `debug.keystore`. For CI/CD pipelines such as GitHub Actions, store `TELEGRAM_API_ID`, `TELEGRAM_API_HASH`, a Base64-encoded `google-services.json`, and your keystore secrets in Repository Secrets).*
 
@@ -301,6 +301,12 @@ Generated artifacts can be found in:
 - **[OpenStreetMap](https://www.openstreetmap.org/)** — Free, open map tiles powering KronoGram's built-in privacy-friendly map provider.
 - **[Lingva Translate](https://github.com/thedaviddelta/lingva-translate)** — Open-source privacy-respecting translation frontend.
 - **[JLaTeXMath](https://github.com/opencollab/jlatexmath) & [Markwon](https://github.com/noties/Markwon)** — Mathematical formula and rich text rendering support.
+
+---
+
+## Privacy Policy
+
+Read our full Privacy Policy in [PRIVACY_POLICY.en.md](PRIVACY_POLICY.en.md) ([Español](PRIVACY_POLICY.md)) or the web version (`docs/privacy-policy.html` / [GitHub Pages](https://acuicultor.github.io/KronoGram/privacy-policy.html?lang=en)).
 
 ---
 

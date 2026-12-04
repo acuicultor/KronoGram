@@ -259,19 +259,19 @@ KEY_PASSWORD="tu_key_password" \
 ./gradlew assembleRelease
 ```
 
-Para generar un Android App Bundle (`.aab`) para Google Play (con `arm64-v8a` y `armeabi-v7a`, desactivando splits automáticamente):
+Para generar un Android App Bundle (`.aab`) compatible con **Google Play Store** (usa el `buildType` **`play`**, que retira `REQUEST_INSTALL_PACKAGES`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, el auto-actualizador de APKs desde GitHub y las opciones incompatibles con Play, con `arm64-v8a` + `armeabi-v7a` y librerías `.so` alineadas para 16 KB):
 
 ```bash
 KEYSTORE_PATH="/ruta/absoluta/a/tu-keystore.jks" \
 STORE_PASSWORD="tu_store_password" \
 KEY_ALIAS="tu_key_alias" \
 KEY_PASSWORD="tu_key_password" \
-./gradlew bundleRelease
+./gradlew bundlePlay
 ```
 
 Los artefactos generados se ubican en:
-- **APK:** `app/build/outputs/apk/release/`
-- **AAB:** `app/build/outputs/bundle/release/`
+- **APK (GitHub / directo):** `app/build/outputs/apk/release/`
+- **AAB (Google Play Store):** `app/build/outputs/bundle/play/`
 
 *(Si omites `KEY_ALIAS`, se utilizará `"upload"` por defecto cuando `KEYSTORE_PATH` esté definido. Si ejecutas `assembleRelease` sin definir `KEYSTORE_PATH`, se utilizará el `debug.keystore` incluido como respaldo. En flujos de CI/CD como GitHub Actions, guarda `TELEGRAM_API_ID`, `TELEGRAM_API_HASH`, tu `google-services.json` codificado en Base64 y los datos del keystore en Repository Secrets).*
 
@@ -301,6 +301,12 @@ Los artefactos generados se ubican en:
 - **[OpenStreetMap](https://www.openstreetmap.org/)** — Cartografía abierta y gratuita utilizada por el proveedor de mapas integrado en KronoGram.
 - **[Lingva Translate](https://github.com/thedaviddelta/lingva-translate)** — Interfaz abierta de traducción respetuosa con la privacidad.
 - **[JLaTeXMath](https://github.com/opencollab/jlatexmath) & [Markwon](https://github.com/noties/Markwon)** — Soporte para renderizado de fórmulas matemáticas y texto enriquecido.
+
+---
+
+## Política de Privacidad
+
+Consulta nuestra Política de Privacidad completa en [PRIVACY_POLICY.md](PRIVACY_POLICY.md) ([English](PRIVACY_POLICY.en.md)) o en su versión web (`docs/privacy-policy.html` / [GitHub Pages](https://acuicultor.github.io/KronoGram/privacy-policy.html)).
 
 ---
 

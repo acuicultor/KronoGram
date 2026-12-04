@@ -2093,4 +2093,7 @@
     <string name="KronoAiErrUnauthorized">Clave API no válida o sin autorización.</string>
     <string name="KronoAiErrRateLimit">Límite de uso o cuota gratuita alcanzada. Inténtalo más tarde o cambia de modelo/proveedor.</string>
     <string name="KronoAiErrNetwork">Error de conexión: %1$s</string>
+    <string name="KronoPrivacyPolicy">Política de privacidad</string>
+    <string name="KronoUpdatesInfoPlay">Las actualizaciones de esta edición se gestionan a través de Google Play.</string>
+    <string name="KronoApkInstallPlayDisabled">La instalación directa de archivos APK está desactivada en la edición de Google Play.</string>
 </resources>

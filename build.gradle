@@ -37,6 +37,9 @@ subprojects {
                     play {
                         initWith release
                         matchingFallbacks = ['release']
+                        if (project.name == "TMessagesProj") {
+                            buildConfigField("boolean", "IS_PLAY_BUILD", "true")
+                        }
                     }
                 }
 

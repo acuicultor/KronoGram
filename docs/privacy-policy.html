@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KronoGram — Política de Privacidad / Privacy Policy</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --border: #e2e8f0;
+      --code-bg: #f1f5f9;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --surface: #111827;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --accent-soft: #0c4a6e;
+        --border: #1e293b;
+        --code-bg: #1e293b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+    }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 28px;
+      margin-bottom: 24px;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .brand {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+    .lang-switch {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .lang-switch button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lang-switch button.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .meta {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin: 6px 0 0;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 28px;
+      margin-bottom: 18px;
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 1.25rem;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    h3 {
+      font-size: 1.04rem;
+      margin: 18px 0 6px;
+    }
+    p, li { color: var(--text); }
+    ul, ol { padding-left: 20px; }
+    li { margin-bottom: 6px; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.88em;
+    }
+    .notice {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin: 14px 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.94rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 700; }
+    .hidden { display: none; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-top: 32px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="top-bar">
+        <h1 class="brand">KronoGram</h1>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button id="btn-es" class="active" type="button" onclick="setLang('es')">Español</button>
+          <button id="btn-en" type="button" onclick="setLang('en')">English</button>
+        </div>
+      </div>
+      <p class="meta" id="meta-es">
+        <strong>Política de Privacidad</strong> · Paquete: <code>com.rcuenca.kronogram</code> · Última actualización: 4 de diciembre de 2026<br />
+        Desarrollador: <strong>Ramón Cuenca (acuicultor)</strong> · Contacto: <a href="mailto:ramoncuenca4@gmail.com">ramoncuenca4@gmail.com</a>
+      </p>
+      <p class="meta hidden" id="meta-en">
+        <strong>Privacy Policy</strong> · Package: <code>com.rcuenca.kronogram</code> · Last updated: December 4, 2026<br />
+        Developer: <strong>Ramón Cuenca (acuicultor)</strong> · Contact: <a href="mailto:ramoncuenca4@gmail.com">ramoncuenca4@gmail.com</a>
+      </p>
+    </header>
+
+    <!-- SPANISH VERSION -->
+    <main id="content-es">
+      <section class="card">
+        <h2>1. Aviso importante y relación con Telegram</h2>
+        <div class="notice">
+          <strong>KronoGram</strong> es un cliente de mensajería independiente y de código abierto para Android basado en el código fuente oficial de Telegram bajo licencia <strong>GNU GPLv2</strong>. No está afiliado, patrocinado ni respaldado por Telegram FZ-LLC.
+        </div>
+        <p>KronoGram <strong>no dispone de servidores propios</strong> para recopilar, almacenar ni vender tus mensajes, contactos, archivos multimedia, claves API ni datos personales. Tampoco integra redes publicitarias propias y mantiene desactivada por configuración la analítica de Firebase y el ID de publicidad de Google.</p>
+      </section>
+
+      <section class="card">
+        <h2>2. Datos procesados localmente en tu dispositivo</h2>
+        <ul>
+          <li><strong>Preferencias y apariencia:</strong> temas <code>.attheme</code>, configuración de carpetas, favoritos y ajustes de interfaz.</li>
+          <li><strong>Baúl Oculto:</strong> lista local de chats/carpetas ocultos. El PIN o contraseña se almacena únicamente como derivado criptográfico con sal (<code>PBKDF2-HMAC-SHA256</code>), nunca en texto plano.</li>
+          <li><strong>Claves API de IA (opcionales):</strong> cifradas en reposo mediante <strong>Android Keystore (AES-256-GCM)</strong> y excluidas automáticamente de las copias de seguridad.</li>
+          <li><strong>Historial de ediciones local (opcional, desactivado por defecto):</strong> guardado en una base SQLite local aislada, excluyendo automáticamente chats secretos y chats del Baúl Oculto.</li>
+          <li><strong>Modelos de transcripción offline (Vosk):</strong> paquetes de idioma almacenados en la memoria privada de la app para transcribir audio 100 % en el dispositivo.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>3. Servicios de terceros con los que se comunica la aplicación</h2>
+        <h3>Telegram FZ-LLC (servicio principal de mensajería)</h3>
+        <p>KronoGram se conecta directamente a los servidores oficiales de Telegram mediante MTProto para iniciar sesión, sincronizar contactos (si otorgas permiso), enviar/recibir mensajes, archivos y llamadas VoIP. Consulta la <a href="https://telegram.org/privacy" target="_blank" rel="noopener">Política de Privacidad de Telegram</a>.</p>
+
+        <h3>Asistente de IA (100 % opcional, desactivado por defecto)</h3>
+        <p>No se envía ningún texto a menos que actives la función, configures un proveedor y pulses una acción de IA. Puedes usar servidores locales privados (Ollama / LM Studio en tu red local) o proveedores en la nube con tu propia clave API: <a href="https://groq.com/privacy-policy/" target="_blank" rel="noopener">Groq</a>, <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Gemini</a>, <a href="https://openrouter.ai/privacy" target="_blank" rel="noopener">OpenRouter</a> o <a href="https://mistral.ai/terms/#privacy-policy" target="_blank" rel="noopener">Mistral AI</a>. Los chats secretos y del Baúl Oculto quedan bloqueados frente a servidores remotos por defecto y existe anonimización opcional de remitentes. Las respuestas generadas por IA pueden contener errores y deben revisarse antes de enviarse.</p>
+
+        <h3>Traducción de mensajes (opcional)</h3>
+        <p>Solo cuando solicitas traducir un texto, este se envía al motor elegido en Ajustes: Telegram, <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Translate</a>, <a href="https://yandex.com/legal/confidential/" target="_blank" rel="noopener">Yandex Translate</a> o Lingva Translate.</p>
+
+        <h3>Mapas (OpenStreetMap) y Voz Offline (Alpha Cephei / Vosk)</h3>
+        <p>Al abrir mapas o compartir ubicaciones, se descargan mosaicos de <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener">OpenStreetMap</a>. Al descargar por primera vez un idioma para transcripción offline, la app descarga el archivo del modelo por HTTPS desde <code>alphacephei.com</code>; las notas de voz nunca se envían a servidores externos.</p>
+
+        <h3>Notificaciones Push (Firebase Cloud Messaging)</h3>
+        <p>La edición de Google Play puede usar <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Firebase Cloud Messaging (FCM)</a> para entregar notificaciones push cifradas en segundo plano. Puedes desactivarlo en <em>Ajustes de KronoGram → Privacidad</em>.</p>
+      </section>
+
+      <section class="card">
+        <h2>4. Permisos de Android</h2>
+        <table>
+          <thead><tr><th>Permiso</th><th>Finalidad</th></tr></thead>
+          <tbody>
+            <tr><td>Internet y Red</td><td>Conexión a Telegram y servicios opcionales activados por el usuario.</td></tr>
+            <tr><td>Notificaciones</td><td>Mostrar avisos de mensajes y llamadas entrantes.</td></tr>
+            <tr><td>Contactos</td><td>Opcional; sincronizar tu agenda con Telegram.</td></tr>
+            <tr><td>Cámara y Micrófono</td><td>Fotos, vídeos, notas de voz y llamadas/videollamadas VoIP.</td></tr>
+            <tr><td>Ubicación</td><td>Opcional; compartir ubicación puntual o en tiempo real.</td></tr>
+            <tr><td>Multimedia y Archivos</td><td>Seleccionar, enviar y guardar fotos, vídeos, audios y documentos.</td></tr>
+            <tr><td>Biometría</td><td>Bloquear la app o el Baúl Oculto mediante el hardware seguro de Android.</td></tr>
+            <tr><td>Bluetooth, Audio y Llamadas</td><td>Auriculares, pantalla de llamada entrante VoIP y gestión de audio.</td></tr>
+            <tr><td>Superposición de pantalla</td><td>Vídeo flotante (Picture-in-Picture) y Editor Flotante de Temas.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2>5. Seguridad de los datos</h2>
+        <ul>
+          <li>Cifrado en tránsito mediante MTProto (Telegram) y HTTPS/TLS obligatorio en servicios remotos.</li>
+          <li>Cifrado en reposo de claves API de IA con <strong>Android Keystore (AES-256-GCM)</strong> y hash <strong>PBKDF2-HMAC-SHA256</strong> para el Baúl Oculto.</li>
+          <li>Bloqueo de capturas (<code>FLAG_SECURE</code>) en el Baúl Oculto, exclusión de chats ocultos en la hoja de compartir y accesos directos, marca de portapapeles sensible en Android 13+ y limpieza automática de caché temporal al bloquear el Baúl.</li>
+        </ul>
+      </section>
+
+      <section class="card" id="account-deletion">
+        <h2>6. Retención y eliminación de cuenta y datos</h2>
+        <p>KronoGram no mantiene cuentas ni servidores propios. Puedes eliminar todos tus datos en cualquier momento:</p>
+        <ol>
+          <li><strong>Eliminar tu cuenta de Telegram y datos en la nube:</strong> accede a <a href="https://my.telegram.org/auth?to=deactivate" target="_blank" rel="noopener">https://my.telegram.org/auth?to=deactivate</a> o configura la autodestrucción en <em>Ajustes → Privacidad y seguridad</em>.</li>
+          <li><strong>Eliminar copias de configuración en la nube:</strong> desde <em>Ajustes de KronoGram → Copia de seguridad → Eliminar copia en la nube</em> o borrando el archivo en tus <em>Mensajes Guardados</em>.</li>
+          <li><strong>Eliminar todos los datos locales de KronoGram:</strong> ve a <em>Ajustes de Android → Aplicaciones → KronoGram → Almacenamiento → Borrar datos</em>, o desinstala la aplicación.</li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h2>7. Menores, cambios y contacto</h2>
+        <p>KronoGram no está dirigido a menores de 16 años (o la edad mínima legal aplicable en tu país). Cualquier actualización de esta política se publicará en esta página con su nueva fecha.</p>
+        <p>Para cualquier consulta sobre privacidad, contacta con <strong>Ramón Cuenca (acuicultor)</strong> en <a href="mailto:ramoncuenca4@gmail.com">ramoncuenca4@gmail.com</a> o visita <a href="https://github.com/acuicultor/KronoGram" target="_blank" rel="noopener">github.com/acuicultor/KronoGram</a>.</p>
+      </section>
+    </main>
+
+    <!-- ENGLISH VERSION -->
+    <main id="content-en" class="hidden">
+      <section class="card">
+        <h2>1. Important Notice &amp; Relationship with Telegram</h2>
+        <div class="notice">
+          <strong>KronoGram</strong> is an independent, open-source Android messaging client built upon the official Telegram source code under the <strong>GNU GPLv2</strong> license. It is not affiliated with, sponsored by, or endorsed by Telegram FZ-LLC.
+        </div>
+        <p>KronoGram <strong>does not operate its own servers</strong> to collect, store, or sell your messages, contacts, media files, API keys, or personal data. It contains no advertising SDKs, and both Firebase Analytics and Google Advertising ID collection are disabled by configuration.</p>
+      </section>
+
+      <section class="card">
+        <h2>2. Data Processed Locally on Your Device</h2>
+        <ul>
+          <li><strong>Preferences &amp; appearance:</strong> custom <code>.attheme</code> themes, folder settings, favorites, and UI preferences.</li>
+          <li><strong>Hidden Vault:</strong> local list of hidden chat/folder IDs. Your vault PIN or password is stored exclusively as a salted cryptographic hash (<code>PBKDF2-HMAC-SHA256</code>), never in plaintext.</li>
+          <li><strong>AI API Keys (optional):</strong> encrypted at rest using <strong>Android Keystore (AES-256-GCM)</strong> and automatically excluded from backups.</li>
+          <li><strong>Local Edit History (optional, off by default):</strong> stored in an isolated local SQLite database, automatically excluding Secret Chats and Hidden Vault chats.</li>
+          <li><strong>Offline Voice Models (Vosk):</strong> language model files stored in private app storage so voice transcription runs 100% on-device.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>3. Third-Party Services</h2>
+        <h3>Telegram FZ-LLC (Core Messaging Service)</h3>
+        <p>KronoGram connects directly to official Telegram servers over MTProto for sign-in, contact sync (if permitted), messaging, media, and VoIP calls. See the <a href="https://telegram.org/privacy" target="_blank" rel="noopener">Telegram Privacy Policy</a>.</p>
+
+        <h3>AI Assistant (100% Optional, Off by Default)</h3>
+        <p>No text is sent unless you explicitly enable the assistant, configure a provider, and invoke an AI action. You may use private local servers (Ollama / LM Studio on your LAN) or cloud providers with your own API key: <a href="https://groq.com/privacy-policy/" target="_blank" rel="noopener">Groq</a>, <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Gemini</a>, <a href="https://openrouter.ai/privacy" target="_blank" rel="noopener">OpenRouter</a>, or <a href="https://mistral.ai/terms/#privacy-policy" target="_blank" rel="noopener">Mistral AI</a>. Secret Chats and Hidden Vault chats are blocked from remote endpoints by default, and optional sender anonymization is available. AI-generated outputs may contain inaccuracies and should be reviewed before sending.</p>
+
+        <h3>Message Translation (Optional)</h3>
+        <p>Only when you manually request translation is the selected text sent to the provider you configured: Telegram, <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Translate</a>, <a href="https://yandex.com/legal/confidential/" target="_blank" rel="noopener">Yandex Translate</a>, or Lingva Translate.</p>
+
+        <h3>Maps (OpenStreetMap) &amp; Offline Voice (Alpha Cephei / Vosk)</h3>
+        <p>Map tiles are fetched from <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener">OpenStreetMap</a> only when viewing or sharing a location. On first use of a language for offline transcription, the model archive is downloaded over HTTPS from <code>alphacephei.com</code>; audio is never uploaded to external servers.</p>
+
+        <h3>Push Notifications (Firebase Cloud Messaging)</h3>
+        <p>The Google Play edition may use <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Firebase Cloud Messaging (FCM)</a> to deliver encrypted background push notifications. You can disable FCM at any time in <em>KronoGram Settings → Privacy</em>.</p>
+      </section>
+
+      <section class="card">
+        <h2>4. Android Permissions</h2>
+        <table>
+          <thead><tr><th>Permission</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td>Internet &amp; Network</td><td>Connect to Telegram servers and optional user-enabled services.</td></tr>
+            <tr><td>Notifications</td><td>Deliver incoming message and call alerts.</td></tr>
+            <tr><td>Contacts</td><td>Optional; sync your contacts with Telegram.</td></tr>
+            <tr><td>Camera &amp; Microphone</td><td>Photos, videos, voice notes, and VoIP voice/video calls.</td></tr>
+            <tr><td>Location</td><td>Optional; share static or live locations in chats.</td></tr>
+            <tr><td>Media &amp; Files</td><td>Pick, send, and save photos, videos, audio, and documents.</td></tr>
+            <tr><td>Biometrics</td><td>Protect app or Hidden Vault access via Android secure hardware.</td></tr>
+            <tr><td>Bluetooth, Audio &amp; Calls</td><td>Headset routing, incoming VoIP call UI, and call state handling.</td></tr>
+            <tr><td>Display Over Other Apps</td><td>Picture-in-Picture video player and Floating Live Theme Editor.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2>5. Data Security</h2>
+        <ul>
+          <li>Encryption in transit via MTProto (Telegram) and mandatory HTTPS/TLS for remote services.</li>
+          <li>Encryption at rest for AI API keys via <strong>Android Keystore (AES-256-GCM)</strong> and salted <strong>PBKDF2-HMAC-SHA256</strong> hashing for Hidden Vault passcodes.</li>
+          <li>Screenshot protection (<code>FLAG_SECURE</code>) in Hidden Vault, hidden chats excluded from Android share sheets and shortcuts, Android 13+ sensitive clipboard flags, and automatic temporary clipboard cache cleanup when locking the vault.</li>
+        </ul>
+      </section>
+
+      <section class="card" id="account-deletion-en">
+        <h2>6. Data Retention &amp; Account Deletion</h2>
+        <p>KronoGram does not operate its own accounts or backend databases. You can delete all of your data at any time:</p>
+        <ol>
+          <li><strong>Delete your Telegram account and cloud data:</strong> visit <a href="https://my.telegram.org/auth?to=deactivate" target="_blank" rel="noopener">https://my.telegram.org/auth?to=deactivate</a> or configure account self-destruction under <em>Settings → Privacy and Security</em>.</li>
+          <li><strong>Delete KronoGram cloud configuration backups:</strong> go to <em>KronoGram Settings → Backup → Delete Cloud Backup</em> or delete the backup file in your <em>Saved Messages</em>.</li>
+          <li><strong>Delete all local KronoGram data:</strong> go to <em>Android Settings → Apps → KronoGram → Storage → Clear data</em>, or uninstall the app.</li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h2>7. Children's Privacy, Changes &amp; Contact</h2>
+        <p>KronoGram is not directed at children under 16 (or the minimum legal age in your country). Any updates to this policy will be published on this page with an updated effective date.</p>
+        <p>For privacy inquiries, contact <strong>Ramón Cuenca (acuicultor)</strong> at <a href="mailto:ramoncuenca4@gmail.com">ramoncuenca4@gmail.com</a> or visit <a href="https://github.com/acuicultor/KronoGram" target="_blank" rel="noopener">github.com/acuicultor/KronoGram</a>.</p>
+      </section>
+    </main>
+
+    <footer>
+      KronoGram · Open-Source GNU GPLv2 · <a href="https://github.com/acuicultor/KronoGram" target="_blank" rel="noopener">GitHub</a>
+    </footer>
+  </div>
+
+  <script>
+    function setLang(lang) {
+      var isEn = lang === 'en';
+      document.documentElement.lang = isEn ? 'en' : 'es';
+      document.getElementById('content-es').classList.toggle('hidden', isEn);
+      document.getElementById('content-en').classList.toggle('hidden', !isEn);
+      document.getElementById('meta-es').classList.toggle('hidden', isEn);
+      document.getElementById('meta-en').classList.toggle('hidden', !isEn);
+      document.getElementById('btn-es').classList.toggle('active', !isEn);
+      document.getElementById('btn-en').classList.toggle('active', isEn);
+    }
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var q = (params.get('lang') || '').toLowerCase();
+      if (q === 'en' || q === 'es') {
+        setLang(q);
+      } else if (navigator.language && !navigator.language.toLowerCase().startsWith('es')) {
+        setLang('en');
+      }
+    })();
+  </script>
+</body>
+</html>

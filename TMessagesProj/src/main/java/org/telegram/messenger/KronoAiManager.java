@@ -42,6 +42,7 @@ public class KronoAiManager {
     private static final int MAX_INPUT_CHARS = 24000;
     private static final int MAX_ERROR_RESPONSE_CHARS = 32768;
     private static final int MAX_MODELS_RESPONSE_CHARS = 2 * 1024 * 1024;
+    private static final int MAX_STREAM_OUTPUT_CHARS = 256 * 1024;
     private static final AtomicInteger AI_THREAD_COUNTER = new AtomicInteger(1);
     private static final ExecutorService AI_EXECUTOR = Executors.newCachedThreadPool(r -> {
         Thread t = new Thread(r, "KronoAiHttp-" + AI_THREAD_COUNTER.getAndIncrement());
@@ -870,6 +871,13 @@ public class KronoAiManager {
                                     }
                                     String delta = extractDeltaContent(data);
                                     if (!TextUtils.isEmpty(delta)) {
+                                        if (fullText.length() + delta.length() > MAX_STREAM_OUTPUT_CHARS) {
+                                            int remaining = MAX_STREAM_OUTPUT_CHARS - fullText.length();
+                                            if (remaining > 0) {
+                                                fullText.append(delta, 0, remaining);
+                                            }
+                                            break;
+                                        }
                                         fullText.append(delta);
                                         long now = System.currentTimeMillis();
                                         if (now - lastEmit >= 35) {
@@ -890,6 +898,7 @@ public class KronoAiManager {
                             StringBuilder raw = new StringBuilder();
                             String line;
                             boolean sawSseLine = false;
+                            long lastEmit = 0;
                             while (!cancelled.get() && (line = reader.readLine()) != null) {
                                 String trimmed = line.trim();
                                 if (trimmed.startsWith("data:")) {
@@ -900,22 +909,40 @@ public class KronoAiManager {
                                     }
                                     String delta = extractDeltaContent(data);
                                     if (!TextUtils.isEmpty(delta)) {
-                                        fullText.append(delta);
-                                        final String snapshot = fullText.toString();
-                                        final String d = delta;
-                                        AndroidUtilities.runOnUIThread(() -> {
-                                            if (!cancelled.get() && callback != null) {
-                                                callback.onDelta(d, snapshot);
+                                        if (fullText.length() + delta.length() > MAX_STREAM_OUTPUT_CHARS) {
+                                            int remaining = MAX_STREAM_OUTPUT_CHARS - fullText.length();
+                                            if (remaining > 0) {
+                                                fullText.append(delta, 0, remaining);
                                             }
-                                        });
+                                            break;
+                                        }
+                                        fullText.append(delta);
+                                        long now = System.currentTimeMillis();
+                                        if (now - lastEmit >= 35) {
+                                            lastEmit = now;
+                                            final String snapshot = fullText.toString();
+                                            final String d = delta;
+                                            AndroidUtilities.runOnUIThread(() -> {
+                                                if (!cancelled.get() && callback != null) {
+                                                    callback.onDelta(d, snapshot);
+                                                }
+                                            });
+                                        }
                                     }
                                 } else {
-                                    raw.append(line).append('\n');
+                                    if (raw.length() < MAX_STREAM_OUTPUT_CHARS) {
+                                        raw.append(line).append('\n');
+                                    } else {
+                                        break;
+                                    }
                                 }
                             }
                             if (!sawSseLine && raw.length() > 0) {
                                 String parsed = extractFullJsonContent(raw.toString().trim());
                                 if (!TextUtils.isEmpty(parsed)) {
+                                    if (parsed.length() > MAX_STREAM_OUTPUT_CHARS) {
+                                        parsed = parsed.substring(0, MAX_STREAM_OUTPUT_CHARS);
+                                    }
                                     fullText.append(parsed);
                                 }
                             }

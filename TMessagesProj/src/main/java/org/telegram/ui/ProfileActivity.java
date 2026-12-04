@@ -15523,13 +15523,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             list.add(kronoRowItem(f, 1025, R.string.KronoAntiDeleteNoChannels, "antiDeleteExcludeChannelsRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram anti-delete channels"));
             list.add(kronoRowItem(f, 1113, R.string.KronoSaveEditHistory, "saveEditHistoryRow", R.string.KronoSectionPrivacyShort, KronoSettingsActivity.SECTION_PRIVACY, "kronogram edit history historial ediciones mensajes"));
             list.add(kronoRowItem(f, 1114, R.string.KronoConfirmBeforeCall, "confirmBeforeCallRow", R.string.KronoSectionPrivacyShort, KronoSettingsActivity.SECTION_PRIVACY, "kronogram confirm call video llamar confirmar accidente"));
-            list.add(kronoRowItem(f, 1026, R.string.KronoUnlimitedViewOnce, "unlimitedViewOnceRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram view once ephemeral photos videos"));
-            list.add(kronoRowItem(f, 1027, R.string.KronoViewOnceSave, "viewOnceAllowSaveRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram view once screenshot gallery"));
-            list.add(kronoRowItem(f, 1028, R.string.KronoBypassRestricted, "allowRestrictedContentBypassRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram restricted content screenshot copy save forward"));
+            if (!org.telegram.messenger.KronoConfig.isPlayBuild()) {
+                list.add(kronoRowItem(f, 1026, R.string.KronoUnlimitedViewOnce, "unlimitedViewOnceRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram view once ephemeral photos videos"));
+                list.add(kronoRowItem(f, 1027, R.string.KronoViewOnceSave, "viewOnceAllowSaveRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram view once screenshot gallery"));
+                list.add(kronoRowItem(f, 1028, R.string.KronoBypassRestricted, "allowRestrictedContentBypassRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram restricted content screenshot copy save forward"));
+            }
             list.add(kronoRowItem(f, 1029, R.string.KronoZeroTelemetry, "zeroTelemetryRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram zero telemetry trackers privacy"));
             list.add(kronoRowItem(f, 1030, R.string.KronoBlockTgTelemetry, "blockTelegramTelemetryRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram applog telemetry device stats"));
             list.add(kronoRowItem(f, 1031, R.string.KronoDisableFirebaseAnalytics, "disableFirebaseAnalyticsRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram firebase analytics telemetry"));
-            list.add(kronoRowItem(f, 1032, R.string.KronoBlockSponsored, "blockSponsoredMessagesRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram sponsored ads block"));
+            if (!org.telegram.messenger.KronoConfig.isPlayBuild()) {
+                list.add(kronoRowItem(f, 1032, R.string.KronoBlockSponsored, "blockSponsoredMessagesRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram sponsored ads block"));
+            }
             list.add(kronoRowItem(f, 1033, R.string.KronoStripUrlTrackers, "stripUrlTrackersRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram utm fbclid gclid igshid urls links"));
             list.add(kronoRowItem(f, 1034, R.string.KronoDisableFcm, "disableFirebasePushRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram firebase push fcm"));
 
@@ -15629,7 +15633,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             list.add(kronoBackupRowItem(f, 1133, R.string.KronoBackupResetBtn, "resetKronoRow", "kronogram backup reset defaults restablecer ajustes fabrica"));
 
             list.add(kronoRowItem(f, 1123, R.string.KronoCheckUpdatesNow, "checkUpdatesNowRow", R.string.KronoSettingsTitle, KronoSettingsActivity.SECTION_MAIN, "kronogram update github release apk actualizar version"));
-            list.add(kronoRowItem(f, 1124, R.string.KronoAutoCheckUpdates, "autoCheckUpdatesRow", R.string.KronoSettingsTitle, KronoSettingsActivity.SECTION_MAIN, "kronogram auto update github comprobar actualizaciones"));
+            if (!org.telegram.messenger.KronoConfig.isPlayBuild()) {
+                list.add(kronoRowItem(f, 1124, R.string.KronoAutoCheckUpdates, "autoCheckUpdatesRow", R.string.KronoSettingsTitle, KronoSettingsActivity.SECTION_MAIN, "kronogram auto update github comprobar actualizaciones"));
+            }
+            list.add(kronoRowItem(f, 1150, R.string.KronoPrivacyPolicy, "privacyPolicyRow", R.string.KronoSettingsTitle, KronoSettingsActivity.SECTION_MAIN, "kronogram privacy policy politica privacidad legal gdpr"));
             return list.toArray(new SearchResult[0]);
         }
 
