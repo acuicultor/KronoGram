@@ -31327,23 +31327,32 @@ public class ChatActivity extends BaseFragment implements
         super.onResume();
         if (org.telegram.messenger.KronoConfig.isDialogOrFolderHidden(currentAccount, dialog_id)) {
             Activity activity = getParentActivity();
-            if (!org.telegram.messenger.KronoConfig.isHiddenVaultUnlocked() && activity != null && KronoHiddenLockHelper.isProtectionConfigured(activity)) {
+            org.telegram.messenger.KronoConfig.loadConfig();
+            boolean hasLockConfigured = org.telegram.messenger.KronoConfig.hasHiddenPasscode()
+                    || org.telegram.messenger.KronoConfig.hiddenUseBiometric;
+            if (!org.telegram.messenger.KronoConfig.isHiddenVaultUnlocked() && activity != null && hasLockConfigured) {
                 if (contentView != null) {
                     contentView.setAlpha(0f);
                 }
                 if (!kronoVaultAuthInFlight) {
                     kronoVaultAuthInFlight = true;
-                    KronoHiddenLockHelper.authenticate(this, "Chat oculto", "Verifica tu identidad para continuar", () -> {
-                        kronoVaultAuthInFlight = false;
-                        if (contentView != null) {
-                            contentView.setAlpha(1f);
-                        }
-                    }, () -> {
-                        kronoVaultAuthInFlight = false;
-                        if (!org.telegram.messenger.KronoConfig.isHiddenVaultUnlocked() && !isFinishing()) {
-                            finishFragment(false);
-                        }
-                    });
+                    KronoHiddenLockHelper.authenticate(
+                            this,
+                            LocaleController.getString(R.string.KronoVaultTitle),
+                            LocaleController.getString(R.string.KronoVaultVerifySubtitle),
+                            () -> {
+                                kronoVaultAuthInFlight = false;
+                                if (contentView != null) {
+                                    contentView.setAlpha(1f);
+                                }
+                            },
+                            () -> {
+                                kronoVaultAuthInFlight = false;
+                                if (!org.telegram.messenger.KronoConfig.isHiddenVaultUnlocked() && !isFinishing()) {
+                                    finishFragment(false);
+                                }
+                            }
+                    );
                 }
             } else if (contentView != null && contentView.getAlpha() == 0f) {
                 contentView.setAlpha(1f);
@@ -49515,6 +49524,8 @@ public class ChatActivity extends BaseFragment implements
         ArrayList<MessageObject> allLoaded = new ArrayList<>(messages);
         ArrayList<MessageObject> unreadLoaded = new ArrayList<>();
         final boolean isInTopic = isTopic && forumTopic != null && threadMessageId > 0;
+        final boolean isCommentThread = !isTopic && threadMessageId > 0;
+        final boolean useRepliesApi = isInTopic || isCommentThread;
         int serverReadInboxMaxId = 0;
         int serverUnreadCount = 0;
         int topMessageId = 0;
@@ -49524,7 +49535,7 @@ public class ChatActivity extends BaseFragment implements
             serverReadInboxMaxId = topicRef.read_inbox_max_id;
             serverUnreadCount = topicRef.unread_count;
             topMessageId = topicRef.top_message;
-        } else {
+        } else if (!isCommentThread) {
             TLRPC.Dialog dialog = getMessagesController().dialogs_dict.get(dialog_id);
             if (dialog != null) {
                 serverReadInboxMaxId = dialog.read_inbox_max_id;
@@ -49572,7 +49583,8 @@ public class ChatActivity extends BaseFragment implements
 
         final int estimatedUnreadCount = Math.max(serverUnreadCount, unreadLoadedRawCount);
         final boolean hasAllUnreadInMemory = DialogObject.isEncryptedDialog(dialog_id)
-                || (effectiveReadMaxId > 0
+                || (!isCommentThread
+                    && effectiveReadMaxId > 0
                     && minLoadedMsgId != Integer.MAX_VALUE
                     && minLoadedMsgId <= effectiveReadMaxId
                     && (topMessageId <= 0 || maxLoadedMsgId >= topMessageId)
@@ -49597,7 +49609,7 @@ public class ChatActivity extends BaseFragment implements
                     estimatedUnreadCount,
                     finalServerUnreadCount,
                     hasAllUnreadInMemory,
-                    isInTopic
+                    useRepliesApi
             );
             return;
         }
@@ -49617,7 +49629,7 @@ public class ChatActivity extends BaseFragment implements
                             estimatedUnreadCount,
                             finalServerUnreadCount,
                             hasAllUnreadInMemory,
-                            isInTopic
+                            useRepliesApi
                     );
                 } else {
                     kronoLaunchChatSummarySheet(allLoaded, options[1].toString(), maxCount);

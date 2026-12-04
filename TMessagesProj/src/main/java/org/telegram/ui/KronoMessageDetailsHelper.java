@@ -1,9 +1,12 @@
 package org.telegram.ui;
 
 import android.content.ClipData;
+import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.net.Uri;
+import android.os.Build;
+import android.os.PersistableBundle;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.widget.LinearLayout;
@@ -14,8 +17,10 @@ import androidx.core.content.FileProvider;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.KronoConfig;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.R;
@@ -40,6 +45,43 @@ import java.util.Locale;
 public final class KronoMessageDetailsHelper {
 
     private KronoMessageDetailsHelper() {
+    }
+
+    public static void clearClipboardCacheAsync(Context context) {
+        if (context == null) {
+            return;
+        }
+        final Context appContext = context.getApplicationContext();
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                File clipDir = new File(appContext.getCacheDir(), "krono_clipboard");
+                if (clipDir.exists() && clipDir.isDirectory()) {
+                    File[] files = clipDir.listFiles();
+                    if (files != null) {
+                        for (File f : files) {
+                            //noinspection ResultOfMethodCallIgnored
+                            f.delete();
+                        }
+                    }
+                }
+            } catch (Throwable ignore) {
+            }
+        });
+    }
+
+    private static boolean isSensitiveDialog(int account, long dialogId) {
+        return dialogId != 0 && (DialogObject.isEncryptedDialog(dialogId) || KronoConfig.isDialogOrFolderHidden(account, dialogId));
+    }
+
+    private static void markClipSensitiveIfNeeded(ClipData clip, boolean isSensitive) {
+        if (!isSensitive || clip == null) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            PersistableBundle extras = new PersistableBundle();
+            extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
+            clip.getDescription().setExtras(extras);
+        }
     }
 
     public static void showMessageDetailsDialog(BaseFragment fragment, int account, MessageObject messageObject, long dialogId) {
@@ -145,12 +187,26 @@ public final class KronoMessageDetailsHelper {
         tv.setTextIsSelectable(true);
         layout.addView(tv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
+        final boolean isSensitive = isSensitiveDialog(account, resolvedDialog);
         AlertDialog.Builder builder = new AlertDialog.Builder(context, rp);
         builder.setTitle(LocaleController.getString(R.string.KronoMessageDetails));
         builder.setView(scrollView);
         builder.setNeutralButton(LocaleController.getString(R.string.Copy), (d, w) -> {
-            AndroidUtilities.addToClipboard(detailsText);
-            BulletinFactory.of(fragment).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
+            if (isSensitive) {
+                ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    ClipData clip = ClipData.newPlainText("MessageDetails", detailsText);
+                    markClipSensitiveIfNeeded(clip, true);
+                    cm.setPrimaryClip(clip);
+                } else {
+                    AndroidUtilities.addToClipboard(detailsText);
+                }
+            } else {
+                AndroidUtilities.addToClipboard(detailsText);
+            }
+            if (fragment.getParentActivity() != null && fragment.getFragmentView() != null && BulletinFactory.canShowBulletin(fragment)) {
+                BulletinFactory.of(fragment).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
+            }
         });
         builder.setPositiveButton(LocaleController.getString(R.string.Close), null);
         fragment.showDialog(builder.create());
@@ -187,9 +243,11 @@ public final class KronoMessageDetailsHelper {
             try {
                 File src = FileLoader.getInstance(account).getPathToMessage(messageObject.messageOwner);
                 if (src == null || !src.exists() || src.length() == 0) {
-                    AndroidUtilities.runOnUIThread(() ->
-                            BulletinFactory.of(fragment).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.KronoCopyPhotoNotDownloaded)).show()
-                    );
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (fragment.getParentActivity() != null && fragment.getFragmentView() != null && BulletinFactory.canShowBulletin(fragment)) {
+                            BulletinFactory.of(fragment).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.KronoCopyPhotoNotDownloaded)).show();
+                        }
+                    });
                     return;
                 }
                 File clipDir = new File(context.getCacheDir(), "krono_clipboard");
@@ -211,14 +269,18 @@ public final class KronoMessageDetailsHelper {
                         out.write(buf, 0, n);
                     }
                 }
+                final boolean isSensitive = isSensitiveDialog(account, messageObject.getDialogId());
                 Uri uri = FileProvider.getUriForFile(context, ApplicationLoader.getApplicationId() + ".provider", dst);
                 AndroidUtilities.runOnUIThread(() -> {
                     try {
                         ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
                         if (cm != null) {
                             ClipData clip = ClipData.newUri(context.getContentResolver(), "Image", uri);
+                            markClipSensitiveIfNeeded(clip, isSensitive);
                             cm.setPrimaryClip(clip);
-                            BulletinFactory.of(fragment).createCopyBulletin(LocaleController.getString(R.string.KronoPhotoCopied)).show();
+                            if (fragment.getParentActivity() != null && fragment.getFragmentView() != null && BulletinFactory.canShowBulletin(fragment)) {
+                                BulletinFactory.of(fragment).createCopyBulletin(LocaleController.getString(R.string.KronoPhotoCopied)).show();
+                            }
                         }
                     } catch (Throwable e) {
                         FileLog.e(e);
@@ -226,9 +288,11 @@ public final class KronoMessageDetailsHelper {
                 });
             } catch (Throwable e) {
                 FileLog.e(e);
-                AndroidUtilities.runOnUIThread(() ->
-                        BulletinFactory.of(fragment).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.ErrorOccurred)).show()
-                );
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (fragment.getParentActivity() != null && fragment.getFragmentView() != null && BulletinFactory.canShowBulletin(fragment)) {
+                        BulletinFactory.of(fragment).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.ErrorOccurred)).show();
+                    }
+                });
             }
         });
     }

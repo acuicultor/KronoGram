@@ -6925,6 +6925,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         onPasscodePause();
         if (org.telegram.messenger.KronoConfig.hiddenAutoLockOnBackground && org.telegram.messenger.KronoConfig.isHiddenVaultUnlocked()) {
             org.telegram.messenger.KronoConfig.setHiddenVaultUnlocked(false);
+            KronoMessageDetailsHelper.clearClipboardCacheAsync(getApplicationContext());
         }
         actionBarLayout.onPause();
         if (AndroidUtilities.isTablet()) {

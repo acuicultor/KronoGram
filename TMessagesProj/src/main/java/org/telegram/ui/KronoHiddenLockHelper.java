@@ -96,7 +96,7 @@ public final class KronoHiddenLockHelper {
                 } else if (onCancel != null) {
                     onCancel.run();
                 }
-            });
+            }, onCancel);
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         AlertDialog dialog = builder.create();
@@ -158,13 +158,13 @@ public final class KronoHiddenLockHelper {
                 }
             }, () -> {
                 if (hasPass) {
-                    showVerifyPasscodeDialog(fragment, onSuccess, onCancel);
+                    showVerifyPasscodeDialog(fragment, forceReauth, onSuccess, onCancel);
                 } else if (onCancel != null) {
                     onCancel.run();
                 }
             }, onCancel);
         } else if (hasPass) {
-            showVerifyPasscodeDialog(fragment, onSuccess, onCancel);
+            showVerifyPasscodeDialog(fragment, forceReauth, onSuccess, onCancel);
         } else if (onCancel != null) {
             onCancel.run();
         }
@@ -240,10 +240,14 @@ public final class KronoHiddenLockHelper {
     }
 
     public static void showVerifyPasscodeDialog(BaseFragment fragment, Runnable onSuccess) {
-        showVerifyPasscodeDialog(fragment, onSuccess, null);
+        showVerifyPasscodeDialog(fragment, false, onSuccess, null);
     }
 
     public static void showVerifyPasscodeDialog(BaseFragment fragment, Runnable onSuccess, Runnable onCancel) {
+        showVerifyPasscodeDialog(fragment, false, onSuccess, onCancel);
+    }
+
+    private static void showVerifyPasscodeDialog(BaseFragment fragment, boolean forceReauth, Runnable onSuccess, Runnable onCancel) {
         if (fragment == null || fragment.getParentActivity() == null) {
             if (onCancel != null) {
                 onCancel.run();
@@ -345,7 +349,7 @@ public final class KronoHiddenLockHelper {
                 resolved[0] = true;
                 AndroidUtilities.hideKeyboard(editText);
                 dialog.dismiss();
-                authenticate(fragment, LocaleController.getString(R.string.KronoVaultTitle), LocaleController.getString(R.string.KronoVaultVerifySubtitle), onSuccess, onCancel);
+                authenticate(fragment, LocaleController.getString(R.string.KronoVaultTitle), LocaleController.getString(R.string.KronoVaultVerifySubtitle), forceReauth, onSuccess, onCancel);
             });
         }
         editText.requestFocus();
@@ -353,20 +357,30 @@ public final class KronoHiddenLockHelper {
     }
 
     public static void showSetupLockDialog(BaseFragment fragment, Runnable onUpdated) {
+        showSetupLockDialog(fragment, onUpdated, null);
+    }
+
+    public static void showSetupLockDialog(BaseFragment fragment, Runnable onUpdated, Runnable onCancel) {
         if (fragment == null || fragment.getParentActivity() == null) {
+            if (onCancel != null) {
+                onCancel.run();
+            }
             return;
         }
         Activity activity = fragment.getParentActivity();
         if (isProtectionConfigured(activity)) {
-            authenticate(fragment, LocaleController.getString(R.string.KronoVaultSecurity), LocaleController.getString(R.string.KronoVaultConfirmChange), true, () -> showSetupOptionsInternal(fragment, onUpdated), null);
+            authenticate(fragment, LocaleController.getString(R.string.KronoVaultSecurity), LocaleController.getString(R.string.KronoVaultConfirmChange), true, () -> showSetupOptionsInternal(fragment, onUpdated, onCancel), onCancel);
         } else {
-            showSetupOptionsInternal(fragment, onUpdated);
+            showSetupOptionsInternal(fragment, onUpdated, onCancel);
         }
     }
 
-    private static void showSetupOptionsInternal(BaseFragment fragment, Runnable onUpdated) {
+    private static void showSetupOptionsInternal(BaseFragment fragment, Runnable onUpdated, Runnable onCancel) {
         Activity activity = fragment.getParentActivity();
         if (activity == null) {
+            if (onCancel != null) {
+                onCancel.run();
+            }
             return;
         }
         boolean bioAvailable = canUseBiometrics(activity);
@@ -376,17 +390,19 @@ public final class KronoHiddenLockHelper {
         java.util.ArrayList<Runnable> actions = new java.util.ArrayList<>();
 
         labels.add(LocaleController.getString(R.string.KronoLockOptPin));
-        actions.add(() -> showSetSecretDialog(fragment, KronoConfig.HIDDEN_LOCK_PIN, onUpdated));
+        actions.add(() -> showSetSecretDialog(fragment, KronoConfig.HIDDEN_LOCK_PIN, onUpdated, onCancel));
 
         labels.add(LocaleController.getString(R.string.KronoLockOptPass));
-        actions.add(() -> showSetSecretDialog(fragment, KronoConfig.HIDDEN_LOCK_PASSWORD, onUpdated));
+        actions.add(() -> showSetSecretDialog(fragment, KronoConfig.HIDDEN_LOCK_PASSWORD, onUpdated, onCancel));
 
         if (bioAvailable) {
             labels.add(LocaleController.getString(hasPass ? R.string.KronoLockOptBioOnlyRemove : R.string.KronoLockOptBioDevice));
             actions.add(() -> {
                 KronoConfig.clearHiddenPasscode();
                 KronoConfig.setHiddenUseBiometric(true);
-                BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(R.string.KronoBioEnabled)).show();
+                if (fragment.getParentActivity() != null && fragment.getFragmentView() != null && BulletinFactory.canShowBulletin(fragment)) {
+                    BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(R.string.KronoBioEnabled)).show();
+                }
                 if (onUpdated != null) {
                     onUpdated.run();
                 }
@@ -398,26 +414,43 @@ public final class KronoHiddenLockHelper {
             actions.add(() -> {
                 KronoConfig.clearHiddenPasscode();
                 KronoConfig.setHiddenUseBiometric(false);
-                BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(R.string.KronoLockDisabled)).show();
+                if (fragment.getParentActivity() != null && fragment.getFragmentView() != null && BulletinFactory.canShowBulletin(fragment)) {
+                    BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(R.string.KronoLockDisabled)).show();
+                }
                 if (onUpdated != null) {
                     onUpdated.run();
                 }
             });
         }
 
+        final boolean[] optionSelected = new boolean[1];
         AlertDialog.Builder builder = new AlertDialog.Builder(activity, fragment.getResourceProvider());
         builder.setTitle(LocaleController.getString(R.string.KronoVaultLockTitle));
         builder.setItems(labels.toArray(new CharSequence[0]), (d, which) -> {
             if (which >= 0 && which < actions.size()) {
+                optionSelected[0] = true;
                 actions.get(which).run();
             }
         });
-        fragment.showDialog(builder.create());
+        AlertDialog dialog = builder.create();
+        DialogInterface.OnDismissListener dismissListener = d -> {
+            if (!optionSelected[0] && onCancel != null) {
+                optionSelected[0] = true;
+                onCancel.run();
+            }
+        };
+        if (fragment.showDialog(dialog, true, dismissListener) == null && !optionSelected[0] && onCancel != null) {
+            optionSelected[0] = true;
+            onCancel.run();
+        }
     }
 
-    private static void showSetSecretDialog(BaseFragment fragment, int lockType, Runnable onUpdated) {
+    private static void showSetSecretDialog(BaseFragment fragment, int lockType, Runnable onUpdated, Runnable onCancel) {
         Activity activity = fragment.getParentActivity();
         if (activity == null) {
+            if (onCancel != null) {
+                onCancel.run();
+            }
             return;
         }
         boolean isPin = lockType == KronoConfig.HIDDEN_LOCK_PIN;
@@ -471,8 +504,21 @@ public final class KronoHiddenLockHelper {
         builder.setPositiveButton(LocaleController.getString(R.string.Save), null);
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
 
+        final boolean[] saved = new boolean[1];
         AlertDialog dialog = builder.create();
-        fragment.showDialog(dialog);
+        DialogInterface.OnDismissListener dismissListener = d -> {
+            if (!saved[0] && onCancel != null) {
+                saved[0] = true;
+                onCancel.run();
+            }
+        };
+        if (fragment.showDialog(dialog, true, dismissListener) == null) {
+            if (!saved[0] && onCancel != null) {
+                saved[0] = true;
+                onCancel.run();
+            }
+            return;
+        }
 
         Runnable saveAction = () -> {
             String v1 = firstInput.getText() != null ? firstInput.getText().toString() : "";
@@ -490,10 +536,13 @@ public final class KronoHiddenLockHelper {
                 AndroidUtilities.shakeView(confirmInput);
                 return;
             }
+            saved[0] = true;
             KronoConfig.setHiddenPasscode(lockType, v1);
             AndroidUtilities.hideKeyboard(confirmInput);
             dialog.dismiss();
-            BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(isPin ? R.string.KronoPinSaved : R.string.KronoPassSaved)).show();
+            if (fragment.getParentActivity() != null && fragment.getFragmentView() != null && BulletinFactory.canShowBulletin(fragment)) {
+                BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(isPin ? R.string.KronoPinSaved : R.string.KronoPassSaved)).show();
+            }
             if (onUpdated != null) {
                 onUpdated.run();
             }

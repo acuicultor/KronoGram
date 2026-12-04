@@ -319,7 +319,7 @@ public final class KronoVoiceTranscriber {
                     String localizedName = getLocalizedSingleLanguageName(spec.code);
                     AndroidUtilities.runOnUIThread(() -> done.run(true, LocaleController.formatString(R.string.KronoVoiceModelReady, localizedName)));
                 }
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 FileLog.e(e);
                 String msg = !TextUtils.isEmpty(e.getMessage()) ? e.getMessage() : LocaleController.getString(R.string.KronoVoiceErrDownloadModel);
                 if (done != null) {
@@ -340,7 +340,7 @@ public final class KronoVoiceTranscriber {
             final File mediaFile;
             try {
                 mediaFile = ensureAudioFileDownloaded(messageObject);
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 FileLog.e(e);
                 postCallback(callback, false, null, LocaleController.getString(R.string.KronoVoiceErrDownloadAudio));
                 return;
@@ -371,7 +371,7 @@ public final class KronoVoiceTranscriber {
                     Model model = obtainModel(spec, progressListener);
                     String text = recognizeFile(model, mediaFile);
                     postCallback(callback, true, text, null);
-                } catch (Exception e) {
+                } catch (Throwable e) {
                     FileLog.e(e);
                     String err = e.getMessage();
                     if (TextUtils.isEmpty(err)) {
@@ -528,23 +528,65 @@ public final class KronoVoiceTranscriber {
             tmpZip.delete();
         }
 
+        final int MAX_MODEL_REDIRECTS = 5;
+        final long MAX_MODEL_ZIP_BYTES = 128L * 1024L * 1024L;
         HttpURLConnection conn = null;
         try {
-            URL url = new URL(spec.downloadUrl);
-            conn = (HttpURLConnection) url.openConnection();
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(45000);
-            conn.setInstanceFollowRedirects(true);
-            conn.setRequestProperty("User-Agent", "KronoGram-Android");
-            int code = conn.getResponseCode();
-            if (code != HttpURLConnection.HTTP_OK) {
-                throw new IOException(LocaleController.formatString(R.string.KronoVoiceErrDownloadHttp, code));
+            String currentUrl = spec.downloadUrl;
+            for (int hop = 0; hop <= MAX_MODEL_REDIRECTS; hop++) {
+                URL url = new URL(currentUrl);
+                if (!"https".equalsIgnoreCase(url.getProtocol())) {
+                    throw new IOException("Only HTTPS URLs are permitted for voice model downloads");
+                }
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(45000);
+                conn.setInstanceFollowRedirects(false);
+                conn.setRequestProperty("User-Agent", "KronoGram-Android");
+                int code = conn.getResponseCode();
+                if (code == HttpURLConnection.HTTP_MOVED_PERM
+                        || code == HttpURLConnection.HTTP_MOVED_TEMP
+                        || code == HttpURLConnection.HTTP_SEE_OTHER
+                        || code == 307
+                        || code == 308) {
+                    String location = conn.getHeaderField("Location");
+                    conn.disconnect();
+                    conn = null;
+                    if (TextUtils.isEmpty(location)) {
+                        throw new IOException("Redirect without Location header");
+                    }
+                    URL nextUrl = new URL(url, location);
+                    if (!"https".equalsIgnoreCase(nextUrl.getProtocol())) {
+                        throw new IOException("Blocked non-HTTPS redirect during voice model download");
+                    }
+                    currentUrl = nextUrl.toString();
+                    if (hop == MAX_MODEL_REDIRECTS) {
+                        throw new IOException("Too many redirects during voice model download");
+                    }
+                    continue;
+                }
+                if (code != HttpURLConnection.HTTP_OK) {
+                    throw new IOException(LocaleController.formatString(R.string.KronoVoiceErrDownloadHttp, code));
+                }
+                break;
             }
+            if (conn == null) {
+                throw new IOException("Failed to establish HTTPS connection for voice model");
+            }
+            long contentLength = conn.getContentLengthLong();
+            if (contentLength > MAX_MODEL_ZIP_BYTES) {
+                throw new IOException("Voice model archive exceeds maximum allowed size");
+            }
+            long downloadedBytes = 0L;
             try (InputStream in = new BufferedInputStream(conn.getInputStream(), 32768);
                  FileOutputStream out = new FileOutputStream(tmpZip)) {
                 byte[] buf = new byte[32768];
                 int n;
                 while ((n = in.read(buf)) != -1) {
+                    downloadedBytes += n;
+                    if (downloadedBytes > MAX_MODEL_ZIP_BYTES) {
+                        throw new IOException("Voice model archive exceeds maximum allowed size");
+                    }
                     out.write(buf, 0, n);
                 }
             }
