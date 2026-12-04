@@ -3,10 +3,14 @@ package org.telegram.messenger;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Environment;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
 import android.text.Spannable;
 import android.text.TextUtils;
 
+import android.util.Base64;
 import android.util.SparseArray;
 
 import org.json.JSONArray;
@@ -21,6 +25,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -30,7 +35,11 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
 import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.PBEKeySpec;
 
 public class KronoConfig {
@@ -1705,6 +1714,15 @@ public class KronoConfig {
         return getOrLoadHiddenDialogsLocked(account).contains(dialogId);
     }
 
+    private static void refreshShortcutsAsync(int account) {
+        AndroidUtilities.runOnUIThread(() -> {
+            try {
+                MediaDataController.getInstance(account).buildShortcuts();
+            } catch (Throwable ignore) {
+            }
+        });
+    }
+
     public static synchronized void setDialogHidden(int account, long dialogId, boolean hidden) {
         if (dialogId == 0) {
             return;
@@ -1713,6 +1731,7 @@ public class KronoConfig {
         boolean changed = hidden ? set.add(dialogId) : set.remove(dialogId);
         if (changed) {
             saveHiddenDialogsLocked(account, set);
+            refreshShortcutsAsync(account);
         }
     }
 
@@ -1729,6 +1748,7 @@ public class KronoConfig {
         boolean changed = hidden ? set.add(filterId) : set.remove(filterId);
         if (changed) {
             saveHiddenFiltersLocked(account, set);
+            refreshShortcutsAsync(account);
         }
     }
 
@@ -3275,6 +3295,111 @@ public class KronoConfig {
         return !TextUtils.isEmpty(normalized) ? normalized : getDefaultAiModel(aiProviderPreset);
     }
 
+    private static final String AI_KEYSTORE_PROVIDER = "AndroidKeyStore";
+    private static final String AI_KEYSTORE_ALIAS = "krono_ai_api_key_v1";
+    private static final String AI_KEY_ENC_PREFIX = "enc_v1$";
+
+    private static SecretKey getOrCreateAiSecretKey() throws Exception {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return null;
+        }
+        KeyStore ks = KeyStore.getInstance(AI_KEYSTORE_PROVIDER);
+        ks.load(null);
+        KeyStore.Entry existing = ks.getEntry(AI_KEYSTORE_ALIAS, null);
+        if (existing instanceof KeyStore.SecretKeyEntry) {
+            SecretKey key = ((KeyStore.SecretKeyEntry) existing).getSecretKey();
+            if (key != null) {
+                return key;
+            }
+        }
+        KeyGenerator keyGen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, AI_KEYSTORE_PROVIDER);
+        KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(
+                AI_KEYSTORE_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT
+        )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build();
+        keyGen.init(spec);
+        return keyGen.generateKey();
+    }
+
+    private static String encryptAiApiKey(String plaintext) {
+        if (TextUtils.isEmpty(plaintext)) {
+            return "";
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return plaintext;
+        }
+        try {
+            SecretKey secretKey = getOrCreateAiSecretKey();
+            if (secretKey == null) {
+                return plaintext;
+            }
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, secretKey);
+            byte[] iv = cipher.getIV();
+            byte[] cipherBytes = cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8));
+            if (iv == null || iv.length == 0 || iv.length > 64) {
+                return plaintext;
+            }
+            byte[] combined = new byte[1 + iv.length + cipherBytes.length];
+            combined[0] = (byte) iv.length;
+            System.arraycopy(iv, 0, combined, 1, iv.length);
+            System.arraycopy(cipherBytes, 0, combined, 1 + iv.length, cipherBytes.length);
+            return AI_KEY_ENC_PREFIX + Base64.encodeToString(combined, Base64.NO_WRAP);
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return plaintext;
+        }
+    }
+
+    private static String decryptAiApiKey(String stored) {
+        if (TextUtils.isEmpty(stored)) {
+            return "";
+        }
+        if (!stored.startsWith(AI_KEY_ENC_PREFIX)) {
+            return stored.trim();
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return "";
+        }
+        try {
+            byte[] combined = Base64.decode(stored.substring(AI_KEY_ENC_PREFIX.length()), Base64.NO_WRAP);
+            if (combined == null || combined.length < 14) {
+                return "";
+            }
+            int ivLen = combined[0] & 0xFF;
+            if (ivLen < 12 || ivLen > 64 || combined.length <= 1 + ivLen) {
+                return "";
+            }
+            byte[] iv = new byte[ivLen];
+            System.arraycopy(combined, 1, iv, 0, ivLen);
+            int ctLen = combined.length - 1 - ivLen;
+            byte[] cipherBytes = new byte[ctLen];
+            System.arraycopy(combined, 1 + ivLen, cipherBytes, 0, ctLen);
+
+            KeyStore ks = KeyStore.getInstance(AI_KEYSTORE_PROVIDER);
+            ks.load(null);
+            KeyStore.Entry entry = ks.getEntry(AI_KEYSTORE_ALIAS, null);
+            if (!(entry instanceof KeyStore.SecretKeyEntry)) {
+                return "";
+            }
+            SecretKey secretKey = ((KeyStore.SecretKeyEntry) entry).getSecretKey();
+            if (secretKey == null) {
+                return "";
+            }
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE, secretKey, new GCMParameterSpec(128, iv));
+            byte[] plainBytes = cipher.doFinal(cipherBytes);
+            return new String(plainBytes, StandardCharsets.UTF_8).trim();
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return "";
+        }
+    }
+
     public static synchronized String getAiApiKey() {
         return getAiApiKey(aiProviderPreset);
     }
@@ -3284,18 +3409,44 @@ public class KronoConfig {
         if (preferences == null) {
             return "";
         }
-        String key = preferences.getString("aiApiKey_" + preset, "");
-        if (TextUtils.isEmpty(key)) {
-            key = preferences.getString("aiApiKey", "");
+        boolean fromLegacyKey = false;
+        String stored = preferences.getString("aiApiKey_" + preset, "");
+        if (TextUtils.isEmpty(stored)) {
+            stored = preferences.getString("aiApiKey", "");
+            fromLegacyKey = !TextUtils.isEmpty(stored);
         }
-        return key != null ? key.trim() : "";
+        if (TextUtils.isEmpty(stored)) {
+            return "";
+        }
+        if (stored.startsWith(AI_KEY_ENC_PREFIX)) {
+            return decryptAiApiKey(stored);
+        }
+        String plain = stored.trim();
+        if (!TextUtils.isEmpty(plain) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            String encrypted = encryptAiApiKey(plain);
+            if (encrypted.startsWith(AI_KEY_ENC_PREFIX)) {
+                SharedPreferences.Editor editor = preferences.edit().putString("aiApiKey_" + preset, encrypted);
+                if (fromLegacyKey) {
+                    editor.remove("aiApiKey");
+                }
+                editor.apply();
+            }
+        }
+        return plain;
     }
 
     public static synchronized void setAiApiKey(String apiKey) {
         loadConfig();
         String trimmed = apiKey != null ? apiKey.trim() : "";
         if (preferences != null) {
-            preferences.edit().putString("aiApiKey_" + aiProviderPreset, trimmed).apply();
+            SharedPreferences.Editor editor = preferences.edit();
+            if (TextUtils.isEmpty(trimmed)) {
+                editor.remove("aiApiKey_" + aiProviderPreset);
+            } else {
+                editor.putString("aiApiKey_" + aiProviderPreset, encryptAiApiKey(trimmed));
+            }
+            editor.remove("aiApiKey");
+            editor.apply();
         }
     }
 

@@ -3,6 +3,10 @@ package org.telegram.messenger;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.content.pm.SigningInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -25,7 +29,10 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -40,6 +47,7 @@ public final class KronoUpdater {
     private static final String RELEASES_PAGE_URL = "https://github.com/acuicultor/KronoGram/releases";
     private static final long AUTO_CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L;
     private static final int MAX_REDIRECTS = 5;
+    private static final long MAX_APK_BYTES = 250L * 1024L * 1024L;
 
     private static final AtomicBoolean checking = new AtomicBoolean(false);
     private static final AtomicBoolean downloading = new AtomicBoolean(false);
@@ -131,7 +139,7 @@ public final class KronoUpdater {
     private static ReleaseInfo fetchLatestRelease() throws Exception {
         HttpURLConnection conn = null;
         try {
-            conn = openWithRedirects(LATEST_RELEASE_API, 10000, 10000, "application/vnd.github+json");
+            conn = openWithRedirects(LATEST_RELEASE_API, 10000, 10000, "application/vnd.github+json", false);
             int code = conn.getResponseCode();
             if (code != 200) {
                 return null;
@@ -151,6 +159,9 @@ public final class KronoUpdater {
             String name = obj.optString("name", tag).trim();
             String body = obj.optString("body", "").trim();
             String htmlUrl = obj.optString("html_url", RELEASES_PAGE_URL).trim();
+            if (!isAllowedGithubHttpsUrl(htmlUrl, false)) {
+                htmlUrl = RELEASES_PAGE_URL;
+            }
 
             String[] bestApk = selectBestApkAsset(obj.optJSONArray("assets"));
             return new ReleaseInfo(tag, name, body, htmlUrl, bestApk[0], bestApk[1]);
@@ -174,7 +185,7 @@ public final class KronoUpdater {
                 String assetName = asset.optString("name", "").trim();
                 String dlUrl = asset.optString("browser_download_url", "").trim();
                 String lower = assetName.toLowerCase(Locale.US);
-                if (!lower.endsWith(".apk") || TextUtils.isEmpty(dlUrl)) {
+                if (!lower.endsWith(".apk") || !isAllowedGithubHttpsUrl(dlUrl, true)) {
                     continue;
                 }
                 if (lower.contains("arm64-v8a") || lower.contains("arm64")) {
@@ -224,9 +235,42 @@ public final class KronoUpdater {
         return new String[]{"", ""};
     }
 
-    private static HttpURLConnection openWithRedirects(String initialUrl, int connectTimeoutMs, int readTimeoutMs, String acceptHeader) throws Exception {
+    private static boolean isAllowedGithubHttpsUrl(String rawUrl, boolean allowReleaseAssets) {
+        if (TextUtils.isEmpty(rawUrl)) {
+            return false;
+        }
+        try {
+            URL url = new URL(rawUrl.trim());
+            if (!"https".equalsIgnoreCase(url.getProtocol())) {
+                return false;
+            }
+            String host = url.getHost();
+            if (TextUtils.isEmpty(host)) {
+                return false;
+            }
+            String h = host.toLowerCase(Locale.US);
+            if ("api.github.com".equals(h) || "github.com".equals(h)) {
+                return true;
+            }
+            if (allowReleaseAssets) {
+                return "objects.githubusercontent.com".equals(h)
+                        || "release-assets.githubusercontent.com".equals(h)
+                        || "github-releases.githubusercontent.com".equals(h)
+                        || "uploads.github.com".equals(h)
+                        || h.endsWith(".githubusercontent.com");
+            }
+            return false;
+        } catch (Throwable ignore) {
+            return false;
+        }
+    }
+
+    private static HttpURLConnection openWithRedirects(String initialUrl, int connectTimeoutMs, int readTimeoutMs, String acceptHeader, boolean allowReleaseAssets) throws Exception {
         String currentUrl = initialUrl;
         for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
+            if (!isAllowedGithubHttpsUrl(currentUrl, allowReleaseAssets)) {
+                throw new SecurityException("Blocked untrusted update URL");
+            }
             HttpURLConnection conn = (HttpURLConnection) new URL(currentUrl).openConnection();
             conn.setRequestMethod("GET");
             conn.setInstanceFollowRedirects(false);
@@ -248,11 +292,81 @@ public final class KronoUpdater {
                     throw new RuntimeException("HTTP redirect without Location header");
                 }
                 currentUrl = new URL(new URL(currentUrl), location).toString();
+                if (!isAllowedGithubHttpsUrl(currentUrl, allowReleaseAssets)) {
+                    throw new SecurityException("Blocked untrusted redirect URL");
+                }
                 continue;
             }
             return conn;
         }
         throw new RuntimeException("Too many HTTP redirects");
+    }
+
+    private static Set<String> extractSigningDigests(PackageInfo info, boolean includeHistory) {
+        Set<String> digests = new HashSet<>();
+        if (info == null) {
+            return digests;
+        }
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && info.signingInfo != null) {
+                SigningInfo si = info.signingInfo;
+                Signature[] signers = si.getApkContentsSigners();
+                if (signers != null) {
+                    for (Signature sig : signers) {
+                        if (sig != null) {
+                            digests.add(Utilities.bytesToHex(md.digest(sig.toByteArray())));
+                        }
+                    }
+                }
+                if (includeHistory) {
+                    Signature[] history = si.getSigningCertificateHistory();
+                    if (history != null) {
+                        for (Signature sig : history) {
+                            if (sig != null) {
+                                digests.add(Utilities.bytesToHex(md.digest(sig.toByteArray())));
+                            }
+                        }
+                    }
+                }
+            } else if (info.signatures != null) {
+                for (Signature sig : info.signatures) {
+                    if (sig != null) {
+                        digests.add(Utilities.bytesToHex(md.digest(sig.toByteArray())));
+                    }
+                }
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        return digests;
+    }
+
+    @SuppressWarnings("deprecation")
+    private static boolean verifyDownloadedApkMatchesInstalled(Context appContext, File apkFile) {
+        if (appContext == null || apkFile == null || !apkFile.exists()) {
+            return false;
+        }
+        try {
+            PackageManager pm = appContext.getPackageManager();
+            int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? PackageManager.GET_SIGNING_CERTIFICATES
+                    : PackageManager.GET_SIGNATURES;
+            PackageInfo installedInfo = pm.getPackageInfo(appContext.getPackageName(), flags);
+            PackageInfo archiveInfo = pm.getPackageArchiveInfo(apkFile.getAbsolutePath(), flags);
+            if (installedInfo == null || archiveInfo == null) {
+                return false;
+            }
+            if (!appContext.getPackageName().equals(archiveInfo.packageName)) {
+                return false;
+            }
+            Set<String> installedDigests = extractSigningDigests(installedInfo, true);
+            Set<String> archiveDigests = extractSigningDigests(archiveInfo, false);
+            return !installedDigests.isEmpty() && !archiveDigests.isEmpty() && installedDigests.containsAll(archiveDigests);
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return false;
+        }
     }
 
     public static int compareVersions(String remote, String current) {
@@ -363,12 +477,15 @@ public final class KronoUpdater {
                 }
                 outFile = new File(dir, safeName);
 
-                conn = openWithRedirects(info.apkDownloadUrl, 15000, 30000, null);
+                conn = openWithRedirects(info.apkDownloadUrl, 15000, 30000, null, true);
                 int code = conn.getResponseCode();
                 if (code != 200) {
                     throw new RuntimeException("HTTP " + code);
                 }
                 long totalBytes = conn.getContentLengthLong();
+                if (totalBytes > MAX_APK_BYTES) {
+                    throw new SecurityException("APK exceeds maximum allowed size");
+                }
                 long downloadedBytes = 0L;
                 int lastPercent = -1;
                 try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(outFile)) {
@@ -378,8 +495,11 @@ public final class KronoUpdater {
                         if (cancelled.get()) {
                             break;
                         }
-                        out.write(buf, 0, n);
                         downloadedBytes += n;
+                        if (downloadedBytes > MAX_APK_BYTES) {
+                            throw new SecurityException("APK exceeds maximum allowed size");
+                        }
+                        out.write(buf, 0, n);
                         if (totalBytes > 0) {
                             int percent = (int) Math.min(100, (downloadedBytes * 100L) / totalBytes);
                             if (percent != lastPercent) {
@@ -412,6 +532,9 @@ public final class KronoUpdater {
                 }
                 if (outFile.length() <= 0) {
                     throw new RuntimeException("Empty APK file");
+                }
+                if (!verifyDownloadedApkMatchesInstalled(appContext, outFile)) {
+                    throw new SecurityException("Downloaded APK signature or package mismatch");
                 }
                 final File finalApk = outFile;
                 AndroidUtilities.runOnUIThread(() -> {

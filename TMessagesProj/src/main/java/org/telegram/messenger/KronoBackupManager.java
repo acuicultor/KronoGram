@@ -252,15 +252,17 @@ public class KronoBackupManager {
                     fos.write(content);
                     fos.flush();
                 }
-                if (target.exists() && !target.delete()) {
-                    // Fallback overwrite directly below
-                }
                 if (!tmp.renameTo(target)) {
-                    try (FileOutputStream fos = new FileOutputStream(target)) {
-                        fos.write(content);
-                        fos.flush();
+                    if (target.exists()) {
+                        target.delete();
                     }
-                    tmp.delete();
+                    if (!tmp.renameTo(target)) {
+                        try (FileOutputStream fos = new FileOutputStream(target)) {
+                            fos.write(content);
+                            fos.flush();
+                        }
+                        tmp.delete();
+                    }
                 }
             } catch (IOException e) {
                 tmp.delete();
@@ -316,9 +318,11 @@ public class KronoBackupManager {
                         if (f.exists()) {
                             f.delete();
                         }
-                    } else if (orig.length > 0) {
+                    } else {
                         try (FileOutputStream fos = new FileOutputStream(f)) {
-                            fos.write(orig);
+                            if (orig.length > 0) {
+                                fos.write(orig);
+                            }
                             fos.flush();
                         }
                     }

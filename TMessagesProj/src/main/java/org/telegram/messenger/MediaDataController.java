@@ -5007,7 +5007,15 @@ public class MediaDataController extends BaseController {
         ArrayList<TLRPC.TL_topPeer> hintsFinal = new ArrayList<>();
         if (SharedConfig.passcodeHash.length() <= 0) {
             for (int a = 0; a < hints.size(); a++) {
-                hintsFinal.add(hints.get(a));
+                TLRPC.TL_topPeer hint = hints.get(a);
+                if (hint == null || hint.peer == null) {
+                    continue;
+                }
+                long peerId = MessageObject.getPeerId(hint.peer);
+                if (KronoConfig.isDialogOrFolderHidden(currentAccount, peerId)) {
+                    continue;
+                }
+                hintsFinal.add(hint);
                 if (hintsFinal.size() == maxShortcuts - 2) {
                     break;
                 }
@@ -5085,6 +5093,9 @@ public class MediaDataController extends BaseController {
                     TLRPC.User user = null;
                     TLRPC.Chat chat = null;
                     long peerId = MessageObject.getPeerId(hint.peer);
+                    if (KronoConfig.isDialogOrFolderHidden(currentAccount, peerId)) {
+                        continue;
+                    }
                     if (DialogObject.isUserDialog(peerId)) {
                         shortcutIntent.putExtra("userId", peerId);
                         user = getMessagesController().getUser(peerId);

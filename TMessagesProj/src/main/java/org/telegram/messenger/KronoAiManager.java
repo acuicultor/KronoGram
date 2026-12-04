@@ -22,7 +22,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -37,6 +40,14 @@ public class KronoAiManager {
     private static final int CONNECT_TIMEOUT_MS = 15000;
     private static final int READ_TIMEOUT_MS = 60000;
     private static final int MAX_INPUT_CHARS = 24000;
+    private static final int MAX_ERROR_RESPONSE_CHARS = 32768;
+    private static final int MAX_MODELS_RESPONSE_CHARS = 2 * 1024 * 1024;
+    private static final AtomicInteger AI_THREAD_COUNTER = new AtomicInteger(1);
+    private static final ExecutorService AI_EXECUTOR = Executors.newCachedThreadPool(r -> {
+        Thread t = new Thread(r, "KronoAiHttp-" + AI_THREAD_COUNTER.getAndIncrement());
+        t.setDaemon(true);
+        return t;
+    });
 
     public interface RequestHandle {
         void cancel();
@@ -101,49 +112,129 @@ public class KronoAiManager {
 
     // ==================== URL & Privacy Validation ====================
 
+    private static int[] parseStrictIpv4(String h) {
+        String[] parts = h.split("\\.", -1);
+        if (parts.length != 4) {
+            return null;
+        }
+        int[] octets = new int[4];
+        for (int i = 0; i < 4; i++) {
+            String p = parts[i];
+            if (p.isEmpty() || p.length() > 3) {
+                return null;
+            }
+            // Reject leading zeros (e.g. 0177.0.0.1) to avoid octal interpretation discrepancies
+            if (p.length() > 1 && p.charAt(0) == '0') {
+                return null;
+            }
+            int val = 0;
+            for (int j = 0; j < p.length(); j++) {
+                char c = p.charAt(j);
+                if (c < '0' || c > '9') {
+                    return null;
+                }
+                val = val * 10 + (c - '0');
+            }
+            if (val < 0 || val > 255) {
+                return null;
+            }
+            octets[i] = val;
+        }
+        return octets;
+    }
+
+    private static boolean isValidSingleLabelHostname(String h) {
+        if (h.isEmpty() || h.length() > 63 || h.startsWith("-") || h.endsWith("-")) {
+            return false;
+        }
+        // Reject hex-encoded IPv4 literals (e.g. 0x7f000001)
+        if (h.startsWith("0x") && h.length() > 2) {
+            boolean allHex = true;
+            for (int i = 2; i < h.length(); i++) {
+                char c = h.charAt(i);
+                if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) {
+                    allHex = false;
+                    break;
+                }
+            }
+            if (allHex) {
+                return false;
+            }
+        }
+        boolean hasLetter = false;
+        for (int i = 0; i < h.length(); i++) {
+            char c = h.charAt(i);
+            if (c >= 'a' && c <= 'z') {
+                hasLetter = true;
+            } else if (!((c >= '0' && c <= '9') || c == '-')) {
+                return false;
+            }
+        }
+        // Require at least one ASCII letter to reject decimal/octal integer IPv4 addresses (e.g. 134744072)
+        return hasLetter;
+    }
+
     public static boolean isLocalHost(String host) {
         if (TextUtils.isEmpty(host)) {
             return false;
         }
         String h = host.toLowerCase(Locale.US).trim();
+        if (h.isEmpty()) {
+            return false;
+        }
         if (h.startsWith("[") && h.endsWith("]")) {
             h = h.substring(1, h.length() - 1);
         }
-        if ("localhost".equals(h) || "::1".equals(h) || h.endsWith(".local") || h.endsWith(".lan") || h.endsWith(".home")) {
+        if (h.isEmpty() || h.contains("@") || h.contains("/") || h.contains(" ")) {
+            return false;
+        }
+        if ("localhost".equals(h)) {
             return true;
         }
-        if (!h.contains(".") && !h.contains(":")) {
-            return true;
+        if ((h.endsWith(".local") && h.length() > 6)
+                || (h.endsWith(".lan") && h.length() > 4)
+                || (h.endsWith(".home") && h.length() > 5)) {
+            return !h.startsWith(".") && !h.contains("..");
         }
-        if (h.startsWith("127.") || h.startsWith("10.") || h.startsWith("192.168.")) {
-            return true;
-        }
-        if (h.startsWith("172.")) {
-            String[] parts = h.split("\\.");
-            if (parts.length == 4) {
-                try {
-                    int second = Integer.parseInt(parts[1]);
-                    if (second >= 16 && second <= 31) {
-                        return true;
-                    }
-                } catch (NumberFormatException ignore) {
-                }
+        // IPv6 literals
+        if (h.contains(":")) {
+            if ("::1".equals(h) || "0:0:0:0:0:0:0:1".equals(h)) {
+                return true;
             }
-        }
-        // Tailscale / CGNAT range 100.64.0.0/10
-        if (h.startsWith("100.")) {
-            String[] parts = h.split("\\.");
-            if (parts.length == 4) {
-                try {
-                    int second = Integer.parseInt(parts[1]);
-                    if (second >= 64 && second <= 127) {
-                        return true;
-                    }
-                } catch (NumberFormatException ignore) {
-                }
+            // Unique Local Addresses (fc00::/7) and Link-Local (fe80::/10)
+            if (h.matches("^f[cd][0-9a-f]{2}:[0-9a-f:]+$") || h.matches("^fe[89ab][0-9a-f]:[0-9a-f:]+$")) {
+                return true;
             }
+            return false;
         }
-        return false;
+        // Strict IPv4 check (rejects domains like 10.evil.com or 127.evil.com)
+        if (h.contains(".")) {
+            int[] ip = parseStrictIpv4(h);
+            if (ip == null) {
+                return false;
+            }
+            int a = ip[0], b = ip[1];
+            if (a == 127 || a == 10) {
+                return true;
+            }
+            if (a == 192 && b == 168) {
+                return true;
+            }
+            if (a == 172 && b >= 16 && b <= 31) {
+                return true;
+            }
+            // Tailscale / CGNAT range 100.64.0.0/10
+            if (a == 100 && b >= 64 && b <= 127) {
+                return true;
+            }
+            // Link-local 169.254.0.0/16
+            if (a == 169 && b == 254) {
+                return true;
+            }
+            return false;
+        }
+        // Single-label intranet hostname (rejects numeric/hex IP literals)
+        return isValidSingleLabelHostname(h);
     }
 
     public static boolean isEndpointLocal(String rawUrl) {
@@ -661,14 +752,14 @@ public class KronoAiManager {
         @Override
         public RequestHandle streamCompletion(AiRequest request, StreamCallback callback) {
             final AtomicBoolean cancelled = new AtomicBoolean(false);
-            final HttpURLConnection[] connHolder = new HttpURLConnection[1];
+            final AtomicReference<HttpURLConnection> connRef = new AtomicReference<>(null);
             final RequestHandle handle = new RequestHandle() {
                 @Override
                 public void cancel() {
                     cancelled.set(true);
-                    HttpURLConnection c = connHolder[0];
+                    HttpURLConnection c = connRef.getAndSet(null);
                     if (c != null) {
-                        Utilities.globalQueue.postRunnable(() -> {
+                        AI_EXECUTOR.execute(() -> {
                             try {
                                 c.disconnect();
                             } catch (Throwable ignore) {
@@ -683,7 +774,7 @@ public class KronoAiManager {
                 }
             };
 
-            Utilities.globalQueue.postRunnable(() -> {
+            AI_EXECUTOR.execute(() -> {
                 String baseUrl = KronoConfig.getEffectiveAiBaseUrl();
                 String urlError = validateEndpointUrl(baseUrl);
                 if (urlError != null) {
@@ -724,8 +815,12 @@ public class KronoAiManager {
                     byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
 
                     conn = (HttpURLConnection) new URL(endpoint).openConnection();
-                    connHolder[0] = conn;
+                    connRef.set(conn);
+                    if (cancelled.get()) {
+                        return;
+                    }
                     conn.setRequestMethod("POST");
+                    conn.setInstanceFollowRedirects(false);
                     conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
                     conn.setReadTimeout(READ_TIMEOUT_MS);
                     conn.setDoOutput(true);
@@ -849,7 +944,7 @@ public class KronoAiManager {
                         postError(callback, cancelled, LocaleController.formatString(R.string.KronoAiErrNetwork, msg));
                     }
                 } finally {
-                    connHolder[0] = null;
+                    connRef.set(null);
                     if (conn != null) {
                         try {
                             conn.disconnect();
@@ -863,7 +958,7 @@ public class KronoAiManager {
 
         @Override
         public void fetchModels(ModelsCallback callback) {
-            Utilities.globalQueue.postRunnable(() -> {
+            AI_EXECUTOR.execute(() -> {
                 String baseUrl = KronoConfig.getEffectiveAiBaseUrl();
                 String urlError = validateEndpointUrl(baseUrl);
                 if (urlError != null) {
@@ -884,6 +979,7 @@ public class KronoAiManager {
                     String endpoint = buildEndpoint(baseUrl, "/models");
                     conn = (HttpURLConnection) new URL(endpoint).openConnection();
                     conn.setRequestMethod("GET");
+                    conn.setInstanceFollowRedirects(false);
                     conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
                     conn.setReadTimeout(15000);
                     conn.setRequestProperty("Accept", "application/json");
@@ -898,7 +994,7 @@ public class KronoAiManager {
                         });
                         return;
                     }
-                    String body = readStreamSafe(conn.getInputStream());
+                    String body = readStreamSafe(conn.getInputStream(), MAX_MODELS_RESPONSE_CHARS);
                     JSONObject json = new JSONObject(body);
                     JSONArray data = json.optJSONArray("data");
                     final int preset = KronoConfig.aiProviderPreset;
@@ -1034,6 +1130,10 @@ public class KronoAiManager {
         }
 
         private static String readStreamSafe(InputStream is) {
+            return readStreamSafe(is, MAX_ERROR_RESPONSE_CHARS);
+        }
+
+        private static String readStreamSafe(InputStream is, int maxChars) {
             if (is == null) {
                 return "";
             }
@@ -1042,7 +1142,7 @@ public class KronoAiManager {
                 String line;
                 while ((line = reader.readLine()) != null) {
                     sb.append(line).append('\n');
-                    if (sb.length() > 32768) {
+                    if (sb.length() > maxChars) {
                         break;
                     }
                 }

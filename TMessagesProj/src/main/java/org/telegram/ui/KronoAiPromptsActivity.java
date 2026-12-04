@@ -3,6 +3,7 @@ package org.telegram.ui;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
+import android.content.DialogInterface;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -206,27 +207,7 @@ public class KronoAiPromptsActivity extends BaseFragment {
         AlertDialog.Builder builder = new AlertDialog.Builder(context);
         builder.setTitle(LocaleController.getString(existing == null ? R.string.KronoAiPromptAdd : R.string.KronoAiPromptEdit));
         builder.setView(container);
-        builder.setPositiveButton(LocaleController.getString(R.string.Save), (dialog, which) -> {
-            String title = titleEdit.getText().toString().trim();
-            String instr = instrEdit.getText().toString().trim();
-            if (TextUtils.isEmpty(title) || TextUtils.isEmpty(instr)) {
-                return;
-            }
-            int checkedId = scopeGroup.getCheckedRadioButtonId();
-            int scope = KronoAiPrompt.SCOPE_BOTH;
-            if (checkedId == rbMsg.getId()) {
-                scope = KronoAiPrompt.SCOPE_MESSAGE;
-            } else if (checkedId == rbDraft.getId()) {
-                scope = KronoAiPrompt.SCOPE_DRAFT;
-            }
-            if (existing != null && index >= 0 && index < prompts.size()) {
-                prompts.set(index, new KronoAiPrompt(existing.id, title, instr, scope));
-            } else {
-                prompts.add(new KronoAiPrompt(null, title, instr, scope));
-            }
-            KronoConfig.saveAiCustomPrompts(prompts);
-            reloadPrompts();
-        });
+        builder.setPositiveButton(LocaleController.getString(R.string.Save), null);
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         if (existing != null && index >= 0 && index < prompts.size()) {
             builder.setNeutralButton(LocaleController.getString(R.string.Delete), (dialog, which) -> {
@@ -235,7 +216,40 @@ public class KronoAiPromptsActivity extends BaseFragment {
                 reloadPrompts();
             });
         }
-        showDialog(builder.create());
+        AlertDialog dialog = builder.create();
+        showDialog(dialog);
+        View posBtn = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+        if (posBtn != null) {
+            posBtn.setOnClickListener(v -> {
+                String title = titleEdit.getText().toString().trim();
+                String instr = instrEdit.getText().toString().trim();
+                if (TextUtils.isEmpty(title)) {
+                    AndroidUtilities.shakeView(titleEdit);
+                    titleEdit.requestFocus();
+                    return;
+                }
+                if (TextUtils.isEmpty(instr)) {
+                    AndroidUtilities.shakeView(instrEdit);
+                    instrEdit.requestFocus();
+                    return;
+                }
+                int checkedId = scopeGroup.getCheckedRadioButtonId();
+                int scope = KronoAiPrompt.SCOPE_BOTH;
+                if (checkedId == rbMsg.getId()) {
+                    scope = KronoAiPrompt.SCOPE_MESSAGE;
+                } else if (checkedId == rbDraft.getId()) {
+                    scope = KronoAiPrompt.SCOPE_DRAFT;
+                }
+                if (existing != null && index >= 0 && index < prompts.size()) {
+                    prompts.set(index, new KronoAiPrompt(existing.id, title, instr, scope));
+                } else {
+                    prompts.add(new KronoAiPrompt(null, title, instr, scope));
+                }
+                KronoConfig.saveAiCustomPrompts(prompts);
+                reloadPrompts();
+                dialog.dismiss();
+            });
+        }
     }
 
     private String getScopeLabel(int scope) {

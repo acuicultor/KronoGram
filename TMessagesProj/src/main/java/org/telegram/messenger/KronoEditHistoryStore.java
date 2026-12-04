@@ -149,6 +149,9 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
         if (!KronoConfig.saveEditHistory || dialogId == 0 || msgId <= 0) {
             return;
         }
+        if (DialogObject.isEncryptedDialog(dialogId) || KronoConfig.isDialogOrFolderHidden(account, dialogId)) {
+            return;
+        }
         if (TextUtils.isEmpty(prevText) || TextUtils.equals(prevText, newText)) {
             return;
         }
@@ -289,11 +292,13 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
         Utilities.globalQueue.postRunnable(() -> {
             final ArrayList<EditEntry> entries = getHistory(account, dialogId, msgId);
             AndroidUtilities.runOnUIThread(() -> {
-                if (fragment.getParentActivity() == null) {
+                if (fragment.getParentActivity() == null || fragment.getFragmentView() == null) {
                     return;
                 }
                 if (entries.isEmpty()) {
-                    BulletinFactory.of(fragment).createSimpleBulletin(R.raw.info, LocaleController.getString(R.string.KronoEditHistoryEmpty)).show();
+                    if (BulletinFactory.canShowBulletin(fragment)) {
+                        BulletinFactory.of(fragment).createSimpleBulletin(R.raw.info, LocaleController.getString(R.string.KronoEditHistoryEmpty)).show();
+                    }
                     return;
                 }
                 Theme.ResourcesProvider rp = fragment.getResourceProvider();
@@ -328,7 +333,9 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
                 builder.setView(scrollView);
                 builder.setNeutralButton(LocaleController.getString(R.string.Copy), (d, w) -> {
                     AndroidUtilities.addToClipboard(copyAllBuilder.toString().trim());
-                    BulletinFactory.of(fragment).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
+                    if (fragment.getParentActivity() != null && fragment.getFragmentView() != null && BulletinFactory.canShowBulletin(fragment)) {
+                        BulletinFactory.of(fragment).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
+                    }
                 });
                 builder.setPositiveButton(LocaleController.getString(R.string.Close), null);
                 fragment.showDialog(builder.create());
@@ -363,7 +370,9 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
         copyBtn.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector, rp), Theme.RIPPLE_MASK_ROUNDRECT_6DP));
         copyBtn.setOnClickListener(v -> {
             AndroidUtilities.addToClipboard(body);
-            BulletinFactory.of(fragment).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
+            if (fragment.getParentActivity() != null && fragment.getFragmentView() != null && BulletinFactory.canShowBulletin(fragment)) {
+                BulletinFactory.of(fragment).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
+            }
         });
         headerRow.addView(copyBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
         block.addView(headerRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));

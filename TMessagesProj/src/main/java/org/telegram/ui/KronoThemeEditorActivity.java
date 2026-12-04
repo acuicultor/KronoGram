@@ -760,16 +760,27 @@ public class KronoThemeEditorActivity extends BaseFragment {
             }
             AndroidUtilities.hideKeyboard(et);
             Theme.ThemeInfo newTheme = Theme.createNewTheme(name);
+            if (newTheme == null) {
+                if (!isFinishing() && BulletinFactory.canShowBulletin(this)) {
+                    BulletinFactory.of(this).createSimpleBulletin(
+                            R.drawable.msg_info,
+                            LocaleController.getString(R.string.ErrorOccurred)
+                    ).show();
+                }
+                return;
+            }
             NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.themeListUpdated);
             undoStack.clear();
             redoStack.clear();
             hasUnsavedChanges = false;
             updateStateUi();
             applyFilters();
-            BulletinFactory.of(this).createSimpleBulletin(
-                    R.drawable.msg_theme,
-                    LocaleController.formatString(R.string.KronoThemeEditorThemeCreated, newTheme.name)
-            ).show();
+            if (!isFinishing() && BulletinFactory.canShowBulletin(this)) {
+                BulletinFactory.of(this).createSimpleBulletin(
+                        R.drawable.msg_theme,
+                        LocaleController.formatString(R.string.KronoThemeEditorThemeCreated, newTheme.name)
+                ).show();
+            }
             if (autoContinue && onCreated != null) {
                 onCreated.run();
             }
@@ -1296,15 +1307,26 @@ public class KronoThemeEditorActivity extends BaseFragment {
             }
             AndroidUtilities.hideKeyboard(et);
             Theme.ThemeInfo renamed = Theme.createNewTheme(newName);
+            if (renamed == null) {
+                if (!isFinishing() && BulletinFactory.canShowBulletin(this)) {
+                    BulletinFactory.of(this).createSimpleBulletin(
+                            R.drawable.msg_info,
+                            LocaleController.getString(R.string.ErrorOccurred)
+                    ).show();
+                }
+                return;
+            }
             Theme.deleteTheme(oldTheme);
             Theme.applyTheme(renamed);
             NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.themeListUpdated);
             hasUnsavedChanges = false;
             updateStateUi();
-            BulletinFactory.of(this).createSimpleBulletin(
-                    R.drawable.msg_theme,
-                    LocaleController.formatString(R.string.KronoThemeEditorThemeRenamed, renamed.name)
-            ).show();
+            if (!isFinishing() && BulletinFactory.canShowBulletin(this)) {
+                BulletinFactory.of(this).createSimpleBulletin(
+                        R.drawable.msg_theme,
+                        LocaleController.formatString(R.string.KronoThemeEditorThemeRenamed, renamed.name)
+                ).show();
+            }
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         showDialog(builder.create());
