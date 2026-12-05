@@ -2172,7 +2172,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         container.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(10), AndroidUtilities.dp(20), AndroidUtilities.dp(4));
 
         EditText editText = new EditText(getParentActivity());
-        editText.setHint("e.g. gemini-3.5-flash-lite / openai/gpt-oss-20b");
+        editText.setHint(LocaleController.getString(R.string.KronoAiModelHint));
         editText.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
         editText.setHintTextColor(Theme.getColor(Theme.key_dialogTextGray3));
         editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);

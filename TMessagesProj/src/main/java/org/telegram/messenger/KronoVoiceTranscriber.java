@@ -82,35 +82,39 @@ public final class KronoVoiceTranscriber {
 
     public static final class LanguageModelSpec {
         public final String code;
-        public final String displayName;
+        public final int displayNameRes;
         public final String dirName;
         public final String downloadUrl;
         public final String approxSize;
 
-        LanguageModelSpec(String code, String displayName, String dirName, String downloadUrl, String approxSize) {
+        LanguageModelSpec(String code, int displayNameRes, String dirName, String downloadUrl, String approxSize) {
             this.code = code;
-            this.displayName = displayName;
+            this.displayNameRes = displayNameRes;
             this.dirName = dirName;
             this.downloadUrl = downloadUrl;
             this.approxSize = approxSize;
+        }
+
+        public String getDisplayName() {
+            return LocaleController.getString(displayNameRes);
         }
     }
 
     private static final Map<String, LanguageModelSpec> MODELS = new LinkedHashMap<>();
 
     static {
-        register("es", "Español", "vosk-model-small-es-0.42", "https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip", "~39 MB");
-        register("en", "Inglés (US)", "vosk-model-small-en-us-0.15", "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip", "~40 MB");
-        register("pt", "Portugués", "vosk-model-small-pt-0.3", "https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip", "~31 MB");
-        register("fr", "Francés", "vosk-model-small-fr-0.22", "https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip", "~41 MB");
-        register("de", "Alemán", "vosk-model-small-de-0.15", "https://alphacephei.com/vosk/models/vosk-model-small-de-0.15.zip", "~45 MB");
-        register("it", "Italiano", "vosk-model-small-it-0.22", "https://alphacephei.com/vosk/models/vosk-model-small-it-0.22.zip", "~48 MB");
-        register("ru", "Ruso", "vosk-model-small-ru-0.22", "https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip", "~45 MB");
-        register("ca", "Catalán", "vosk-model-small-ca-0.4", "https://alphacephei.com/vosk/models/vosk-model-small-ca-0.4.zip", "~42 MB");
+        register("es", R.string.KronoVoiceLangEs, "vosk-model-small-es-0.42", "https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip", "~39 MB");
+        register("en", R.string.KronoVoiceLangEnUs, "vosk-model-small-en-us-0.15", "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip", "~40 MB");
+        register("pt", R.string.KronoVoiceLangPt, "vosk-model-small-pt-0.3", "https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip", "~31 MB");
+        register("fr", R.string.KronoVoiceLangFr, "vosk-model-small-fr-0.22", "https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip", "~41 MB");
+        register("de", R.string.KronoVoiceLangDe, "vosk-model-small-de-0.15", "https://alphacephei.com/vosk/models/vosk-model-small-de-0.15.zip", "~45 MB");
+        register("it", R.string.KronoVoiceLangIt, "vosk-model-small-it-0.22", "https://alphacephei.com/vosk/models/vosk-model-small-it-0.22.zip", "~48 MB");
+        register("ru", R.string.KronoVoiceLangRu, "vosk-model-small-ru-0.22", "https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip", "~45 MB");
+        register("ca", R.string.KronoVoiceLangCa, "vosk-model-small-ca-0.4", "https://alphacephei.com/vosk/models/vosk-model-small-ca-0.4.zip", "~42 MB");
     }
 
-    private static void register(String code, String displayName, String dirName, String url, String approxSize) {
-        MODELS.put(code, new LanguageModelSpec(code, displayName, dirName, url, approxSize));
+    private static void register(String code, int displayNameRes, String dirName, String url, String approxSize) {
+        MODELS.put(code, new LanguageModelSpec(code, displayNameRes, dirName, url, approxSize));
     }
 
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
@@ -166,7 +170,7 @@ public final class KronoVoiceTranscriber {
         } catch (Throwable ignore) {
         }
         LanguageModelSpec spec = MODELS.get(code);
-        return spec != null ? spec.displayName : code;
+        return spec != null ? spec.getDisplayName() : code;
     }
 
     @Nullable

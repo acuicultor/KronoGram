@@ -492,11 +492,11 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
             if (filter.isLocalFavorites()) {
                 int favCount = filter.alwaysShow.size();
                 if (favCount == 0) {
-                    info.append("Sin chats favoritos aún (carpeta local)");
+                    info.append(LocaleController.getString(R.string.KronoFavoritesEmptyLocal));
                 } else if (favCount == 1) {
-                    info.append("1 chat favorito (carpeta local)");
+                    info.append(LocaleController.getString(R.string.KronoFavoritesOneLocal));
                 } else {
-                    info.append(favCount).append(" chats favoritos (carpeta local)");
+                    info.append(LocaleController.formatString(R.string.KronoFavoritesCountLocal, favCount));
                 }
             } else if (filter.isDefault() || (filter.flags & MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS) == MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS) {
                 info.append(LocaleController.getString(R.string.FilterAllChats));
@@ -546,7 +546,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
             if (filter.isDefault()) {
                 name = LocaleController.getString(R.string.FilterAllChats);
             } else if (filter.isLocalFavorites()) {
-                name = "⭐ Favoritos";
+                name = "⭐ " + LocaleController.getString(R.string.KronoFavoritesFolderName);
             }
             if (!animated) {
                 progressToLock = currentFilter.locked ? 1f : 0;
@@ -562,7 +562,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
 
             if (filter.isDefault()) {
                 if (org.telegram.messenger.KronoConfig.hideAllChatsTab) {
-                    valueTextView.setText("Oculta en la barra de carpetas");
+                    valueTextView.setText(LocaleController.getString(R.string.KronoHiddenInFolderBar));
                 }
                 optionsImageView.setVisibility(View.VISIBLE);
             } else {
@@ -869,7 +869,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                     return;
                 }
                 if (filter.isLocalFavorites()) {
-                    BulletinFactory.of(FiltersSetupActivity.this).createSimpleBulletin(R.drawable.msg_fave, "Mantén pulsado un chat en la lista principal para añadirlo o quitarlo de Favoritos").show();
+                    BulletinFactory.of(FiltersSetupActivity.this).createSimpleBulletin(R.drawable.msg_fave, LocaleController.getString(R.string.KronoFavoritesLongPressHint)).show();
                     return;
                 }
                 if (filter.locked) {
@@ -1087,7 +1087,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                         if (filter.isDefault()) {
                             options.add(
                                 org.telegram.messenger.KronoConfig.hideAllChatsTab ? R.drawable.msg_viewchats : R.drawable.msg_delete,
-                                org.telegram.messenger.KronoConfig.hideAllChatsTab ? "Restaurar carpeta «Todos»" : "Eliminar carpeta «Todos»",
+                                org.telegram.messenger.KronoConfig.hideAllChatsTab ? LocaleController.getString(R.string.KronoRestoreAllFolder) : LocaleController.getString(R.string.KronoRemoveAllFolder),
                                 !org.telegram.messenger.KronoConfig.hideAllChatsTab,
                                 () -> {
                                     org.telegram.messenger.KronoConfig.toggleHideAllChatsTab();
@@ -1104,7 +1104,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                         if (filter.isLocalFavorites()) {
                             options.add(
                                 R.drawable.msg_delete,
-                                "Ocultar carpeta «Favoritos»",
+                                LocaleController.getString(R.string.KronoHideFavoritesFolderTitle),
                                 true,
                                 () -> {
                                     org.telegram.messenger.KronoConfig.toggleShowFavoritesFolder();

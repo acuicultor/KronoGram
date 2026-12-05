@@ -3618,7 +3618,7 @@ public class MessagesController extends BaseController implements NotificationCe
     public DialogFilter createLocalFavoritesFilter() {
         DialogFilter filter = new DialogFilter();
         filter.id = DIALOG_FILTER_FAVORITES_ID;
-        filter.name = "Favoritos";
+        filter.name = LocaleController.getString(R.string.KronoFavoritesFolderName);
         filter.emoticon = "⭐";
         filter.color = -1;
         filter.order = 1;
@@ -3640,7 +3640,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 dialogFiltersById.put(fav.id, fav);
                 newlyAdded = true;
             }
-            fav.name = "Favoritos";
+            fav.name = LocaleController.getString(R.string.KronoFavoritesFolderName);
             fav.emoticon = "⭐";
             fav.locked = false;
             fav.alwaysShow.clear();

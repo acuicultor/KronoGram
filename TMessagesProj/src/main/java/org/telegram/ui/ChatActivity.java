@@ -5467,7 +5467,7 @@ public class ChatActivity extends BaseFragment implements
                                 msgsToSave.add(message);
                             }
                             getSendMessagesHelper().sendMessage(msgsToSave, getUserConfig().getClientUserId(), true, false, true, 0, 0);
-                            BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.drawable.msg_saved, "Guardado en Mensajes guardados").show();
+                            BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.drawable.msg_saved, LocaleController.getString(R.string.KronoSavedToSavedMessages)).show();
                         } else if (message != null && swipeAction == org.telegram.messenger.KronoConfig.SWIPE_ACTION_TRANSLATE) {
                             selectedObject = message;
                             selectedObjectGroup = message.getGroupId() != 0 ? getGroup(message.getGroupId()) : null;
@@ -8128,7 +8128,7 @@ public class ChatActivity extends BaseFragment implements
             }
             if (!noForwards && (org.telegram.messenger.KronoConfig.isAllowRestrictedContentBypass() || (currentEncryptedChat == null && !DialogObject.isEncryptedDialog(targetMessage.getDialogId())))) {
                 options.add(R.drawable.msg_forward, getString(R.string.Forward), () -> forwardSearchPreviewMessage(targetMessage, false));
-                options.add(R.drawable.msg_forward, "Reenviar sin citar", () -> forwardSearchPreviewMessage(targetMessage, true));
+                options.add(R.drawable.msg_forward, LocaleController.getString(R.string.KronoForwardNoQuote), () -> forwardSearchPreviewMessage(targetMessage, true));
             }
             options.setScrimViewBackground(Theme.createRoundRectDrawable(dp(8), getThemedColor(Theme.key_windowBackgroundWhite)));
             options.show();
@@ -8602,7 +8602,7 @@ public class ChatActivity extends BaseFragment implements
             }
             ItemOptions.makeOptions(ChatActivity.this, v)
                     .add(R.drawable.msg_forward, LocaleController.getString(R.string.Forward), () -> openForward(false, false))
-                    .add(R.drawable.msg_forward, "Reenviar sin citar", () -> openForward(false, true))
+                    .add(R.drawable.msg_forward, LocaleController.getString(R.string.KronoForwardNoQuote), () -> openForward(false, true))
                     .show();
             return true;
         });
@@ -11345,7 +11345,7 @@ public class ChatActivity extends BaseFragment implements
             if (!isSavedMessages && getDialogId() != UserObject.VERIFY) {
                 actionModeViews.add(actionMode.addItemWithWidth(forward, R.drawable.msg_forward, dp(48), LocaleController.getString(R.string.Forward)));
                 ActionBarMenuItem moreFwdItem = actionMode.addItemWithWidth(action_mode_other, R.drawable.ic_ab_other, dp(48), LocaleController.getString(R.string.AccDescrMoreOptions));
-                moreFwdItem.addSubItem(forward_no_quote, R.drawable.msg_forward, "Reenviar sin citar");
+                moreFwdItem.addSubItem(forward_no_quote, R.drawable.msg_forward, LocaleController.getString(R.string.KronoForwardNoQuote));
                 actionModeViews.add(moreFwdItem);
             }
             actionModeViews.add(actionMode.addItemWithWidth(share, R.drawable.msg_shareout, dp(48), LocaleController.getString(R.string.ShareFile)));
@@ -35468,8 +35468,8 @@ public class ChatActivity extends BaseFragment implements
                 selectedObjectGroup = null;
                 selectedObjectToEditCaption = null;
                 String msgText = freedBytes > 0
-                        ? "Eliminado del caché (" + AndroidUtilities.formatFileSize(freedBytes) + ")"
-                        : "Eliminado del caché";
+                        ? LocaleController.formatString(R.string.KronoCacheClearedSize, AndroidUtilities.formatFileSize(freedBytes))
+                        : LocaleController.getString(R.string.KronoCacheCleared);
                 BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_clear, msgText).show();
                 break;
             }
@@ -43505,7 +43505,7 @@ public class ChatActivity extends BaseFragment implements
                     if (message.getDocument() != null) {
                         getFileLoader().loadFile(message.getDocument(), message, FileLoader.PRIORITY_HIGH, 0);
                         if (BulletinFactory.canShowBulletin(ChatActivity.this)) {
-                            BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.ic_download, "Descargando copia de seguridad...").show();
+                            BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.ic_download, LocaleController.getString(R.string.KronoDownloadingBackup)).show();
                         }
                         return;
                     }
@@ -47825,7 +47825,7 @@ public class ChatActivity extends BaseFragment implements
                     options.add(OPTION_FORWARD);
                     icons.add(R.drawable.msg_forward);
 
-                    items.add("Reenviar sin citar");
+                    items.add(LocaleController.getString(R.string.KronoForwardNoQuote));
                     options.add(OPTION_FORWARD_NO_QUOTE);
                     icons.add(R.drawable.msg_forward);
                 }
@@ -48022,11 +48022,11 @@ public class ChatActivity extends BaseFragment implements
         if (canDeleteFromCache) {
             int deleteIdx = options.indexOf(OPTION_DELETE);
             if (deleteIdx >= 0) {
-                items.add(deleteIdx, "Borrar del caché");
+                items.add(deleteIdx, LocaleController.getString(R.string.KronoClearFromCache));
                 options.add(deleteIdx, OPTION_DELETE_FROM_CACHE);
                 icons.add(deleteIdx, R.drawable.msg_clear);
             } else {
-                items.add("Borrar del caché");
+                items.add(LocaleController.getString(R.string.KronoClearFromCache));
                 options.add(OPTION_DELETE_FROM_CACHE);
                 icons.add(R.drawable.msg_clear);
             }
@@ -48042,7 +48042,7 @@ public class ChatActivity extends BaseFragment implements
             }
         }
         if (isKronoDeletedMsg) {
-            items.add("Eliminar mensaje guardado");
+            items.add(LocaleController.getString(R.string.KronoDeleteSavedMessage));
             options.add(OPTION_DELETE_LOCALLY);
             icons.add(R.drawable.msg_delete);
         }

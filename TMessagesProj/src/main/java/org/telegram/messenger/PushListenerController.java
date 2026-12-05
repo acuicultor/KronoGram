@@ -1875,7 +1875,7 @@ public class PushListenerController {
                                 SharedConfig.pushStringGetTimeEnd = SystemClock.elapsedRealtime();
                                 if (!task.isSuccessful()) {
                                     Exception ex = task.getException();
-                                    lastTokenError = ex != null && !TextUtils.isEmpty(ex.getMessage()) ? ex.getMessage() : "Error al obtener token FCM";
+                                    lastTokenError = ex != null && !TextUtils.isEmpty(ex.getMessage()) ? ex.getMessage() : LocaleController.getString(R.string.KronoFcmTokenError);
                                     if (BuildVars.LOGS_ENABLED) {
                                         FileLog.d("Failed to get regid: " + lastTokenError);
                                     }

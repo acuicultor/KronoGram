@@ -3479,8 +3479,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
                 KronoHiddenLockHelper.authenticate(
                         DialogsActivity.this,
-                        "Bóveda oculta",
-                        "Verifica tu identidad para abrir la bóveda",
+                        LocaleController.getString(R.string.KronoVaultTitle),
+                        LocaleController.getString(R.string.KronoVaultOpenPrompt),
                         () -> presentFragment(new KronoHiddenVaultActivity())
                 );
             });
@@ -3524,10 +3524,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     }
                     if (dialogFilter.isLocalFavorites()) {
                         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
-                        builder.setTitle("Ocultar carpeta «Favoritos»");
-                        builder.setMessage("La carpeta «Favoritos» se ocultará de la barra de pestañas, pero tus chats favoritos guardados se conservarán. Puedes volver a activarla en Ajustes de KronoGram.");
+                        builder.setTitle(LocaleController.getString(R.string.KronoHideFavoritesFolderTitle));
+                        builder.setMessage(LocaleController.getString(R.string.KronoHideFavoritesFolderMessage));
                         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
-                        builder.setPositiveButton("Ocultar", (dialog2, which2) -> {
+                        builder.setPositiveButton(LocaleController.getString(R.string.KronoHideAction), (dialog2, which2) -> {
                             org.telegram.messenger.KronoConfig.toggleShowFavoritesFolder();
                             getMessagesController().syncLocalFavoritesFilter(true);
                         });
@@ -3815,18 +3815,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                     FilterCreateActivity.FilterInvitesBottomSheet.show(DialogsActivity.this, finalFilter, null);
                                 }
                             })
-                            .addIf(!defaultTab && !isFavoritesTab && !org.telegram.messenger.KronoConfig.isFilterHidden(currentAccount, dialogFilter.id), R.drawable.msg_archive_hide, "Ocultar carpeta", () -> {
+                            .addIf(!defaultTab && !isFavoritesTab && !org.telegram.messenger.KronoConfig.isFilterHidden(currentAccount, dialogFilter.id), R.drawable.msg_archive_hide, LocaleController.getString(R.string.KronoHideFolder), () -> {
                                 KronoHiddenLockHelper.ensureProtectionConfigured(DialogsActivity.this, () -> {
                                     org.telegram.messenger.KronoConfig.setFilterHidden(currentAccount, dialogFilter.id, true);
                                     updateFilterTabs(true, true);
                                     getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
                                     BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(
                                             R.drawable.msg_archive_hide,
-                                            "Carpeta ocultada. Mantén pulsado el título «KronoGram» para abrir la bóveda"
+                                            LocaleController.getString(R.string.KronoFolderHiddenHint)
                                     ).show();
                                 });
                             })
-                            .addIf(!defaultTab, R.drawable.msg_delete, isFavoritesTab ? "Ocultar carpeta «Favoritos»" : LocaleController.getString(R.string.FilterDeleteItem), true, () -> {
+                            .addIf(!defaultTab, R.drawable.msg_delete, isFavoritesTab ? LocaleController.getString(R.string.KronoHideFavoritesFolderTitle) : LocaleController.getString(R.string.FilterDeleteItem), true, () -> {
                                 showDeleteAlert(dialogFilter);
                             })
                             .setDimAlpha(0x60)
@@ -4076,7 +4076,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     getMessagesController().syncLocalFavoritesFilter(true);
                     BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(
                         allFavorites ? R.drawable.msg_unfave : R.drawable.msg_fave,
-                        allFavorites ? "Eliminado de Favoritos" : "Añadido a Favoritos"
+                        allFavorites ? LocaleController.getString(R.string.KronoRemovedFromFavorites) : LocaleController.getString(R.string.KronoAddedToFavorites)
                     ).show();
                     hideActionMode(true);
                 } else if (id == hide_chat) {
@@ -4092,8 +4092,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(
                                 R.drawable.msg_archive_hide,
                                 toHide.size() == 1
-                                        ? "Chat ocultado. Mantén pulsado el título «KronoGram» para abrir la bóveda"
-                                        : toHide.size() + " chats ocultados en la bóveda"
+                                        ? LocaleController.getString(R.string.KronoChatHiddenHint)
+                                        : LocaleController.formatString(R.string.KronoChatsHiddenCount, toHide.size())
                         ).show();
                         hideActionMode(true);
                     });
@@ -6838,8 +6838,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         pin2Item = otherItem.addSubItem(pin2, R.drawable.msg_pin, LocaleController.getString(R.string.DialogPin));
         addToFolderItem = otherItem.addSubItem(add_to_folder, R.drawable.msg_addfolder, LocaleController.getString(R.string.FilterAddTo));
         removeFromFolderItem = otherItem.addSubItem(remove_from_folder, R.drawable.msg_removefolder, LocaleController.getString(R.string.FilterRemoveFrom));
-        favoriteItem = otherItem.addSubItem(toggle_favorite, R.drawable.msg_fave, "Añadir a Favoritos");
-        hideChatItem = otherItem.addSubItem(hide_chat, R.drawable.msg_archive_hide, "Ocultar chat");
+        favoriteItem = otherItem.addSubItem(toggle_favorite, R.drawable.msg_fave, LocaleController.getString(R.string.KronoAddToFavorites));
+        hideChatItem = otherItem.addSubItem(hide_chat, R.drawable.msg_archive_hide, LocaleController.getString(R.string.KronoHideChat));
         readItem = otherItem.addSubItem(read, R.drawable.msg_markread, LocaleController.getString(R.string.MarkAsRead));
         clearItem = otherItem.addSubItem(clear, R.drawable.msg_clear, LocaleController.getString(R.string.ClearHistory));
         blockItem = otherItem.addSubItem(block, R.drawable.msg_block, LocaleController.getString(R.string.BlockUser));
@@ -8878,14 +8878,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (!isCommunityCell && org.telegram.messenger.KronoConfig.showFavoritesFolder && communityId == 0) {
             final boolean isFav = org.telegram.messenger.KronoConfig.isFavoriteDialog(currentAccount, dialogId);
             ActionBarMenuSubItem favSubItem = new ActionBarMenuSubItem(getParentActivity(), !hasFolders, false);
-            favSubItem.setTextAndIcon(isFav ? "Quitar de Favoritos" : "Añadir a Favoritos", isFav ? R.drawable.msg_unfave : R.drawable.msg_fave);
+            favSubItem.setTextAndIcon(isFav ? LocaleController.getString(R.string.KronoRemoveFromFavorites) : LocaleController.getString(R.string.KronoAddToFavorites), isFav ? R.drawable.msg_unfave : R.drawable.msg_fave);
             favSubItem.setMinimumWidth(160);
             favSubItem.setOnClickListener(e -> {
                 boolean nowFav = org.telegram.messenger.KronoConfig.toggleFavoriteDialog(currentAccount, dialogId);
                 getMessagesController().syncLocalFavoritesFilter(true);
                 BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(
                     nowFav ? R.drawable.msg_fave : R.drawable.msg_unfave,
-                    nowFav ? "Añadido a Favoritos" : "Eliminado de Favoritos"
+                    nowFav ? LocaleController.getString(R.string.KronoAddedToFavorites) : LocaleController.getString(R.string.KronoRemovedFromFavorites)
                 ).show();
                 finishPreviewFragment();
             });
@@ -8897,21 +8897,21 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (!isCommunityCell && folderId == 0 && communityId == 0) {
             final boolean isHidden = org.telegram.messenger.KronoConfig.isDialogHiddenDirectly(currentAccount, dialogId);
             ActionBarMenuSubItem hideSubItem = new ActionBarMenuSubItem(getParentActivity(), !hasFolders && !addedQuickFavorite, false);
-            hideSubItem.setTextAndIcon(isHidden ? "Mostrar chat" : "Ocultar chat", isHidden ? R.drawable.msg_archive_show : R.drawable.msg_archive_hide);
+            hideSubItem.setTextAndIcon(isHidden ? LocaleController.getString(R.string.KronoVaultUnhideChat) : LocaleController.getString(R.string.KronoHideChat), isHidden ? R.drawable.msg_archive_show : R.drawable.msg_archive_hide);
             hideSubItem.setMinimumWidth(160);
             hideSubItem.setOnClickListener(e -> {
                 finishPreviewFragment();
                 if (isHidden) {
                     org.telegram.messenger.KronoConfig.setDialogHidden(currentAccount, dialogId, false);
                     getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
-                    BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(R.drawable.msg_archive_show, "Chat restaurado a la lista principal").show();
+                    BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(R.drawable.msg_archive_show, LocaleController.getString(R.string.KronoVaultChatRestored)).show();
                 } else {
                     KronoHiddenLockHelper.ensureProtectionConfigured(DialogsActivity.this, () -> {
                         org.telegram.messenger.KronoConfig.setDialogHidden(currentAccount, dialogId, true);
                         getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
                         BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(
                                 R.drawable.msg_archive_hide,
-                                "Chat ocultado. Mantén pulsado el título «KronoGram» para abrir la bóveda"
+                                LocaleController.getString(R.string.KronoChatHiddenHint)
                         ).show();
                     });
                 }
@@ -10248,7 +10248,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         break;
                     }
                 }
-                favoriteItem.setTextAndIcon(allFavorites ? "Quitar de Favoritos" : "Añadir a Favoritos", allFavorites ? R.drawable.msg_unfave : R.drawable.msg_fave);
+                favoriteItem.setTextAndIcon(allFavorites ? LocaleController.getString(R.string.KronoRemoveFromFavorites) : LocaleController.getString(R.string.KronoAddToFavorites), allFavorites ? R.drawable.msg_unfave : R.drawable.msg_fave);
                 favoriteItem.setVisibility(View.VISIBLE);
             } else {
                 favoriteItem.setVisibility(View.GONE);
@@ -10256,7 +10256,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         if (hideChatItem != null) {
             if (folderId == 0 && communityId == 0 && !selectedDialogs.isEmpty()) {
-                hideChatItem.setTextAndIcon(selectedDialogs.size() == 1 ? "Ocultar chat" : "Ocultar chats", R.drawable.msg_archive_hide);
+                hideChatItem.setTextAndIcon(selectedDialogs.size() == 1 ? LocaleController.getString(R.string.KronoHideChat) : LocaleController.getString(R.string.KronoHideChats), R.drawable.msg_archive_hide);
                 hideChatItem.setVisibility(View.VISIBLE);
             } else {
                 hideChatItem.setVisibility(View.GONE);

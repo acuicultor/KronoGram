@@ -682,7 +682,7 @@ public class KronoThemeLivePreviewView extends View {
             canvas.drawRoundRect(tempRect, AndroidUtilities.dp(10), AndroidUtilities.dp(10), paint);
             boldPaint.setTextSize(AndroidUtilities.dp(12));
             boldPaint.setColor(btnText);
-            drawCenteredText(canvas, "Instant View · Bot", tempRect.centerX(), tempRect.centerY(), boldPaint);
+            drawCenteredText(canvas, LocaleController.getString(R.string.KronoPreviewInstantViewBot), tempRect.centerX(), tempRect.centerY(), boldPaint);
             return;
         }
 
@@ -856,7 +856,7 @@ public class KronoThemeLivePreviewView extends View {
 
         textPaint.setTextSize(AndroidUtilities.dp(11.5f));
         textPaint.setColor(defaultSubText());
-        canvas.drawText("KronoGram · 14 items", cx + r + AndroidUtilities.dp(14), row1Y + AndroidUtilities.dp(13), textPaint);
+        canvas.drawText(LocaleController.getString(R.string.KronoPreviewItemsCount), cx + r + AndroidUtilities.dp(14), row1Y + AndroidUtilities.dp(13), textPaint);
 
         // Divider
         paint.setColor(defaultDivider());
@@ -1148,18 +1148,20 @@ public class KronoThemeLivePreviewView extends View {
         canvas.drawRect(textX, h * 0.51f, w - pad, h * 0.51f + AndroidUtilities.dp(1), paint);
 
         // Row 2 (muted / pinned chat + FAB)
+        String newsTitle = LocaleController.getString(R.string.KronoPreviewNewsTitle);
+        String newsInitial = TextUtils.isEmpty(newsTitle) ? "N" : newsTitle.substring(0, 1).toUpperCase(Locale.getDefault());
         paint.setColor(colorFor(Theme.key_avatar_backgroundGreen, 0xFF56B870));
         canvas.drawCircle(pad + avR, row2Y, avR, paint);
         boldPaint.setTextSize(AndroidUtilities.dp(13));
         boldPaint.setColor(colorFor(Theme.key_avatar_text, 0xFFFFFFFF));
-        drawCenteredText(canvas, "N", pad + avR, row2Y, boldPaint);
+        drawCenteredText(canvas, newsInitial, pad + avR, row2Y, boldPaint);
 
         boldPaint.setTextSize(AndroidUtilities.dp(13.5f));
         boldPaint.setColor(nameCol);
-        canvas.drawText("News", textX, row2Y - AndroidUtilities.dp(2), boldPaint);
+        canvas.drawText(newsTitle, textX, row2Y - AndroidUtilities.dp(2), boldPaint);
         // Small mute dot next to title
         paint.setColor(muteCol);
-        canvas.drawCircle(textX + boldPaint.measureText("News") + AndroidUtilities.dp(8), row2Y - AndroidUtilities.dp(6), AndroidUtilities.dp(3.5f), paint);
+        canvas.drawCircle(textX + boldPaint.measureText(newsTitle) + AndroidUtilities.dp(8), row2Y - AndroidUtilities.dp(6), AndroidUtilities.dp(3.5f), paint);
 
         textPaint.setTextSize(AndroidUtilities.dp(11.5f));
         textPaint.setColor(msgCol);
@@ -1476,7 +1478,7 @@ public class KronoThemeLivePreviewView extends View {
         float tx = AndroidUtilities.dp(64);
         boldPaint.setTextSize(AndroidUtilities.dp(14));
         boldPaint.setColor(pTitle);
-        canvas.drawText("KronoGram Audio", tx, cy - AndroidUtilities.dp(2), boldPaint);
+        canvas.drawText(LocaleController.getString(R.string.KronoPreviewAudio), tx, cy - AndroidUtilities.dp(2), boldPaint);
 
         textPaint.setTextSize(AndroidUtilities.dp(11.5f));
         textPaint.setColor(pSub);

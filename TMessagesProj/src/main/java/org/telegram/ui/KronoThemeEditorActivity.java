@@ -736,7 +736,7 @@ public class KronoThemeEditorActivity extends BaseFragment {
         }
         Theme.ThemeInfo current = getActiveThemeSafe();
         String baseName = current != null && !TextUtils.isEmpty(current.name) ? current.name : "Krono";
-        String suggested = baseName + " Custom";
+        String suggested = baseName + " " + LocaleController.getString(R.string.KronoThemeEditorCustomSuffix);
 
         FrameLayout box = new FrameLayout(activity);
         box.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), AndroidUtilities.dp(4));
