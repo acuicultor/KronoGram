@@ -22063,6 +22063,12 @@ public class ChatActivity extends BaseFragment implements
                 waitingForReplyMessageLoad = true;
                 waitingForLoad.add(lastLoadIndex);
                 getMessagesController().loadMessages(dialog_id, mergeDialogId, false, AndroidUtilities.isTablet() ? 30 : 20, 0, 0, true, 0, classGuid, 2, 0, chatMode, threadMessageId, replyMaxReadId, lastLoadIndex++, isTopic);
+            } else if (!isCache && mode == MODE_SCHEDULED && (chatMode == 0 || chatMode == MODE_SAVED && getSavedDialogId() == getUserConfig().getClientUserId()) && (!isThreadChat() || isTopic)) {
+                if (isTopic) {
+                    ForumUtilities.filterMessagesByTopic(threadMessageId, messArr);
+                }
+                scheduledMessagesCount = messArr.size();
+                updateScheduledInterface(true);
             }
             return;
         } else if (!doNotRemoveLoadIndex) {
@@ -31477,6 +31483,9 @@ public class ChatActivity extends BaseFragment implements
         }
         if (chatActivityEnterView != null) {
             chatActivityEnterView.onResume();
+            if (chatMode == 0 || chatMode == MODE_SAVED && getSavedDialogId() == getUserConfig().getClientUserId()) {
+                updateScheduledInterface(false);
+            }
         }
         if (currentUser != null) {
             chatEnterTime = System.currentTimeMillis();
