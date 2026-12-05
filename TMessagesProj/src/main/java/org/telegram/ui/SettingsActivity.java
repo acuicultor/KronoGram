@@ -531,7 +531,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         final StringBuilder sb = new StringBuilder();
         if (user != null) {
             if (org.telegram.messenger.KronoConfig.hidePhoneNumber) {
-                sb.append("Número oculto");
+                sb.append(LocaleController.getString(R.string.KronoPhoneHidden));
             } else {
                 sb.append(PhoneFormat.getInstance().format("+" + user.phone));
             }

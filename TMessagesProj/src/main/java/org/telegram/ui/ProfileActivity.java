@@ -14436,7 +14436,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     } else if (position == dataRow) {
                         textCell.setTextAndIcon(LocaleController.getString(R.string.DataSettings), R.drawable.msg2_data, true);
                     } else if (position == kronoSettingsRow) {
-                        textCell.setTextAndIcon("Ajustes de KronoGram", R.drawable.msg_settings, true);
+                        textCell.setTextAndIcon(LocaleController.getString(R.string.KronoSettingsTitle), R.drawable.msg_settings, true);
                     } else if (position == chatRow) {
                         textCell.setTextAndIcon(LocaleController.getString(R.string.ChatSettings), R.drawable.msg2_discussion, true);
                     } else if (position == filtersRow) {

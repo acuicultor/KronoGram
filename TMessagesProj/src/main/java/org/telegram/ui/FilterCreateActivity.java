@@ -306,9 +306,9 @@ public class FilterCreateActivity extends BaseFragment {
         items.add(ItemInner.asEdit());
         int iconRes = FolderIconHelper.getIconResId(newFilterEmoticon, newFilterFlags, false);
         String iconLabel = TextUtils.isEmpty(newFilterEmoticon)
-                ? "Automático"
+                ? LocaleController.getString(R.string.KronoFolderIconAuto)
                 : FolderIconHelper.getLabelForEmoticon(newFilterEmoticon);
-        items.add(ItemInner.asButton(iconRes, "Icono de pestaña: " + iconLabel, false).whenClicked(v -> showFolderIconPickerDialog()));
+        items.add(ItemInner.asButton(iconRes, LocaleController.formatString(R.string.KronoTabIconValue, iconLabel), false).whenClicked(v -> showFolderIconPickerDialog()));
         items.add(ItemInner.asShadow(null));
         items.add(ItemInner.asHeader(LocaleController.getString(R.string.FilterInclude)));
         items.add(ItemInner.asButton(R.drawable.msg2_chats_add, LocaleController.getString(R.string.FilterAddChats), false).whenClicked(v -> selectChatsFor(true)));
@@ -1116,7 +1116,7 @@ public class FilterCreateActivity extends BaseFragment {
         }
         Context context = getParentActivity();
         AlertDialog.Builder builder = new AlertDialog.Builder(context);
-        builder.setTitle("Elegir icono de la carpeta");
+        builder.setTitle(LocaleController.getString(R.string.KronoChooseFolderIconTitle));
 
         android.widget.ScrollView scrollView = new android.widget.ScrollView(context);
         android.widget.LinearLayout root = new android.widget.LinearLayout(context);
@@ -1154,7 +1154,7 @@ public class FilterCreateActivity extends BaseFragment {
             tile.addView(iconView, LayoutHelper.createLinear(26, 26, Gravity.CENTER));
 
             TextView labelView = new TextView(context);
-            labelView.setText(option.label);
+            labelView.setText(option.getLabel());
             labelView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
             labelView.setMaxLines(1);
             labelView.setEllipsize(TextUtils.TruncateAt.END);
@@ -1186,7 +1186,7 @@ public class FilterCreateActivity extends BaseFragment {
 
         scrollView.addView(root);
         builder.setView(scrollView);
-        builder.setNeutralButton("Automático", (dialog, which) -> {
+        builder.setNeutralButton(LocaleController.getString(R.string.KronoFolderIconAuto), (dialog, which) -> {
             newFilterEmoticon = "";
             updateRows();
             checkDoneButton(true);

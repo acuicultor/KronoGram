@@ -15722,13 +15722,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         }
         if (isKronoDeleted && !TextUtils.isEmpty(currentTimeString)) {
-            SpannableStringBuilder deletedBadge = new SpannableStringBuilder("eliminado ");
+            String deletedWord = LocaleController.getString(R.string.KronoDeletedBadge);
+            SpannableStringBuilder deletedBadge = new SpannableStringBuilder(deletedWord + " ");
             if (!shouldDrawTimeOnMedia()) {
                 int color = getThemedColor(Theme.key_text_RedRegular);
                 if (color == 0) {
                     color = 0xFFE53935;
                 }
-                deletedBadge.setSpan(new android.text.style.ForegroundColorSpan(color), 0, "eliminado".length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+                deletedBadge.setSpan(new android.text.style.ForegroundColorSpan(color), 0, deletedWord.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             deletedBadge.append(currentTimeString);
             currentTimeString = deletedBadge;

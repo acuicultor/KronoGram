@@ -3256,7 +3256,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 if (endIdx > a) {
                     if (!allDownloaded && !showedDownloadHint) {
                         showedDownloadHint = true;
-                        AndroidUtilities.runOnUIThread(() -> BulletinFactory.global().createSimpleBulletin(R.raw.ic_download, "Descargando multimedia, inténtalo de nuevo en un momento").show());
+                        AndroidUtilities.runOnUIThread(() -> BulletinFactory.global().createSimpleBulletin(R.raw.ic_download, LocaleController.getString(R.string.KronoDownloadingMediaTryAgain)).show());
                     }
                     if (!mediaInfos.isEmpty()) {
                         prepareSendingMedia(getAccountInstance(), mediaInfos, peer, null, replyToTopMsg, null, null, false, mediaInfos.size() > 1, null, notify, scheduleDate, scheduleRepeatPeriod, 0, false, null, null, 0, false, payStars, monoForumPeerId, suggestionParams);
@@ -3278,7 +3278,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 }
                 if (!showedDownloadHint) {
                     showedDownloadHint = true;
-                    AndroidUtilities.runOnUIThread(() -> BulletinFactory.global().createSimpleBulletin(R.raw.ic_download, "Descargando multimedia, inténtalo de nuevo en un momento").show());
+                    AndroidUtilities.runOnUIThread(() -> BulletinFactory.global().createSimpleBulletin(R.raw.ic_download, LocaleController.getString(R.string.KronoDownloadingMediaTryAgain)).show());
                 }
                 continue;
             }

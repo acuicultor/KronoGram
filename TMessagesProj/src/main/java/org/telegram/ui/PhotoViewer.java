@@ -5646,8 +5646,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     menuItem.hideSubItem(gallery_menu_delete_cache);
                     if (containerView != null) {
                         String msgText = freedBytes > 0
-                                ? "Eliminado del caché (" + AndroidUtilities.formatFileSize(freedBytes) + ")"
-                                : "Eliminado del caché";
+                                ? LocaleController.formatString(R.string.KronoCacheClearedSize, AndroidUtilities.formatFileSize(freedBytes))
+                                : LocaleController.getString(R.string.KronoCacheCleared);
                         BulletinFactory.of(containerView, resourcesProvider).createSimpleBulletin(R.drawable.msg_clear, msgText).show();
                     }
                 } else if (id == gallery_menu_savegif) {
@@ -6009,7 +6009,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         menuItem.addSubItem(gallery_menu_set_as_main, R.drawable.msg_openprofile, getString(R.string.SetAsMain)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_translate, R.drawable.msg_translate, getString(R.string.TranslateMessage)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_hide_translation, R.drawable.msg_translate, getString(R.string.HideTranslation)).setColors(0xfffafafa, 0xfffafafa);
-        menuItem.addSubItem(gallery_menu_delete_cache, R.drawable.msg_clear, "Borrar del caché").setColors(0xfffafafa, 0xfffafafa);
+        menuItem.addSubItem(gallery_menu_delete_cache, R.drawable.msg_clear, LocaleController.getString(R.string.KronoClearFromCache)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_delete, R.drawable.msg_delete, getString(R.string.Delete)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_cancel_loading, R.drawable.msg_cancel, getString(R.string.StopDownload)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.redrawPopup(0xf9222222);

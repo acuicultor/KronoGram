@@ -12,36 +12,40 @@ public class FolderIconHelper {
     public static class IconOption {
         public final String emoticon;
         public final int resId;
-        public final String label;
+        public final int labelRes;
 
-        public IconOption(String emoticon, int resId, String label) {
+        public IconOption(String emoticon, int resId, int labelRes) {
             this.emoticon = emoticon;
             this.resId = resId;
-            this.label = label;
+            this.labelRes = labelRes;
+        }
+
+        public String getLabel() {
+            return LocaleController.getString(labelRes);
         }
     }
 
     public static final List<IconOption> FOLDER_ICONS = new ArrayList<>();
     private static final Map<String, Integer> EMOTICON_TO_RES = new HashMap<>();
-    private static final Map<String, String> EMOTICON_TO_LABEL = new HashMap<>();
+    private static final Map<String, Integer> EMOTICON_TO_LABEL_RES = new HashMap<>();
 
     static {
-        addOption("📁", R.drawable.msg_folders, "Carpeta");
-        addOption("💬", R.drawable.msg_discuss, "Chats");
-        addOption("👤", R.drawable.msg_folders_private, "Privados");
-        addOption("👥", R.drawable.msg_folders_groups, "Grupos");
-        addOption("📢", R.drawable.msg_folders_channels, "Canales");
-        addOption("🤖", R.drawable.msg_folders_bots, "Bots");
-        addOption("✅", R.drawable.msg_folders_read, "No leídos");
-        addOption("🔕", R.drawable.msg_folders_muted, "Silenciados");
-        addOption("📦", R.drawable.msg_folders_archive, "Archivados");
-        addOption("⭐", R.drawable.msg_fave, "Favoritos");
-        addOption("🏠", R.drawable.msg_home, "Hogar");
-        addOption("💼", R.drawable.msg_work, "Trabajo");
-        addOption("📌", R.drawable.msg_pin, "Fijados");
-        addOption("🔒", R.drawable.msg_secret, "Privado");
-        addOption("🎭", R.drawable.msg_mask, "Personal");
-        addOption("🙋", R.drawable.msg_folders_requests, "Solicitudes");
+        addOption("📁", R.drawable.msg_folders, R.string.KronoFolderIconFolder);
+        addOption("💬", R.drawable.msg_discuss, R.string.KronoFolderIconChats);
+        addOption("👤", R.drawable.msg_folders_private, R.string.KronoFolderIconPrivate);
+        addOption("👥", R.drawable.msg_folders_groups, R.string.KronoFolderIconGroups);
+        addOption("📢", R.drawable.msg_folders_channels, R.string.KronoFolderIconChannels);
+        addOption("🤖", R.drawable.msg_folders_bots, R.string.KronoFolderIconBots);
+        addOption("✅", R.drawable.msg_folders_read, R.string.KronoFolderIconUnread);
+        addOption("🔕", R.drawable.msg_folders_muted, R.string.KronoFolderIconMuted);
+        addOption("📦", R.drawable.msg_folders_archive, R.string.KronoFolderIconArchived);
+        addOption("⭐", R.drawable.msg_fave, R.string.KronoFavoritesFolderName);
+        addOption("🏠", R.drawable.msg_home, R.string.KronoFolderIconHome);
+        addOption("💼", R.drawable.msg_work, R.string.KronoFolderIconWork);
+        addOption("📌", R.drawable.msg_pin, R.string.KronoFolderIconPinned);
+        addOption("🔒", R.drawable.msg_secret, R.string.KronoFolderIconSecret);
+        addOption("🎭", R.drawable.msg_mask, R.string.KronoFolderIconPersonal);
+        addOption("🙋", R.drawable.msg_folders_requests, R.string.KronoFolderIconRequests);
 
         // Common Telegram / Desktop folder emoticon aliases
         addAlias("🗂️", R.drawable.msg_folders);
@@ -77,12 +81,12 @@ public class FolderIconHelper {
         addAlias("🤝", R.drawable.msg_folders_requests);
     }
 
-    private static void addOption(String emoticon, int resId, String label) {
-        FOLDER_ICONS.add(new IconOption(emoticon, resId, label));
+    private static void addOption(String emoticon, int resId, int labelRes) {
+        FOLDER_ICONS.add(new IconOption(emoticon, resId, labelRes));
         EMOTICON_TO_RES.put(emoticon, resId);
         EMOTICON_TO_RES.put(stripVariation(emoticon), resId);
-        EMOTICON_TO_LABEL.put(emoticon, label);
-        EMOTICON_TO_LABEL.put(stripVariation(emoticon), label);
+        EMOTICON_TO_LABEL_RES.put(emoticon, labelRes);
+        EMOTICON_TO_LABEL_RES.put(stripVariation(emoticon), labelRes);
     }
 
     private static void addAlias(String emoticon, int resId) {
@@ -157,12 +161,12 @@ public class FolderIconHelper {
 
     public static String getLabelForEmoticon(String emoticon) {
         if (TextUtils.isEmpty(emoticon)) {
-            return "Automático";
+            return LocaleController.getString(R.string.KronoFolderIconAuto);
         }
-        String label = EMOTICON_TO_LABEL.get(emoticon);
-        if (label == null) {
-            label = EMOTICON_TO_LABEL.get(stripVariation(emoticon));
+        Integer labelRes = EMOTICON_TO_LABEL_RES.get(emoticon);
+        if (labelRes == null) {
+            labelRes = EMOTICON_TO_LABEL_RES.get(stripVariation(emoticon));
         }
-        return label != null ? label : emoticon;
+        return labelRes != null ? LocaleController.getString(labelRes) : emoticon;
     }
 }

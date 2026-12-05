@@ -2866,7 +2866,7 @@ public class MessagesStorage extends BaseController {
                         saveDialogFilterInternal(favoritesFilter, false, true);
                         updateCounters = true;
                     } else {
-                        favoritesFilter.name = "Favoritos";
+                        favoritesFilter.name = LocaleController.getString(R.string.KronoFavoritesFolderName);
                         favoritesFilter.emoticon = "⭐";
                         favoritesFilter.locked = false;
                         favoritesFilter.alwaysShow.clear();
@@ -4029,7 +4029,7 @@ public class MessagesStorage extends BaseController {
                 if (prevFavoritesIndex < 0) {
                     prevFavoritesIndex = Math.max(1, a);
                 }
-                filter.name = "Favoritos";
+                filter.name = LocaleController.getString(R.string.KronoFavoritesFolderName);
                 filter.emoticon = "⭐";
                 filter.locked = false;
                 filter.alwaysShow.clear();

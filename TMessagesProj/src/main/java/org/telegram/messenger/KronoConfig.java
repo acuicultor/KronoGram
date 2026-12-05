@@ -2706,13 +2706,13 @@ public class KronoConfig {
         loadConfig();
         switch (glassMode) {
             case GLASS_MODE_FROSTED:
-                return "Frosted Glass";
+                return LocaleController.getString(R.string.KronoGlassFrostedDesc);
             case GLASS_MODE_OFF:
                 return LocaleController.getString(R.string.KronoGlassOff);
             case GLASS_MODE_LIQUID:
             default:
                 if (android.os.Build.VERSION.SDK_INT < 33) {
-                    return "Liquid Glass (Specular)";
+                    return LocaleController.getString(R.string.KronoGlassLiquidSpecular);
                 }
                 return "Liquid Glass";
         }

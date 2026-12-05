@@ -32,6 +32,7 @@ import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MessagesStorage;
@@ -729,7 +730,7 @@ public class TranscribeButton {
                     MessagesStorage.getInstance(account).updateMessageVoiceTranscriptionOpen(dialogId, messageId, messageObject.messageOwner);
                     NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, messageObject, null, null, (Boolean) false, null);
                     try {
-                        BulletinFactory.global().createSimpleBulletin(R.drawable.msg_info, !TextUtils.isEmpty(errorMessage) ? errorMessage : "No se pudo transcribir el audio.").show();
+                        BulletinFactory.global().createSimpleBulletin(R.drawable.msg_info, !TextUtils.isEmpty(errorMessage) ? errorMessage : LocaleController.getString(R.string.KronoVoiceErrTranscribe)).show();
                     } catch (Throwable ignore) {}
                 }
             }
