@@ -3825,11 +3825,12 @@ public class ChatActivityEnterView extends FrameLayout implements
             @Override
             public void setTranslationX(float translationX) {
                 innerTranslationX = translationX;
+                final float attachAlpha = attachLayout != null && attachLayout.getVisibility() == VISIBLE ? attachLayout.getAlpha() : 0f;
                 super.setTranslationX(
                     dp(-DEFAULT_HEIGHT) +
                     innerTranslationX + attachLayoutPaddingTranslationX + attachLayoutTranslationX +
-                    dp(giftButton != null && giftButton.getVisibility() == View.VISIBLE ? -DEFAULT_HEIGHT : 0) * (giftButton == null ? 0 : giftButton.getAlpha()) +
-                    dp(botButton != null && botButton.getVisibility() == VISIBLE ? -DEFAULT_HEIGHT : 0) * (botButton == null ? 0 : botButton.getAlpha())
+                    dp(giftButton != null && giftButton.getVisibility() == View.VISIBLE ? -DEFAULT_HEIGHT : 0) * (giftButton == null ? 0 : giftButton.getAlpha()) * attachAlpha +
+                    dp(botButton != null && botButton.getVisibility() == VISIBLE ? -DEFAULT_HEIGHT : 0) * (botButton == null ? 0 : botButton.getAlpha()) * attachAlpha
                 );
             }
         };
@@ -3871,6 +3872,19 @@ public class ChatActivityEnterView extends FrameLayout implements
                 super.setAlpha(alpha);
                 if (scheduledButton != null) {
                     scheduledButton.setTranslationX(scheduledButton.getTranslationX());
+                }
+            }
+            @Override
+            public void setVisibility(int visibility) {
+                boolean changed = getVisibility() != visibility;
+                super.setVisibility(visibility);
+                if (changed) {
+                    if (scheduledButton != null) {
+                        scheduledButton.setTranslationX(scheduledButton.getTranslationX());
+                    }
+                    if (attachLayout != null) {
+                        updateFieldRight(attachLayout.getVisibility() == VISIBLE ? 1 : 0);
+                    }
                 }
             }
         };
@@ -4013,6 +4027,19 @@ public class ChatActivityEnterView extends FrameLayout implements
                 super.setAlpha(alpha);
                 if (scheduledButton != null) {
                     scheduledButton.setTranslationX(scheduledButton.getTranslationX());
+                }
+            }
+            @Override
+            public void setVisibility(int visibility) {
+                boolean changed = getVisibility() != visibility;
+                super.setVisibility(visibility);
+                if (changed) {
+                    if (scheduledButton != null) {
+                        scheduledButton.setTranslationX(scheduledButton.getTranslationX());
+                    }
+                    if (attachLayout != null) {
+                        updateFieldRight(attachLayout.getVisibility() == VISIBLE ? 1 : 0);
+                    }
                 }
             }
         };
@@ -8087,7 +8114,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                         animators.add(ObjectAnimator.ofFloat(attachLayout, ATTACH_LAYOUT_ALPHA, 0.0f));
                         animators.add(ObjectAnimator.ofFloat(attachLayout, View.SCALE_X, 0.5f));
                         scheduleButtonHidden = false;
-                        boolean hasScheduled = delegate != null && delegate.hasScheduledMessages();
+                        boolean hasScheduled = delegate != null && !isInScheduleMode() && !recordingAudioVideo && delegate.hasScheduledMessages();
                         if (hasScheduled) {
                             createScheduledButton();
                         }
@@ -8100,6 +8127,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                             animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, 0.5f));
                         }
                         if (scheduledButton != null) {
+                            cancelScheduledButtonAnimation();
                             scheduledButton.setScaleY(1.0f);
                             if (hasScheduled) {
                                 scheduledButton.setVisibility(VISIBLE);
@@ -8109,9 +8137,11 @@ public class ChatActivityEnterView extends FrameLayout implements
                                 animators.add(ObjectAnimator.ofFloat(scheduledButton, View.ALPHA, 1.0f));
                                 animators.add(ObjectAnimator.ofFloat(scheduledButton, View.SCALE_X, 1.0f));
                             } else {
+                                scheduledButton.setTag(null);
+                                scheduledButton.setVisibility(GONE);
                                 scheduledButton.setTranslationX(0);
-                                scheduledButton.setAlpha(1.0f);
-                                scheduledButton.setScaleX(1.0f);
+                                scheduledButton.setAlpha(0.0f);
+                                scheduledButton.setScaleX(0.1f);
                             }
                         }
                         runningAnimation2.playTogether(animators);
@@ -8235,19 +8265,27 @@ public class ChatActivityEnterView extends FrameLayout implements
                         }
                     }
                     scheduleButtonHidden = false;
-                    final boolean hasScheduled = delegate != null && delegate.hasScheduledMessages();
+                    final boolean hasScheduled = delegate != null && !isInScheduleMode() && !recordingAudioVideo && delegate.hasScheduledMessages();
                     if (hasScheduled) {
                         createScheduledButton();
                     }
                     if (scheduledButton != null) {
+                        cancelScheduledButtonAnimation();
                         if (hasScheduled) {
                             scheduledButton.setVisibility(VISIBLE);
                             scheduledButton.setTag(1);
+                            scheduledButton.setTranslationX(0);
+                            scheduledButton.setAlpha(1.0f);
+                            scheduledButton.setScaleX(1.0f);
+                            scheduledButton.setScaleY(1.0f);
+                        } else {
+                            scheduledButton.setVisibility(GONE);
+                            scheduledButton.setTag(null);
+                            scheduledButton.setTranslationX(0);
+                            scheduledButton.setAlpha(0.0f);
+                            scheduledButton.setScaleX(0.1f);
+                            scheduledButton.setScaleY(0.1f);
                         }
-                        scheduledButton.setTranslationX(0);
-                        scheduledButton.setAlpha(1.0f);
-                        scheduledButton.setScaleX(1.0f);
-                        scheduledButton.setScaleY(1.0f);
                     }
                 }
             }
@@ -8307,9 +8345,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                             animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 0.5f));
                             animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, 0.5f));
                         }
-                        boolean hasScheduled = delegate != null && delegate.hasScheduledMessages();
+                        boolean hasScheduled = delegate != null && !isInScheduleMode() && !recordingAudioVideo && delegate.hasScheduledMessages();
                         scheduleButtonHidden = true;
                         if (scheduledButton != null) {
+                            cancelScheduledButtonAnimation();
                             scheduledButton.setScaleY(1.0f);
                             if (hasScheduled) {
                                 scheduledButton.setTag(null);
@@ -8317,6 +8356,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                                 animators.add(ObjectAnimator.ofFloat(scheduledButton, View.SCALE_X, 0.0f));
                                 animators.add(animateScheduledTranslationX(0));
                             } else {
+                                scheduledButton.setTag(null);
+                                scheduledButton.setVisibility(GONE);
                                 scheduledButton.setAlpha(0.0f);
                                 scheduledButton.setScaleX(0.0f);
                                 scheduledButton.setTranslationX(0);
@@ -8329,7 +8370,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                             public void onAnimationEnd(Animator animation) {
                                 if (animation.equals(runningAnimation2)) {
                                     attachLayout.setVisibility(GONE);
-                                    if (hasScheduled && scheduledButton != null) {
+                                    if (hasScheduled && scheduledButton != null && scheduledButton.getTag() == null) {
                                         scheduledButton.setVisibility(GONE);
                                     }
                                     runningAnimation2 = null;
@@ -8477,10 +8518,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
                     scheduleButtonHidden = true;
                     if (scheduledButton != null) {
-                        if (delegate != null && delegate.hasScheduledMessages()) {
-                            scheduledButton.setVisibility(GONE);
-                            scheduledButton.setTag(null);
-                        }
+                        cancelScheduledButtonAnimation();
+                        scheduledButton.setVisibility(GONE);
+                        scheduledButton.setTag(null);
                         scheduledButton.setAlpha(0.0f);
                         scheduledButton.setScaleX(0.0f);
                         scheduledButton.setScaleY(1.0f);
@@ -8538,12 +8578,13 @@ public class ChatActivityEnterView extends FrameLayout implements
                         animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 1.0f));
                         animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, 1.0f));
                     }
-                    boolean hasScheduled = delegate != null && delegate.hasScheduledMessages();
+                    boolean hasScheduled = delegate != null && !isInScheduleMode() && !recordingAudioVideo && delegate.hasScheduledMessages();
                     scheduleButtonHidden = false;
                     if (hasScheduled) {
                         createScheduledButton();
                     }
                     if (scheduledButton != null) {
+                        cancelScheduledButtonAnimation();
                         scheduledButton.setScaleY(1.0f);
                         if (hasScheduled) {
                             scheduledButton.setVisibility(VISIBLE);
@@ -8553,8 +8594,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                             animators.add(ObjectAnimator.ofFloat(scheduledButton, View.SCALE_X, 1.0f));
                             animators.add(animateScheduledTranslationX(0));
                         } else {
-                            scheduledButton.setAlpha(1.0f);
-                            scheduledButton.setScaleX(1.0f);
+                            scheduledButton.setTag(null);
+                            scheduledButton.setVisibility(GONE);
+                            scheduledButton.setAlpha(0.0f);
+                            scheduledButton.setScaleX(0.1f);
                             scheduledButton.setTranslationX(0);
                         }
                     }
@@ -8663,18 +8706,25 @@ public class ChatActivityEnterView extends FrameLayout implements
                     updateFieldRight(1);
                 }
                 scheduleButtonHidden = false;
-                final boolean hasScheduled = delegate != null && delegate.hasScheduledMessages();
+                final boolean hasScheduled = delegate != null && !isInScheduleMode() && !recordingAudioVideo && delegate.hasScheduledMessages();
                 if (hasScheduled) {
                     createScheduledButton();
                 }
                 if (scheduledButton != null) {
+                    cancelScheduledButtonAnimation();
                     if (hasScheduled) {
                         scheduledButton.setVisibility(VISIBLE);
                         scheduledButton.setTag(1);
+                        scheduledButton.setAlpha(1.0f);
+                        scheduledButton.setScaleX(1.0f);
+                        scheduledButton.setScaleY(1.0f);
+                    } else {
+                        scheduledButton.setVisibility(GONE);
+                        scheduledButton.setTag(null);
+                        scheduledButton.setAlpha(0.0f);
+                        scheduledButton.setScaleX(0.1f);
+                        scheduledButton.setScaleY(0.1f);
                     }
-                    scheduledButton.setAlpha(1.0f);
-                    scheduledButton.setScaleX(1.0f);
-                    scheduledButton.setScaleY(1.0f);
                     scheduledButton.setTranslationX(0);
                 }
             }
@@ -8721,26 +8771,30 @@ public class ChatActivityEnterView extends FrameLayout implements
                         animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 1.0f));
                         animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, 1.0f));
                     }
-                    boolean hasScheduled = delegate != null && delegate.hasScheduledMessages();
+                    boolean hasScheduled = delegate != null && !isInScheduleMode() && !recordingAudioVideo && delegate.hasScheduledMessages();
                     scheduleButtonHidden = false;
                     if (hasScheduled) {
                         createScheduledButton();
                     }
                     if (scheduledButton != null) {
+                        cancelScheduledButtonAnimation();
                         if (hasScheduled) {
                             scheduledButton.setVisibility(VISIBLE);
                             scheduledButton.setTag(1);
                             scheduledButton.setPivotX(dp(DEFAULT_HEIGHT));
                             animators.add(ObjectAnimator.ofFloat(scheduledButton, View.ALPHA, 1.0f));
                             animators.add(ObjectAnimator.ofFloat(scheduledButton, View.SCALE_X, 1.0f));
+                            animators.add(ObjectAnimator.ofFloat(scheduledButton, View.SCALE_Y, 1.0f));
                             animators.add(animateScheduledTranslationX(0));
                             if (notifyButton != null && notifyButton.getVisibility() == View.VISIBLE) {
                                 notifyButton.setVisibility(View.GONE);
                             }
                         } else {
-                            scheduledButton.setAlpha(1.0f);
-                            scheduledButton.setScaleX(1.0f);
-                            scheduledButton.setScaleY(1.0f);
+                            scheduledButton.setVisibility(GONE);
+                            scheduledButton.setTag(null);
+                            scheduledButton.setAlpha(0.0f);
+                            scheduledButton.setScaleX(0.1f);
+                            scheduledButton.setScaleY(0.1f);
                             scheduledButton.setTranslationX(0);
                         }
                     }
@@ -8871,18 +8925,25 @@ public class ChatActivityEnterView extends FrameLayout implements
                     attachButton.setScaleY(1.0f);
                 }
                 scheduleButtonHidden = false;
-                final boolean hasScheduled = delegate != null && delegate.hasScheduledMessages();
+                final boolean hasScheduled = delegate != null && !isInScheduleMode() && !recordingAudioVideo && delegate.hasScheduledMessages();
                 if (hasScheduled) {
                     createScheduledButton();
                 }
                 if (scheduledButton != null) {
-                    if (delegate != null && delegate.hasScheduledMessages()) {
+                    cancelScheduledButtonAnimation();
+                    if (hasScheduled) {
                         scheduledButton.setVisibility(VISIBLE);
                         scheduledButton.setTag(1);
+                        scheduledButton.setAlpha(1.0f);
+                        scheduledButton.setScaleX(1.0f);
+                        scheduledButton.setScaleY(1.0f);
+                    } else {
+                        scheduledButton.setVisibility(GONE);
+                        scheduledButton.setTag(null);
+                        scheduledButton.setAlpha(0.0f);
+                        scheduledButton.setScaleX(0.1f);
+                        scheduledButton.setScaleY(0.1f);
                     }
-                    scheduledButton.setAlpha(1.0f);
-                    scheduledButton.setScaleX(1.0f);
-                    scheduledButton.setScaleY(1.0f);
                     scheduledButton.setTranslationX(0);
                 }
             }
@@ -8912,18 +8973,23 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
         FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) messageEditText.getLayoutParams();
         int oldRightMargin = layoutParams.rightMargin;
+        boolean botVisible = botButton != null && botButton.getVisibility() == VISIBLE;
+        boolean giftVisible = giftButton != null && giftButton.getVisibility() == VISIBLE;
+        boolean notifyVisible = notifyButton != null && notifyButton.getVisibility() == VISIBLE;
+        boolean scheduledVisible = scheduledButton != null && (scheduledButton.getTag() != null || scheduledButton.getVisibility() == VISIBLE);
+        boolean attachIconVisible = attachButton != null && attachButton.getVisibility() == VISIBLE;
         if (isStories && isLiveComment) {
             layoutParams.rightMargin = dp(suggestButtonVisible ? 50 : 2) + Math.max(0, sendButton.width() - dp(DEFAULT_HEIGHT));
         } else if (attachVisible == 1 || attachVisible == 2/* && layoutParams.rightMargin != dp(2)*/) {
-            if (botButton != null && botButton.getVisibility() == VISIBLE && scheduledButton != null && scheduledButton.getVisibility() == VISIBLE && attachButton != null && attachButton.getVisibility() == VISIBLE) {
+            if ((botVisible || giftVisible) && scheduledVisible && attachIconVisible) {
                 layoutParams.rightMargin = dp(146);
-            } else if (botButton != null && botButton.getVisibility() == VISIBLE || notifyButton != null && notifyButton.getVisibility() == VISIBLE || scheduledButton != null && scheduledButton.getTag() != null) {
+            } else if (botVisible || giftVisible || notifyVisible || scheduledVisible) {
                 layoutParams.rightMargin = dp(98);
             } else {
                 layoutParams.rightMargin = dp(50);
             }
         } else {
-            if (scheduledButton != null && scheduledButton.getTag() != null) {
+            if (scheduledVisible) {
                 layoutParams.rightMargin = dp(50);
             } else {
                 layoutParams.rightMargin = dp(2);
@@ -10021,8 +10087,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                 attachButton.setScaleY(0.5f);
             }
             sendButtonContainer.setVisibility(GONE);
+            cancelScheduledButtonAnimation();
             if (scheduledButton != null) {
                 scheduledButton.setVisibility(GONE);
+                scheduledButton.setTag(null);
             }
         }
     }
@@ -10227,8 +10295,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                 attachButton.setScaleY(0.5f);
             }
             sendButtonContainer.setVisibility(GONE);
+            cancelScheduledButtonAnimation();
             if (scheduledButton != null) {
                 scheduledButton.setVisibility(GONE);
+                scheduledButton.setTag(null);
             }
         } else {
             if (setTextFieldRunnable != null) {
@@ -10301,13 +10371,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                 audioVideoButtonContainer.setAlpha(1.0f);
                 audioVideoButtonContainer.setVisibility(VISIBLE);
             }
-            createScheduledButton();
-            if (scheduledButton != null && scheduledButton.getTag() != null) {
-                scheduledButton.setScaleX(1.0f);
-                scheduledButton.setScaleY(1.0f);
-                scheduledButton.setAlpha(1.0f);
-                scheduledButton.setVisibility(VISIBLE);
-            }
+            scheduleButtonHidden = false;
+            updateScheduleButton(false);
             if (parentFragment != null) {
                 parentFragment.editingMessageObject = null;
                 parentFragment.foundWebPage = null;
@@ -11199,6 +11264,14 @@ public class ChatActivityEnterView extends FrameLayout implements
                 scheduledButton.setTranslationX(scheduledButton.getTranslationX());
             }
         });
+        if (!animated) {
+            if (scheduledButton != null) {
+                scheduledButton.setTranslationX(scheduledButton.getTranslationX());
+            }
+            if (attachLayout != null) {
+                updateFieldRight(attachLayout.getVisibility() == VISIBLE ? 1 : 0);
+            }
+        }
         if (visible) {
             checkBirthdayHint();
         }
@@ -11261,6 +11334,13 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
     }
 
+    private void cancelScheduledButtonAnimation() {
+        if (scheduledButtonAnimation != null) {
+            scheduledButtonAnimation.cancel();
+            scheduledButtonAnimation = null;
+        }
+    }
+
     public void updateScheduleButton(boolean animated) {
         boolean notifyVisible = false;
         if (DialogObject.isChatDialog(dialog_id)) {
@@ -11275,9 +11355,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                 notifySilentDrawable.setCrossOut(silent, false);
                 notifyButton.setImageDrawable(notifySilentDrawable);
             }
-            if (attachLayout != null) {
-                updateFieldRight(attachLayout.getVisibility() == VISIBLE ? 1 : 0);
-            }
         }
         boolean hasScheduled = delegate != null && !isInScheduleMode() && delegate.hasScheduledMessages();
         boolean visible = hasScheduled && !scheduleButtonHidden && !recordingAudioVideo;
@@ -11285,12 +11362,20 @@ public class ChatActivityEnterView extends FrameLayout implements
             createScheduledButton();
         }
         if (scheduledButton != null) {
-            if (scheduledButton.getTag() != null && visible || scheduledButton.getTag() == null && !visible) {
+            boolean stateMatches = (scheduledButton.getTag() != null) == visible;
+            boolean viewHealthy = !visible
+                ? scheduledButton.getVisibility() != VISIBLE
+                : (scheduledButton.getVisibility() == VISIBLE && scheduledButton.getAlpha() >= 1.0f && scheduledButton.getScaleX() >= 1.0f && scheduledButton.getScaleY() >= 1.0f && scheduledButtonAnimation == null);
+            if (stateMatches && viewHealthy) {
                 if (notifyButton != null) {
                     int newVisibility = !hasScheduled && notifyVisible && scheduledButton.getVisibility() != VISIBLE ? VISIBLE : GONE;
                     if (newVisibility != notifyButton.getVisibility()) {
                         notifyButton.setVisibility(newVisibility);
                     }
+                }
+                scheduledButton.setTranslationX(scheduledButton.getTranslationX());
+                if (attachLayout != null) {
+                    updateFieldRight(attachLayout.getVisibility() == VISIBLE ? 1 : 0);
                 }
                 return;
             }
@@ -11301,10 +11386,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                 notifyButton.setVisibility(newVisibility);
             }
         }
-        if (scheduledButtonAnimation != null) {
-            scheduledButtonAnimation.cancel();
-            scheduledButtonAnimation = null;
+        if (attachLayout != null) {
+            updateFieldRight(attachLayout.getVisibility() == VISIBLE ? 1 : 0);
         }
+        cancelScheduledButtonAnimation();
         if (!animated || notifyVisible) {
             if (scheduledButton != null) {
                 scheduledButton.setVisibility(visible ? VISIBLE : GONE);
@@ -11322,6 +11407,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (visible) {
                 scheduledButton.setVisibility(VISIBLE);
             }
+            scheduledButton.setTranslationX(0);
             scheduledButton.setPivotX(dp(24));
             scheduledButtonAnimation = new AnimatorSet();
             scheduledButtonAnimation.playTogether(ObjectAnimator.ofFloat(scheduledButton, View.ALPHA, visible ? 1.0f : 0.0f),
@@ -11329,10 +11415,19 @@ public class ChatActivityEnterView extends FrameLayout implements
                     ObjectAnimator.ofFloat(scheduledButton, View.SCALE_Y, visible ? 1.0f : 0.1f));
             scheduledButtonAnimation.setDuration(180);
             scheduledButtonAnimation.addListener(new AnimatorListenerAdapter() {
+                private boolean canceled;
+
+                @Override
+                public void onAnimationCancel(Animator animation) {
+                    canceled = true;
+                }
+
                 @Override
                 public void onAnimationEnd(Animator animation) {
-                    scheduledButtonAnimation = null;
-                    if (!visible) {
+                    if (animation.equals(scheduledButtonAnimation)) {
+                        scheduledButtonAnimation = null;
+                    }
+                    if (!canceled && !visible && scheduledButton.getTag() == null) {
                         scheduledButton.setVisibility(GONE);
                     }
                 }

@@ -13358,7 +13358,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     first_unread_final = first_unread;
                 }
             }
-            if (mode == 1 && count == 1) {
+            if (mode == ChatActivity.MODE_SCHEDULED && (!isCache || count == 1)) {
                 getNotificationCenter().postNotificationName(NotificationCenter.scheduledMessagesUpdated, dialogId, objects.size(), false);
             }
 
