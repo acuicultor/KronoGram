@@ -7009,7 +7009,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             continue;
                         }
                         int filterIcon = org.telegram.messenger.FolderIconHelper.getTabIconResId(currentAccount, filter, false);
-                        filterTabsView.addTab(a, filter.localId, filter.name, filter.entities, filter.title_noanimate, false, filter.locked, filterIcon);
+                        filterTabsView.addTab(a, filter.localId, filter.getDisplayName(), filter.entities, filter.title_noanimate, false, filter.locked, filterIcon);
                     }
                 }
                 if (stableId >= 0) {
@@ -7168,8 +7168,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         filter = filters.get(firstTab.id);
                     }
                 }
-                if (filter != null && !filter.isDefault() && !TextUtils.isEmpty(filter.name)) {
-                    title = filter.name;
+                if (filter != null && !filter.isDefault()) {
+                    String displayName = filter.getDisplayName();
+                    if (!TextUtils.isEmpty(displayName)) {
+                        title = displayName;
+                    }
                 }
             }
             actionBar.setTitle(title, statusDrawable);
@@ -8835,7 +8838,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
                 ActionBarMenuSubItem folderItem = lastItem = new ActionBarMenuSubItem(getParentActivity(), 2, !backButtonAtTop && linearLayout.getChildCount() == 0, false, null);
                 folderItem.setChecked(contains);
-                CharSequence title = folder.name;
+                CharSequence title = folder.getDisplayName();
                 title = Emoji.replaceEmoji(title, folderItem.getTextView().getPaint().getFontMetricsInt(), false);
                 title = MessageObject.replaceAnimatedEmoji(title, folder.entities, folderItem.getTextView().getPaint().getFontMetricsInt());
                 folderItem.setEmojiCacheType(folder.title_noanimate ? AnimatedEmojiDrawable.CACHE_TYPE_NOANIMATE_FOLDER : AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES);

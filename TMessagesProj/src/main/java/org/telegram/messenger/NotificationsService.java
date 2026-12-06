@@ -116,41 +116,68 @@ public class NotificationsService extends Service {
         }
     }
 
+    public static void refreshLocalizedNotification(Context context) {
+        if (context == null) {
+            return;
+        }
+        try {
+            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) {
+                return;
+            }
+            ensureKeepAliveChannel(nm);
+            if (isRunningInForeground) {
+                nm.notify(KEEP_ALIVE_NOTIFICATION_ID, buildKeepAliveNotification(context));
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    private static void ensureKeepAliveChannel(NotificationManager nm) {
+        if (Build.VERSION.SDK_INT >= 26 && nm != null) {
+            try {
+                NotificationChannel channel = new NotificationChannel(
+                        KEEP_ALIVE_CHANNEL_ID,
+                        LocaleController.getString(R.string.KronoKeepAliveChannelName),
+                        NotificationManager.IMPORTANCE_MIN
+                );
+                channel.setDescription(LocaleController.getString(R.string.KronoKeepAliveChannelDesc));
+                channel.enableLights(false);
+                channel.enableVibration(false);
+                channel.setSound(null, null);
+                channel.setShowBadge(false);
+                nm.createNotificationChannel(channel);
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+        }
+    }
+
     private Notification buildKeepAliveNotification() {
+        return buildKeepAliveNotification(this);
+    }
+
+    private static Notification buildKeepAliveNotification(Context context) {
         if (Build.VERSION.SDK_INT >= 26) {
             try {
-                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-                if (nm != null) {
-                    NotificationChannel channel = nm.getNotificationChannel(KEEP_ALIVE_CHANNEL_ID);
-                    if (channel == null) {
-                        channel = new NotificationChannel(
-                                KEEP_ALIVE_CHANNEL_ID,
-                                LocaleController.getString(R.string.KronoKeepAliveChannelName),
-                                NotificationManager.IMPORTANCE_MIN
-                        );
-                        channel.setDescription(LocaleController.getString(R.string.KronoKeepAliveChannelDesc));
-                        channel.enableLights(false);
-                        channel.enableVibration(false);
-                        channel.setSound(null, null);
-                        channel.setShowBadge(false);
-                        nm.createNotificationChannel(channel);
-                    }
-                }
+                NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+                ensureKeepAliveChannel(nm);
             } catch (Throwable e) {
                 FileLog.e(e);
             }
         }
 
-        Intent launchIntent = new Intent(this, LaunchActivity.class);
+        Intent launchIntent = new Intent(context, LaunchActivity.class);
         launchIntent.setAction("com.tmessages.openchat" + Math.random() + Integer.MAX_VALUE);
         launchIntent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= 23) {
             pendingFlags |= PendingIntent.FLAG_IMMUTABLE;
         }
-        PendingIntent contentIntent = PendingIntent.getActivity(this, 0, launchIntent, pendingFlags);
+        PendingIntent contentIntent = PendingIntent.getActivity(context, 0, launchIntent, pendingFlags);
 
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, KEEP_ALIVE_CHANNEL_ID)
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, KEEP_ALIVE_CHANNEL_ID)
                 .setSmallIcon(R.drawable.notification)
                 .setContentTitle(LocaleController.getString(R.string.KronoKeepAliveTitle))
                 .setContentText(LocaleController.getString(R.string.KronoKeepAliveText))
