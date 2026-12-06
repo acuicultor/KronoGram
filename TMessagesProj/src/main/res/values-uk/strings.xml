@@ -366,7 +366,7 @@
     <string name="KronoFcmDisabledToast">Google Push (FCM) вимкнено: використовується фоновий сервіс</string>
     <string name="KronoFcmEnabledToast">Google Push (FCM) знову увімкнено</string>
     <string name="KronoTelemetryInfo">Усі опції телеметрії вимкнені за замовчуванням. Примітка: якщо вимкнути Google Push (FCM), сповіщення працюватимуть через фоновий сервіс Telegram, що може трохи затримувати їх або збільшувати витрату батареї.</string>
-    <string name="KronoOpenThemesDesc">Відкрити налаштування чатів</string>
+    <string name="KronoOpenThemesDesc">Перегляд тем</string>
     <string name="KronoMonetTheme">Тема Monet (Material You)</string>
     <string name="KronoMonetLight">Monet Light (Динамічна світла)</string>
     <string name="KronoMonetDark">Monet Dark (Динамічна темна)</string>
@@ -1116,4 +1116,9 @@
     <string name="KronoPreviewItemsCount">KronoGram · 14 елементів</string>
     <string name="KronoPreviewAudio">Аудіо KronoGram</string>
     <string name="KronoPreviewNewsTitle">Новини</string>
+    <string name="KronoDiagFcmTokenLine">• Токен FCM: %1$s</string>
+    <string name="KronoPreviewOn">УВІМК</string>
+    <string name="KronoPreviewFileMeta">248 КБ · 12:45</string>
+    <string name="KronoPreviewVideoMeta">02:14 · HD</string>
+    <string name="KronoGitHub">GitHub</string>
 </resources>

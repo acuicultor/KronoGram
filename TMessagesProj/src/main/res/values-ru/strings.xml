@@ -353,7 +353,7 @@
     <string name="KronoFcmDisabledToast">Google Push (FCM) отключён: используется фоновый сервис</string>
     <string name="KronoFcmEnabledToast">Google Push (FCM) снова включён</string>
     <string name="KronoTelemetryInfo">Все опции телеметрии отключены по умолчанию. Примечание: если отключить Google Push (FCM), уведомления будут работать через фоновый сервис Telegram, что может немного увеличить задержку или расход батареи.</string>
-    <string name="KronoOpenThemesDesc">Открыть настройки чатов</string>
+    <string name="KronoOpenThemesDesc">Обзор тем</string>
     <string name="KronoMonetTheme">Тема Monet (Material You)</string>
     <string name="KronoMonetLight">Monet Light (Динамическая светлая)</string>
     <string name="KronoMonetDark">Monet Dark (Динамическая тёмная)</string>
@@ -739,7 +739,7 @@
     <string name="KronoThemeEditorCreateCopy">Создать копию</string>
     <string name="KronoThemeEditorUnsavedTitle">Несохранённые изменения</string>
     <string name="KronoThemeEditorUnsavedMessage">Сохранить изменения в теме «%1$s» перед выходом?</string>
-    <string name="KronoThemeEditorDiscard">Сбросить</string>
+    <string name="KronoThemeEditorDiscard">Не сохранять</string>
     <string name="KronoThemeEditorModifiedCount">изменено: %1$d</string>
     <string name="KronoThemeEditorCatAll">Все</string>
     <string name="KronoThemeEditorCatModified">Изменённые</string>
@@ -1103,4 +1103,9 @@
     <string name="KronoPreviewItemsCount">KronoGram · 14 элементов</string>
     <string name="KronoPreviewAudio">Аудио KronoGram</string>
     <string name="KronoPreviewNewsTitle">Новости</string>
+    <string name="KronoDiagFcmTokenLine">• Токен FCM: %1$s</string>
+    <string name="KronoPreviewOn">ВКЛ</string>
+    <string name="KronoPreviewFileMeta">248 КБ · 12:45</string>
+    <string name="KronoPreviewVideoMeta">02:14 · HD</string>
+    <string name="KronoGitHub">GitHub</string>
 </resources>

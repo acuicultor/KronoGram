@@ -1174,7 +1174,7 @@
     <string name="KronoFcmDisabledToast">Google Push (FCM) uitgeschakeld: achtergrondservice actief</string>
     <string name="KronoFcmEnabledToast">Google Push (FCM) opnieuw ingeschakeld</string>
     <string name="KronoTelemetryInfo">Alle telemetrie-opties staan standaard uit. Let op: als je Google Push (FCM) uitschakelt, lopen meldingen via de achtergrondservice van Telegram met mogelijk lichte vertraging of hoger batterijverbruik.</string>
-    <string name="KronoOpenThemesDesc">Chatinstellingen openen</string>
+    <string name="KronoOpenThemesDesc">Thema\'s bekijken</string>
     <string name="KronoMonetTheme">Monet-thema (Material You)</string>
     <string name="KronoMonetLight">Monet Light (Dynamisch licht)</string>
     <string name="KronoMonetDark">Monet Dark (Dynamisch donker)</string>
@@ -1512,7 +1512,7 @@
     <string name="KronoBackupAutoSyncPending">Automatische synchronisatie in afwachting...</string>
     <string name="KronoFolderLogsCaptionAccountNet">Account: %1$d | Netwerk: %2$s</string>
     <string name="KronoFolderLogsCaptionLayer">Laag: %1$s</string>
-    <string name="KronoFolderLogsCaptionDetail">Detail: %1$s</string>
+    <string name="KronoFolderLogsCaptionDetail">Details: %1$s</string>
     <string name="KronoFolderLogsCaptionDate">Datum: %1$s</string>
     <string name="KronoYes">Ja</string>
     <string name="KronoNo">Nee</string>
@@ -1669,7 +1669,7 @@
     <string name="KronoCopyPhotoMenu">Foto kopiëren</string>
     <string name="KronoCopyPhotoNotDownloaded">Download de foto eerst om deze te kopiëren</string>
     <string name="KronoDetailsChatId">Chat-ID</string>
-    <string name="KronoDetailsDc">Datacenter</string>
+    <string name="KronoDetailsDc">Datacentrum</string>
     <string name="KronoDetailsDuration">Duur</string>
     <string name="KronoDetailsEditedDate">Bewerkt</string>
     <string name="KronoDetailsFileName">Bestandsnaam</string>
@@ -1921,7 +1921,12 @@
     <string name="KronoAiModelHint">bijv. gemini-3.5-flash-lite / openai/gpt-oss-20b</string>
     <string name="KronoThemeEditorCustomSuffix">Aangepast</string>
     <string name="KronoPreviewInstantViewBot">Directe weergave · Bot</string>
-    <string name="KronoPreviewItemsCount">KronoGram · 14 items</string>
-    <string name="KronoPreviewAudio">KronoGram Audio</string>
+    <string name="KronoPreviewItemsCount">KronoGram · 14 onderdelen</string>
+    <string name="KronoPreviewAudio">KronoGram-audio</string>
     <string name="KronoPreviewNewsTitle">Nieuws</string>
+    <string name="KronoDiagFcmTokenLine">• FCM-token: %1$s</string>
+    <string name="KronoPreviewOn">AAN</string>
+    <string name="KronoPreviewFileMeta">248 KB · 12:45</string>
+    <string name="KronoPreviewVideoMeta">02:14 · HD</string>
+    <string name="KronoGitHub">GitHub</string>
 </resources>

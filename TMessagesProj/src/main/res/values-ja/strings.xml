@@ -89,7 +89,7 @@
     <string name="KronoFcmDisabledToast">Google Push (FCM) を無効化：バックグラウンドサービスを使用</string>
     <string name="KronoFcmEnabledToast">Google Push (FCM) を再有効化しました</string>
     <string name="KronoTelemetryInfo">テレメトリ項目は既定でオフです。Google Push (FCM) を無効にすると通知はTelegramのバックグラウンドサービス依存となり、わずかな遅延や電池消費増加が生じる場合があります。</string>
-    <string name="KronoOpenThemesDesc">チャット設定を開く</string>
+    <string name="KronoOpenThemesDesc">テーマを探す</string>
     <string name="KronoMonetTheme">Monetテーマ (Material You)</string>
     <string name="KronoMonetLight">Monet Light（ダイナミックライト）</string>
     <string name="KronoMonetDark">Monet Dark（ダイナミックダーク）</string>
@@ -839,4 +839,9 @@
     <string name="KronoPreviewItemsCount">KronoGram · 14 件</string>
     <string name="KronoPreviewAudio">KronoGram オーディオ</string>
     <string name="KronoPreviewNewsTitle">ニュース</string>
+    <string name="KronoDiagFcmTokenLine">• FCM トークン: %1$s</string>
+    <string name="KronoPreviewOn">オン</string>
+    <string name="KronoPreviewFileMeta">248 KB · 12:45</string>
+    <string name="KronoPreviewVideoMeta">02:14 · HD</string>
+    <string name="KronoGitHub">GitHub</string>
 </resources>

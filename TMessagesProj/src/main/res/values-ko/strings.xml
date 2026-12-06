@@ -1226,7 +1226,7 @@
     <string name="KronoFcmDisabledToast">Google 푸시(FCM) 비활성화됨: 백그라운드 서비스 사용 중</string>
     <string name="KronoFcmEnabledToast">Google 푸시(FCM) 다시 활성화됨</string>
     <string name="KronoTelemetryInfo">모든 텔레메트리 옵션은 기본적으로 꺼져 있습니다. 참고: Google 푸시(FCM)를 비활성화하면 알림이 Telegram 백그라운드 서비스에 의존하며 약간 지연되거나 배터리를 더 소모할 수 있습니다.</string>
-    <string name="KronoOpenThemesDesc">채팅 설정 열기</string>
+    <string name="KronoOpenThemesDesc">테마 둘러보기</string>
     <string name="KronoMonetTheme">Monet 테마 (Material You)</string>
     <string name="KronoMonetLight">Monet Light (동적 라이트)</string>
     <string name="KronoMonetDark">Monet Dark (동적 다크)</string>
@@ -1976,4 +1976,9 @@
     <string name="KronoPreviewItemsCount">KronoGram · 14개 항목</string>
     <string name="KronoPreviewAudio">KronoGram 오디오</string>
     <string name="KronoPreviewNewsTitle">뉴스</string>
+    <string name="KronoDiagFcmTokenLine">• FCM 토큰: %1$s</string>
+    <string name="KronoPreviewOn">켬</string>
+    <string name="KronoPreviewFileMeta">248 KB · 12:45</string>
+    <string name="KronoPreviewVideoMeta">02:14 · HD</string>
+    <string name="KronoGitHub">GitHub</string>
 </resources>

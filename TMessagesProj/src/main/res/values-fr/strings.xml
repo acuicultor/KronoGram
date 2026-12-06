@@ -89,7 +89,7 @@
     <string name="KronoFcmDisabledToast">Google Push (FCM) désactivé : utilisation du service d\'arrière-plan</string>
     <string name="KronoFcmEnabledToast">Google Push (FCM) réactivé</string>
     <string name="KronoTelemetryInfo">Toutes les options de télémétrie sont désactivées par défaut. Remarque : si vous désactivez Google Push (FCM), les notifications dépendront du service en arrière-plan de Telegram et pourraient être légèrement retardées ou consommer plus de batterie.</string>
-    <string name="KronoOpenThemesDesc">Ouvrir les paramètres de discussion</string>
+    <string name="KronoOpenThemesDesc">Parcourir les thèmes</string>
     <string name="KronoMonetTheme">Thème Monet (Material You)</string>
     <string name="KronoMonetLight">Monet Light (Clair dynamique)</string>
     <string name="KronoMonetDark">Monet Dark (Sombre dynamique)</string>
@@ -839,4 +839,9 @@
     <string name="KronoPreviewItemsCount">KronoGram · 14 éléments</string>
     <string name="KronoPreviewAudio">Audio KronoGram</string>
     <string name="KronoPreviewNewsTitle">Actualités</string>
+    <string name="KronoDiagFcmTokenLine">• Jeton FCM : %1$s</string>
+    <string name="KronoPreviewOn">OUI</string>
+    <string name="KronoPreviewFileMeta">248 Ko · 12:45</string>
+    <string name="KronoPreviewVideoMeta">02:14 · HD</string>
+    <string name="KronoGitHub">GitHub</string>
 </resources>

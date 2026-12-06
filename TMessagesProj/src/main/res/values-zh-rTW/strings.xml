@@ -89,7 +89,7 @@
     <string name="KronoFcmDisabledToast">已停用 Google 推播（FCM）：使用背景服務</string>
     <string name="KronoFcmEnabledToast">已重新啟用 Google 推播（FCM）</string>
     <string name="KronoTelemetryInfo">所有遙測攔截選項預設關閉，供您自由選擇。注意：若停用 Google 推播（FCM），通知將依賴 Telegram 背景服務，可能略有延遲或增加耗電。</string>
-    <string name="KronoOpenThemesDesc">開啟聊天設定</string>
+    <string name="KronoOpenThemesDesc">瀏覽主題</string>
     <string name="KronoMonetTheme">Monet 主題（Material You）</string>
     <string name="KronoMonetLight">Monet Light（動態淺色）</string>
     <string name="KronoMonetDark">Monet Dark（動態深色）</string>
@@ -839,4 +839,9 @@
     <string name="KronoPreviewItemsCount">KronoGram · 14 項</string>
     <string name="KronoPreviewAudio">KronoGram 音訊</string>
     <string name="KronoPreviewNewsTitle">新聞</string>
+    <string name="KronoDiagFcmTokenLine">• FCM 權杖：%1$s</string>
+    <string name="KronoPreviewOn">開啟</string>
+    <string name="KronoPreviewFileMeta">248 KB · 12:45</string>
+    <string name="KronoPreviewVideoMeta">02:14 · 高畫質</string>
+    <string name="KronoGitHub">GitHub</string>
 </resources>

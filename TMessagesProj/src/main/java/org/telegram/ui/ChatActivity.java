@@ -31334,8 +31334,7 @@ public class ChatActivity extends BaseFragment implements
         if (org.telegram.messenger.KronoConfig.isDialogOrFolderHidden(currentAccount, dialog_id)) {
             Activity activity = getParentActivity();
             org.telegram.messenger.KronoConfig.loadConfig();
-            boolean hasLockConfigured = org.telegram.messenger.KronoConfig.hasHiddenPasscode()
-                    || org.telegram.messenger.KronoConfig.hiddenUseBiometric;
+            boolean hasLockConfigured = KronoHiddenLockHelper.isProtectionConfigured(activity);
             if (!org.telegram.messenger.KronoConfig.isHiddenVaultUnlocked() && activity != null && hasLockConfigured) {
                 if (contentView != null) {
                     contentView.setAlpha(0f);

@@ -75,7 +75,36 @@ public class GlassEngine {
     }
 
     public void registerDrawable(@NonNull View view, @NonNull GlassDrawable drawable) {
+        for (int i = viewPositionStates.size() - 1; i >= 0; i--) {
+            final ViewPositionState state = viewPositionStates.get(i);
+            final View existingView = state.getView();
+            final GlassDrawable existingDrawable = state.getDrawable();
+            if (existingView == null || existingDrawable == null || (existingView == view && existingDrawable == drawable)) {
+                viewPositionStates.remove(i);
+            }
+        }
         viewPositionStates.add(new ViewPositionState(view, drawable));
+    }
+
+    public void unregisterDrawable(@Nullable View view) {
+        for (int i = viewPositionStates.size() - 1; i >= 0; i--) {
+            final ViewPositionState state = viewPositionStates.get(i);
+            final View existingView = state.getView();
+            if (existingView == null || state.getDrawable() == null || existingView == view) {
+                viewPositionStates.remove(i);
+            }
+        }
+    }
+
+    public void unregisterDrawable(@Nullable View view, @Nullable GlassDrawable drawable) {
+        for (int i = viewPositionStates.size() - 1; i >= 0; i--) {
+            final ViewPositionState state = viewPositionStates.get(i);
+            final View existingView = state.getView();
+            final GlassDrawable existingDrawable = state.getDrawable();
+            if (existingView == null || existingDrawable == null || (existingView == view && existingDrawable == drawable)) {
+                viewPositionStates.remove(i);
+            }
+        }
     }
 
     private final RectF externalCapturePosition = new RectF();
@@ -298,23 +327,34 @@ public class GlassEngine {
         }
 
         if (BitwiseUtils.hasFlag(flags, FLAG_INVALIDATED_THEMED)) {
-            for (int a = 0, N = themedSourceColorStates.size(); a < N; a++) {
+            for (int a = themedSourceColorStates.size() - 1; a >= 0; a--) {
                 final ThemedSourceColorState state = themedSourceColorStates.get(a);
+                final GlassSourceColor src = state.getSourceColor();
+                if (src == null) {
+                    themedSourceColorStates.remove(a);
+                    continue;
+                }
                 final int color = state.colorDelegate.getThemedColor();
-                state.sourceColor.setColor(color);
+                src.setColor(color);
             }
         }
 
-        for (int a = 0, N = viewPositionStates.size(); a < N; a++) {
+        for (int a = viewPositionStates.size() - 1; a >= 0; a--) {
             final ViewPositionState state = viewPositionStates.get(a);
+            final View view = state.getView();
+            final GlassDrawable drawable = state.getDrawable();
+            if (view == null || drawable == null) {
+                viewPositionStates.remove(a);
+                continue;
+            }
             if (BitwiseUtils.hasFlag(flags, FLAG_INVALIDATED_LITE_MODE)) {
-                state.drawable.setGlassSettings(glassSettings);
+                drawable.setGlassSettings(glassSettings);
             }
             if (BitwiseUtils.hasFlag(flags, FLAG_INVALIDATED_THEMED)) {
-                state.drawable.updateColors();
+                drawable.updateColors();
             }
-            state.drawable.invalidateSelf();
-            state.view.invalidate();
+            drawable.invalidateSelf();
+            view.invalidate();
             state.invalidated = true;
         }
 
@@ -375,15 +415,21 @@ public class GlassEngine {
                 || BitwiseUtils.hasFlag(flags, FLAG_INVALIDATED_SCROLL_EDGES);
 
             Trace.beginSection("G.UpdateDisplayLists");
-            for (int a = 0, N = viewPositionStates.size(); a < N; a++) {
+            for (int a = viewPositionStates.size() - 1; a >= 0; a--) {
                 final ViewPositionState state = viewPositionStates.get(a);
+                final View view = state.getView();
+                final GlassDrawable drawable = state.getDrawable();
+                if (view == null || drawable == null) {
+                    viewPositionStates.remove(a);
+                    continue;
+                }
                 if (state.visible && (state.invalidated || invalidateAll || invalidateScroll)) {
                     state.invalidated = false;
-                    if (state.drawable.shouldHaveDisplayList()) {
-                        state.drawable.buildDisplayList();
+                    if (drawable.shouldHaveDisplayList()) {
+                        drawable.buildDisplayList();
                     } else {
-                        state.drawable.invalidateSelf();
-                        state.view.invalidate();
+                        drawable.invalidateSelf();
+                        view.invalidate();
                     }
                 }
             }
@@ -425,9 +471,16 @@ public class GlassEngine {
             hasInvalidatedPositionsOrVisibility = true;
         }
 
-        for (int a = 0, N = viewPositionStates.size(); a < N; a++) {
+        for (int a = viewPositionStates.size() - 1; a >= 0; a--) {
             final ViewPositionState state = viewPositionStates.get(a);
-            if (!ViewPositionWatcher.computeRectInParent(state.view, rootView, tmpPositionRect)) {
+            final View view = state.getView();
+            final GlassDrawable drawable = state.getDrawable();
+            if (view == null || drawable == null) {
+                viewPositionStates.remove(a);
+                hasInvalidatedPositionsOrVisibility = true;
+                continue;
+            }
+            if (!ViewPositionWatcher.computeRectInParent(view, rootView, tmpPositionRect)) {
                 continue;
             }
 
@@ -437,11 +490,11 @@ public class GlassEngine {
             if (!state.viewPositionRelativeRoot.equals(tmpPositionRect)) {
                 state.viewPositionRelativeRoot.set(tmpPositionRect);
                 state.invalidated = true;
-                state.drawable.setSourceOffset(state.viewPositionRelativeRoot.left, state.viewPositionRelativeRoot.top);
+                drawable.setSourceOffset(state.viewPositionRelativeRoot.left, state.viewPositionRelativeRoot.top);
                 invalidated = true;
             }
 
-            state.drawable.getBoundsWithPaddingInset(tmpPositionRect2);
+            drawable.getBoundsWithPaddingInset(tmpPositionRect2);
             tmpPositionRect.set(tmpPositionRect2);
             if (!state.drawableBoundsRelativeView.equals(tmpPositionRect)) {
                 state.drawableBoundsRelativeView.set(tmpPositionRect);
@@ -457,7 +510,7 @@ public class GlassEngine {
             }
 
             tmpPositionRect.set(state.drawableBoundsRelativeRoot);
-            tmpPositionRect.inset(-state.drawable.getOutsetX(), -state.drawable.getOutsetY());
+            tmpPositionRect.inset(-drawable.getOutsetX(), -drawable.getOutsetY());
             if (!state.drawableBoundsRelativeRootWithOutset.equals(tmpPositionRect)) {
                 state.drawableBoundsRelativeRootWithOutset.set(tmpPositionRect);
                 state.invalidated = true;
@@ -466,29 +519,28 @@ public class GlassEngine {
 
             // what is captured: the bounds with the area the glass may still grow to
             tmpPositionRect.set(state.drawableBoundsRelativeRoot);
-            if (state.drawable.getReservedBounds(tmpReservedRect)) {
+            if (drawable.getReservedBounds(tmpReservedRect)) {
                 tmpPositionRect.union(
                     tmpReservedRect.left + state.viewPositionRelativeRoot.left,
                     tmpReservedRect.top + state.viewPositionRelativeRoot.top,
                     tmpReservedRect.right + state.viewPositionRelativeRoot.left,
                     tmpReservedRect.bottom + state.viewPositionRelativeRoot.top);
             }
-            tmpPositionRect.inset(-state.drawable.getOutsetX(), -state.drawable.getOutsetY());
+            tmpPositionRect.inset(-drawable.getOutsetX(), -drawable.getOutsetY());
             if (!state.captureBoundsRelativeRootWithOutset.equals(tmpPositionRect)) {
                 state.captureBoundsRelativeRootWithOutset.set(tmpPositionRect);
                 captureInvalidated = true;
             }
 
-            final View view = state.view;
             final boolean isViewVisible = !state.drawableBoundsRelativeRoot.isEmpty()
                 && view.isAttachedToWindow()
                 && state.drawableBoundsRelativeRoot.intersects(0, 0, W, H)
-                && state.drawable.getAlpha() > 0
+                && drawable.getAlpha() > 0
                 && isShownInRoot(view)
                 && view.getScaleX() != 0
                 && view.getScaleY() != 0;
 
-            final boolean hasDisplayList = isViewVisible && state.drawable.hasDisplayList();
+            final boolean hasDisplayList = isViewVisible && drawable.hasDisplayList();
             final boolean visibilityInvalidated = state.visible != isViewVisible || isViewVisible && !hasDisplayList;
             if (visibilityInvalidated) {
                 state.visible = isViewVisible;
@@ -510,7 +562,8 @@ public class GlassEngine {
             allVisibleDrawablesWithDisplayListPositions.clear();
             for (int a = 0, N = viewPositionStates.size(); a < N; a++) {
                 final ViewPositionState state = viewPositionStates.get(a);
-                if (state.visible && state.drawable.shouldHaveDisplayList()) {
+                final GlassDrawable drawable = state.getDrawable();
+                if (state.visible && drawable != null && drawable.shouldHaveDisplayList()) {
                     allVisibleDrawablesWithDisplayListPositions.add(state.captureBoundsRelativeRootWithOutset);
                 }
             }
@@ -548,8 +601,8 @@ public class GlassEngine {
     /* * */
 
     private static class ViewPositionState {
-        private final @NonNull View view;
-        private final @NonNull GlassDrawable drawable;
+        private final java.lang.ref.WeakReference<View> viewRef;
+        private final java.lang.ref.WeakReference<GlassDrawable> drawableRef;
         private final RectF viewPositionRelativeRoot = new RectF();
         private final RectF drawableBoundsRelativeView = new RectF();
         private final RectF drawableBoundsRelativeRoot = new RectF();
@@ -559,8 +612,18 @@ public class GlassEngine {
         private boolean visible;
 
         private ViewPositionState(@NonNull View view, @NonNull GlassDrawable drawable) {
-            this.view = view;
-            this.drawable = drawable;
+            this.viewRef = new java.lang.ref.WeakReference<>(view);
+            this.drawableRef = new java.lang.ref.WeakReference<>(drawable);
+        }
+
+        @Nullable
+        View getView() {
+            return viewRef.get();
+        }
+
+        @Nullable
+        GlassDrawable getDrawable() {
+            return drawableRef.get();
         }
     }
 
@@ -571,7 +634,32 @@ public class GlassEngine {
     private final ArrayList<ThemedSourceColorState> themedSourceColorStates = new ArrayList<>();
 
     public void addColorSource(GlassSourceColor sourceColor, ThemedColorDelegate delegate) {
+        if (sourceColor == null || delegate == null) {
+            return;
+        }
+        for (int i = themedSourceColorStates.size() - 1; i >= 0; i--) {
+            final ThemedSourceColorState st = themedSourceColorStates.get(i);
+            final GlassSourceColor existing = st.getSourceColor();
+            if (existing == null || existing == sourceColor) {
+                themedSourceColorStates.remove(i);
+            }
+        }
         themedSourceColorStates.add(new ThemedSourceColorState(sourceColor, delegate));
+    }
+
+    public void removeColorSource(@Nullable GlassSourceColor sourceColor) {
+        for (int i = themedSourceColorStates.size() - 1; i >= 0; i--) {
+            final GlassSourceColor existing = themedSourceColorStates.get(i).getSourceColor();
+            if (existing == null || existing == sourceColor) {
+                themedSourceColorStates.remove(i);
+            }
+        }
+    }
+
+    public void clear() {
+        viewPositionStates.clear();
+        themedSourceColorStates.clear();
+        downscaleScrollableNoiseSuppressors.clear();
     }
 
     public GlassSourceColor createThemedColorSource(ThemedColorDelegate delegate) {
@@ -586,12 +674,17 @@ public class GlassEngine {
     }
 
     private static class ThemedSourceColorState {
-        private final GlassSourceColor sourceColor;
+        private final java.lang.ref.WeakReference<GlassSourceColor> sourceColorRef;
         private final ThemedColorDelegate colorDelegate;
 
         private ThemedSourceColorState(GlassSourceColor sourceColor, ThemedColorDelegate colorDelegate) {
-            this.sourceColor = sourceColor;
+            this.sourceColorRef = new java.lang.ref.WeakReference<>(sourceColor);
             this.colorDelegate = colorDelegate;
+        }
+
+        @Nullable
+        GlassSourceColor getSourceColor() {
+            return sourceColorRef.get();
         }
     }
 

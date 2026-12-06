@@ -190,8 +190,20 @@ public class KronoBackupManager {
             }
         }
 
+        private static final class FileSnapshot {
+            final boolean existed;
+            final boolean skipRestore;
+            final byte[] bytes;
+
+            FileSnapshot(boolean existed, boolean skipRestore, byte[] bytes) {
+                this.existed = existed;
+                this.skipRestore = skipRestore;
+                this.bytes = bytes;
+            }
+        }
+
         private final Map<SharedPreferences, PrefSnapshot> snapshots = new LinkedHashMap<>();
-        private final Map<File, byte[]> fileSnapshots = new LinkedHashMap<>();
+        private final Map<File, FileSnapshot> fileSnapshots = new LinkedHashMap<>();
 
         void captureIfNeeded(SharedPreferences prefs) {
             if (prefs == null || snapshots.containsKey(prefs)) {
@@ -234,12 +246,12 @@ public class KronoBackupManager {
                                 baos.write(buf, 0, read);
                             }
                         }
-                        fileSnapshots.put(target, baos.toByteArray());
+                        fileSnapshots.put(target, new FileSnapshot(true, false, baos.toByteArray()));
                     } else {
-                        fileSnapshots.put(target, new byte[0]);
+                        fileSnapshots.put(target, new FileSnapshot(true, true, null));
                     }
                 } else {
-                    fileSnapshots.put(target, null);
+                    fileSnapshots.put(target, new FileSnapshot(false, false, null));
                 }
             }
             File parent = target.getParentFile();
@@ -266,7 +278,8 @@ public class KronoBackupManager {
                 }
             } catch (IOException e) {
                 tmp.delete();
-                throw new IOException(LocaleController.getString(R.string.KronoBackupErrWriteFailed) + " (" + label + "): " + e.getMessage(), e);
+                FileLog.e("KronoBackup writeFileAtomic failed: " + label, e);
+                throw new LocalizedBackupIOException(LocaleController.getString(R.string.KronoBackupErrWriteFailed), e);
             }
         }
 
@@ -275,7 +288,8 @@ public class KronoBackupManager {
                 return;
             }
             if (!editor.commit()) {
-                throw new IOException(LocaleController.getString(R.string.KronoBackupErrWriteFailed) + " (" + label + ")");
+                FileLog.e("KronoBackup SharedPreferences commit failed: " + label);
+                throw new LocalizedBackupIOException(LocaleController.getString(R.string.KronoBackupErrWriteFailed), null);
             }
         }
 
@@ -310,18 +324,19 @@ public class KronoBackupManager {
                     FileLog.e(e);
                 }
             }
-            for (Map.Entry<File, byte[]> fileEntry : fileSnapshots.entrySet()) {
+            for (Map.Entry<File, FileSnapshot> fileEntry : fileSnapshots.entrySet()) {
                 File f = fileEntry.getKey();
-                byte[] orig = fileEntry.getValue();
+                FileSnapshot snap = fileEntry.getValue();
+                if (snap == null) continue;
                 try {
-                    if (orig == null) {
+                    if (!snap.existed) {
                         if (f.exists()) {
                             f.delete();
                         }
-                    } else {
+                    } else if (!snap.skipRestore && snap.bytes != null) {
                         try (FileOutputStream fos = new FileOutputStream(f)) {
-                            if (orig.length > 0) {
-                                fos.write(orig);
+                            if (snap.bytes.length > 0) {
+                                fos.write(snap.bytes);
                             }
                             fos.flush();
                         }
@@ -331,6 +346,20 @@ public class KronoBackupManager {
                 }
             }
         }
+    }
+
+    private static final class LocalizedBackupIOException extends IOException {
+        LocalizedBackupIOException(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
+    public static String getLocalizedErrorMessage(Throwable error, int fallbackResId) {
+        if ((error instanceof IllegalArgumentException || error instanceof IllegalStateException || error instanceof LocalizedBackupIOException)
+                && !TextUtils.isEmpty(error.getMessage())) {
+            return error.getMessage();
+        }
+        return LocaleController.getString(fallbackResId);
     }
 
     // -------------------------------------------------------------------------
@@ -971,32 +1000,39 @@ public class KronoBackupManager {
                 // Capture mainconfig in rollback because reloadConfigFromDisk syncs LiteMode glass flags into mainconfig
                 rollback.captureIfNeeded(getMainConfigPrefs(context, 0));
                 int sourceAccount = backup.root.optInt("sourceAccount", -1);
+                JSONObject kronoMulti = sections.optJSONObject("krono_multi");
+                final boolean mapSourceToOwnSlot = sourceAccount >= 0
+                        && sourceAccount < UserConfig.MAX_ACCOUNT_COUNT
+                        && sourceAccount != account
+                        && kronoMulti != null
+                        && kronoMulti.has(String.valueOf(account));
+                final int primaryKronoAccount = mapSourceToOwnSlot ? sourceAccount : account;
+                affectedAccounts.add(primaryKronoAccount);
                 JSONObject kronoObj = sections.optJSONObject("krono");
                 if (kronoObj != null) {
-                    result.appliedKeysCount += deserializeKronoPreferences(kronoPrefs, account, sourceAccount, kronoObj, rollback);
+                    result.appliedKeysCount += deserializeKronoPreferences(kronoPrefs, primaryKronoAccount, sourceAccount, kronoObj, rollback);
                 }
                 JSONObject folderIconsObj = sections.optJSONObject("krono_folder_icons");
                 if (folderIconsObj != null) {
-                    result.appliedKeysCount += deserializeAccountFolderIcons(kronoPrefs, account, folderIconsObj, rollback);
+                    result.appliedKeysCount += deserializeAccountFolderIcons(kronoPrefs, primaryKronoAccount, folderIconsObj, rollback);
                 }
                 if (sections.has("krono_folder_order")) {
                     rollback.captureIfNeeded(kronoPrefs);
                     String folderOrder = sections.optString("krono_folder_order", "");
                     SharedPreferences.Editor orderEd = kronoPrefs.edit();
                     if (TextUtils.isEmpty(folderOrder)) {
-                        orderEd.remove("customFilterOrder_" + account);
+                        orderEd.remove("customFilterOrder_" + primaryKronoAccount);
                     } else {
-                        orderEd.putString("customFilterOrder_" + account, folderOrder);
+                        orderEd.putString("customFilterOrder_" + primaryKronoAccount, folderOrder);
                         result.appliedKeysCount++;
                     }
                     rollback.commitOrThrow(kronoPrefs, orderEd, "kronoconfig.folder_order");
                 } else if (!hasLegacyFolderOrderKey(kronoObj)) {
                     rollback.captureIfNeeded(kronoPrefs);
-                    SharedPreferences.Editor rmEd = kronoPrefs.edit().remove("customFilterOrder_" + account);
+                    SharedPreferences.Editor rmEd = kronoPrefs.edit().remove("customFilterOrder_" + primaryKronoAccount);
                     rollback.commitOrThrow(kronoPrefs, rmEd, "kronoconfig.remove_folder_order");
                 }
 
-                JSONObject kronoMulti = sections.optJSONObject("krono_multi");
                 if (kronoMulti != null) {
                     Iterator<String> accKeys = kronoMulti.keys();
                     while (accKeys.hasNext()) {
@@ -1007,7 +1043,7 @@ public class KronoBackupManager {
                         } catch (Exception ignore) {
                             continue;
                         }
-                        if (targetAcc < 0 || targetAcc >= UserConfig.MAX_ACCOUNT_COUNT || targetAcc == account) {
+                        if (targetAcc < 0 || targetAcc >= UserConfig.MAX_ACCOUNT_COUNT || targetAcc == primaryKronoAccount) {
                             continue;
                         }
                         JSONObject accEntry = kronoMulti.optJSONObject(accStr);
@@ -1088,13 +1124,21 @@ public class KronoBackupManager {
                     if (vaultObj.has("hiddenAutoLockOnBackground")) {
                         count += applyTypedEntry(editor, "hiddenAutoLockOnBackground", vaultObj.optJSONObject("hiddenAutoLockOnBackground"));
                     }
+                    JSONObject vaultMulti = vaultObj.optJSONObject("multi");
+                    int srcAcc = backup.root.optInt("sourceAccount", -1);
+                    final boolean mapVaultToOwnSlot = srcAcc >= 0
+                            && srcAcc < UserConfig.MAX_ACCOUNT_COUNT
+                            && srcAcc != account
+                            && vaultMulti != null
+                            && vaultMulti.has(String.valueOf(account));
+                    final int primaryVaultAccount = mapVaultToOwnSlot ? srcAcc : account;
+                    affectedAccounts.add(primaryVaultAccount);
                     if (vaultObj.has("hiddenDialogs")) {
-                        count += applyTypedEntry(editor, "hiddenDialogs_" + account, vaultObj.optJSONObject("hiddenDialogs"));
+                        count += applyTypedEntry(editor, "hiddenDialogs_" + primaryVaultAccount, vaultObj.optJSONObject("hiddenDialogs"));
                     }
                     if (vaultObj.has("hiddenFilters")) {
-                        count += applyTypedEntry(editor, "hiddenFilters_" + account, vaultObj.optJSONObject("hiddenFilters"));
+                        count += applyTypedEntry(editor, "hiddenFilters_" + primaryVaultAccount, vaultObj.optJSONObject("hiddenFilters"));
                     }
-                    JSONObject vaultMulti = vaultObj.optJSONObject("multi");
                     if (vaultMulti != null) {
                         Iterator<String> accKeys = vaultMulti.keys();
                         while (accKeys.hasNext()) {
@@ -1105,7 +1149,7 @@ public class KronoBackupManager {
                             } catch (Exception ignore) {
                                 continue;
                             }
-                            if (targetAcc < 0 || targetAcc >= UserConfig.MAX_ACCOUNT_COUNT || targetAcc == account) {
+                            if (targetAcc < 0 || targetAcc >= UserConfig.MAX_ACCOUNT_COUNT || targetAcc == primaryVaultAccount) {
                                 continue;
                             }
                             JSONObject accVault = vaultMulti.optJSONObject(accStr);
@@ -1317,14 +1361,23 @@ public class KronoBackupManager {
             }
 
             if (options.includeKrono && sections.has("krono")) {
+                int srcAcc = backup.root.optInt("sourceAccount", -1);
+                JSONObject kronoMulti = sections.optJSONObject("krono_multi");
+                final boolean mapDtToOwnSlot = srcAcc >= 0
+                        && srcAcc < UserConfig.MAX_ACCOUNT_COUNT
+                        && srcAcc != account
+                        && kronoMulti != null
+                        && kronoMulti.has(String.valueOf(account));
+                final int primaryDtAccount = mapDtToOwnSlot ? srcAcc : account;
                 if (sections.has("krono_double_tap_reaction")) {
                     String dtReaction = sections.optString("krono_double_tap_reaction", "");
                     if (!TextUtils.isEmpty(dtReaction)) {
-                        SharedPreferences activeEmojiPrefs = getEmojiPrefs(context, account);
+                        SharedPreferences activeEmojiPrefs = getEmojiPrefs(context, primaryDtAccount);
                         if (activeEmojiPrefs != null) {
                             rollback.captureIfNeeded(activeEmojiPrefs);
                             SharedPreferences.Editor dtEd = activeEmojiPrefs.edit().putString("reaction_on_double_tap", dtReaction);
-                            rollback.commitOrThrow(activeEmojiPrefs, dtEd, "emoji.double_tap_reaction_" + account);
+                            rollback.commitOrThrow(activeEmojiPrefs, dtEd, "emoji.double_tap_reaction_" + primaryDtAccount);
+                            affectedAccounts.add(primaryDtAccount);
                             if (!options.includeTelegramMain) {
                                 result.appliedKeysCount++;
                             }
@@ -1332,7 +1385,6 @@ public class KronoBackupManager {
                         }
                     }
                 }
-                JSONObject kronoMulti = sections.optJSONObject("krono_multi");
                 if (kronoMulti != null) {
                     Iterator<String> accKeys = kronoMulti.keys();
                     while (accKeys.hasNext()) {
@@ -1343,7 +1395,7 @@ public class KronoBackupManager {
                         } catch (Exception ignore) {
                             continue;
                         }
-                        if (targetAcc < 0 || targetAcc >= UserConfig.MAX_ACCOUNT_COUNT || targetAcc == account) {
+                        if (targetAcc < 0 || targetAcc >= UserConfig.MAX_ACCOUNT_COUNT || targetAcc == primaryDtAccount) {
                             continue;
                         }
                         JSONObject accEntry = kronoMulti.optJSONObject(accStr);
@@ -2683,7 +2735,7 @@ public class KronoBackupManager {
                 });
             } catch (Exception e) {
                 FileLog.e(e);
-                String msg = e.getMessage() != null ? e.getMessage() : LocaleController.getString(R.string.KronoBackupErrWriteFailed);
+                String msg = getLocalizedErrorMessage(e, R.string.KronoBackupErrWriteFailed);
                 AndroidUtilities.runOnUIThread(() -> {
                     if (onError != null) onError.run(msg);
                 });
@@ -2704,7 +2756,7 @@ public class KronoBackupManager {
                 });
             } catch (Exception e) {
                 FileLog.e(e);
-                String msg = e.getMessage() != null ? e.getMessage() : LocaleController.getString(R.string.KronoBackupErrInvalidFile);
+                String msg = getLocalizedErrorMessage(e, R.string.KronoBackupErrInvalidFile);
                 AndroidUtilities.runOnUIThread(() -> {
                     if (onError != null) onError.run(msg);
                 });
@@ -2727,7 +2779,7 @@ public class KronoBackupManager {
                 }
             } catch (Exception e) {
                 FileLog.e(e);
-                String msg = e.getMessage() != null ? e.getMessage() : LocaleController.getString(R.string.KronoBackupErrReadFailed);
+                String msg = getLocalizedErrorMessage(e, R.string.KronoBackupErrReadFailed);
                 AndroidUtilities.runOnUIThread(() -> {
                     if (onError != null) onError.run(msg);
                 });
@@ -2789,7 +2841,7 @@ public class KronoBackupManager {
                 });
             } catch (Exception e) {
                 FileLog.e(e);
-                String msg = e.getMessage() != null ? e.getMessage() : LocaleController.getString(R.string.KronoBackupErrWriteFailed);
+                String msg = getLocalizedErrorMessage(e, R.string.KronoBackupErrWriteFailed);
                 AndroidUtilities.runOnUIThread(() -> {
                     if (onError != null) onError.run(msg);
                 });
@@ -2847,7 +2899,7 @@ public class KronoBackupManager {
                 uploadPreparedBackupToCloud(account, options, backupJson, sectionsHash, false, onSuccess, onError);
             } catch (Exception e) {
                 FileLog.e(e);
-                String msg = e.getMessage() != null ? e.getMessage() : LocaleController.getString(R.string.KronoBackupErrCloudOperation);
+                String msg = getLocalizedErrorMessage(e, R.string.KronoBackupErrCloudOperation);
                 AndroidUtilities.runOnUIThread(() -> {
                     if (onError != null) onError.run(msg);
                 });
@@ -2916,7 +2968,7 @@ public class KronoBackupManager {
             }, onError);
         } catch (Exception e) {
             FileLog.e(e);
-            String msg = e.getMessage() != null ? e.getMessage() : LocaleController.getString(R.string.KronoBackupErrCloudOperation);
+            String msg = getLocalizedErrorMessage(e, R.string.KronoBackupErrCloudOperation);
             AndroidUtilities.runOnUIThread(() -> {
                 if (onError != null) onError.run(msg);
             });
@@ -2963,7 +3015,7 @@ public class KronoBackupManager {
                         });
                     } catch (Exception e) {
                         FileLog.e(e);
-                        String msg = e.getMessage() != null ? e.getMessage() : LocaleController.getString(R.string.KronoBackupErrCloudCorrupted);
+                        String msg = getLocalizedErrorMessage(e, R.string.KronoBackupErrCloudCorrupted);
                         AndroidUtilities.runOnUIThread(() -> {
                             if (onError != null) onError.run(msg);
                         });

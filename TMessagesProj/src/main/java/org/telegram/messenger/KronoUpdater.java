@@ -433,9 +433,9 @@ public final class KronoUpdater {
         builder.setMessage(message.toString());
         if (!TextUtils.isEmpty(info.apkDownloadUrl)) {
             builder.setPositiveButton(LocaleController.getString(R.string.KronoUpdaterDownloadInstall), (d, w) -> downloadAndInstallApk(fragment, info));
-            builder.setNeutralButton("GitHub", (d, w) -> Browser.openUrl(activity, info.htmlUrl));
+            builder.setNeutralButton(LocaleController.getString(R.string.KronoGitHub), (d, w) -> Browser.openUrl(activity, info.htmlUrl));
         } else {
-            builder.setPositiveButton("GitHub", (d, w) -> Browser.openUrl(activity, info.htmlUrl));
+            builder.setPositiveButton(LocaleController.getString(R.string.KronoGitHub), (d, w) -> Browser.openUrl(activity, info.htmlUrl));
         }
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         fragment.showDialog(builder.create());

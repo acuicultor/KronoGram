@@ -12520,4 +12520,9 @@
     <string name="KronoPreviewItemsCount">KronoGram · 14 items</string>
     <string name="KronoPreviewAudio">KronoGram Audio</string>
     <string name="KronoPreviewNewsTitle">News</string>
+    <string name="KronoDiagFcmTokenLine">• FCM Token: %1$s</string>
+    <string name="KronoPreviewOn">ON</string>
+    <string name="KronoPreviewFileMeta">248 KB · 12:45</string>
+    <string name="KronoPreviewVideoMeta">02:14 · HD</string>
+    <string name="KronoGitHub">GitHub</string>
 </resources>

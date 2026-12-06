@@ -37,6 +37,7 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
     private static final String TABLE_EDITS = "edit_history";
     private static final int MAX_VERSIONS_PER_MESSAGE = 20;
     private static final int MAX_TOTAL_ROWS = 5000;
+    private static final int MAX_CLIPBOARD_CHARS = 250000;
 
     private static volatile KronoEditHistoryStore instance;
     private static final Set<String> knownKeysWithHistory = ConcurrentHashMap.newKeySet();
@@ -221,6 +222,9 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
         if (dialogId == 0 || msgId <= 0) {
             return false;
         }
+        if (KronoConfig.isDialogOrFolderHidden(account, dialogId) && !KronoConfig.isHiddenVaultUnlocked()) {
+            return false;
+        }
         String key = makeKey(account, dialogId, msgId);
         if (knownKeysWithHistory.contains(key)) {
             return true;
@@ -235,6 +239,9 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
         ArrayList<EditEntry> result = new ArrayList<>();
         KronoEditHistoryStore store = getInstance();
         if (store == null || dialogId == 0 || msgId <= 0) {
+            return result;
+        }
+        if (KronoConfig.isDialogOrFolderHidden(account, dialogId) && !KronoConfig.isHiddenVaultUnlocked()) {
             return result;
         }
         synchronized (store) {
@@ -263,6 +270,95 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
         return result;
     }
 
+    public static void deleteDialogHistory(int account, long dialogId) {
+        if (dialogId == 0) {
+            return;
+        }
+        final String prefix = account + ":" + dialogId + ":";
+        for (String key : knownKeysWithHistory) {
+            if (key != null && key.startsWith(prefix)) {
+                knownKeysWithHistory.remove(key);
+            }
+        }
+        Utilities.globalQueue.postRunnable(() -> {
+            KronoEditHistoryStore store = getInstance();
+            if (store == null) {
+                return;
+            }
+            synchronized (store) {
+                try {
+                    store.getWritableDatabase().delete(
+                            TABLE_EDITS,
+                            "account=? AND dialog_id=?",
+                            new String[]{String.valueOf(account), String.valueOf(dialogId)}
+                    );
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
+            }
+        });
+    }
+
+    public static void deleteHiddenChatsHistoryForAccount(int account) {
+        final String accPrefix = account + ":";
+        final java.util.HashSet<Long> hiddenDids = new java.util.HashSet<>();
+        for (String key : knownKeysWithHistory) {
+            if (key == null || !key.startsWith(accPrefix)) {
+                continue;
+            }
+            int secondColon = key.indexOf(':', accPrefix.length());
+            if (secondColon <= accPrefix.length()) {
+                continue;
+            }
+            try {
+                long did = Long.parseLong(key.substring(accPrefix.length(), secondColon));
+                if (KronoConfig.isDialogOrFolderHidden(account, did)) {
+                    hiddenDids.add(did);
+                    knownKeysWithHistory.remove(key);
+                }
+            } catch (Exception ignore) {
+            }
+        }
+        Utilities.globalQueue.postRunnable(() -> {
+            KronoEditHistoryStore store = getInstance();
+            if (store == null) {
+                return;
+            }
+            synchronized (store) {
+                Cursor c = null;
+                try {
+                    SQLiteDatabase db = store.getWritableDatabase();
+                    c = db.rawQuery(
+                            "SELECT DISTINCT dialog_id FROM " + TABLE_EDITS + " WHERE account=?",
+                            new String[]{String.valueOf(account)}
+                    );
+                    while (c.moveToNext()) {
+                        long did = c.getLong(0);
+                        if (did != 0 && KronoConfig.isDialogOrFolderHidden(account, did)) {
+                            hiddenDids.add(did);
+                        }
+                    }
+                    c.close();
+                    c = null;
+                    for (Long did : hiddenDids) {
+                        if (did == null || did == 0) continue;
+                        db.delete(TABLE_EDITS, "account=? AND dialog_id=?",
+                                new String[]{String.valueOf(account), String.valueOf(did)});
+                    }
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                } finally {
+                    if (c != null) {
+                        try {
+                            c.close();
+                        } catch (Throwable ignore) {
+                        }
+                    }
+                }
+            }
+        });
+    }
+
     public static void clearAll() {
         knownKeysWithHistory.clear();
         Utilities.globalQueue.postRunnable(() -> {
@@ -285,6 +381,9 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
             return;
         }
         final long dialogId = messageObject.getDialogId();
+        if (KronoConfig.isDialogOrFolderHidden(account, dialogId) && !KronoConfig.isHiddenVaultUnlocked()) {
+            return;
+        }
         final int msgId = messageObject.getId();
         final String currentText = messageObject.messageOwner.message != null ? messageObject.messageOwner.message : "";
         final int currentEditDate = messageObject.messageOwner.edit_date > 0 ? messageObject.messageOwner.edit_date : messageObject.messageOwner.date;
@@ -312,11 +411,12 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
                 scrollView.addView(container, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
                 StringBuilder copyAllBuilder = new StringBuilder();
+                boolean copyTruncated = false;
 
                 if (!TextUtils.isEmpty(currentText)) {
                     String header = LocaleController.getString(R.string.KronoEditHistoryCurrent) + " · " + fmt.format(new Date(currentEditDate * 1000L));
                     addVersionBlock(container, context, rp, header, currentText, fragment);
-                    copyAllBuilder.append(header).append("\n").append(currentText).append("\n\n");
+                    copyTruncated = appendBoundedForClipboard(copyAllBuilder, header, currentText);
                 }
 
                 int versionNum = entries.size();
@@ -324,7 +424,9 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
                     long tsMs = entry.editDate > 0 ? (entry.editDate * 1000L) : entry.savedAt;
                     String header = "#" + versionNum + " · " + fmt.format(new Date(tsMs));
                     addVersionBlock(container, context, rp, header, entry.text, fragment);
-                    copyAllBuilder.append(header).append("\n").append(entry.text).append("\n\n");
+                    if (!copyTruncated) {
+                        copyTruncated = appendBoundedForClipboard(copyAllBuilder, header, entry.text);
+                    }
                     versionNum--;
                 }
 
@@ -341,6 +443,22 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
                 fragment.showDialog(builder.create());
             });
         });
+    }
+
+    private static boolean appendBoundedForClipboard(StringBuilder builder, String header, String body) {
+        if (builder.length() >= MAX_CLIPBOARD_CHARS) {
+            return true;
+        }
+        String chunk = header + "\n" + (body != null ? body : "") + "\n\n";
+        int remaining = MAX_CLIPBOARD_CHARS - builder.length();
+        if (chunk.length() <= remaining) {
+            builder.append(chunk);
+            return false;
+        }
+        if (remaining > 3) {
+            builder.append(chunk, 0, remaining - 3).append("...");
+        }
+        return true;
     }
 
     private static void addVersionBlock(LinearLayout container, Context context, Theme.ResourcesProvider rp, String header, String body, BaseFragment fragment) {

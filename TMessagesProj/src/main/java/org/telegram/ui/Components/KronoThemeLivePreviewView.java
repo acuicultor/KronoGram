@@ -468,8 +468,10 @@ public class KronoThemeLivePreviewView extends View {
                 ? LocaleController.getString(R.string.KronoThemeEditorBefore)
                 : LocaleController.getString(R.string.KronoThemeEditorHoldToCompare);
         boldPaint.setTextSize(AndroidUtilities.dp(10));
-        float tw = boldPaint.measureText(label);
         float padH = AndroidUtilities.dp(7);
+        float maxTextW = Math.max(AndroidUtilities.dp(24), w - AndroidUtilities.dp(16) - padH * 2);
+        String clipped = TextUtils.ellipsize(label != null ? label : "", boldPaint, maxTextW, TextUtils.TruncateAt.END).toString();
+        float tw = boldPaint.measureText(clipped);
         float bh = AndroidUtilities.dp(18);
         float bw = tw + padH * 2;
         float right = w - AndroidUtilities.dp(8);
@@ -479,7 +481,7 @@ public class KronoThemeLivePreviewView extends View {
         canvas.drawRoundRect(tempRect, bh / 2f, bh / 2f, paint);
         boldPaint.setColor(0xFFFFFFFF);
         float baseline = tempRect.centerY() - (boldPaint.descent() + boldPaint.ascent()) / 2f;
-        canvas.drawText(label, tempRect.left + padH, baseline, boldPaint);
+        canvas.drawText(clipped, tempRect.left + padH, baseline, boldPaint);
     }
 
     private void drawSubtleChatBackdrop(Canvas canvas, float left, float top, float right, float bottom) {
@@ -532,13 +534,14 @@ public class KronoThemeLivePreviewView extends View {
             boldPaint.setColor(colorFor(Theme.key_avatar_text, 0xFFFFFFFF));
             drawCenteredText(canvas, "K", AndroidUtilities.dp(38), barH / 2f, boldPaint);
 
+            float headerTextMaxW = Math.max(AndroidUtilities.dp(40), w - AndroidUtilities.dp(68));
             boldPaint.setTextSize(AndroidUtilities.dp(12));
             boldPaint.setColor(colorFor(Theme.key_actionBarDefaultTitle, 0xFFFFFFFF));
-            canvas.drawText("KronoGram", AndroidUtilities.dp(56), AndroidUtilities.dp(15), boldPaint);
+            drawEllipsizedText(canvas, "KronoGram", AndroidUtilities.dp(56), AndroidUtilities.dp(15), headerTextMaxW, boldPaint);
 
             textPaint.setTextSize(AndroidUtilities.dp(9.5f));
             textPaint.setColor(colorFor(Theme.key_actionBarDefaultSubtitle, 0xCCFFFFFF));
-            canvas.drawText(LocaleController.getString(R.string.Online), AndroidUtilities.dp(56), AndroidUtilities.dp(27), textPaint);
+            drawEllipsizedText(canvas, LocaleController.getString(R.string.Online), AndroidUtilities.dp(56), AndroidUtilities.dp(27), headerTextMaxW, textPaint);
             contentTop = barH;
         }
 
@@ -578,13 +581,13 @@ public class KronoThemeLivePreviewView extends View {
 
             String pillLabel = "12:45 · KronoGram";
             boldPaint.setTextSize(AndroidUtilities.dp(11));
-            float pw = boldPaint.measureText(pillLabel) + AndroidUtilities.dp(20);
+            float pw = Math.min(boldPaint.measureText(pillLabel) + AndroidUtilities.dp(20), w - AndroidUtilities.dp(24));
             float ph = AndroidUtilities.dp(24);
             tempRect.set((w - pw) / 2f, contentTop + AndroidUtilities.dp(10), (w + pw) / 2f, contentTop + AndroidUtilities.dp(10) + ph);
             paint.setColor(svcBg);
             canvas.drawRoundRect(tempRect, ph / 2f, ph / 2f, paint);
             boldPaint.setColor(svcText);
-            drawCenteredText(canvas, pillLabel, tempRect.centerX(), tempRect.centerY(), boldPaint);
+            drawCenteredText(canvas, pillLabel, tempRect.centerX(), tempRect.centerY(), pw - AndroidUtilities.dp(16), boldPaint);
 
             // Small bubble below for context
             float bw = Math.min(w * 0.62f, AndroidUtilities.dp(210));
@@ -594,7 +597,7 @@ public class KronoThemeLivePreviewView extends View {
             canvas.drawRoundRect(tempRect, AndroidUtilities.dp(12), AndroidUtilities.dp(12), paint);
             textPaint.setTextSize(AndroidUtilities.dp(12));
             textPaint.setColor(outText);
-            canvas.drawText(LocaleController.getString(R.string.KronoThemeEditorPreviewOutgoing), tempRect.left + AndroidUtilities.dp(10), tempRect.centerY() + AndroidUtilities.dp(4), textPaint);
+            drawEllipsizedText(canvas, LocaleController.getString(R.string.KronoThemeEditorPreviewOutgoing), tempRect.left + AndroidUtilities.dp(10), tempRect.centerY() + AndroidUtilities.dp(4), bw - AndroidUtilities.dp(20), textPaint);
             return;
         }
 
@@ -635,15 +638,15 @@ public class KronoThemeLivePreviewView extends View {
 
             boldPaint.setTextSize(AndroidUtilities.dp(11));
             boldPaint.setColor(replyName);
-            canvas.drawText("KronoGram", tempRect2.left + AndroidUtilities.dp(9), tempRect2.top + AndroidUtilities.dp(13), boldPaint);
+            drawEllipsizedText(canvas, "KronoGram", tempRect2.left + AndroidUtilities.dp(9), tempRect2.top + AndroidUtilities.dp(13), tempRect2.width() - AndroidUtilities.dp(16), boldPaint);
 
             textPaint.setTextSize(AndroidUtilities.dp(10.5f));
             textPaint.setColor(replyMsg);
-            canvas.drawText(LocaleController.getString(R.string.KronoThemeEditorPreviewIncoming), tempRect2.left + AndroidUtilities.dp(9), tempRect2.top + AndroidUtilities.dp(26), textPaint);
+            drawEllipsizedText(canvas, LocaleController.getString(R.string.KronoThemeEditorPreviewIncoming), tempRect2.left + AndroidUtilities.dp(9), tempRect2.top + AndroidUtilities.dp(26), tempRect2.width() - AndroidUtilities.dp(16), textPaint);
 
             textPaint.setTextSize(AndroidUtilities.dp(12.5f));
             textPaint.setColor(msgText);
-            canvas.drawText(LocaleController.getString(R.string.KronoThemeEditorPreviewOutgoing), bl + AndroidUtilities.dp(10), bt + AndroidUtilities.dp(60), textPaint);
+            drawEllipsizedText(canvas, LocaleController.getString(R.string.KronoThemeEditorPreviewOutgoing), bl + AndroidUtilities.dp(10), bt + AndroidUtilities.dp(60), bw - AndroidUtilities.dp(20), textPaint);
             return;
         }
 
@@ -671,8 +674,8 @@ public class KronoThemeLivePreviewView extends View {
             canvas.drawRoundRect(tempRect, AndroidUtilities.dp(12), AndroidUtilities.dp(12), paint);
             textPaint.setTextSize(AndroidUtilities.dp(12));
             textPaint.setColor(msgText);
-            canvas.drawText(outSide ? LocaleController.getString(R.string.KronoThemeEditorPreviewOutgoing)
-                    : LocaleController.getString(R.string.KronoThemeEditorPreviewIncoming), bl + AndroidUtilities.dp(12), bt + AndroidUtilities.dp(25), textPaint);
+            drawEllipsizedText(canvas, outSide ? LocaleController.getString(R.string.KronoThemeEditorPreviewOutgoing)
+                    : LocaleController.getString(R.string.KronoThemeEditorPreviewIncoming), bl + AndroidUtilities.dp(12), bt + AndroidUtilities.dp(25), bw - AndroidUtilities.dp(24), textPaint);
 
             // Inline / IV button directly attached below bubble
             float btnTop = bt + msgH + AndroidUtilities.dp(6);
@@ -682,7 +685,7 @@ public class KronoThemeLivePreviewView extends View {
             canvas.drawRoundRect(tempRect, AndroidUtilities.dp(10), AndroidUtilities.dp(10), paint);
             boldPaint.setTextSize(AndroidUtilities.dp(12));
             boldPaint.setColor(btnText);
-            drawCenteredText(canvas, LocaleController.getString(R.string.KronoPreviewInstantViewBot), tempRect.centerX(), tempRect.centerY(), boldPaint);
+            drawCenteredText(canvas, LocaleController.getString(R.string.KronoPreviewInstantViewBot), tempRect.centerX(), tempRect.centerY(), bw - AndroidUtilities.dp(16), boldPaint);
             return;
         }
 
@@ -774,12 +777,10 @@ public class KronoThemeLivePreviewView extends View {
         boolean showLinkSample = k.contains("link");
         if (showLinkSample) {
             textPaint.setColor(k.contains("in") ? inLink : outLink);
-            canvas.drawText("https://t.me/KronoGram", tempRect.left + AndroidUtilities.dp(10), tempRect.centerY() + AndroidUtilities.dp(4), textPaint);
+            drawEllipsizedText(canvas, "https://t.me/KronoGram", tempRect.left + AndroidUtilities.dp(10), tempRect.centerY() + AndroidUtilities.dp(4), outW - AndroidUtilities.dp(62), textPaint);
         } else {
             textPaint.setColor(outText);
-            String outMsg = LocaleController.getString(R.string.KronoThemeEditorPreviewOutgoing);
-            String outClipped = TextUtils.ellipsize(outMsg, textPaint, outW - AndroidUtilities.dp(62), TextUtils.TruncateAt.END).toString();
-            canvas.drawText(outClipped, tempRect.left + AndroidUtilities.dp(10), tempRect.centerY() + AndroidUtilities.dp(4), textPaint);
+            drawEllipsizedText(canvas, LocaleController.getString(R.string.KronoThemeEditorPreviewOutgoing), tempRect.left + AndroidUtilities.dp(10), tempRect.centerY() + AndroidUtilities.dp(4), outW - AndroidUtilities.dp(62), textPaint);
         }
 
         textPaint.setTextSize(AndroidUtilities.dp(9.5f));
@@ -816,7 +817,7 @@ public class KronoThemeLivePreviewView extends View {
             textPaint.setTextSize(AndroidUtilities.dp(13));
             boolean showHint = k.contains("hint");
             textPaint.setColor(showHint ? panelHint : panelText);
-            canvas.drawText(LocaleController.getString(R.string.Message), AndroidUtilities.dp(40), pTop + bottomArea / 2f + AndroidUtilities.dp(4.5f), textPaint);
+            drawEllipsizedText(canvas, LocaleController.getString(R.string.Message), AndroidUtilities.dp(40), pTop + bottomArea / 2f + AndroidUtilities.dp(4.5f), w - AndroidUtilities.dp(78), textPaint);
 
             // Send arrow triangle
             drawPlayTriangle(canvas, w - AndroidUtilities.dp(22), pTop + bottomArea / 2f, AndroidUtilities.dp(7.5f), panelSend);
@@ -850,17 +851,19 @@ public class KronoThemeLivePreviewView extends View {
         canvas.drawCircle(cx, row1Y, r, paint);
         drawFolderGlyph(canvas, cx, row1Y, AndroidUtilities.dp(18), folderGlyph);
 
+        float fileTextX = cx + r + AndroidUtilities.dp(14);
+        float fileMaxW = Math.max(AndroidUtilities.dp(40), w - fileTextX - pad);
         boldPaint.setTextSize(AndroidUtilities.dp(13.5f));
         boldPaint.setColor(defaultPrimaryText());
-        canvas.drawText(LocaleController.getString(R.string.Files), cx + r + AndroidUtilities.dp(14), row1Y - AndroidUtilities.dp(2), boldPaint);
+        drawEllipsizedText(canvas, LocaleController.getString(R.string.Files), fileTextX, row1Y - AndroidUtilities.dp(2), fileMaxW, boldPaint);
 
         textPaint.setTextSize(AndroidUtilities.dp(11.5f));
         textPaint.setColor(defaultSubText());
-        canvas.drawText(LocaleController.getString(R.string.KronoPreviewItemsCount), cx + r + AndroidUtilities.dp(14), row1Y + AndroidUtilities.dp(13), textPaint);
+        drawEllipsizedText(canvas, LocaleController.getString(R.string.KronoPreviewItemsCount), fileTextX, row1Y + AndroidUtilities.dp(13), fileMaxW, textPaint);
 
         // Divider
         paint.setColor(defaultDivider());
-        canvas.drawRect(cx + r + AndroidUtilities.dp(14), h * 0.51f, w - pad, h * 0.51f + AndroidUtilities.dp(1), paint);
+        canvas.drawRect(fileTextX, h * 0.51f, w - pad, h * 0.51f + AndroidUtilities.dp(1), paint);
 
         // Row 2: File extension icon (shows files_iconText clearly!)
         paint.setColor(folderCircleBg);
@@ -871,11 +874,11 @@ public class KronoThemeLivePreviewView extends View {
 
         boldPaint.setTextSize(AndroidUtilities.dp(13.5f));
         boldPaint.setColor(defaultPrimaryText());
-        canvas.drawText("KronoTheme.attheme", cx + r + AndroidUtilities.dp(14), row2Y - AndroidUtilities.dp(2), boldPaint);
+        drawEllipsizedText(canvas, "KronoTheme.attheme", fileTextX, row2Y - AndroidUtilities.dp(2), fileMaxW, boldPaint);
 
         textPaint.setTextSize(AndroidUtilities.dp(11.5f));
         textPaint.setColor(defaultSubText());
-        canvas.drawText("248 KB · 12:45", cx + r + AndroidUtilities.dp(14), row2Y + AndroidUtilities.dp(13), textPaint);
+        drawEllipsizedText(canvas, LocaleController.getString(R.string.KronoPreviewFileMeta), fileTextX, row2Y + AndroidUtilities.dp(13), fileMaxW, textPaint);
     }
 
     // 3. AVATAR & PROFILE SCENE (avatar_*, profile_*, sharedmedia_*)
@@ -945,25 +948,31 @@ public class KronoThemeLivePreviewView extends View {
         boldPaint.setColor(avatarText);
         drawCenteredText(canvas, "KG", avX, avY, boldPaint);
 
+        float profTextX = avX + avR + AndroidUtilities.dp(12);
+        float profMaxW = Math.max(AndroidUtilities.dp(40), w - profTextX - AndroidUtilities.dp(16));
         boldPaint.setTextSize(AndroidUtilities.dp(15));
         boldPaint.setColor(titleCol);
-        canvas.drawText("KronoGram", avX + avR + AndroidUtilities.dp(12), avY - AndroidUtilities.dp(2), boldPaint);
+        drawEllipsizedText(canvas, "KronoGram", profTextX, avY - AndroidUtilities.dp(2), profMaxW, boldPaint);
 
         textPaint.setTextSize(AndroidUtilities.dp(11.5f));
         textPaint.setColor(subCol);
-        canvas.drawText(LocaleController.getString(R.string.Online), avX + avR + AndroidUtilities.dp(12), avY + AndroidUtilities.dp(14), textPaint);
+        drawEllipsizedText(canvas, LocaleController.getString(R.string.Online), profTextX, avY + AndroidUtilities.dp(14), profMaxW, textPaint);
 
         // Lower info row
         float infoY = headerH + (h - headerH) / 2f;
         boldPaint.setTextSize(AndroidUtilities.dp(12.5f));
         boldPaint.setColor(defaultPrimaryText());
-        canvas.drawText("@kronogram", AndroidUtilities.dp(18), infoY + AndroidUtilities.dp(4), boldPaint);
+        String handleStr = "@kronogram";
+        float handleW = boldPaint.measureText(handleStr);
+        canvas.drawText(handleStr, AndroidUtilities.dp(18), infoY + AndroidUtilities.dp(4), boldPaint);
 
         textPaint.setTextSize(AndroidUtilities.dp(11.5f));
         textPaint.setColor(defaultAccent());
         String rightLabel = LocaleController.getString(R.string.KronoThemeEditorCatProfile);
-        float rw = textPaint.measureText(rightLabel);
-        canvas.drawText(rightLabel, w - AndroidUtilities.dp(18) - rw, infoY + AndroidUtilities.dp(4), textPaint);
+        float maxRightW = Math.max(AndroidUtilities.dp(32), w - AndroidUtilities.dp(36) - handleW - AndroidUtilities.dp(10));
+        String clippedRight = TextUtils.ellipsize(rightLabel != null ? rightLabel : "", textPaint, maxRightW, TextUtils.TruncateAt.END).toString();
+        float rw = textPaint.measureText(clippedRight);
+        canvas.drawText(clippedRight, w - AndroidUtilities.dp(18) - rw, infoY + AndroidUtilities.dp(4), textPaint);
     }
 
     // 4. ACTION BAR SCENE
@@ -998,18 +1007,19 @@ public class KronoThemeLivePreviewView extends View {
 
         drawBackArrow(canvas, AndroidUtilities.dp(20), barH / 2f, AndroidUtilities.dp(7), barIcon);
 
+        float barTextMaxW = Math.max(AndroidUtilities.dp(40), w - AndroidUtilities.dp(92));
         if (k.contains("search")) {
             textPaint.setTextSize(AndroidUtilities.dp(14.5f));
             boolean isHint = k.contains("placeholder");
             textPaint.setColor(isHint ? searchHint : searchText);
-            canvas.drawText(LocaleController.getString(R.string.Search) + "...", AndroidUtilities.dp(48), barH / 2f + AndroidUtilities.dp(5), textPaint);
+            drawEllipsizedText(canvas, LocaleController.getString(R.string.Search) + "...", AndroidUtilities.dp(48), barH / 2f + AndroidUtilities.dp(5), barTextMaxW, textPaint);
         } else {
             boldPaint.setTextSize(AndroidUtilities.dp(15));
             boldPaint.setColor(barTitle);
-            canvas.drawText("KronoGram", AndroidUtilities.dp(48), AndroidUtilities.dp(23), boldPaint);
+            drawEllipsizedText(canvas, "KronoGram", AndroidUtilities.dp(48), AndroidUtilities.dp(23), barTextMaxW, boldPaint);
             textPaint.setTextSize(AndroidUtilities.dp(11.5f));
             textPaint.setColor(barSub);
-            canvas.drawText(LocaleController.getString(R.string.KronoThemeEditorCatActionBar), AndroidUtilities.dp(48), AndroidUtilities.dp(39), textPaint);
+            drawEllipsizedText(canvas, LocaleController.getString(R.string.KronoThemeEditorCatActionBar), AndroidUtilities.dp(48), AndroidUtilities.dp(39), barTextMaxW, textPaint);
         }
 
         // Right selector highlight + dots
@@ -1035,11 +1045,12 @@ public class KronoThemeLivePreviewView extends View {
             strokePaint.setColor(subSep);
             canvas.drawRoundRect(tempRect, AndroidUtilities.dp(10), AndroidUtilities.dp(10), strokePaint);
 
+            float menuItemMaxW = tempRect.width() - AndroidUtilities.dp(42);
             paint.setColor(subItemIcon);
             canvas.drawCircle(tempRect.left + AndroidUtilities.dp(18), tempRect.top + AndroidUtilities.dp(18), AndroidUtilities.dp(5), paint);
             textPaint.setTextSize(AndroidUtilities.dp(12.5f));
             textPaint.setColor(subItem);
-            canvas.drawText(LocaleController.getString(R.string.Settings), tempRect.left + AndroidUtilities.dp(32), tempRect.top + AndroidUtilities.dp(22), textPaint);
+            drawEllipsizedText(canvas, LocaleController.getString(R.string.Settings), tempRect.left + AndroidUtilities.dp(32), tempRect.top + AndroidUtilities.dp(22), menuItemMaxW, textPaint);
 
             paint.setColor(subSep);
             canvas.drawRect(tempRect.left, tempRect.top + AndroidUtilities.dp(33), tempRect.right, tempRect.top + AndroidUtilities.dp(34), paint);
@@ -1047,7 +1058,7 @@ public class KronoThemeLivePreviewView extends View {
             paint.setColor(subItemIcon);
             canvas.drawCircle(tempRect.left + AndroidUtilities.dp(18), tempRect.top + AndroidUtilities.dp(47), AndroidUtilities.dp(5), paint);
             textPaint.setColor(subItem);
-            canvas.drawText(LocaleController.getString(R.string.Search), tempRect.left + AndroidUtilities.dp(32), tempRect.top + AndroidUtilities.dp(51), textPaint);
+            drawEllipsizedText(canvas, LocaleController.getString(R.string.Search), tempRect.left + AndroidUtilities.dp(32), tempRect.top + AndroidUtilities.dp(51), menuItemMaxW, textPaint);
         } else if (k.contains("tab")) {
             int activeTab = colorFor(Theme.key_actionBarTabActiveText, barTitle);
             int inactiveTab = colorFor(Theme.key_actionBarTabUnactiveText, barSub);
@@ -1059,14 +1070,19 @@ public class KronoThemeLivePreviewView extends View {
 
             boldPaint.setTextSize(AndroidUtilities.dp(12.5f));
             boldPaint.setColor(activeTab);
-            canvas.drawText(LocaleController.getString(R.string.KronoThemeEditorCatAll), AndroidUtilities.dp(18), tabTop + AndroidUtilities.dp(21), boldPaint);
+            String tab1Str = LocaleController.getString(R.string.KronoThemeEditorCatAll);
+            String tab1Clip = TextUtils.ellipsize(tab1Str != null ? tab1Str : "", boldPaint, Math.max(AndroidUtilities.dp(32), (w - AndroidUtilities.dp(56)) * 0.45f), TextUtils.TruncateAt.END).toString();
+            float tab1X = AndroidUtilities.dp(18);
+            float tab1W = boldPaint.measureText(tab1Clip);
+            canvas.drawText(tab1Clip, tab1X, tabTop + AndroidUtilities.dp(21), boldPaint);
 
+            float tab2X = tab1X + tab1W + AndroidUtilities.dp(22);
             textPaint.setTextSize(AndroidUtilities.dp(12.5f));
             textPaint.setColor(inactiveTab);
-            canvas.drawText(LocaleController.getString(R.string.Chats), AndroidUtilities.dp(82), tabTop + AndroidUtilities.dp(21), textPaint);
+            drawEllipsizedText(canvas, LocaleController.getString(R.string.Chats), tab2X, tabTop + AndroidUtilities.dp(21), Math.max(AndroidUtilities.dp(24), w - tab2X - AndroidUtilities.dp(16)), textPaint);
 
             paint.setColor(tabLine);
-            canvas.drawRoundRect(AndroidUtilities.dp(14), tabTop + tabH - AndroidUtilities.dp(3), AndroidUtilities.dp(62), tabTop + tabH, AndroidUtilities.dp(2), AndroidUtilities.dp(2), paint);
+            canvas.drawRoundRect(tab1X - AndroidUtilities.dp(4), tabTop + tabH - AndroidUtilities.dp(3), tab1X + tab1W + AndroidUtilities.dp(4), tabTop + tabH, AndroidUtilities.dp(2), AndroidUtilities.dp(2), paint);
         } else {
             // Clean content preview strip below ActionBar
             paint.setColor(defaultWindowBg());
@@ -1074,7 +1090,7 @@ public class KronoThemeLivePreviewView extends View {
             canvas.drawRoundRect(tempRect, AndroidUtilities.dp(10), AndroidUtilities.dp(10), paint);
             textPaint.setTextSize(AndroidUtilities.dp(12));
             textPaint.setColor(defaultSubText());
-            canvas.drawText(LocaleController.getString(R.string.KronoThemeEditorPreviewTitle), tempRect.left + AndroidUtilities.dp(12), tempRect.centerY() + AndroidUtilities.dp(4), textPaint);
+            drawEllipsizedText(canvas, LocaleController.getString(R.string.KronoThemeEditorPreviewTitle), tempRect.left + AndroidUtilities.dp(12), tempRect.centerY() + AndroidUtilities.dp(4), tempRect.width() - AndroidUtilities.dp(24), textPaint);
         }
     }
 
@@ -1124,12 +1140,11 @@ public class KronoThemeLivePreviewView extends View {
         float textX = pad + avR * 2 + AndroidUtilities.dp(12);
         boldPaint.setTextSize(AndroidUtilities.dp(13.5f));
         boldPaint.setColor(nameCol);
-        canvas.drawText("KronoGram", textX, row1Y - AndroidUtilities.dp(2), boldPaint);
+        drawEllipsizedText(canvas, "KronoGram", textX, row1Y - AndroidUtilities.dp(2), Math.max(AndroidUtilities.dp(40), w - textX - AndroidUtilities.dp(56)), boldPaint);
 
         textPaint.setTextSize(AndroidUtilities.dp(11.5f));
         textPaint.setColor(msgCol);
-        String snippet = TextUtils.ellipsize(LocaleController.getString(R.string.KronoThemeEditorPreviewIncoming), textPaint, w - textX - AndroidUtilities.dp(56), TextUtils.TruncateAt.END).toString();
-        canvas.drawText(snippet, textX, row1Y + AndroidUtilities.dp(13), textPaint);
+        drawEllipsizedText(canvas, LocaleController.getString(R.string.KronoThemeEditorPreviewIncoming), textX, row1Y + AndroidUtilities.dp(13), Math.max(AndroidUtilities.dp(40), w - textX - AndroidUtilities.dp(56)), textPaint);
 
         textPaint.setTextSize(AndroidUtilities.dp(10.5f));
         textPaint.setColor(dateCol);
@@ -1158,14 +1173,16 @@ public class KronoThemeLivePreviewView extends View {
 
         boldPaint.setTextSize(AndroidUtilities.dp(13.5f));
         boldPaint.setColor(nameCol);
-        canvas.drawText(newsTitle, textX, row2Y - AndroidUtilities.dp(2), boldPaint);
+        float newsMaxW = Math.max(AndroidUtilities.dp(40), w - textX - AndroidUtilities.dp(90));
+        String newsClip = TextUtils.ellipsize(newsTitle != null ? newsTitle : "", boldPaint, newsMaxW, TextUtils.TruncateAt.END).toString();
+        canvas.drawText(newsClip, textX, row2Y - AndroidUtilities.dp(2), boldPaint);
         // Small mute dot next to title
         paint.setColor(muteCol);
-        canvas.drawCircle(textX + boldPaint.measureText(newsTitle) + AndroidUtilities.dp(8), row2Y - AndroidUtilities.dp(6), AndroidUtilities.dp(3.5f), paint);
+        canvas.drawCircle(textX + boldPaint.measureText(newsClip) + AndroidUtilities.dp(8), row2Y - AndroidUtilities.dp(6), AndroidUtilities.dp(3.5f), paint);
 
         textPaint.setTextSize(AndroidUtilities.dp(11.5f));
         textPaint.setColor(msgCol);
-        canvas.drawText(LocaleController.getString(R.string.KronoThemeEditorPreviewOutgoing), textX, row2Y + AndroidUtilities.dp(13), textPaint);
+        drawEllipsizedText(canvas, LocaleController.getString(R.string.KronoThemeEditorPreviewOutgoing), textX, row2Y + AndroidUtilities.dp(13), Math.max(AndroidUtilities.dp(40), w - textX - AndroidUtilities.dp(88)), textPaint);
 
         // Muted badge or pin dot
         paint.setColor(k.contains("pinned") ? pinCol : unreadMutedBg);
@@ -1222,7 +1239,7 @@ public class KronoThemeLivePreviewView extends View {
 
         boldPaint.setTextSize(AndroidUtilities.dp(11.5f));
         boldPaint.setColor(headerCol);
-        canvas.drawText(LocaleController.getString(R.string.Settings), tempRect.left + AndroidUtilities.dp(14), tempRect.top + AndroidUtilities.dp(20), boldPaint);
+        drawEllipsizedText(canvas, LocaleController.getString(R.string.Settings), tempRect.left + AndroidUtilities.dp(14), tempRect.top + AndroidUtilities.dp(20), tempRect.width() - AndroidUtilities.dp(28), boldPaint);
 
         // Row 1 (highlighted when editing listSelector)
         float r1Top = tempRect.top + AndroidUtilities.dp(28);
@@ -1234,22 +1251,25 @@ public class KronoThemeLivePreviewView extends View {
         paint.setColor(iconCol);
         canvas.drawCircle(tempRect.left + AndroidUtilities.dp(22), r1Top + r1H / 2f, AndroidUtilities.dp(8), paint);
 
+        boldPaint.setTextSize(AndroidUtilities.dp(12));
+        boldPaint.setColor(valCol);
+        String valStr = TextUtils.ellipsize(LocaleController.getString(R.string.KronoPreviewOn), boldPaint, AndroidUtilities.dp(64), TextUtils.TruncateAt.END).toString();
+        float valW = boldPaint.measureText(valStr);
+        canvas.drawText(valStr, tempRect.right - AndroidUtilities.dp(16) - valW, r1Top + AndroidUtilities.dp(23), boldPaint);
+
+        float winRowX = tempRect.left + AndroidUtilities.dp(42);
+        float winRowMaxW = Math.max(AndroidUtilities.dp(40), tempRect.right - AndroidUtilities.dp(24) - valW - winRowX);
         boldPaint.setTextSize(AndroidUtilities.dp(13));
         boldPaint.setColor(primaryCol);
-        canvas.drawText("KronoGram", tempRect.left + AndroidUtilities.dp(42), r1Top + AndroidUtilities.dp(16), boldPaint);
+        drawEllipsizedText(canvas, "KronoGram", winRowX, r1Top + AndroidUtilities.dp(16), winRowMaxW, boldPaint);
 
         textPaint.setTextSize(AndroidUtilities.dp(11));
         textPaint.setColor(subCol);
-        canvas.drawText(LocaleController.getString(R.string.KronoThemeEditorCatWindow), tempRect.left + AndroidUtilities.dp(42), r1Top + AndroidUtilities.dp(31), textPaint);
-
-        boldPaint.setTextSize(AndroidUtilities.dp(12));
-        boldPaint.setColor(valCol);
-        String valStr = "ON";
-        canvas.drawText(valStr, tempRect.right - AndroidUtilities.dp(16) - boldPaint.measureText(valStr), r1Top + AndroidUtilities.dp(23), boldPaint);
+        drawEllipsizedText(canvas, LocaleController.getString(R.string.KronoThemeEditorCatWindow), winRowX, r1Top + AndroidUtilities.dp(31), winRowMaxW, textPaint);
 
         // Divider
         paint.setColor(divCol);
-        canvas.drawRect(tempRect.left + AndroidUtilities.dp(42), r1Top + r1H, tempRect.right - AndroidUtilities.dp(12), r1Top + r1H + AndroidUtilities.dp(1.2f), paint);
+        canvas.drawRect(winRowX, r1Top + r1H, tempRect.right - AndroidUtilities.dp(12), r1Top + r1H + AndroidUtilities.dp(1.2f), paint);
 
         // Row 2
         float r2Top = r1Top + r1H + AndroidUtilities.dp(4);
@@ -1257,7 +1277,7 @@ public class KronoThemeLivePreviewView extends View {
         canvas.drawCircle(tempRect.left + AndroidUtilities.dp(22), r2Top + AndroidUtilities.dp(16), AndroidUtilities.dp(8), paint);
         textPaint.setTextSize(AndroidUtilities.dp(12.5f));
         textPaint.setColor(k.contains("red") || k.contains("green") || k.contains("link") ? valCol : primaryCol);
-        canvas.drawText(LocaleController.getString(R.string.KronoThemeEditorPreviewTitle), tempRect.left + AndroidUtilities.dp(42), r2Top + AndroidUtilities.dp(20), textPaint);
+        drawEllipsizedText(canvas, LocaleController.getString(R.string.KronoThemeEditorPreviewTitle), winRowX, r2Top + AndroidUtilities.dp(20), tempRect.right - winRowX - AndroidUtilities.dp(16), textPaint);
     }
 
     // 7. CONTROLS SCENE (switch*, checkbox*, radio*, featuredStickers_*, progress*, button*, text_*)
@@ -1339,14 +1359,14 @@ public class KronoThemeLivePreviewView extends View {
 
         // Bottom row: Primary CTA button + Progress bar
         float botY = h * 0.72f;
-        float btnW = AndroidUtilities.dp(116);
+        float btnW = Math.min(AndroidUtilities.dp(124), w * 0.45f);
         float btnH = AndroidUtilities.dp(32);
         tempRect.set(AndroidUtilities.dp(18), botY - btnH / 2f, AndroidUtilities.dp(18) + btnW, botY + btnH / 2f);
         paint.setColor(btnBg);
         canvas.drawRoundRect(tempRect, AndroidUtilities.dp(10), AndroidUtilities.dp(10), paint);
         boldPaint.setTextSize(AndroidUtilities.dp(12.5f));
         boldPaint.setColor(btnText);
-        drawCenteredText(canvas, LocaleController.getString(R.string.KronoThemeEditorApply), tempRect.centerX(), tempRect.centerY(), boldPaint);
+        drawCenteredText(canvas, LocaleController.getString(R.string.KronoThemeEditorApply), tempRect.centerX(), tempRect.centerY(), btnW - AndroidUtilities.dp(14), boldPaint);
 
         // Progress bar on right
         float pLeft = tempRect.right + AndroidUtilities.dp(16);
@@ -1393,11 +1413,11 @@ public class KronoThemeLivePreviewView extends View {
 
         boldPaint.setTextSize(AndroidUtilities.dp(14));
         boldPaint.setColor(dlgTitle);
-        canvas.drawText("KronoGram", tempRect.left + AndroidUtilities.dp(16), tempRect.top + AndroidUtilities.dp(24), boldPaint);
+        drawEllipsizedText(canvas, "KronoGram", tempRect.left + AndroidUtilities.dp(16), tempRect.top + AndroidUtilities.dp(24), tempRect.width() - AndroidUtilities.dp(32), boldPaint);
 
         textPaint.setTextSize(AndroidUtilities.dp(11.5f));
         textPaint.setColor(dlgSub);
-        canvas.drawText(LocaleController.getString(R.string.KronoThemeEditorCatDialogs), tempRect.left + AndroidUtilities.dp(16), tempRect.top + AndroidUtilities.dp(42), textPaint);
+        drawEllipsizedText(canvas, LocaleController.getString(R.string.KronoThemeEditorCatDialogs), tempRect.left + AndroidUtilities.dp(16), tempRect.top + AndroidUtilities.dp(42), tempRect.width() - AndroidUtilities.dp(32), textPaint);
 
         // Subtle input underline
         paint.setColor(dlgInput);
@@ -1407,13 +1427,16 @@ public class KronoThemeLivePreviewView extends View {
         String ok = LocaleController.getString(R.string.OK).toUpperCase(Locale.ROOT);
         String cancel = LocaleController.getString(R.string.Cancel).toUpperCase(Locale.ROOT);
         boldPaint.setTextSize(AndroidUtilities.dp(12));
-        float okW = boldPaint.measureText(ok);
-        float cancelW = boldPaint.measureText(cancel);
+        float availBtnW = Math.max(AndroidUtilities.dp(60), tempRect.width() - AndroidUtilities.dp(48));
+        String okClip = TextUtils.ellipsize(ok, boldPaint, availBtnW * 0.45f, TextUtils.TruncateAt.END).toString();
+        float okW = boldPaint.measureText(okClip);
+        String cancelClip = TextUtils.ellipsize(cancel, boldPaint, Math.max(AndroidUtilities.dp(24), availBtnW - okW - AndroidUtilities.dp(18)), TextUtils.TruncateAt.END).toString();
+        float cancelW = boldPaint.measureText(cancelClip);
         float btnY = tempRect.bottom - AndroidUtilities.dp(14);
         boldPaint.setColor(dlgBtn);
-        canvas.drawText(ok, tempRect.right - AndroidUtilities.dp(16) - okW, btnY, boldPaint);
+        canvas.drawText(okClip, tempRect.right - AndroidUtilities.dp(16) - okW, btnY, boldPaint);
         boldPaint.setColor(k.contains("red") ? dlgRed : dlgSub);
-        canvas.drawText(cancel, tempRect.right - AndroidUtilities.dp(34) - okW - cancelW, btnY, boldPaint);
+        canvas.drawText(cancelClip, tempRect.right - AndroidUtilities.dp(34) - okW - cancelW, btnY, boldPaint);
     }
 
     // 9. MEDIA PLAYER / LOCATION SCENE
@@ -1476,13 +1499,14 @@ public class KronoThemeLivePreviewView extends View {
         drawPlayTriangle(canvas, cx + AndroidUtilities.dp(1.5f), cy, AndroidUtilities.dp(7), 0xFFFFFFFF);
 
         float tx = AndroidUtilities.dp(64);
+        float playerMaxW = Math.max(AndroidUtilities.dp(40), w - tx - AndroidUtilities.dp(16));
         boldPaint.setTextSize(AndroidUtilities.dp(14));
         boldPaint.setColor(pTitle);
-        canvas.drawText(LocaleController.getString(R.string.KronoPreviewAudio), tx, cy - AndroidUtilities.dp(2), boldPaint);
+        drawEllipsizedText(canvas, LocaleController.getString(R.string.KronoPreviewAudio), tx, cy - AndroidUtilities.dp(2), playerMaxW, boldPaint);
 
         textPaint.setTextSize(AndroidUtilities.dp(11.5f));
         textPaint.setColor(pSub);
-        canvas.drawText(LocaleController.getString(R.string.KronoThemeEditorCatMedia), tx, cy + AndroidUtilities.dp(14), textPaint);
+        drawEllipsizedText(canvas, LocaleController.getString(R.string.KronoThemeEditorCatMedia), tx, cy + AndroidUtilities.dp(14), playerMaxW, textPaint);
 
         // Progress bar
         float barY = h * 0.78f;
@@ -1541,7 +1565,7 @@ public class KronoThemeLivePreviewView extends View {
             }
             textPaint.setTextSize(AndroidUtilities.dp(11));
             textPaint.setColor(defaultSubText());
-            drawCenteredText(canvas, LocaleController.getString(R.string.KronoThemeEditorCatCalls), w / 2f, h * 0.85f, textPaint);
+            drawCenteredText(canvas, LocaleController.getString(R.string.KronoThemeEditorCatCalls), w / 2f, h * 0.85f, w - AndroidUtilities.dp(24), textPaint);
             return;
         }
 
@@ -1558,12 +1582,13 @@ public class KronoThemeLivePreviewView extends View {
         boldPaint.setColor(0xFFFFFFFF);
         drawCenteredText(canvas, "K", AndroidUtilities.dp(36), cy, boldPaint);
 
+        float callTextMaxW = Math.max(AndroidUtilities.dp(40), w - AndroidUtilities.dp(160));
         boldPaint.setTextSize(AndroidUtilities.dp(14));
         boldPaint.setColor(defaultPrimaryText());
-        canvas.drawText("KronoGram", AndroidUtilities.dp(68), cy - AndroidUtilities.dp(2), boldPaint);
+        drawEllipsizedText(canvas, "KronoGram", AndroidUtilities.dp(68), cy - AndroidUtilities.dp(2), callTextMaxW, boldPaint);
         textPaint.setTextSize(AndroidUtilities.dp(11.5f));
         textPaint.setColor(defaultSubText());
-        canvas.drawText("02:14 · HD", AndroidUtilities.dp(68), cy + AndroidUtilities.dp(14), textPaint);
+        drawEllipsizedText(canvas, LocaleController.getString(R.string.KronoPreviewVideoMeta), AndroidUtilities.dp(68), cy + AndroidUtilities.dp(14), callTextMaxW, textPaint);
 
         paint.setColor(green);
         canvas.drawCircle(w - AndroidUtilities.dp(68), cy, AndroidUtilities.dp(16), paint);
@@ -1590,7 +1615,7 @@ public class KronoThemeLivePreviewView extends View {
         canvas.drawRect(0, 0, w, barH, paint);
         boldPaint.setTextSize(AndroidUtilities.dp(13));
         boldPaint.setColor(accentText);
-        canvas.drawText("KronoGram", AndroidUtilities.dp(14), AndroidUtilities.dp(22), boldPaint);
+        drawEllipsizedText(canvas, "KronoGram", AndroidUtilities.dp(14), AndroidUtilities.dp(22), w - AndroidUtilities.dp(28), boldPaint);
 
         drawSubtleChatBackdrop(canvas, 0, barH, w, h);
 
@@ -1602,7 +1627,7 @@ public class KronoThemeLivePreviewView extends View {
         canvas.drawRoundRect(tempRect, AndroidUtilities.dp(12), AndroidUtilities.dp(12), paint);
         textPaint.setTextSize(AndroidUtilities.dp(11.5f));
         textPaint.setColor(bubbleText);
-        canvas.drawText(LocaleController.getString(R.string.KronoThemeEditorPreviewOutgoing), tempRect.left + AndroidUtilities.dp(10), tempRect.centerY() + AndroidUtilities.dp(4), textPaint);
+        drawEllipsizedText(canvas, LocaleController.getString(R.string.KronoThemeEditorPreviewOutgoing), tempRect.left + AndroidUtilities.dp(10), tempRect.centerY() + AndroidUtilities.dp(4), bw - AndroidUtilities.dp(20), textPaint);
 
         // Bottom control row: switch + CTA button
         float botY = h - AndroidUtilities.dp(22);
@@ -1614,14 +1639,14 @@ public class KronoThemeLivePreviewView extends View {
         paint.setColor(accent);
         canvas.drawCircle(tempRect.right - swH / 2f, botY, AndroidUtilities.dp(9), paint);
 
-        float btnW = AndroidUtilities.dp(92);
+        float btnW = Math.min(AndroidUtilities.dp(112), Math.max(AndroidUtilities.dp(72), w - swW - AndroidUtilities.dp(44)));
         float btnH = AndroidUtilities.dp(26);
         tempRect.set(w - AndroidUtilities.dp(14) - btnW, botY - btnH / 2f, w - AndroidUtilities.dp(14), botY + btnH / 2f);
         paint.setColor(accent);
         canvas.drawRoundRect(tempRect, AndroidUtilities.dp(13), AndroidUtilities.dp(13), paint);
         boldPaint.setTextSize(AndroidUtilities.dp(11));
         boldPaint.setColor(accentText);
-        drawCenteredText(canvas, LocaleController.getString(R.string.KronoThemeEditorApply), tempRect.centerX(), tempRect.centerY(), boldPaint);
+        drawCenteredText(canvas, LocaleController.getString(R.string.KronoThemeEditorApply), tempRect.centerX(), tempRect.centerY(), btnW - AndroidUtilities.dp(14), boldPaint);
     }
 
     // 12. SMART GENERIC FALLBACK SCENE (infers role from raw key name)
@@ -1663,7 +1688,7 @@ public class KronoThemeLivePreviewView extends View {
 
         boldPaint.setTextSize(AndroidUtilities.dp(13.5f));
         boldPaint.setColor(textCol);
-        canvas.drawText("KronoGram", tempRect.left + AndroidUtilities.dp(56), cy - AndroidUtilities.dp(3), boldPaint);
+        drawEllipsizedText(canvas, "KronoGram", tempRect.left + AndroidUtilities.dp(56), cy - AndroidUtilities.dp(3), tempRect.width() - AndroidUtilities.dp(72), boldPaint);
 
         textPaint.setTextSize(AndroidUtilities.dp(11));
         textPaint.setColor(isTextRole ? ColorUtils.setAlphaComponent(textCol | 0xFF000000, 0xBB) : subCol);
@@ -1678,10 +1703,29 @@ public class KronoThemeLivePreviewView extends View {
 
     // --- Vector Micro-Glyph Helpers ---
 
+    private void drawEllipsizedText(Canvas canvas, String text, float x, float y, float maxWidth, TextPaint p) {
+        if (TextUtils.isEmpty(text) || maxWidth <= 0) {
+            return;
+        }
+        CharSequence clipped = TextUtils.ellipsize(text, p, maxWidth, TextUtils.TruncateAt.END);
+        canvas.drawText(clipped, 0, clipped.length(), x, y, p);
+    }
+
     private void drawCenteredText(Canvas canvas, String text, float cx, float cy, Paint p) {
-        float tw = p.measureText(text);
+        drawCenteredText(canvas, text, cx, cy, -1f, p);
+    }
+
+    private void drawCenteredText(Canvas canvas, String text, float cx, float cy, float maxWidth, Paint p) {
+        if (TextUtils.isEmpty(text)) {
+            return;
+        }
+        String drawStr = text;
+        if (maxWidth > 0 && p instanceof TextPaint) {
+            drawStr = TextUtils.ellipsize(text, (TextPaint) p, maxWidth, TextUtils.TruncateAt.END).toString();
+        }
+        float tw = p.measureText(drawStr);
         float baseline = cy - (p.descent() + p.ascent()) / 2f;
-        canvas.drawText(text, cx - tw / 2f, baseline, p);
+        canvas.drawText(drawStr, cx - tw / 2f, baseline, p);
     }
 
     private void drawBackArrow(Canvas canvas, float cx, float cy, float size, int color) {

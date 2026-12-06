@@ -2240,9 +2240,13 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             if ("auto".equals(codes[i])) {
                 label = LocaleController.getString(R.string.KronoAiLangAuto);
             } else {
+                Locale appLocale = LocaleController.getInstance().getCurrentLocale();
+                if (appLocale == null) {
+                    appLocale = Locale.getDefault();
+                }
                 Locale loc = Locale.forLanguageTag(codes[i]);
-                String d = loc.getDisplayLanguage(Locale.getDefault());
-                label = !TextUtils.isEmpty(d) ? (d.substring(0, 1).toUpperCase(Locale.getDefault()) + d.substring(1)) : codes[i].toUpperCase(Locale.US);
+                String d = loc.getDisplayLanguage(appLocale);
+                label = !TextUtils.isEmpty(d) ? (d.substring(0, 1).toUpperCase(appLocale) + d.substring(1)) : codes[i].toUpperCase(Locale.US);
             }
             items[i] = (codes[i].equalsIgnoreCase(KronoConfig.aiResponseLanguage) ? "✓ " : "") + label;
         }
@@ -2932,7 +2936,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         boolean hasGms = ApplicationLoader.getPushProvider().hasServices();
         sb.append("• ").append(LocaleController.getString(R.string.KronoDiagPlayServices)).append(": ").append(LocaleController.getString(hasGms ? R.string.KronoAvailable : R.string.KronoUnavailable)).append("\n");
         sb.append("• ").append(LocaleController.getString(R.string.KronoDiagFcm)).append(": ").append(LocaleController.getString(KronoConfig.isDisableFirebasePush() ? R.string.KronoDiagDetailDisabledByUser : R.string.KronoDiagDetailEnabled)).append("\n");
-        sb.append("• FCM Token: ").append(TextUtils.isEmpty(SharedConfig.pushString) ? LocaleController.getString(R.string.KronoDiagDetailNotGenerated) : SharedConfig.pushString).append("\n");
+        sb.append(LocaleController.formatString(R.string.KronoDiagFcmTokenLine, TextUtils.isEmpty(SharedConfig.pushString) ? LocaleController.getString(R.string.KronoDiagDetailNotGenerated) : SharedConfig.pushString)).append("\n");
         sb.append("• ").append(LocaleController.getString(R.string.KronoDiagDetailInternalStatus)).append(": ").append(TextUtils.isEmpty(SharedConfig.pushStringStatus) ? "OK" : SharedConfig.pushStringStatus).append("\n");
         if (!TextUtils.isEmpty(PushListenerController.lastTokenError)) {
             sb.append("• ").append(LocaleController.getString(R.string.KronoDiagDetailLastFcmError)).append(": ").append(PushListenerController.lastTokenError).append("\n");

@@ -89,7 +89,7 @@
     <string name="KronoFcmDisabledToast">Google Push (FCM) kapatıldı: arka plan servisi kullanılıyor</string>
     <string name="KronoFcmEnabledToast">Google Push (FCM) yeniden etkinleştirildi</string>
     <string name="KronoTelemetryInfo">Tüm telemetri seçenekleri varsayılan olarak kapalıdır. Not: Google Push (FCM) kapatılırsa bildirimler Telegram arka plan servisine dayanır ve biraz gecikebilir veya daha fazla pil tüketebilir.</string>
-    <string name="KronoOpenThemesDesc">Sohbet Ayarlarını aç</string>
+    <string name="KronoOpenThemesDesc">Temalara göz at</string>
     <string name="KronoMonetTheme">Monet Teması (Material You)</string>
     <string name="KronoMonetLight">Monet Light (Dinamik açık)</string>
     <string name="KronoMonetDark">Monet Dark (Dinamik koyu)</string>
@@ -839,4 +839,9 @@
     <string name="KronoPreviewItemsCount">KronoGram · 14 öğe</string>
     <string name="KronoPreviewAudio">KronoGram Ses</string>
     <string name="KronoPreviewNewsTitle">Haberler</string>
+    <string name="KronoDiagFcmTokenLine">• FCM Jetonu: %1$s</string>
+    <string name="KronoPreviewOn">AÇIK</string>
+    <string name="KronoPreviewFileMeta">248 KB · 12:45</string>
+    <string name="KronoPreviewVideoMeta">02:14 · HD</string>
+    <string name="KronoGitHub">GitHub</string>
 </resources>

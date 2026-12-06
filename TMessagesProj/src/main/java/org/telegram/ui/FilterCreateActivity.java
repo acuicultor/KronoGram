@@ -1139,8 +1139,9 @@ public class FilterCreateActivity extends BaseFragment {
 
             android.widget.LinearLayout tile = new android.widget.LinearLayout(context);
             tile.setOrientation(android.widget.LinearLayout.VERTICAL);
-            tile.setGravity(Gravity.CENTER);
-            tile.setPadding(dp(4), dp(8), dp(4), dp(8));
+            tile.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+            tile.setMinimumHeight(dp(66));
+            tile.setPadding(dp(3), dp(8), dp(3), dp(6));
             if (selected) {
                 tile.setBackground(Theme.createRoundRectDrawable(dp(12), androidx.core.graphics.ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4), 38)));
             } else {
@@ -1151,12 +1152,14 @@ public class FilterCreateActivity extends BaseFragment {
             iconView.setImageResource(option.resId);
             iconView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(selected ? Theme.key_windowBackgroundWhiteBlueText4 : Theme.key_windowBackgroundWhiteGrayIcon), PorterDuff.Mode.SRC_IN));
             iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            tile.addView(iconView, LayoutHelper.createLinear(26, 26, Gravity.CENTER));
+            tile.addView(iconView, LayoutHelper.createLinear(26, 26, Gravity.CENTER_HORIZONTAL));
 
             TextView labelView = new TextView(context);
             labelView.setText(option.getLabel());
-            labelView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
-            labelView.setMaxLines(1);
+            labelView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f);
+            labelView.setMaxLines(2);
+            labelView.setLineSpacing(0f, 0.92f);
+            labelView.setPadding(dp(2), 0, dp(2), 0);
             labelView.setEllipsize(TextUtils.TruncateAt.END);
             labelView.setGravity(Gravity.CENTER);
             labelView.setTextColor(Theme.getColor(selected ? Theme.key_windowBackgroundWhiteBlueText4 : Theme.key_windowBackgroundWhiteGrayText));

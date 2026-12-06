@@ -1333,7 +1333,7 @@
     <string name="KronoFcmDisabledToast">تم تعطيل Google Push (FCM): يتم استخدام خدمة الخلفية</string>
     <string name="KronoFcmEnabledToast">تم إعادة تفعيل Google Push (FCM)</string>
     <string name="KronoTelemetryInfo">جميع خيارات القياسات معطلة افتراضياً لتختار بحرية. ملاحظة: عند تعطيل Google Push (FCM)، ستعتمد الإشعارات على خدمة تيليجرام في الخلفية وقد تتأخر قليلاً أو تستهلك بطارية أكثر.</string>
-    <string name="KronoOpenThemesDesc">فتح إعدادات المحادثات</string>
+    <string name="KronoOpenThemesDesc">تصفح السمات</string>
     <string name="KronoMonetTheme">سمة Monet (Material You)</string>
     <string name="KronoMonetLight">Monet Light (فاتح ديناميكي)</string>
     <string name="KronoMonetDark">Monet Dark (داكن ديناميكي)</string>
@@ -2083,4 +2083,9 @@
     <string name="KronoPreviewItemsCount">KronoGram · 14 عنصراً</string>
     <string name="KronoPreviewAudio">صوت KronoGram</string>
     <string name="KronoPreviewNewsTitle">الأخبار</string>
+    <string name="KronoDiagFcmTokenLine">• رمز FCM: %1$s</string>
+    <string name="KronoPreviewOn">مفعّل</string>
+    <string name="KronoPreviewFileMeta">248 كيلوبايت · 12:45</string>
+    <string name="KronoPreviewVideoMeta">02:14 · عالية الدقة</string>
+    <string name="KronoGitHub">GitHub</string>
 </resources>
