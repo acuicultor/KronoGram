@@ -40,7 +40,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.KronoConfig;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -396,6 +398,14 @@ public class KronoThemeEditorView {
 
                     @Override
                     public void onColorApplied(int color) {
+                        if (KronoConfig.isMonetCustomThemesAccent()
+                                && !Theme.isBuiltInMonetTheme(themeInfo)
+                                && Theme.isMonetDynamicAccentKey(key)) {
+                            KronoConfig.setMonetCustomThemesAccent(false);
+                            if (parentActivity != null) {
+                                Toast.makeText(parentActivity, LocaleController.getString(R.string.KronoMonetCustomAccentDisabled), Toast.LENGTH_SHORT).show();
+                            }
+                        }
                         applyKeyColorLive(key, descriptions, color, false);
                         if (color != oldColor || oldWasDefault) {
                             pushUndo(new UndoEntry(key, oldColor, oldWasDefault, color, false));
@@ -496,11 +506,19 @@ public class KronoThemeEditorView {
     }
 
     private void saveAndClose() {
+        if (themeColorsRefreshPosted) {
+            AndroidUtilities.cancelRunOnUIThread(refreshEditedThemeColors);
+            refreshEditedThemeColors.run();
+        }
         if (themeInfo != null && !TextUtils.isEmpty(themeInfo.pathToFile)) {
             Theme.saveCurrentTheme(themeInfo, true, false, false);
+            Theme.refreshThemeColors(true, false);
+            ThemeBind.updateAll();
+            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.themeListUpdated);
             org.telegram.messenger.KronoBackupManager.notifyThemeFileChanged();
         }
         if (parentActivity instanceof LaunchActivity) {
+            ((LaunchActivity) parentActivity).notifyThemeColorsChanged();
             ((LaunchActivity) parentActivity).rebuildAllFragments(false);
         }
         destroy();

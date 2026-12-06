@@ -32,6 +32,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.KronoConfig;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
@@ -43,6 +44,7 @@ import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.EmojiThemes;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.ActionBar.ThemeColors;
@@ -759,7 +761,7 @@ public class KronoThemeEditorActivity extends BaseFragment {
                 name = suggested;
             }
             AndroidUtilities.hideKeyboard(et);
-            Theme.ThemeInfo newTheme = Theme.createNewTheme(name);
+            Theme.ThemeInfo newTheme = Theme.createNewTheme(name, !autoContinue);
             if (newTheme == null) {
                 if (!isFinishing() && BulletinFactory.canShowBulletin(this)) {
                     BulletinFactory.of(this).createSimpleBulletin(
@@ -836,6 +838,7 @@ public class KronoThemeEditorActivity extends BaseFragment {
 
                     @Override
                     public void onColorApplied(int color) {
+                        handleMonetConflictIfNeeded(item.key);
                         Theme.setColor(item.key, color, false);
                         if (color != oldColor || oldWasDefault) {
                             ArrayList<ColorDelta> d = new ArrayList<>(1);
@@ -907,6 +910,7 @@ public class KronoThemeEditorActivity extends BaseFragment {
                     }
                     int oldColor = Theme.getColor(item.key);
                     boolean oldDef = !Theme.hasThemeKey(item.key);
+                    handleMonetConflictIfNeeded(item.key);
                     Theme.setColor(item.key, parsed, false);
                     ArrayList<ColorDelta> d = new ArrayList<>(1);
                     d.add(new ColorDelta(item.key, oldColor, oldDef, parsed, false));
@@ -1029,6 +1033,7 @@ public class KronoThemeEditorActivity extends BaseFragment {
 
         ArrayList<ColorDelta> deltas = new ArrayList<>();
         for (int key : ACCENT_KEYS) {
+            handleMonetConflictIfNeeded(key);
             int oldColor = Theme.getColor(key);
             boolean oldDef = !Theme.hasThemeKey(key);
             int target = accent;
@@ -1131,6 +1136,7 @@ public class KronoThemeEditorActivity extends BaseFragment {
                                 match = (dr * dr + dg * dg + db * db) <= (42 * 42);
                             }
                             if (match) {
+                                handleMonetConflictIfNeeded(key);
                                 boolean oldDef = !Theme.hasThemeKey(key);
                                 int finalColor = KronoThemeColorPickerSheet.isOpaqueRequiredKey(key)
                                         ? (0xFF000000 | targetColor)
@@ -1198,22 +1204,53 @@ public class KronoThemeEditorActivity extends BaseFragment {
         showDialog(builder.create());
     }
 
+    private void handleMonetConflictIfNeeded(int key) {
+        Theme.ThemeInfo active = getActiveThemeSafe();
+        if (KronoConfig.isMonetCustomThemesAccent()
+                && !Theme.isBuiltInMonetTheme(active)
+                && Theme.isMonetDynamicAccentKey(key)) {
+            KronoConfig.setMonetCustomThemesAccent(false);
+            updateStateUi();
+            if (!isFinishing() && BulletinFactory.canShowBulletin(this)) {
+                BulletinFactory.of(this).createSimpleBulletin(
+                        R.drawable.msg_palette,
+                        LocaleController.getString(R.string.KronoMonetCustomAccentDisabled)
+                ).show();
+            }
+        }
+    }
+
     private void saveActiveTheme(boolean showToast) {
         Theme.ThemeInfo active = getActiveThemeSafe();
         if (!isEditableCustomTheme(active)) {
             return;
         }
+        if (refreshPosted) {
+            AndroidUtilities.cancelRunOnUIThread(liveRefreshRunnable);
+            liveRefreshRunnable.run();
+        }
         Theme.saveCurrentTheme(active, showToast, false, false);
         if (showToast) {
-            org.telegram.messenger.KronoBackupManager.notifyThemeFileChanged();
             hasUnsavedChanges = false;
+            Theme.refreshThemeColors(true, false);
+            ThemeBind.updateAll();
+            if (LaunchActivity.instance != null) {
+                LaunchActivity.instance.notifyThemeColorsChanged();
+            }
             if (parentLayout != null) {
                 parentLayout.rebuildAllFragmentViews(false, false);
             }
-            BulletinFactory.of(this).createSimpleBulletin(
-                    R.drawable.ic_ab_done,
-                    LocaleController.getString(R.string.KronoThemeEditorThemeSaved)
-            ).show();
+            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.themeListUpdated);
+            org.telegram.messenger.KronoBackupManager.notifyThemeFileChanged();
+            updateStateUi();
+            updateActionBarChrome();
+            applyFilters();
+            if (!isFinishing() && BulletinFactory.canShowBulletin(this)) {
+                BulletinFactory.of(this).createSimpleBulletin(
+                        R.drawable.ic_ab_done,
+                        LocaleController.getString(R.string.KronoThemeEditorThemeSaved)
+                ).show();
+            }
         }
     }
 
@@ -1265,7 +1302,17 @@ public class KronoThemeEditorActivity extends BaseFragment {
         builder.setTitle(LocaleController.getString(R.string.KronoThemeEditorSwitchTheme));
         builder.setItems(labels, (d, which) -> {
             Theme.ThemeInfo chosen = custom.get(which);
-            Theme.applyTheme(chosen);
+            boolean applyAsNight = Theme.isCurrentThemeNight() || (Theme.isAutoNightThemeActive() && chosen.isDark());
+            Theme.applyTheme(chosen, true, applyAsNight);
+            if (applyAsNight) {
+                Theme.setCurrentNightTheme(chosen);
+                Theme.saveAutoNightThemeConfig();
+            }
+            SharedPreferences themeConfig = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Context.MODE_PRIVATE);
+            themeConfig.edit()
+                    .putString(applyAsNight || chosen.isDark() ? "lastDarkTheme" : "lastDayTheme", chosen.getKey())
+                    .apply();
+            EmojiThemes.saveCustomTheme(chosen, chosen.currentAccentId);
             undoStack.clear();
             redoStack.clear();
             hasUnsavedChanges = false;
@@ -1306,7 +1353,8 @@ public class KronoThemeEditorActivity extends BaseFragment {
                 return;
             }
             AndroidUtilities.hideKeyboard(et);
-            Theme.ThemeInfo renamed = Theme.createNewTheme(newName);
+            boolean wasNight = oldTheme == Theme.getCurrentNightTheme() || Theme.isCurrentThemeNight();
+            Theme.ThemeInfo renamed = Theme.createNewTheme(newName, false);
             if (renamed == null) {
                 if (!isFinishing() && BulletinFactory.canShowBulletin(this)) {
                     BulletinFactory.of(this).createSimpleBulletin(
@@ -1316,8 +1364,13 @@ public class KronoThemeEditorActivity extends BaseFragment {
                 }
                 return;
             }
+            Theme.applyTheme(renamed, true, wasNight);
+            if (wasNight) {
+                Theme.setCurrentNightTheme(renamed);
+                Theme.saveAutoNightThemeConfig();
+            }
             Theme.deleteTheme(oldTheme);
-            Theme.applyTheme(renamed);
+            Theme.saveCurrentTheme(renamed, true, false, false);
             NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.themeListUpdated);
             hasUnsavedChanges = false;
             updateStateUi();
