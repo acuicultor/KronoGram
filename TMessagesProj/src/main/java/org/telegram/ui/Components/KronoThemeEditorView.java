@@ -34,6 +34,7 @@ import android.widget.Toast;
 
 import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
+import androidx.core.widget.TextViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -398,14 +399,7 @@ public class KronoThemeEditorView {
 
                     @Override
                     public void onColorApplied(int color) {
-                        if (KronoConfig.isMonetCustomThemesAccent()
-                                && !Theme.isBuiltInMonetTheme(themeInfo)
-                                && Theme.isMonetDynamicAccentKey(key)) {
-                            KronoConfig.setMonetCustomThemesAccent(false);
-                            if (parentActivity != null) {
-                                Toast.makeText(parentActivity, LocaleController.getString(R.string.KronoMonetCustomAccentDisabled), Toast.LENGTH_SHORT).show();
-                            }
-                        }
+                        handleMonetConflictIfNeeded(key);
                         applyKeyColorLive(key, descriptions, color, false);
                         if (color != oldColor || oldWasDefault) {
                             pushUndo(new UndoEntry(key, oldColor, oldWasDefault, color, false));
@@ -418,6 +412,7 @@ public class KronoThemeEditorView {
 
                     @Override
                     public void onResetToDefault() {
+                        handleMonetConflictIfNeeded(key);
                         int def = Theme.getDefaultColor(key);
                         applyKeyColorLive(key, descriptions, def, true);
                         if (!oldWasDefault) {
@@ -436,6 +431,17 @@ public class KronoThemeEditorView {
                 }
         );
         picker.show();
+    }
+
+    private void handleMonetConflictIfNeeded(int key) {
+        if (KronoConfig.isMonetCustomThemesAccent()
+                && !Theme.isBuiltInMonetTheme(themeInfo)
+                && Theme.isMonetDynamicAccentKey(key)) {
+            KronoConfig.setMonetCustomThemesAccent(false);
+            if (parentActivity != null) {
+                Toast.makeText(parentActivity, LocaleController.getString(R.string.KronoMonetCustomAccentDisabled), Toast.LENGTH_SHORT).show();
+            }
+        }
     }
 
     private void applyKeyColorLive(int key, ArrayList<ThemeDescription> descriptions, int color, boolean useDefault) {
@@ -469,6 +475,7 @@ public class KronoThemeEditorView {
         }
         UndoEntry e = undoStack.pop();
         redoStack.push(e);
+        handleMonetConflictIfNeeded(e.key);
         Theme.setColor(e.key, e.oldColor, e.oldWasDefault);
         onThemeColorEdited();
         persistThemeIncremental();
@@ -487,6 +494,7 @@ public class KronoThemeEditorView {
         }
         UndoEntry e = redoStack.pop();
         undoStack.push(e);
+        handleMonetConflictIfNeeded(e.key);
         Theme.setColor(e.key, e.newColor, e.newWasDefault);
         onThemeColorEdited();
         persistThemeIncremental();
@@ -926,12 +934,14 @@ public class KronoThemeEditorView {
             divider.setBackgroundColor(dividerColor);
             root.addView(divider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1));
 
-            FrameLayout bottomBar = new FrameLayout(context);
+            LinearLayout bottomBar = new LinearLayout(context);
+            bottomBar.setOrientation(LinearLayout.HORIZONTAL);
+            bottomBar.setGravity(Gravity.CENTER_VERTICAL);
             bottomBar.setBackgroundColor(bgColor);
 
             TextView closeBtn = makeBarBtn(context, LocaleController.getString(R.string.CloseEditor).toUpperCase(), accentColor);
             closeBtn.setOnClickListener(v -> dismiss());
-            bottomBar.addView(closeBtn, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.CENTER_VERTICAL));
+            bottomBar.addView(closeBtn, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1f));
 
             TextView saveBtn = makeBarBtn(context, LocaleController.getString(R.string.SaveTheme).toUpperCase(), accentColor);
             saveBtn.setOnClickListener(v -> {
@@ -939,7 +949,7 @@ public class KronoThemeEditorView {
                 dismiss();
                 saveAndClose();
             });
-            bottomBar.addView(saveBtn, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL));
+            bottomBar.addView(saveBtn, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1f));
 
             root.addView(bottomBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
 
@@ -954,7 +964,11 @@ public class KronoThemeEditorView {
             tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
             tv.setTypeface(AndroidUtilities.bold());
             tv.setGravity(Gravity.CENTER);
-            tv.setPadding(AndroidUtilities.dp(14), 0, AndroidUtilities.dp(14), 0);
+            tv.setSingleLine(true);
+            tv.setMaxLines(1);
+            tv.setEllipsize(TextUtils.TruncateAt.END);
+            tv.setPadding(AndroidUtilities.dp(10), 0, AndroidUtilities.dp(10), 0);
+            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(tv, 10, 13, 1, TypedValue.COMPLEX_UNIT_DIP);
             tv.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_dialogButtonSelector), 0));
             return tv;
         }

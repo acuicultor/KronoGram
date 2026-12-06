@@ -2871,11 +2871,33 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
         return !isInSilentMode;
     }
 
+    private boolean isCurrentStoryInHiddenVault() {
+        long checkDid = 0;
+        if (storiesViewPager != null) {
+            PeerStoriesView currentPeerView = storiesViewPager.getCurrentPeerView();
+            if (currentPeerView != null && currentPeerView.currentStory != null && currentPeerView.currentStory.storyItem != null && currentPeerView.currentStory.storyItem.dialogId != 0) {
+                checkDid = currentPeerView.currentStory.storyItem.dialogId;
+            }
+            if (checkDid == 0) {
+                checkDid = storiesViewPager.getCurrentDialogId();
+            }
+        }
+        if (checkDid == 0 && singleStory != null) {
+            checkDid = singleStory.dialogId;
+        }
+        if (checkDid == 0 && storiesList != null) {
+            checkDid = storiesList.dialogId;
+        }
+        return checkDid != 0 && org.telegram.messenger.KronoConfig.isDialogOrFolderHidden(currentAccount, checkDid);
+    }
+
     public void allowScreenshots(boolean allowScreenshots) {
         if (BuildVars.DEBUG_PRIVATE_VERSION) {
             return;
         }
-        if (org.telegram.messenger.KronoConfig.isAllowRestrictedContentBypass()) {
+        if (isCurrentStoryInHiddenVault()) {
+            allowScreenshots = false;
+        } else if (org.telegram.messenger.KronoConfig.isAllowRestrictedContentBypass()) {
             allowScreenshots = true;
         }
         allowScreenshots = !isShowing || allowScreenshots;

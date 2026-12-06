@@ -32,6 +32,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.core.graphics.ColorUtils;
+import androidx.core.widget.TextViewCompat;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -217,20 +218,25 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
         setRoundedSwatch(beforeSwatch, this.initialColor, 8);
         LinearLayout beforeCol = makeSwatchColumn(context, LocaleController.getString(R.string.KronoThemeEditorBefore), beforeSwatch, subTextColor);
         beforeCol.setOnClickListener(v -> setColorInternal(this.initialColor, SYNC_ALL, true));
-        previewRow.addView(beforeCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 6, 0));
+        previewRow.addView(beforeCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 0.95f, 0, 0, 6, 0));
 
         afterSwatch = new View(context);
         afterSwatchBg = createRoundedSwatchDrawable(this.currentColor, 8);
         afterSwatch.setBackground(afterSwatchBg);
         LinearLayout afterCol = makeSwatchColumn(context, LocaleController.getString(R.string.KronoThemeEditorAfter), afterSwatch, subTextColor);
-        previewRow.addView(afterCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 6, 0, 10, 0));
+        previewRow.addView(afterCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 0.95f, 6, 0, 8, 0));
 
         contrastBadge = new TextView(context);
         contrastBadge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         contrastBadge.setTypeface(AndroidUtilities.bold());
         contrastBadge.setGravity(Gravity.CENTER);
+        contrastBadge.setSingleLine(true);
+        contrastBadge.setMaxLines(1);
+        contrastBadge.setEllipsize(TextUtils.TruncateAt.END);
+        contrastBadge.setMaxWidth(AndroidUtilities.dp(156));
         contrastBadge.setTextColor(0xFFFFFFFF);
-        contrastBadge.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(6), AndroidUtilities.dp(10), AndroidUtilities.dp(6));
+        contrastBadge.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(6), AndroidUtilities.dp(8), AndroidUtilities.dp(6));
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(contrastBadge, 9, 11, 1, TypedValue.COMPLEX_UNIT_DIP);
         contrastBadgeBg = new GradientDrawable();
         contrastBadgeBg.setCornerRadius(AndroidUtilities.dp(10));
         contrastBadge.setBackground(contrastBadgeBg);
@@ -276,9 +282,13 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
         hexRow.setOrientation(LinearLayout.HORIZONTAL);
         hexRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        hexInput = makeBoxedEditText(context, textColor, subTextColor, accentColor, fieldBg, 9,
+        hexInput = makeBoxedEditText(context, textColor, subTextColor, accentColor, fieldBg, 16,
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
         hexInput.setHint("#RRGGBB");
+        hexInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
+        hexInput.setMinEms(6);
+        hexInput.setMinimumWidth(AndroidUtilities.dp(98));
+        hexInput.setPadding(AndroidUtilities.dp(6), AndroidUtilities.dp(4), AndroidUtilities.dp(6), AndroidUtilities.dp(4));
         hexInput.addTextChangedListener(new SimpleWatcher() {
             @Override
             public void afterTextChanged(Editable s) {
@@ -289,9 +299,10 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
                 }
             }
         });
-        hexRow.addView(hexInput, LayoutHelper.createLinear(0, 40, 1f, 0, 0, 8, 0));
+        hexRow.addView(hexInput, LayoutHelper.createLinear(0, 40, 1.3f, 0, 0, 6, 0));
 
         TextView copyBtn = makeChipButton(context, LocaleController.getString(R.string.KronoThemeEditorCopyHex), accentColor, fieldBg);
+        copyBtn.setMaxWidth(AndroidUtilities.dp(92));
         copyBtn.setOnClickListener(v -> {
             String hex = formatHex(currentColor, !opaqueOnly);
             copyToClipboard(context, hex);
@@ -300,6 +311,7 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
         hexRow.addView(copyBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 40, 0, 0, 6, 0));
 
         TextView pasteBtn = makeChipButton(context, LocaleController.getString(R.string.KronoThemeEditorPasteHex), accentColor, fieldBg);
+        pasteBtn.setMaxWidth(AndroidUtilities.dp(92));
         pasteBtn.setOnClickListener(v -> {
             String clip = readFromClipboard(context);
             Integer parsed = parseHexColor(clip, opaqueOnly);
@@ -374,7 +386,7 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
 
         TextView cancelBtn = makeBottomAction(context, LocaleController.getString(R.string.Cancel).toUpperCase(), subTextColor);
         cancelBtn.setOnClickListener(v -> dismiss());
-        bottomBar.addView(cancelBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 40));
+        bottomBar.addView(cancelBtn, LayoutHelper.createLinear(0, 40, 1f));
 
         if (showReset) {
             TextView resetBtn = makeBottomAction(context, LocaleController.getString(R.string.KronoThemeEditorResetKey).toUpperCase(), Theme.getColor(Theme.key_text_RedRegular));
@@ -385,11 +397,11 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
                 }
                 dismiss();
             });
-            bottomBar.addView(resetBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 40, 2, 0, 0, 0));
+            bottomBar.addView(resetBtn, LayoutHelper.createLinear(0, 40, 1f, 4, 0, 4, 0));
+        } else {
+            View spacer = new View(context);
+            bottomBar.addView(spacer, LayoutHelper.createLinear(0, 1, 0.7f));
         }
-
-        View spacer = new View(context);
-        bottomBar.addView(spacer, LayoutHelper.createLinear(0, 1, 1f));
 
         int confirmBg = accentColor;
         if (Color.alpha(confirmBg) < 0x80) {
@@ -402,7 +414,11 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
         applyBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         applyBtn.setTypeface(AndroidUtilities.bold());
         applyBtn.setGravity(Gravity.CENTER);
-        applyBtn.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), 0);
+        applyBtn.setSingleLine(true);
+        applyBtn.setMaxLines(1);
+        applyBtn.setEllipsize(TextUtils.TruncateAt.END);
+        applyBtn.setPadding(AndroidUtilities.dp(12), 0, AndroidUtilities.dp(12), 0);
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(applyBtn, 10, 13, 1, TypedValue.COMPLEX_UNIT_DIP);
         applyBtn.setBackground(Theme.createSimpleSelectorRoundRectDrawable(
                 AndroidUtilities.dp(20),
                 confirmBg | 0xFF000000,
@@ -416,7 +432,7 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
             }
             dismiss();
         });
-        bottomBar.addView(applyBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 40, 8, 0, 0, 0));
+        bottomBar.addView(applyBtn, LayoutHelper.createLinear(0, 40, 1.15f, 4, 0, 0, 0));
 
         outer.addView(bottomBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         setCustomView(outer);
@@ -526,7 +542,10 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
         tv.setText(label);
         tv.setTextColor(labelColor);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
-        col.addView(tv, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));
+        tv.setSingleLine(true);
+        tv.setMaxLines(1);
+        tv.setEllipsize(TextUtils.TruncateAt.END);
+        col.addView(tv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));
         col.addView(swatch, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 30));
         return col;
     }
@@ -579,7 +598,11 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
         tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         tv.setTypeface(AndroidUtilities.bold());
         tv.setGravity(Gravity.CENTER);
-        tv.setPadding(AndroidUtilities.dp(12), 0, AndroidUtilities.dp(12), 0);
+        tv.setSingleLine(true);
+        tv.setMaxLines(1);
+        tv.setEllipsize(TextUtils.TruncateAt.END);
+        tv.setPadding(AndroidUtilities.dp(9), 0, AndroidUtilities.dp(9), 0);
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(tv, 9, 12, 1, TypedValue.COMPLEX_UNIT_DIP);
         GradientDrawable gd = new GradientDrawable();
         gd.setCornerRadius(AndroidUtilities.dp(8));
         gd.setColor(bgColor);
@@ -594,7 +617,11 @@ public class KronoThemeColorPickerSheet extends BottomSheet {
         tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         tv.setTypeface(AndroidUtilities.bold());
         tv.setGravity(Gravity.CENTER);
-        tv.setPadding(AndroidUtilities.dp(14), 0, AndroidUtilities.dp(14), 0);
+        tv.setSingleLine(true);
+        tv.setMaxLines(1);
+        tv.setEllipsize(TextUtils.TruncateAt.END);
+        tv.setPadding(AndroidUtilities.dp(6), 0, AndroidUtilities.dp(6), 0);
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(tv, 10, 13, 1, TypedValue.COMPLEX_UNIT_DIP);
         tv.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_dialogButtonSelector), 0));
         return tv;
     }

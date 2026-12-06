@@ -25,6 +25,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.core.content.FileProvider;
 import androidx.core.graphics.ColorUtils;
+import androidx.core.widget.TextViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -1302,28 +1303,50 @@ public class KronoThemeEditorActivity extends BaseFragment {
         builder.setTitle(LocaleController.getString(R.string.KronoThemeEditorSwitchTheme));
         builder.setItems(labels, (d, which) -> {
             Theme.ThemeInfo chosen = custom.get(which);
-            boolean applyAsNight = Theme.isCurrentThemeNight() || (Theme.isAutoNightThemeActive() && chosen.isDark());
-            Theme.applyTheme(chosen, true, applyAsNight);
-            if (applyAsNight) {
-                Theme.setCurrentNightTheme(chosen);
-                Theme.saveAutoNightThemeConfig();
+            if (chosen == active) {
+                return;
             }
-            SharedPreferences themeConfig = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Context.MODE_PRIVATE);
-            themeConfig.edit()
-                    .putString(applyAsNight || chosen.isDark() ? "lastDarkTheme" : "lastDayTheme", chosen.getKey())
-                    .apply();
-            EmojiThemes.saveCustomTheme(chosen, chosen.currentAccentId);
-            undoStack.clear();
-            redoStack.clear();
-            hasUnsavedChanges = false;
-            if (parentLayout != null) {
-                parentLayout.rebuildAllFragmentViews(false, false);
+            if (hasUnsavedChanges && isEditableCustomTheme(active)) {
+                String activeName = active != null ? active.name : "";
+                AlertDialog.Builder confirm = new AlertDialog.Builder(activity);
+                confirm.setTitle(LocaleController.getString(R.string.KronoThemeEditorUnsavedTitle));
+                confirm.setMessage(LocaleController.formatString(R.string.KronoThemeEditorUnsavedMessage, activeName));
+                confirm.setPositiveButton(LocaleController.getString(R.string.KronoThemeEditorSave), (d2, w2) -> {
+                    saveActiveTheme(false);
+                    performSwitchCustomTheme(chosen);
+                });
+                confirm.setNeutralButton(LocaleController.getString(R.string.KronoThemeEditorDiscard), (d2, w2) -> performSwitchCustomTheme(chosen));
+                confirm.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+                showDialog(confirm.create());
+            } else {
+                performSwitchCustomTheme(chosen);
             }
-            updateStateUi();
-            applyFilters();
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         showDialog(builder.create());
+    }
+
+    private void performSwitchCustomTheme(Theme.ThemeInfo chosen) {
+        boolean applyAsNight = Theme.isCurrentThemeNight() || (Theme.isAutoNightThemeActive() && chosen.isDark());
+        Theme.applyTheme(chosen, true, applyAsNight);
+        if (applyAsNight) {
+            Theme.setCurrentNightTheme(chosen);
+            Theme.saveAutoNightThemeConfig();
+        }
+        SharedPreferences themeConfig = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Context.MODE_PRIVATE);
+        themeConfig.edit()
+                .putString(applyAsNight || chosen.isDark() ? "lastDarkTheme" : "lastDayTheme", chosen.getKey())
+                .apply();
+        EmojiThemes.saveCustomTheme(chosen, chosen.currentAccentId);
+        undoStack.clear();
+        redoStack.clear();
+        hasUnsavedChanges = false;
+        if (parentLayout != null) {
+            parentLayout.rebuildAllFragmentViews(false, false);
+        }
+        updateStateUi();
+        updateActionBarChrome();
+        applyFilters();
     }
 
     private void promptRenameCurrentTheme() {
@@ -1353,7 +1376,9 @@ public class KronoThemeEditorActivity extends BaseFragment {
                 return;
             }
             AndroidUtilities.hideKeyboard(et);
-            boolean wasNight = oldTheme == Theme.getCurrentNightTheme() || Theme.isCurrentThemeNight();
+            boolean wasNight = oldTheme == Theme.getCurrentNightTheme();
+            boolean applyAsNight = wasNight || (Theme.isCurrentThemeNight() && oldTheme.isDark());
+            Theme.OverrideWallpaperInfo oldOverride = oldTheme.overrideWallpaper;
             Theme.ThemeInfo renamed = Theme.createNewTheme(newName, false);
             if (renamed == null) {
                 if (!isFinishing() && BulletinFactory.canShowBulletin(this)) {
@@ -1364,16 +1389,24 @@ public class KronoThemeEditorActivity extends BaseFragment {
                 }
                 return;
             }
-            Theme.applyTheme(renamed, true, wasNight);
-            if (wasNight) {
+            if (oldOverride != null) {
+                renamed.overrideWallpaper = new Theme.OverrideWallpaperInfo(oldOverride, renamed, null);
+            }
+            Theme.applyTheme(renamed, true, applyAsNight);
+            if (wasNight || applyAsNight) {
                 Theme.setCurrentNightTheme(renamed);
                 Theme.saveAutoNightThemeConfig();
             }
+            SharedPreferences themeConfig = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Context.MODE_PRIVATE);
+            themeConfig.edit()
+                    .putString(wasNight || applyAsNight || renamed.isDark() ? "lastDarkTheme" : "lastDayTheme", renamed.getKey())
+                    .apply();
             Theme.deleteTheme(oldTheme);
             Theme.saveCurrentTheme(renamed, true, false, false);
             NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.themeListUpdated);
             hasUnsavedChanges = false;
             updateStateUi();
+            updateActionBarChrome();
             if (!isFinishing() && BulletinFactory.canShowBulletin(this)) {
                 BulletinFactory.of(this).createSimpleBulletin(
                         R.drawable.msg_theme,
@@ -1458,16 +1491,30 @@ public class KronoThemeEditorActivity extends BaseFragment {
             File tempFile = null;
             try {
                 String rawName = "Imported_" + (System.currentTimeMillis() % 100000);
-                String lastSeg = uri.getLastPathSegment();
-                if (!TextUtils.isEmpty(lastSeg)) {
-                    int slash = lastSeg.lastIndexOf('/');
-                    String base = slash >= 0 ? lastSeg.substring(slash + 1) : lastSeg;
-                    if (base.endsWith(".attheme")) {
-                        base = base.substring(0, base.length() - 8);
+                String candidate = null;
+                try (android.database.Cursor cursor = appCtx.getContentResolver().query(
+                        uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                    if (cursor != null && cursor.moveToFirst()) {
+                        int nameIdx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
+                        if (nameIdx >= 0) {
+                            candidate = cursor.getString(nameIdx);
+                        }
                     }
-                    base = FileLoader.fixFileName(base).trim();
-                    if (!TextUtils.isEmpty(base)) {
-                        rawName = base;
+                } catch (Exception ignore) { }
+                if (TextUtils.isEmpty(candidate)) {
+                    String lastSeg = uri.getLastPathSegment();
+                    if (!TextUtils.isEmpty(lastSeg)) {
+                        int slash = lastSeg.lastIndexOf('/');
+                        candidate = slash >= 0 ? lastSeg.substring(slash + 1) : lastSeg;
+                    }
+                }
+                if (!TextUtils.isEmpty(candidate)) {
+                    if (candidate.endsWith(".attheme")) {
+                        candidate = candidate.substring(0, candidate.length() - 8);
+                    }
+                    candidate = FileLoader.fixFileName(candidate).trim();
+                    if (!TextUtils.isEmpty(candidate)) {
+                        rawName = candidate;
                     }
                 }
                 tempFile = new File(FileLoader.getDirectory(FileLoader.MEDIA_DIR_CACHE), "import_" + System.currentTimeMillis() + ".attheme");
@@ -1674,8 +1721,11 @@ public class KronoThemeEditorActivity extends BaseFragment {
                 pill.setTypeface(active ? AndroidUtilities.bold() : null);
                 pill.setTextColor(active ? activeText : textNormal);
                 pill.setSingleLine(true);
+                pill.setMaxLines(1);
+                pill.setEllipsize(TextUtils.TruncateAt.END);
                 pill.setGravity(Gravity.CENTER);
-                pill.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(4), AndroidUtilities.dp(10), AndroidUtilities.dp(4));
+                pill.setPadding(AndroidUtilities.dp(6), AndroidUtilities.dp(4), AndroidUtilities.dp(6), AndroidUtilities.dp(4));
+                TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(pill, 9, 12, 1, TypedValue.COMPLEX_UNIT_DIP);
                 GradientDrawable bg = new GradientDrawable();
                 bg.setCornerRadius(AndroidUtilities.dp(12));
                 bg.setColor(active ? (accent | 0xFF000000) : inactiveBg);
@@ -1685,7 +1735,7 @@ public class KronoThemeEditorActivity extends BaseFragment {
                     previewCanvas.setScene(sc);
                     rebuildQuickTabs();
                 });
-                sceneTabsRow.addView(pill, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, i == 0 ? 0 : 3, 0, i == quickScenes.length - 1 ? 0 : 3, 0));
+                sceneTabsRow.addView(pill, LayoutHelper.createLinear(0, 28, 1f, i == 0 ? 0 : 3, 0, i == quickScenes.length - 1 ? 0 : 3, 0));
             }
         }
     }

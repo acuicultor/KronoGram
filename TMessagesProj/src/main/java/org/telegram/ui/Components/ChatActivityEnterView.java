@@ -7466,6 +7466,16 @@ public class ChatActivityEnterView extends FrameLayout implements
             })) {
                 return;
             }
+            if (allowConfirmFinal
+                    && org.telegram.messenger.KronoConfig.confirmSendVoice
+                    && (videoToSendMessageObject != null || audioToSend != null)
+                    && !isInScheduleMode()
+                    && scheduleDate == 0
+                    && parentActivity != null
+                    && !parentActivity.isFinishing()) {
+                showKronoVoiceConfirmDialog(() -> sendMessageInternal(notify, scheduleDate, scheduleRepeatPeriod, payStars, false));
+                return;
+            }
             dismissSendPreviewSent = true;
             if (videoToSendMessageObject != null) {
                 delegate.needStartRecordVideo(4, notify, scheduleDate, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, payStars);
@@ -12960,11 +12970,18 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     private void showKronoVoiceConfirmDialog() {
+        showKronoVoiceConfirmDialog(null);
+    }
+
+    private void showKronoVoiceConfirmDialog(Runnable onReviewConfirm) {
+        final boolean isReviewMode = onReviewConfirm != null || videoToSendMessageObject != null || audioToSend != null;
         final Runnable performSend = () -> {
             if (slideText != null) {
                 slideText.setEnabled(true);
             }
-            if (videoToSendMessageObject != null || audioToSend != null) {
+            if (onReviewConfirm != null) {
+                onReviewConfirm.run();
+            } else if (videoToSendMessageObject != null || audioToSend != null) {
                 sendMessageInternal(true, 0, 0, 0, false);
             } else if (hasRecordVideo && isInVideoMode()) {
                 CameraController.getInstance().cancelOnInitRunnable(onFinishInitCameraRunnable);
@@ -12993,6 +13010,9 @@ public class ChatActivityEnterView extends FrameLayout implements
             handled[0] = true;
             if (slideText != null) {
                 slideText.setEnabled(true);
+            }
+            if (isReviewMode) {
+                return;
             }
             if (hasRecordVideo && isInVideoMode()) {
                 CameraController.getInstance().cancelOnInitRunnable(onFinishInitCameraRunnable);

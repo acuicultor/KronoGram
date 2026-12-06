@@ -3046,27 +3046,67 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             }
 
             if (push_story_id > 0) {
-                NotificationsController.getInstance(intentAccount[0]).processSeenStoryReactions(UserConfig.getInstance(intentAccount[0]).getClientUserId(), push_story_id);
+                final int storyAccount = intentAccount[0];
+                NotificationsController.getInstance(storyAccount).processSeenStoryReactions(UserConfig.getInstance(storyAccount).getClientUserId(), push_story_id);
                 long storyDialogId = UserConfig.getInstance(currentAccount).getClientUserId();
                 if (push_user_id != 0) {
                     storyDialogId = push_user_id;
                 } else if (push_chat_id != 0) {
                     storyDialogId = -push_chat_id;
                 }
-                openStory(storyDialogId, push_story_id, storyDialogId == UserConfig.getInstance(currentAccount).getClientUserId());
+                final long finalStoryDialogId = storyDialogId;
+                final int finalPushStoryId = push_story_id;
+                final boolean openViews = finalStoryDialogId == UserConfig.getInstance(currentAccount).getClientUserId();
+                if (isHiddenVaultLockedForDialog(storyAccount, finalStoryDialogId)) {
+                    showDialogsList = true;
+                }
+                runWithVaultAuthForHiddenDialog(storyAccount, finalStoryDialogId, () -> openStory(finalStoryDialogId, finalPushStoryId, openViews));
             } else if (push_story_dids != null) {
                 NotificationCenter.getInstance(intentAccount[0]).postNotificationName(NotificationCenter.closeChats);
-                openStories(push_story_dids, true);
+                final int storyAccount = intentAccount[0];
+                if (!org.telegram.messenger.KronoConfig.isHiddenVaultUnlocked() && KronoHiddenLockHelper.isProtectionConfigured(this)) {
+                    ArrayList<Long> visibleDids = new ArrayList<>();
+                    for (long did : push_story_dids) {
+                        if (!org.telegram.messenger.KronoConfig.isDialogOrFolderHidden(storyAccount, did)) {
+                            visibleDids.add(did);
+                        }
+                    }
+                    if (!visibleDids.isEmpty()) {
+                        long[] filteredDids = new long[visibleDids.size()];
+                        for (int i = 0; i < visibleDids.size(); i++) {
+                            filteredDids[i] = visibleDids.get(i);
+                        }
+                        openStories(filteredDids, true);
+                    } else {
+                        showDialogsList = true;
+                        final long[] allDids = push_story_dids;
+                        runWithVaultAuthForHiddenDialog(storyAccount, allDids.length > 0 ? allDids[0] : 0L, () -> openStories(allDids, true));
+                    }
+                } else {
+                    openStories(push_story_dids, true);
+                }
             } else if (push_user_id != 0) {
                 if (audioCallUser || videoCallUser) {
-                    if (needCallAlert) {
-                        final BaseFragment lastFragment = actionBarLayout.getLastFragment();
-                        if (lastFragment != null) {
-                            AlertsCreator.createCallDialogAlert(lastFragment, lastFragment.getMessagesController().getUser(push_user_id), videoCallUser);
-                        }
-                    } else {
-                        VoIPPendingCall.startOrSchedule(this, push_user_id, videoCallUser, AccountInstance.getInstance(intentAccount[0]));
+                    final int callAccount = intentAccount[0];
+                    final long callUserId = push_user_id;
+                    final boolean isVideoCall = videoCallUser;
+                    final boolean showCallAlert = needCallAlert;
+                    if (isHiddenVaultLockedForDialog(callAccount, callUserId)) {
+                        showDialogsList = true;
                     }
+                    runWithVaultAuthForHiddenDialog(callAccount, callUserId, () -> {
+                        if (showCallAlert) {
+                            BaseFragment lastFragment = getSafeLastFragment();
+                            if (lastFragment == null && actionBarLayout != null) {
+                                lastFragment = actionBarLayout.getLastFragment();
+                            }
+                            if (lastFragment != null) {
+                                AlertsCreator.createCallDialogAlert(lastFragment, lastFragment.getMessagesController().getUser(callUserId), isVideoCall);
+                            }
+                        } else {
+                            VoIPPendingCall.startOrSchedule(LaunchActivity.this, callUserId, isVideoCall, AccountInstance.getInstance(callAccount));
+                        }
+                    });
                 } else {
                     Bundle args = new Bundle();
                     args.putLong("user_id", push_user_id);
@@ -4909,7 +4949,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                                 profile_args.putBoolean("my_profile", true);
                                             }
                                         }
-                                        getActionBarLayout().presentFragment(new ProfileActivity(profile_args));
+                                        final long hiddenCheckId = peerId != 0 ? peerId : dialog_id;
+                                        runWithVaultAuthForHiddenDialog(intentAccount, hiddenCheckId, () -> {
+                                            if (!LaunchActivity.this.isFinishing()) {
+                                                getActionBarLayout().presentFragment(new ProfileActivity(profile_args));
+                                            }
+                                        });
                                     } else if (chat != null && chat.forum) {
                                         Long topicId = threadId;
                                         if (topicId == null && messageId != null) {
@@ -9397,6 +9442,39 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     public boolean isLightNavigationBar() {
         return AndroidUtilities.getLightNavigationBar(getWindow());
+    }
+
+    private boolean isHiddenVaultLockedForDialog(int account, long dialogId) {
+        return dialogId != 0
+                && org.telegram.messenger.KronoConfig.isDialogOrFolderHidden(account, dialogId)
+                && !org.telegram.messenger.KronoConfig.isHiddenVaultUnlocked()
+                && KronoHiddenLockHelper.isProtectionConfigured(this);
+    }
+
+    private void runWithVaultAuthForHiddenDialog(int account, long dialogId, Runnable onAuthorized) {
+        if (isHiddenVaultLockedForDialog(account, dialogId)) {
+            AndroidUtilities.runOnUIThread(() -> {
+                if (isFinishing()) {
+                    return;
+                }
+                BaseFragment hostFragment = getSafeLastFragment();
+                if (hostFragment == null && actionBarLayout != null) {
+                    hostFragment = actionBarLayout.getLastFragment();
+                }
+                if (hostFragment == null || hostFragment.getParentActivity() == null) {
+                    return;
+                }
+                KronoHiddenLockHelper.authenticate(
+                        hostFragment,
+                        LocaleController.getString(R.string.KronoVaultTitle),
+                        LocaleController.getString(R.string.KronoVaultVerifySubtitle),
+                        onAuthorized,
+                        null
+                );
+            });
+            return;
+        }
+        onAuthorized.run();
     }
 
     private void openStory(long dialogId, final int storyId, boolean openViews) {

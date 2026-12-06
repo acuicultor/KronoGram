@@ -157,20 +157,26 @@ public final class KronoVoiceTranscriber {
     }
 
     private static String getLocalizedSingleLanguageName(@NonNull String code) {
+        LanguageModelSpec spec = MODELS.get(code);
+        if (spec != null) {
+            String resName = spec.getDisplayName();
+            if (!TextUtils.isEmpty(resName)) {
+                return resName;
+            }
+        }
         try {
             Locale appLocale = LocaleController.getInstance().getCurrentLocale();
             if (appLocale == null) {
                 appLocale = Locale.getDefault();
             }
-            Locale target = new Locale(code);
+            Locale target = Locale.forLanguageTag(code);
             String name = target.getDisplayLanguage(appLocale);
             if (!TextUtils.isEmpty(name) && !name.equalsIgnoreCase(code)) {
                 return name.substring(0, 1).toUpperCase(appLocale) + name.substring(1);
             }
         } catch (Throwable ignore) {
         }
-        LanguageModelSpec spec = MODELS.get(code);
-        return spec != null ? spec.getDisplayName() : code;
+        return code;
     }
 
     @Nullable

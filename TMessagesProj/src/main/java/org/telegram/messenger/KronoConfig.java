@@ -1854,6 +1854,9 @@ public class KronoConfig {
         boolean changed = hidden ? set.add(dialogId) : set.remove(dialogId);
         if (changed) {
             saveHiddenDialogsLocked(account, set);
+            if (hidden) {
+                KronoEditHistoryStore.deleteDialogHistory(account, dialogId);
+            }
             refreshShortcutsAsync(account);
         }
     }
@@ -1871,6 +1874,9 @@ public class KronoConfig {
         boolean changed = hidden ? set.add(filterId) : set.remove(filterId);
         if (changed) {
             saveHiddenFiltersLocked(account, set);
+            if (hidden) {
+                KronoEditHistoryStore.deleteHiddenChatsHistoryForAccount(account);
+            }
             refreshShortcutsAsync(account);
         }
     }

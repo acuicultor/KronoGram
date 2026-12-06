@@ -849,7 +849,7 @@ public class KronoBackupActivity extends BaseFragment {
                                     });
                                 } catch (Exception e) {
                                     FileLog.e(e);
-                                    String errMsg = e.getMessage() != null ? e.getMessage() : LocaleController.getString(R.string.KronoBackupApplyErr);
+                                    String errMsg = KronoBackupManager.getLocalizedErrorMessage(e, R.string.KronoBackupApplyErr);
                                     AndroidUtilities.runOnUIThread(() -> {
                                         try {
                                             progress.dismiss();

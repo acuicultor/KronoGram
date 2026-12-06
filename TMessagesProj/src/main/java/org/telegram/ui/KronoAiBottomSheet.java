@@ -29,6 +29,7 @@ import android.widget.Toast;
 
 import androidx.core.graphics.ColorUtils;
 import androidx.core.widget.NestedScrollView;
+import androidx.core.widget.TextViewCompat;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.KronoAiManager;
@@ -260,10 +261,14 @@ public class KronoAiBottomSheet extends BottomSheet {
             composeInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
             composeInput.setBackground(Theme.createRoundRectDrawable(dp(10), getThemedColor(Theme.key_windowBackgroundGray)));
             composeInput.setPadding(dp(12), dp(10), dp(12), dp(10));
+            composeInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+            composeInput.setHorizontallyScrolling(false);
             composeInput.setMaxLines(3);
             composeInput.setImeOptions(EditorInfo.IME_ACTION_SEND);
             composeInput.setOnEditorActionListener((v, actionId, event) -> {
-                if (actionId == EditorInfo.IME_ACTION_SEND) {
+                if (actionId == EditorInfo.IME_ACTION_SEND
+                        || (event != null && event.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER
+                        && event.getAction() == android.view.KeyEvent.ACTION_DOWN)) {
                     triggerComposeRun();
                     return true;
                 }
@@ -272,6 +277,9 @@ public class KronoAiBottomSheet extends BottomSheet {
             composeRow.addView(composeInput, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 8, 0));
 
             TextView goBtn = createPillButton(context, LocaleController.getString(R.string.KronoAiGenerate), true);
+            goBtn.setMinWidth(dp(72));
+            goBtn.setMaxWidth(dp(120));
+            goBtn.setPadding(dp(12), 0, dp(12), 0);
             goBtn.setOnClickListener(v -> triggerComposeRun());
             composeRow.addView(goBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 40));
 
@@ -332,7 +340,7 @@ public class KronoAiBottomSheet extends BottomSheet {
         stopButton.setTextColor(getThemedColor(Theme.key_text_RedRegular));
         stopButton.setOnClickListener(v -> cancelActiveStream());
         stopButton.setVisibility(View.GONE);
-        actionsRow.addView(stopButton, LayoutHelper.createLinear(0, 42, 1f, 0, 0, 6, 0));
+        actionsRow.addView(stopButton, LayoutHelper.createLinear(0, 44, 1f, 0, 0, 6, 0));
 
         copyButton = createPillButton(context, LocaleController.getString(R.string.Copy), false);
         copyButton.setOnClickListener(v -> {
@@ -354,11 +362,11 @@ public class KronoAiBottomSheet extends BottomSheet {
                 }
             }
         });
-        actionsRow.addView(copyButton, LayoutHelper.createLinear(0, 42, 0.92f, 0, 0, 6, 0));
+        actionsRow.addView(copyButton, LayoutHelper.createLinear(0, 44, 0.92f, 0, 0, 6, 0));
 
         regenerateButton = createPillButton(context, LocaleController.getString(R.string.KronoAiRegenerate), false);
         regenerateButton.setOnClickListener(v -> runCurrentRequest());
-        actionsRow.addView(regenerateButton, LayoutHelper.createLinear(0, 42, 1.18f, 0, 0, onInsertCallback != null ? 6 : 0, 0));
+        actionsRow.addView(regenerateButton, LayoutHelper.createLinear(0, 44, 1.18f, 0, 0, onInsertCallback != null ? 6 : 0, 0));
 
         if (onInsertCallback != null) {
             insertButton = createPillButton(context, LocaleController.getString(R.string.KronoAiInsert), true);
@@ -368,7 +376,7 @@ public class KronoAiBottomSheet extends BottomSheet {
                     dismiss();
                 }
             });
-            actionsRow.addView(insertButton, LayoutHelper.createLinear(0, 42, 1.05f));
+            actionsRow.addView(insertButton, LayoutHelper.createLinear(0, 44, 1.05f));
         }
 
         root.addView(actionsRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
@@ -536,8 +544,10 @@ public class KronoAiBottomSheet extends BottomSheet {
         btn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         btn.setTypeface(AndroidUtilities.bold());
         btn.setSingleLine(true);
+        btn.setMaxLines(1);
         btn.setEllipsize(TextUtils.TruncateAt.END);
-        btn.setPadding(dp(8), 0, dp(8), 0);
+        btn.setPadding(dp(6), 0, dp(6), 0);
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(btn, 10, 13, 1, TypedValue.COMPLEX_UNIT_DIP);
         int bg = primary ? getThemedColor(Theme.key_featuredStickers_addButton) : getThemedColor(Theme.key_windowBackgroundGray);
         int fg = primary ? getThemedColor(Theme.key_featuredStickers_buttonText) : getThemedColor(Theme.key_dialogTextBlack);
         btn.setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(10), bg, Theme.blendOver(bg, 0x20000000)));

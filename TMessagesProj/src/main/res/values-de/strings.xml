@@ -1465,7 +1465,7 @@
     <string name="KronoFcmDisabledToast">Google Push (FCM) deaktiviert: Hintergrunddienst aktiv</string>
     <string name="KronoFcmEnabledToast">Google Push (FCM) wieder aktiviert</string>
     <string name="KronoTelemetryInfo">Alle Telemetrie-Optionen sind standardmäßig deaktiviert. Hinweis: Wenn Google Push (FCM) deaktiviert wird, nutzen Benachrichtigungen den Telegram-Hintergrunddienst (evtl. leichte Verzögerung oder höherer Akkuverbrauch).</string>
-    <string name="KronoOpenThemesDesc">Chat-Einstellungen öffnen</string>
+    <string name="KronoOpenThemesDesc">Designs durchsuchen</string>
     <string name="KronoMonetTheme">Monet-Theme (Material You)</string>
     <string name="KronoMonetLight">Monet Light (Dynamisch hell)</string>
     <string name="KronoMonetDark">Monet Dark (Dynamisch dunkel)</string>
@@ -1803,7 +1803,7 @@
     <string name="KronoBackupAutoSyncPending">Automatische Synchronisierung ausstehend...</string>
     <string name="KronoFolderLogsCaptionAccountNet">Konto: %1$d | Netzwerk: %2$s</string>
     <string name="KronoFolderLogsCaptionLayer">Ebene: %1$s</string>
-    <string name="KronoFolderLogsCaptionDetail">Detail: %1$s</string>
+    <string name="KronoFolderLogsCaptionDetail">Details: %1$s</string>
     <string name="KronoFolderLogsCaptionDate">Datum: %1$s</string>
     <string name="KronoYes">Ja</string>
     <string name="KronoNo">Nein</string>
@@ -2213,6 +2213,11 @@
     <string name="KronoThemeEditorCustomSuffix">Benutzerdefiniert</string>
     <string name="KronoPreviewInstantViewBot">Sofortansicht · Bot</string>
     <string name="KronoPreviewItemsCount">KronoGram · 14 Elemente</string>
-    <string name="KronoPreviewAudio">KronoGram Audio</string>
+    <string name="KronoPreviewAudio">KronoGram-Audio</string>
     <string name="KronoPreviewNewsTitle">Nachrichten</string>
+    <string name="KronoDiagFcmTokenLine">• FCM-Token: %1$s</string>
+    <string name="KronoPreviewOn">EIN</string>
+    <string name="KronoPreviewFileMeta">248 KB · 12:45</string>
+    <string name="KronoPreviewVideoMeta">02:14 · HD</string>
+    <string name="KronoGitHub">GitHub</string>
 </resources>
