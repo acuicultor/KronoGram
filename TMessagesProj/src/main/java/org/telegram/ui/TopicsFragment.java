@@ -7,6 +7,7 @@ import static org.telegram.messenger.LocaleController.getString;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
+import android.app.Activity;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
@@ -59,6 +60,8 @@ import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.FlagSecureReason;
+import org.telegram.messenger.KronoConfig;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
@@ -160,6 +163,8 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
 
     SizeNotifierFrameLayout contentView;
     FrameLayout fullscreenView;
+    private FlagSecureReason flagSecure;
+    private boolean kronoVaultAuthInFlight;
     ChatAvatarContainer avatarContainer;
     ChatActivity.ThemeDelegate themeDelegate;
     FragmentFloatingButton floatingButton;
@@ -402,6 +407,13 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
 
     @Override
     public View createView(Context context) {
+        Activity activity = getParentActivity();
+        if (activity != null && activity.getWindow() != null && KronoConfig.isDialogOrFolderHidden(currentAccount, -chatId)) {
+            if (flagSecure == null) {
+                flagSecure = new FlagSecureReason(activity.getWindow(), () -> KronoConfig.isDialogOrFolderHidden(currentAccount, -chatId));
+            }
+            flagSecure.attach();
+        }
         additionNavigationBarHeight = parentDialogsActivity != null && parentDialogsActivity.hasMainTabs ? dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
         additionFloatingButtonOffset = parentDialogsActivity != null && parentDialogsActivity.hasMainTabs ? dp(DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN) : 0;
 
@@ -2732,6 +2744,11 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
 
     @Override
     public void onFragmentDestroy() {
+        kronoVaultAuthInFlight = false;
+        if (flagSecure != null) {
+            flagSecure.detach();
+            flagSecure = null;
+        }
         notificationsLocker.unlock();
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.storiesUpdated);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.chatWasBoostedByUser);
@@ -3316,6 +3333,9 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
 
     @Override
     public void onBecomeFullyHidden() {
+        if (flagSecure != null) {
+            flagSecure.detach();
+        }
         if (actionBar != null) {
             actionBar.closeSearchField();
         }
@@ -3918,6 +3938,46 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
     @Override
     public void onResume() {
         super.onResume();
+        if (KronoConfig.isDialogOrFolderHidden(currentAccount, -chatId)) {
+            Activity activity = getParentActivity();
+            if (activity != null && activity.getWindow() != null) {
+                if (flagSecure == null) {
+                    flagSecure = new FlagSecureReason(activity.getWindow(), () -> KronoConfig.isDialogOrFolderHidden(currentAccount, -chatId));
+                }
+                flagSecure.attach();
+            }
+            KronoConfig.loadConfig();
+            boolean hasLockConfigured = KronoHiddenLockHelper.isProtectionConfigured(activity);
+            if (!KronoConfig.isHiddenVaultUnlocked() && activity != null && hasLockConfigured) {
+                if (contentView != null) {
+                    contentView.setAlpha(0f);
+                }
+                if (!kronoVaultAuthInFlight) {
+                    kronoVaultAuthInFlight = true;
+                    KronoHiddenLockHelper.authenticate(
+                            this,
+                            LocaleController.getString(R.string.KronoVaultTitle),
+                            LocaleController.getString(R.string.KronoVaultVerifySubtitle),
+                            () -> {
+                                kronoVaultAuthInFlight = false;
+                                if (contentView != null) {
+                                    contentView.setAlpha(1f);
+                                }
+                            },
+                            () -> {
+                                kronoVaultAuthInFlight = false;
+                                if (!KronoConfig.isHiddenVaultUnlocked() && !isFinishing()) {
+                                    finishFragment(false);
+                                }
+                            }
+                    );
+                }
+            } else if (contentView != null && contentView.getAlpha() == 0f) {
+                contentView.setAlpha(1f);
+            }
+        } else if (flagSecure != null) {
+            flagSecure.detach();
+        }
         getMessagesController().getTopicsController().onTopicFragmentResume(chatId);
         animatedUpdateEnabled = false;
         AndroidUtilities.updateVisibleRows(recyclerListView);

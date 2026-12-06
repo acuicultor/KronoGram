@@ -708,6 +708,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private TLRPC.ChatFull communityFull;
     private BackupImageView communityAvatarImage;
     private AvatarDrawable communityAvatarDrawable;
+    private org.telegram.messenger.FlagSecureReason kronoCommunityFlagSecure;
+    private boolean kronoCommunityVaultAuthInFlight;
 
     private final static int pin = 100;
     private final static int read = 101;
@@ -3000,6 +3002,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onFragmentDestroy() {
+        kronoCommunityVaultAuthInFlight = false;
+        if (kronoCommunityFlagSecure != null) {
+            kronoCommunityFlagSecure.detach();
+            kronoCommunityFlagSecure = null;
+        }
         super.onFragmentDestroy();
         if (observersGroup != null) {
             observersGroup.removeAllObservers();
@@ -7220,6 +7227,46 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        if (communityId != 0 && org.telegram.messenger.KronoConfig.isDialogOrFolderHidden(currentAccount, -communityId)) {
+            android.app.Activity activity = getParentActivity();
+            if (activity != null && activity.getWindow() != null) {
+                if (kronoCommunityFlagSecure == null) {
+                    kronoCommunityFlagSecure = new org.telegram.messenger.FlagSecureReason(activity.getWindow(), () -> communityId != 0 && org.telegram.messenger.KronoConfig.isDialogOrFolderHidden(currentAccount, -communityId));
+                }
+                kronoCommunityFlagSecure.attach();
+            }
+            org.telegram.messenger.KronoConfig.loadConfig();
+            boolean hasLockConfigured = KronoHiddenLockHelper.isProtectionConfigured(activity);
+            if (!org.telegram.messenger.KronoConfig.isHiddenVaultUnlocked() && activity != null && hasLockConfigured) {
+                if (fragmentView != null) {
+                    fragmentView.setAlpha(0f);
+                }
+                if (!kronoCommunityVaultAuthInFlight) {
+                    kronoCommunityVaultAuthInFlight = true;
+                    KronoHiddenLockHelper.authenticate(
+                            this,
+                            LocaleController.getString(R.string.KronoVaultTitle),
+                            LocaleController.getString(R.string.KronoVaultVerifySubtitle),
+                            () -> {
+                                kronoCommunityVaultAuthInFlight = false;
+                                if (fragmentView != null) {
+                                    fragmentView.setAlpha(1f);
+                                }
+                            },
+                            () -> {
+                                kronoCommunityVaultAuthInFlight = false;
+                                if (!org.telegram.messenger.KronoConfig.isHiddenVaultUnlocked() && !isFinishing()) {
+                                    finishFragment(false);
+                                }
+                            }
+                    );
+                }
+            } else if (fragmentView != null && fragmentView.getAlpha() == 0f) {
+                fragmentView.setAlpha(1f);
+            }
+        } else if (kronoCommunityFlagSecure != null) {
+            kronoCommunityFlagSecure.detach();
+        }
         if (dialogStoriesCell != null) {
             dialogStoriesCell.onResume();
         }
@@ -7525,6 +7572,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onBecomeFullyHidden() {
+        if (kronoCommunityFlagSecure != null) {
+            kronoCommunityFlagSecure.detach();
+        }
         if (closeSearchFieldOnHide) {
             if (actionBar != null) {
                 actionBar.closeSearchField();

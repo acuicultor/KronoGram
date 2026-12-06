@@ -14,14 +14,17 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.FlagSecureReason;
 import org.telegram.messenger.FolderIconHelper;
 import org.telegram.messenger.KronoConfig;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
+import org.telegram.messenger.UserConfig;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarMenu;
@@ -34,8 +37,11 @@ import org.telegram.ui.Cells.ShadowSectionCell;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.Cells.TextSettingsCell;
 import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Components.Forum.ForumUtilities;
 import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.MediaActivity;
 import org.telegram.ui.Components.RecyclerListView;
+import org.telegram.ui.Components.SharedMediaLayout;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -251,6 +257,14 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
     }
 
     private void openDialog(long dialogId) {
+        if (dialogId == getUserConfig().getClientUserId() && getMessagesController().savedViewAsChats) {
+            Bundle savedArgs = new Bundle();
+            savedArgs.putLong("dialog_id", UserConfig.getInstance(currentAccount).getClientUserId());
+            savedArgs.putInt("type", MediaActivity.TYPE_MEDIA);
+            savedArgs.putInt("start_from", SharedMediaLayout.TAB_SAVED_DIALOGS);
+            presentFragment(new MediaActivity(savedArgs, new SharedMediaLayout.SharedMediaPreloader(this)));
+            return;
+        }
         Bundle args = new Bundle();
         if (DialogObject.isEncryptedDialog(dialogId)) {
             args.putInt("enc_id", DialogObject.getEncryptedChatId(dialogId));
@@ -259,7 +273,45 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
         } else {
             args.putLong("chat_id", -dialogId);
         }
+        if (!getMessagesController().checkCanOpenChat(args, this)) {
+            return;
+        }
+        if (dialogId < 0 && !DialogObject.isEncryptedDialog(dialogId)) {
+            TLRPC.Chat chat = getMessagesController().getChat(-dialogId);
+            if (chat != null && (chat.monoforum || chat.forum)) {
+                if (chat.monoforum) {
+                    args.putInt("chatMode", ChatActivity.MODE_SUGGESTIONS);
+                    args.putBoolean("isSubscriberSuggestions", !ChatObject.canManageMonoForum(currentAccount, chat));
+                    presentFragment(new ChatActivity(args));
+                } else if (ChatObject.areTabsEnabled(chat)) {
+                    ChatActivity activity = new ChatActivity(args);
+                    ForumUtilities.applyTopic(activity, MessagesStorage.TopicKey.of(-chat.id, getMessagesController().getForumLastTopicId(chat.id)));
+                    presentFragment(activity);
+                } else {
+                    presentFragment(TopicsFragment.getTopicsOrChat(this, args));
+                }
+                return;
+            } else if (ChatObject.isCommunity(chat)) {
+                Bundle communityArgs = new Bundle();
+                communityArgs.putLong("community_id", chat.id);
+                presentFragment(new DialogsActivity(communityArgs));
+                return;
+            }
+        }
         presentFragment(new ChatActivity(args));
+    }
+
+    private void openTopicsList(long dialogId) {
+        if (dialogId >= 0 || DialogObject.isEncryptedDialog(dialogId)) {
+            openDialog(dialogId);
+            return;
+        }
+        Bundle args = new Bundle();
+        args.putLong("chat_id", -dialogId);
+        if (!getMessagesController().checkCanOpenChat(args, this)) {
+            return;
+        }
+        presentFragment(new TopicsFragment(args));
     }
 
     private void showFolderOptions(MessagesController.DialogFilter filter) {
@@ -300,6 +352,14 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
 
         labels.add(LocaleController.getString(R.string.KronoVaultOpenChat));
         actions.add(() -> openDialog(dialog.id));
+
+        if (dialog.id < 0 && !DialogObject.isEncryptedDialog(dialog.id)) {
+            TLRPC.Chat chat = getMessagesController().getChat(-dialog.id);
+            if (chat != null && (chat.forum || (chat.monoforum && ChatObject.canManageMonoForum(currentAccount, chat)))) {
+                labels.add(LocaleController.getString(R.string.TopicViewAsTopics));
+                actions.add(() -> openTopicsList(dialog.id));
+            }
+        }
 
         if (isDirectlyHidden) {
             labels.add(LocaleController.getString(R.string.KronoVaultUnhideChat));
