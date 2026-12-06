@@ -6341,6 +6341,84 @@ public class Theme {
         return false;
     }
 
+    public static boolean isMonetDynamicAccentKey(int key) {
+        return key == key_actionBarTabActiveText
+                || key == key_actionBarTabLine
+                || key == key_actionBarTabSelector
+                || key == key_glass_tabSelected
+                || key == key_glass_tabSelectedText
+                || key == key_profile_tabSelectedText
+                || key == key_profile_tabSelectedLine
+                || key == key_profile_actionIcon
+                || key == key_windowBackgroundWhiteBlueHeader
+                || key == key_windowBackgroundWhiteBlueText
+                || key == key_windowBackgroundWhiteBlueText2
+                || key == key_windowBackgroundWhiteBlueText3
+                || key == key_windowBackgroundWhiteBlueText4
+                || key == key_windowBackgroundWhiteBlueText5
+                || key == key_windowBackgroundWhiteBlueText6
+                || key == key_windowBackgroundWhiteBlueText7
+                || key == key_windowBackgroundWhiteBlueButton
+                || key == key_windowBackgroundWhiteBlueIcon
+                || key == key_windowBackgroundWhiteValueText
+                || key == key_windowBackgroundWhiteLinkText
+                || key == key_switchTrackChecked
+                || key == key_switch2TrackChecked
+                || key == key_switchTrackBlueChecked
+                || key == key_switchTrackBlueThumbChecked
+                || key == key_checkbox
+                || key == key_checkboxCheck
+                || key == key_checkboxSquareBackground
+                || key == key_checkboxSquareCheck
+                || key == key_radioBackgroundChecked
+                || key == key_dialogCheckboxSquareBackground
+                || key == key_dialogCheckboxSquareCheck
+                || key == key_dialogRoundCheckBox
+                || key == key_dialogRoundCheckBoxCheck
+                || key == key_dialogRadioBackgroundChecked
+                || key == key_dialogButton
+                || key == key_dialogTextBlue
+                || key == key_dialogTextBlue2
+                || key == key_dialogTextBlue4
+                || key == key_dialogTextLink
+                || key == key_featuredStickers_addButton
+                || key == key_featuredStickers_addButton2
+                || key == key_featuredStickers_addButtonPressed
+                || key == key_featuredStickers_buttonText
+                || key == key_chats_actionBackground
+                || key == key_chats_actionPressedBackground
+                || key == key_chats_actionIcon
+                || key == key_chats_unreadCounter
+                || key == key_chats_unreadCounterText
+                || key == key_chats_tabUnreadActiveBackground
+                || key == key_chats_onlineCircle
+                || key == key_chats_pinnedIcon
+                || key == key_chats_sentCheck
+                || key == key_chats_sentReadCheck
+                || key == key_chats_verifiedBackground
+                || key == key_chats_verifiedCheck
+                || key == key_chat_messageLinkIn
+                || key == key_chat_messageLinkOut
+                || key == key_chat_messagePanelSend
+                || key == key_chat_messagePanelVoiceBackground
+                || key == key_chat_inReplyLine
+                || key == key_chat_inReplyNameText
+                || key == key_chat_outReplyLine
+                || key == key_chat_outReplyLine2
+                || key == key_chat_outReplyNameText
+                || key == key_chat_outBubble
+                || key == key_chat_outBubbleSelected
+                || key == key_chat_outBubbleGradient1
+                || key == key_chat_outBubbleGradient2
+                || key == key_chat_outBubbleGradient3
+                || key == key_chat_messageTextOut
+                || key == key_chat_outSentCheck
+                || key == key_chat_outSentCheckSelected
+                || key == key_chat_outSentCheckRead
+                || key == key_chat_outSentCheckReadSelected
+                || key == key_player_progress;
+    }
+
     private static void applyMonetDynamicAccentOverlay(SparseIntArray colors, boolean isDark) {
         if (colors == null) {
             return;
@@ -6957,6 +7035,10 @@ public class Theme {
         }
     }
 
+    public static boolean isAutoNightThemeActive() {
+        return needSwitchToTheme() == 2;
+    }
+
     private static int needSwitchToTheme() {
         if (selectedAutoNightType == AUTO_NIGHT_TYPE_SCHEDULED) {
             Calendar calendar = Calendar.getInstance();
@@ -7112,6 +7194,7 @@ public class Theme {
 
         themeInfo.removeObservers();
         otherThemes.remove(themeInfo);
+        themesDict.remove(themeInfo.getKey());
         themesDict.remove(themeInfo.name);
         if (themeInfo.overrideWallpaper != null) {
             themeInfo.overrideWallpaper.delete();
@@ -7124,12 +7207,16 @@ public class Theme {
     }
 
     public static ThemeInfo createNewTheme(String name) {
+        return createNewTheme(name, true);
+    }
+
+    public static ThemeInfo createNewTheme(String name, boolean uploadToServer) {
         ThemeInfo newTheme = new ThemeInfo();
         newTheme.pathToFile = new File(ApplicationLoader.getFilesDirFixed(), "theme" + Utilities.random.nextLong() + ".attheme").getAbsolutePath();
         newTheme.name = name;
-        themedWallpaperLink = getWallpaperUrl(currentTheme.overrideWallpaper);
+        themedWallpaperLink = currentTheme != null ? getWallpaperUrl(currentTheme.overrideWallpaper) : null;
         newTheme.account = UserConfig.selectedAccount;
-        saveCurrentTheme(newTheme, true, true, false);
+        saveCurrentTheme(newTheme, uploadToServer, true, false);
         return newTheme;
     }
 
@@ -7186,8 +7273,8 @@ public class Theme {
         if (newTheme && wallpaperToSave != null) {
             themedWallpaper = wallpaper;
         }
-        ThemeAccent accent = currentTheme.getAccent(false);
-        boolean useDefaultColors = currentTheme.firstAccentIsDefault && accent.id == DEFALT_THEME_ACCENT_ID;
+        ThemeAccent accent = currentTheme != null ? currentTheme.getAccent(false) : null;
+        boolean useDefaultColors = newTheme && currentTheme != null && currentTheme.firstAccentIsDefault && accent != null && accent.id == DEFALT_THEME_ACCENT_ID;
         SparseIntArray colorsMap;
         if (useDefaultColors) {
             colorsMap = null;
@@ -7202,7 +7289,7 @@ public class Theme {
         }
 
         StringBuilder result = new StringBuilder();
-        if (!useDefaultColors) {
+        if (!useDefaultColors && colorsMap != null) {
             int outBubbleColor = accent != null ? accent.myMessagesAccentColor : 0;
             int outBubbleGradient1 = accent != null ? accent.myMessagesGradientAccentColor1 : 0;
             int outBubbleGradient2 = accent != null ? accent.myMessagesGradientAccentColor2 : 0;
@@ -7230,7 +7317,7 @@ public class Theme {
                 }
                 result.append(ThemeColors.getStringName(key)).append("=").append(color).append("\n");
             }
-        } else {
+        } else if (colorsMap != null) {
             for (int i = 0; i < colorsMap.size(); i++) {
                 int key = colorsMap.keyAt(i);
                 int color = colorsMap.valueAt(i);
@@ -7274,15 +7361,30 @@ public class Theme {
                 }
             }
             if (!upload) {
-                if (themesDict.get(themeInfo.getKey()) == null) {
+                int previousIsDark = themeInfo.isDark;
+                themeInfo.previewParsed = false;
+                if (useDefaultColors) {
+                    themeInfo.isDark = ThemeInfo.LIGHT;
+                } else if (colorsMap != null) {
+                    themeInfo.isDark = ThemeInfo.UNKNOWN;
+                    checkIsDark(colorsMap, themeInfo);
+                }
+                boolean addedToDict = themesDict.get(themeInfo.getKey()) == null;
+                if (addedToDict) {
                     themes.add(themeInfo);
                     themesDict.put(themeInfo.getKey(), themeInfo);
                     otherThemes.add(themeInfo);
-                    saveOtherThemes(true);
                     sortThemes();
                 }
+                if (addedToDict || previousIsDark != themeInfo.isDark) {
+                    saveOtherThemes(true);
+                }
+                boolean wasNightActive = (themeInfo == currentNightTheme)
+                        || ((newTheme || themeInfo == currentTheme) && (isCurrentThemeNight() || needSwitchToTheme() == 2) && themeInfo != currentDayTheme);
                 currentTheme = themeInfo;
-                if (currentTheme != currentNightTheme) {
+                if (wasNightActive) {
+                    currentNightTheme = currentTheme;
+                } else {
                     currentDayTheme = currentTheme;
                 }
                 if (useDefaultColors) {
@@ -7291,8 +7393,18 @@ public class Theme {
                 }
                 SharedPreferences preferences = MessagesController.getGlobalMainSettings();
                 SharedPreferences.Editor editor = preferences.edit();
-                editor.putString("theme", currentDayTheme.getKey());
+                if (wasNightActive && currentNightTheme != null) {
+                    editor.putString("nighttheme", currentNightTheme.getKey());
+                } else if (currentDayTheme != null) {
+                    editor.putString("theme", currentDayTheme.getKey());
+                }
                 editor.apply();
+
+                SharedPreferences themeConfig = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE);
+                themeConfig.edit()
+                        .putString(wasNightActive || themeInfo.isDark() ? "lastDarkTheme" : "lastDayTheme", themeInfo.getKey())
+                        .apply();
+                EmojiThemes.saveCustomTheme(themeInfo, themeInfo.currentAccentId);
             }
         } catch (Exception e) {
             FileLog.e(e);
@@ -7626,23 +7738,31 @@ public class Theme {
             accent.patternMotion = settings.wallpaper != null && settings.wallpaper.settings != null && settings.wallpaper.settings.motion;
             theme.previewParsed = false;
         } else {
-            String key;
+            String oldKey;
             if (theme != null) {
-                themesDict.remove(key = theme.getKey());
+                oldKey = theme.getKey();
+                themesDict.remove(oldKey);
             } else {
-                theme = themesDict.get(key = "remote" + info.id);
+                oldKey = "remote" + info.id;
+                theme = themesDict.get(oldKey);
             }
             if (theme == null) {
                 return;
             }
             theme.info = info;
-            theme.name = info.title;
-            File oldPath = new File(theme.pathToFile);
-            File newPath = new File(ApplicationLoader.getFilesDirFixed(), key + ".attheme");
-            if (!oldPath.equals(newPath)) {
+            if (TextUtils.isEmpty(theme.name) && !TextUtils.isEmpty(info.title)) {
+                theme.name = info.title;
+            }
+            String newKey = theme.getKey();
+            File oldPath = theme.pathToFile != null ? new File(theme.pathToFile) : null;
+            File newPath = new File(ApplicationLoader.getFilesDirFixed(), newKey + ".attheme");
+            if (oldPath != null && !oldPath.equals(newPath)) {
                 try {
-                    AndroidUtilities.copyFile(oldPath, newPath);
-                    theme.pathToFile = newPath.getAbsolutePath();
+                    if (oldPath.exists() && AndroidUtilities.copyFile(oldPath, newPath)) {
+                        //noinspection ResultOfMethodCallIgnored
+                        oldPath.delete();
+                        theme.pathToFile = newPath.getAbsolutePath();
+                    }
                 } catch (Exception e) {
                     FileLog.e(e);
                 }
@@ -7652,9 +7772,52 @@ public class Theme {
             } else {
                 theme.previewParsed = false;
             }
-            themesDict.put(theme.getKey(), theme);
+            themesDict.put(newKey, theme);
+            updateThemeKeyReferences(oldKey, newKey, theme);
         }
         saveOtherThemes(true);
+    }
+
+    private static void updateThemeKeyReferences(String oldKey, String newKey, ThemeInfo theme) {
+        if (TextUtils.isEmpty(newKey) || TextUtils.equals(oldKey, newKey)) {
+            return;
+        }
+        try {
+            SharedPreferences mainPrefs = MessagesController.getGlobalMainSettings();
+            SharedPreferences.Editor mainEditor = null;
+            String dayKey = mainPrefs.getString("theme", null);
+            if (TextUtils.equals(dayKey, oldKey) || theme == currentDayTheme) {
+                mainEditor = mainPrefs.edit();
+                mainEditor.putString("theme", newKey);
+            }
+            String nightKey = mainPrefs.getString("nighttheme", null);
+            if (TextUtils.equals(nightKey, oldKey) || theme == currentNightTheme) {
+                if (mainEditor == null) {
+                    mainEditor = mainPrefs.edit();
+                }
+                mainEditor.putString("nighttheme", newKey);
+            }
+            if (mainEditor != null) {
+                mainEditor.apply();
+            }
+
+            SharedPreferences themeConfig = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE);
+            SharedPreferences.Editor cfgEditor = null;
+            String[] cfgKeys = new String[]{"lastDayTheme", "lastDarkTheme", "lastDayCustomTheme", "lastDarkCustomTheme"};
+            for (String k : cfgKeys) {
+                if (TextUtils.equals(themeConfig.getString(k, null), oldKey)) {
+                    if (cfgEditor == null) {
+                        cfgEditor = themeConfig.edit();
+                    }
+                    cfgEditor.putString(k, newKey);
+                }
+            }
+            if (cfgEditor != null) {
+                cfgEditor.apply();
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
     }
 
     public static File getAssetFile(String assetName) {
@@ -9573,6 +9736,15 @@ public class Theme {
             currentColors.put(key, color);
             if (currentColorsNoAccent != null) {
                 currentColorsNoAccent.put(key, color);
+            }
+        }
+
+        if (key == key_chat_wallpaper && !useDefault) {
+            themedWallpaper = null;
+            themedWallpaperLink = null;
+            themedWallpaperFileOffset = -1;
+            if (currentTheme != null) {
+                currentTheme.setOverrideWallpaper(null);
             }
         }
 
