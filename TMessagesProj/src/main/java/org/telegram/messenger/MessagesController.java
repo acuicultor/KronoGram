@@ -1425,6 +1425,16 @@ public class MessagesController extends BaseController implements NotificationCe
             return id == DIALOG_FILTER_FAVORITES_ID;
         }
 
+        public String getDisplayName() {
+            if (isDefault()) {
+                return LocaleController.getString(R.string.FilterAllChats);
+            }
+            if (isLocalFavorites()) {
+                return LocaleController.getString(R.string.KronoFavoritesFolderName);
+            }
+            return name;
+        }
+
         public boolean isChatlist() {
             return (flags & DIALOG_FILTER_FLAG_CHATLIST) > 0;
         }
@@ -3613,6 +3623,17 @@ public class MessagesController extends BaseController implements NotificationCe
         getMessagesController().updateEmojiStatusUntilUpdate(dialogId, new_emoji_status);
         getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_EMOJI_STATUS);
         getConnectionsManager().sendRequest(r, null);
+    }
+
+    public void refreshLocalizedLocalFilters() {
+        DialogFilter fav = dialogFiltersById.get(DIALOG_FILTER_FAVORITES_ID);
+        if (fav != null) {
+            String localized = LocaleController.getString(R.string.KronoFavoritesFolderName);
+            if (!TextUtils.equals(fav.name, localized)) {
+                fav.name = localized;
+                getMessagesStorage().saveDialogFilter(fav, false, true);
+            }
+        }
     }
 
     public DialogFilter createLocalFavoritesFilter() {

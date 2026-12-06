@@ -467,7 +467,7 @@ public class FiltersListBottomSheet extends BottomSheet implements NotificationC
                 } else {
                     icon = R.drawable.msg_folders;
                 }
-                CharSequence title = filter.name;
+                CharSequence title = filter.getDisplayName();
                 title = Emoji.replaceEmoji(title, cell.getTextView().getPaint().getFontMetricsInt(), false);
                 title = MessageObject.replaceAnimatedEmoji(title, filter.entities, cell.getTextView().getPaint().getFontMetricsInt());
                 cell.setTextAndIcon(title, 0, new FolderDrawable(getContext(), icon, filter.color), false);

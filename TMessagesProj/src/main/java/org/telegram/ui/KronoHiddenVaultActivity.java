@@ -191,7 +191,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
 
         if (targetFilterId != 0) {
             MessagesController.DialogFilter filter = getMessagesController().dialogFiltersById.get(targetFilterId);
-            actionBar.setTitle(filter != null ? filter.name : LocaleController.getString(R.string.KronoHiddenFolderTitle));
+            actionBar.setTitle(filter != null ? filter.getDisplayName() : LocaleController.getString(R.string.KronoHiddenFolderTitle));
         } else {
             actionBar.setTitle(LocaleController.getString(R.string.KronoVaultTitle));
         }
@@ -319,7 +319,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
             return;
         }
         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
-        builder.setTitle(filter.name);
+        builder.setTitle(filter.getDisplayName());
         builder.setItems(new CharSequence[]{
                 LocaleController.getString(R.string.KronoVaultOpenFolder),
                 LocaleController.getString(R.string.KronoVaultUnhideFolder)
@@ -431,7 +431,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
                     }
                 }
                 if (!matched.isEmpty()) {
-                    items.add(new RowItem(TYPE_HEADER, filter.name, null, null, false));
+                    items.add(new RowItem(TYPE_HEADER, filter.getDisplayName(), null, null, false));
                     for (int i = 0; i < matched.size(); i++) {
                         items.add(new RowItem(TYPE_DIALOG, null, null, matched.get(i), i < matched.size() - 1));
                     }
@@ -578,7 +578,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
                     String summary = unread > 0 ? LocaleController.formatString(R.string.KronoUnreadCount, unread) : LocaleController.getString(R.string.KronoOpen);
                     int iconRes = FolderIconHelper.getTabIconResId(currentAccount, filter, false);
                     cell.setIcon(iconRes != 0 ? iconRes : R.drawable.msg_secret);
-                    cell.setTextAndValue(filter.name, summary, item.divider);
+                    cell.setTextAndValue(filter.getDisplayName(), summary, item.divider);
                     break;
                 }
                 case TYPE_DIALOG: {
