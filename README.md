@@ -14,7 +14,10 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Plataforma-Android%207.0%2B-00E5FF?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Versi%C3%B3n-13.2.2-0284C7?style=for-the-badge" alt="Versión 13.2.2" />
+  <img src="https://img.shields.io/badge/Versi%C3%B3n-1.0.1%20%C2%B7%20TG%2013.2.2-0284C7?style=for-the-badge" alt="Versión 1.0.1 · TG 13.2.2" />
+  <a href="https://t.me/KronoGramSupport">
+    <img src="https://img.shields.io/badge/Soporte%20Telegram-%40KronoGramSupport-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Grupo de soporte en Telegram" />
+  </a>
   <img src="https://img.shields.io/badge/Google%20Play-Pr%C3%B3ximamente-1E293B?style=for-the-badge&logo=google-play&logoColor=00E5FF" alt="Próximamente en Google Play" />
   <img src="https://img.shields.io/badge/Licencia-GPLv2-0F172A?style=for-the-badge" alt="Licencia GPLv2" />
 </p>
@@ -23,7 +26,7 @@
 
 ## ¿Qué es KronoGram?
 
-**KronoGram** es un cliente de mensajería para Android basado en el código fuente oficial de **Telegram**. Mantiene toda la velocidad, estabilidad y compatibilidad de Telegram, pero añade un conjunto completo de herramientas enfocadas en **privacidad avanzada, bóveda oculta, motor visual Liquid Glass, editor de temas integrado, asistente de IA gratuito o local, transcripción offline, copias de seguridad portables en la nube y productividad diaria**.
+**KronoGram** es un cliente de mensajería para Android basado en el código fuente oficial de **Telegram**. Mantiene toda la velocidad, estabilidad y compatibilidad de Telegram, pero añade un conjunto completo de herramientas enfocadas en **privacidad avanzada, bóveda oculta, motor visual Liquid Glass, editor de temas integrado, asistente de IA con tu propia clave API, transcripción de voz offline, copias de seguridad portables en la nube y productividad diaria**.
 
 ---
 
@@ -37,6 +40,7 @@
 - [Copia de Seguridad en la Nube y Local](#copia-de-seguridad-en-la-nube-y-local)
 - [Notificaciones Fiables y Diagnóstico Push](#notificaciones-fiables-y-diagnóstico-push)
 - [Compilación desde el código fuente](#compilación-desde-el-código-fuente)
+- [Soporte y Comunidad](#soporte-y-comunidad)
 - [Créditos y Agradecimientos](#créditos-y-agradecimientos)
 - [Licencia](#licencia)
 
@@ -54,8 +58,9 @@
 - **Bóveda de Chats y Carpetas Ocultas:**
   - Oculta chats individuales (manteniendo pulsado o con selección múltiple) y carpetas completas (manteniendo pulsada su pestaña).
   - **Acceso rápido y discreto:** Mantén pulsado el título **«KronoGram»** en la barra superior de chats o accede desde *Ajustes de KronoGram*.
-  - **Protección multicapa y reautenticación estricta:** Elige entre **Biometría** (huella/rostro), **PIN numérico** (4–8 dígitos almacenado con SHA-256 y sal), **Contraseña personalizada** o **Biometría + PIN/Contraseña**, con reautenticación obligatoria al abrir la bóveda o cambiar su configuración de bloqueo.
-  - **Bloqueo de capturas (`FLAG_SECURE`):** Impide automáticamente capturas de pantalla y oculta el contenido en el selector de aplicaciones recientes al abrir la bóveda o un chat oculto.
+  - **Protección multicapa, endurecimiento criptográfico y reautenticación estricta:** Elige entre **Biometría** (huella/rostro), **PIN numérico** (4–8 dígitos), **Contraseña personalizada** o **Biometría + PIN/Contraseña**, almacenados mediante **PBKDF2-HMAC-SHA256 (100 000 iteraciones con sal aleatoria y migración automática desde formatos anteriores)**, con **bloqueo progresivo anti-fuerza bruta** tras intentos fallidos, política **fail-closed** si la biometría deja de estar disponible sin respaldo y reautenticación obligatoria al abrir la bóveda o cambiar su configuración de bloqueo.
+  - **Soporte completo para foros (grupos/canales con temas), monoforos y comunidades:** Al abrir un foro desde la bóveda se muestra directamente la lista de temas/carpetas con sus contadores de mensajes sin leer (o sus pestañas de temas si están activadas), además de soporte nativo para canales con mensajes directos, comunidades, Mensajes Guardados y la opción rápida **«Ver como temas»** en el menú de pulsación larga.
+  - **Bloqueo de capturas (`FLAG_SECURE`) y auto-bloqueo integral:** Impide automáticamente capturas de pantalla, oculta el contenido en aplicaciones recientes y exige reautenticación al volver de segundo plano en la bóveda, en chats ocultos, en **vistas de temas de foros ocultos**, en **comunidades ocultas** y en **hojas del Asistente IA con contenido sensible**, limpiando además el portapapeles/caché sensible al bloquearse.
   - **Control total y endurecimiento Android 15/16:** Opción para silenciar notificaciones y previsualizaciones de chats/carpetas ocultos, ocultar los chats pertenecientes a carpetas ocultas en todas partes (incluyendo «Todos» y la búsqueda), bloquear automáticamente la bóveda al salir de la aplicación, servicios internos aislados (`exported="false"`) y compatibilidad nativa con páginas de memoria de 16 KB en `arm64-v8a`.
 - **Anti-borrado de mensajes:** Conserva localmente en tu dispositivo los mensajes eliminados por otras personas mostrándolos con un indicador de eliminado, con opción para excluir canales (activada por defecto).
 - **Historial de ediciones local:** Guarda automáticamente las versiones anteriores de los mensajes editados en una base de datos local aislada para consultarlos desde el menú contextual del mensaje *(desactivado por defecto)*.
@@ -88,7 +93,7 @@
   - **Control independiente por componente:** Activa o desactiva el efecto cristal por separado en la **Barra de Ajustes**, **Barras de búsqueda**, **Barra inferior** y **Barras de chat**, sincronizado automáticamente con el modo de ahorro de energía (`LiteMode`) de Telegram.
 - **Editor de Temas de KronoGram (Estudio de Temas + Editor Flotante en vivo):**
   - Integrado directamente en *Ajustes de KronoGram → Apariencia → Editor de temas*, con **clonado seguro** de temas de fábrica para evitar dañar los temas integrados.
-  - **Más de 860 claves de color con descripciones naturales en 15 idiomas** (mostradas en 2 líneas sin recortes, badge `#HEX` y opción para mostrar u ocultar los nombres técnicos de clave).
+  - **Más de 860 claves de color con descripciones naturales en 16 variantes locales** (mostradas en 2 líneas sin recortes, badge `#HEX` y opción para mostrar u ocultar los nombres técnicos de clave).
   - **Estudio a pantalla completa:** Tarjeta de vista previa en vivo, filtros por categoría (*Todo*, *Modificadas*, *Barra superior*, *Lista de chats*, *Burbujas*, *Ventanas*, *Diálogos*, etc.) y búsqueda instantánea.
   - **Selector de color avanzado:** Rueda HSV, deslizadores de brillo y opacidad, entrada directa **HEX y RGBA**, botones rápidos de **Copiar / Pegar HEX**, **indicador de contraste WCAG** en tiempo real, paleta de **colores del tema** y **colores recientes**, con barra fija de confirmación (*Cancelar / Aplicar*).
   - **Herramientas avanzadas de edición:** **Deshacer / Rehacer** (hasta 50 pasos individuales o en lote), **Generador de acento armónico**, interruptor directo de **Acento Monet automático**, **Buscar y reemplazar color** (exacto o por similitud), selector de fondo de pantalla y gestión completa de archivos `.attheme` (**importar, exportar, duplicar, renombrar, restablecer y eliminar**).
@@ -106,7 +111,7 @@
 - **Animación suave de pantalla de inicio:** Activa o desactiva la transición fluida de apertura desde Apariencia.
 - **Quitar efecto marquee en títulos:** Detiene el desplazamiento horizontal continuo en títulos largos de cabeceras y visor multimedia.
 - **Iconos adaptativos de KronoGram:** Selecciona entre varios iconos de aplicación exclusivos (*Predeterminado*, *Vintage*, *Aqua*, *Premium*, *Turbo* y *Nox*), compatibles con iconos adaptativos y temáticos monocromáticos de Android.
-- **Interfaz multilingüe completa (15 idiomas):** Ajustes de KronoGram, Bóveda Oculta, Copia de Seguridad, Servicio Persistente y Editor de Temas traducidos de forma nativa a **Español, Inglés, Ruso, Chino (Simplificado y Tradicional), Italiano, Francés, Portugués (y Portugués de Brasil), Alemán, Árabe, Ucraniano, Turco, Coreano, Japonés y Neerlandés**.
+- **Interfaz multilingüe completa (16 variantes locales):** Ajustes de KronoGram, Bóveda Oculta, Copia de Seguridad, Servicio Persistente, Editor de Temas, diálogos secundarios y avisos toast traducidos al 100% de forma nativa a **Español, Inglés, Ruso, Chino (Simplificado y Tradicional), Italiano, Francés, Portugués (y Portugués de Brasil), Alemán, Árabe, Ucraniano, Turco, Coreano, Japonés y Neerlandés**.
 
 ---
 
@@ -141,23 +146,23 @@
   - **Guardar archivos con su nombre original:** Evita prefijos numéricos al descargar documentos.
   - **Eliminar del caché por mensaje o álbum:** Borra del almacenamiento local el archivo multimedia de un mensaje o álbum concreto directamente desde su menú contextual o el visor multimedia, viendo el espacio liberado al instante.
   - **Limpiador rápido de caché:** Muestra el tamaño actual y limpia la caché temporal con un toque (sin tocar tus chats ni la carpeta de Descargas), más acceso directo al administrador avanzado de almacenamiento.
-- **Actualizador integrado vía GitHub Releases:** Comprueba nuevas versiones manualmente desde *Ajustes de KronoGram* (con notas de cambios, progreso cancelable y descarga/instalación automática del APK correspondiente a la arquitectura del dispositivo: `arm64-v8a`, `armeabi-v7a` o `universal`) u opcionalmente de forma automática cada 24 h *(desactivado por defecto y respetando siempre el modo Cero Telemetría)*.
+- **Actualizador integrado vía GitHub Releases:** Comprueba nuevas versiones manualmente desde *Ajustes de KronoGram* (con notas de cambios, progreso cancelable, **verificación criptográfica SHA-256** del APK descargado cuando está disponible en la release, detección de descargas incompletas y selección automática de arquitectura: `arm64-v8a`, `armeabi-v7a` o `universal`) u opcionalmente de forma automática cada 24 h *(desactivado por defecto y respetando siempre el modo Cero Telemetría)*.
 - **Integración con la búsqueda de Ajustes:** Todos los ajustes de KronoGram aparecen directamente en el buscador global de Ajustes de Telegram.
 
 ---
 
 ### Asistente IA, Transcripción de Voz Offline y Traducción Gratuita
 
-- **Asistente IA integrado (gratuito con tu propia clave o 100% local, sin Telegram Premium):**
-  - **Proveedores compatibles vía API OpenAI y modelos actualizados:** **Groq**, **Google Gemini** (con **Gemini 3.5 Flash-Lite** como modelo por defecto), **OpenRouter (`:free`)**, **Mistral AI**, **Servidor local (Ollama / LM Studio)** y **Personalizado (API OpenAI)** con HTTPS obligatorio para servidores remotos y HTTP permitido en red local / Tailscale.
+- **Asistente IA integrado (gratuito con tu propia clave API, sin Telegram Premium):**
+  - **Proveedores compatibles vía API OpenAI y modelos actualizados:** **Groq**, **Google Gemini** (con **Gemini 3.5 Flash-Lite** como modelo por defecto), **OpenRouter (`:free`)**, **Mistral AI** y **endpoint personalizado compatible con la API de OpenAI** (con HTTPS obligatorio para servidores remotos).
   - **Descubrimiento automático de modelos y prueba de conexión:** Obtén los modelos disponibles directamente desde `/models` (con filtrado inteligente de modelos no conversacionales y catálogo depurado de modelos activos recomendados), introduce un ID manual o comprueba la conexión y latencia con un toque.
   - **Integrado directamente en tus chats con streaming en vivo y formato Markdown:**
     - **Panel de resultados fluido con renderizado Markdown** (encabezados, listas, negritas, cursivas y código en línea) y scroll anidado nativo que evita cierres accidentales al desplazarse.
     - **Botón dedicado de IA en la barra superior del chat** (y accesos en el menú del perfil del chat) para **resumir la conversación**, **redactar o mejorar mensajes** o abrir los ajustes de IA.
     - **Acciones en mensajes individuales y selección múltiple:** Resume, explica, corrige, traduce o redacta respuestas desde el menú contextual con resultados en tiempo real.
-  - **Personalización y privacidad por diseño:** Configura el idioma de respuesta, el límite de mensajes por resumen (`20 / 50 / 100` o **Todos los sin leer sin límite**, con descarga paginada del historial pendiente, confirmación rápida a partir de 500 mensajes y **resumen automático por bloques** para conversaciones extensas), el estilo/temperatura (*Preciso*, *Equilibrado*, *Creativo*) y un **gestor de prompts personalizados**. Incluye **bloqueo automático en chats secretos y en la Bóveda Oculta**, **anonimización opcional de nombres de remitentes** y almacenamiento de claves API estrictamente local en el dispositivo.
+  - **Personalización y privacidad por diseño:** Configura el idioma de respuesta, el límite de mensajes por resumen (`20 / 50 / 100` o **Todos los sin leer sin límite**, con descarga paginada del historial pendiente, confirmación rápida a partir de 500 mensajes y **resumen automático por bloques** para conversaciones extensas), el estilo/temperatura (*Preciso*, *Equilibrado*, *Creativo*) y un **gestor de prompts personalizados**. Incluye **bloqueo automático en chats secretos y en la Bóveda Oculta**, **`FLAG_SECURE`** en hojas con contenido sensible, **anonimización opcional de nombres de remitentes** y **cifrado local de claves API mediante Android Keystore (AES-256-GCM)** con migración automática.
 - **Transcripción gratuita de notas de voz y videomensajes (sin Premium ni API keys):**
-  - Impulsada por **Vosk** y **Media3 FFmpeg/AudioDecoder**, funcionando de forma 100% local en cualquier versión de Android.
+  - Impulsada por **Vosk** y **Media3 FFmpeg/AudioDecoder**, funcionando de forma 100% offline en el dispositivo en cualquier versión de Android, con validación de seguridad anti-*Zip-Slip* al extraer los modelos.
   - **Dos modos:** *Automático (Telegram gratis → Local offline)* o *Siempre local offline (sin servidores)*.
   - **Gestor de modelos offline integrado (~31–48 MB por idioma):** Descarga o limpia modelos ligeros para **8 idiomas** (*Español*, *Inglés (EE. UU.)*, *Portugués*, *Francés*, *Alemán*, *Italiano*, *Ruso* y *Catalán*), además de detección automática según el idioma de la app o del dispositivo.
 - **Traducción gratuita de mensajes y chats completos:**
@@ -176,7 +181,7 @@
   - **Tema, apariencia y temas personalizados `.attheme`:** Respalda tanto la configuración de temas día/noche como las paletas de color de tus temas locales `.attheme` creados o editados con el Editor de Temas, con remapeo automático de rutas al restaurar en otro dispositivo o tras reinstalar.
   - **Notificaciones de Telegram.**
   - **Lista de la Bóveda Oculta** *(desmarcada por defecto por privacidad)*.
-- **Validación previa y rollback atómico:** Verifica la integridad completa de la copia antes de aplicar cambios y revierte automáticamente tanto preferencias como archivos `.attheme` si ocurre cualquier error de escritura.
+- **Validación previa SHA-256, protección contra *path traversal* y rollback atómico:** Verifica la integridad criptográfica **SHA-256** de la copia y valida las rutas/nombres de los archivos `.attheme` antes de aplicar cambios, revirtiendo automáticamente tanto preferencias como temas si ocurre cualquier error de escritura.
 - **Mensajes Guardados y archivos locales (`.kronogram`):** Envía tu copia directamente a *Mensajes Guardados* —toca cualquier archivo `.kronogram` dentro de un chat para restaurarlo al momento— o expórtalo e impórtalo desde el almacenamiento del dispositivo mediante el selector de archivos de Android (SAF).
 - **Privacidad y seguridad por diseño:** Nunca exporta sesiones iniciadas, códigos de bloqueo, tokens, claves API del Asistente IA, coordenadas dependientes de pantalla ni el PIN/contraseña de la Bóveda Oculta.
 - **Restablecimiento seguro:** Restaura únicamente los valores por defecto de KronoGram (incluyendo el Editor de Temas y modo Glass) con opción para conservar intacta tu Bóveda Oculta.
@@ -274,6 +279,16 @@ Los artefactos generados se ubican en:
 - **AAB (Google Play Store):** `app/build/outputs/bundle/play/`
 
 *(Si omites `KEY_ALIAS`, se utilizará `"upload"` por defecto cuando `KEYSTORE_PATH` esté definido. Si ejecutas `assembleRelease` sin definir `KEYSTORE_PATH`, se utilizará el `debug.keystore` incluido como respaldo. En flujos de CI/CD como GitHub Actions, guarda `TELEGRAM_API_ID`, `TELEGRAM_API_HASH`, tu `google-services.json` codificado en Base64 y los datos del keystore en Repository Secrets).*
+
+---
+
+## Soporte y Comunidad
+
+¿Tienes dudas, sugerencias o quieres informar de algún fallo? Únete a nuestra comunidad oficial o abre una incidencia en GitHub:
+
+- **Grupo oficial de soporte en Telegram:** [@KronoGramSupport](https://t.me/KronoGramSupport)
+- **Incidencias y sugerencias en GitHub:** [GitHub Issues](https://github.com/acuicultor/KronoGram/issues)
+- **Descargas y lanzamientos:** [GitHub Releases](https://github.com/acuicultor/KronoGram/releases)
 
 ---
 
