@@ -14,7 +14,10 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Android%207.0%2B-00E5FF?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Version-13.2.2-0284C7?style=for-the-badge" alt="Version 13.2.2" />
+  <img src="https://img.shields.io/badge/Version-1.0.1%20%C2%B7%20TG%2013.2.2-0284C7?style=for-the-badge" alt="Version 1.0.1 · TG 13.2.2" />
+  <a href="https://t.me/KronoGramSupport">
+    <img src="https://img.shields.io/badge/Telegram%20Support-%40KronoGramSupport-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram Support Group" />
+  </a>
   <img src="https://img.shields.io/badge/Google%20Play-Coming%20Soon-1E293B?style=for-the-badge&logo=google-play&logoColor=00E5FF" alt="Coming Soon on Google Play" />
   <img src="https://img.shields.io/badge/License-GPLv2-0F172A?style=for-the-badge" alt="GPLv2 License" />
 </p>
@@ -23,7 +26,7 @@
 
 ## What is KronoGram?
 
-**KronoGram** is an Android messaging client built on the official **Telegram** source code. It preserves all the speed, stability, and compatibility of Telegram while adding a comprehensive suite of features designed for **advanced privacy, a locked hidden vault, a Liquid Glass visual engine, an integrated Theme Studio, a free or local AI assistant, offline voice transcription, portable cloud backups, and everyday productivity**.
+**KronoGram** is an Android messaging client built on the official **Telegram** source code. It preserves all the speed, stability, and compatibility of Telegram while adding a comprehensive suite of features designed for **advanced privacy, a locked hidden vault, a Liquid Glass visual engine, an integrated Theme Studio, a BYOK AI assistant, offline voice transcription, portable cloud backups, and everyday productivity**.
 
 ---
 
@@ -37,6 +40,7 @@
 - [Cloud & Local Backup](#cloud--local-backup)
 - [Reliable Notifications & Push Diagnostics](#reliable-notifications--push-diagnostics)
 - [Building from Source](#building-from-source)
+- [Support & Community](#support--community)
 - [Credits & Acknowledgements](#credits--acknowledgements)
 - [License](#license)
 
@@ -54,8 +58,9 @@
 - **Hidden Chats & Folders Vault:**
   - Hide individual chats (via long-press or multi-select) and entire folders (by long-pressing a folder tab).
   - **Discreet quick access:** Long-press the **"KronoGram"** title in the top chat bar or open it from *KronoGram Settings*.
-  - **Multi-layer protection & strict re-authentication:** Lock the vault with **Biometrics** (fingerprint/face), a **Numeric PIN** (4–8 digits stored with salted SHA-256), a **Custom Password**, or **Biometrics + PIN/Password**, requiring explicit re-authentication whenever opening the vault or modifying its lock configuration.
-  - **Screenshot & Recents protection (`FLAG_SECURE`):** Automatically blocks screenshots and hides previews in the recent apps switcher while viewing the vault or hidden chats.
+  - **Multi-layer protection, cryptographic hardening & strict re-authentication:** Lock the vault with **Biometrics** (fingerprint/face), a **Numeric PIN** (4–8 digits), a **Custom Password**, or **Biometrics + PIN/Password**, stored using **PBKDF2-HMAC-SHA256 (100,000 iterations with random salt and automatic migration from legacy hashes)**, with **progressive anti-brute-force lockout cooldowns**, **fail-closed biometric handling** when biometrics become unavailable without a fallback, and mandatory re-authentication whenever opening the vault or modifying its lock configuration.
+  - **Full support for Forums (topic groups/channels), Direct Messages (monoforums) & Communities:** Opening a forum from the vault opens its topics/folders list directly with unread counters (or topic tabs when enabled), alongside native routing for channel direct messages, communities, Saved Messages, and a quick **"View as topics"** action in the long-press menu.
+  - **Comprehensive screenshot protection (`FLAG_SECURE`) & auto-lock:** Automatically blocks screenshots, hides previews in Recents, and enforces re-authentication upon returning from the background across the vault, hidden chats, **hidden forum topic lists**, **hidden communities**, and **sensitive AI Assistant sheets**, while also clearing sensitive clipboard/cache state on lock.
   - **Full control & Android 15/16 hardening:** Mute notifications and previews for hidden chats/folders, hide chats belonging to hidden folders everywhere (including "All Chats" and search), auto-lock the vault when moving the app to the background, isolate internal services (`exported="false"`), and provide native 16 KB memory page alignment on `arm64-v8a`.
 - **Anti-delete messages:** Preserves messages deleted by others locally on your device with a "deleted" indicator, with an option to exclude channels (enabled by default).
 - **Local Edit History:** Automatically stores previous versions of edited messages in an isolated local SQLite database, viewable from the message context menu *(disabled by default)*.
@@ -88,7 +93,7 @@
   - **Per-component granular toggles:** Independently enable or disable glass effects on the **Settings bar**, **Search bars**, **Bottom bar**, and **Chat bars**, automatically synchronized with Telegram's power-saving (`LiteMode`) flags.
 - **KronoGram Theme Studio (Built-in Full-Screen & Floating Live Theme Editor):**
   - Accessible directly from *KronoGram Settings → Appearance → Theme Editor*, with **safe built-in theme cloning** so factory themes are never overwritten.
-  - **860+ color keys with natural descriptions in 15 languages** (2-line wrapped labels without clipping, `#HEX` badges, and a toggle to show or hide technical key names).
+  - **860+ color keys with natural descriptions across 16 locales** (2-line wrapped labels without clipping, `#HEX` badges, and a toggle to show or hide technical key names).
   - **Full-Screen Theme Studio:** Live mini-preview card, category filters (*All*, *Modified*, *Top Bar*, *Chat List*, *Bubbles*, *Windows*, *Dialogs*, etc.), and instant search.
   - **Advanced Color Picker:** HSV color wheel, brightness and opacity sliders, direct **HEX & RGBA** input, one-tap **Copy / Paste HEX**, real-time **WCAG contrast badge**, **theme color palette**, and **recent colors**, paired with an explicit confirmation bar (*Cancel / Apply*).
   - **Power editing tools:** **Undo / Redo** (up to 50 single or batch steps), **Accent Palette harmonizer**, direct **Auto Monet Accent** toggle, **Find & Replace color** (exact or similar), wallpaper picker, and full `.attheme` management (**import, export, duplicate, rename, reset, and delete**).
@@ -106,7 +111,7 @@
 - **Smooth Splash Animation:** Toggle the smooth startup launch animation directly from Appearance settings.
 - **Disable title marquee:** Stops continuous horizontal scrolling on long titles in headers and the media viewer.
 - **Custom Adaptive KronoGram Icons:** Choose from multiple exclusive app icons (*Default*, *Vintage*, *Aqua*, *Premium*, *Turbo*, and *Nox*) with full adaptive and monochrome themed icon support.
-- **Full 15-Language Localization:** KronoGram Settings, Hidden Vault, Backup, Persistent Service, and Theme Editor natively translated into **English, Spanish, Russian, Chinese (Simplified & Traditional), Italian, French, Portuguese (and Brazilian Portuguese), German, Arabic, Ukrainian, Turkish, Korean, Japanese, and Dutch**.
+- **Full 16-Locale Localization:** KronoGram Settings, Hidden Vault, Backup, Persistent Service, Theme Editor, secondary dialogs, and toast messages 100% natively translated across **English, Spanish, Russian, Chinese (Simplified & Traditional), Italian, French, Portuguese (and Brazilian Portuguese), German, Arabic, Ukrainian, Turkish, Korean, Japanese, and Dutch**.
 
 ---
 
@@ -141,23 +146,23 @@
   - **Keep original filenames:** Saves documents with their original name instead of adding numeric prefixes.
   - **Per-message & per-album cache deletion:** Remove cached media for a specific message or album directly from the message context menu or media viewer, showing the exact space freed.
   - **One-tap cache cleaner:** Displays current cache size and clears temporary files without touching chats or your Downloads folder, plus a shortcut to Telegram's advanced Storage Usage manager.
-- **Built-in GitHub Releases Updater:** Check for new releases manually from *KronoGram Settings* (with changelog notes, cancellable progress, and automatic ABI selection for `arm64-v8a`, `armeabi-v7a`, or `universal` APKs) or enable optional automatic checks every 24h *(disabled by default and always respecting Zero Telemetry)*.
+- **Built-in GitHub Releases Updater:** Check for new releases manually from *KronoGram Settings* (with changelog notes, cancellable progress, **cryptographic SHA-256 verification** of downloaded APKs when published in the release, incomplete-download detection, and automatic ABI selection for `arm64-v8a`, `armeabi-v7a`, or `universal` APKs) or enable optional automatic checks every 24h *(disabled by default and always respecting Zero Telemetry)*.
 - **Settings Search integration:** Every KronoGram setting can be found directly through Telegram's built-in Settings search bar.
 
 ---
 
 ### AI Assistant, Offline Voice Transcription & Free Translation
 
-- **Built-in AI Assistant (Free BYOK or 100% Local — No Telegram Premium):**
-  - **OpenAI-compatible providers & curated active models:** **Groq**, **Google Gemini** (defaulting to **Gemini 3.5 Flash-Lite**), **OpenRouter (`:free`)**, **Mistral AI**, **Local (Ollama / LM Studio)**, and **Custom (OpenAI API)**, enforcing HTTPS for remote endpoints while allowing HTTP on LAN / Tailscale local servers.
+- **Built-in AI Assistant (Free with your own API key — No Telegram Premium):**
+  - **OpenAI-compatible providers & curated active models:** **Groq**, **Google Gemini** (defaulting to **Gemini 3.5 Flash-Lite**), **OpenRouter (`:free`)**, **Mistral AI**, and **Custom (OpenAI-compatible API endpoint)** (enforcing HTTPS for remote servers).
   - **Live model discovery & connection tester:** Fetch available models directly from `/models` (automatically filtering non-chat models and prioritizing curated active models), enter a custom model ID, or test connectivity and latency in one tap.
   - **Seamless in-chat integration with live streaming & Markdown formatting:**
     - **Smooth results sheet with rich Markdown rendering** (headings, lists, bold, italics, and inline code) and native nested scrolling that prevents accidental sheet dismissal while scrolling.
     - **Dedicated AI button in the top chat bar** (plus entries inside the chat profile menu) to **summarize conversations**, **compose or improve messages**, or jump straight to AI settings.
     - **Single-message and multi-select context actions:** Summarize, explain, proofread, translate, or draft replies directly from the message menu with live streaming output.
-  - **Customization & privacy by design:** Configure response language, summary message limit (`20 / 50 / 100` or **All unread — unlimited**, with paginated pending-history fetching, quick confirmation above 500 unread messages, and **automatic chunked summarization** for long conversations), response style/temperature (*Precise*, *Balanced*, *Creative*), and a **custom prompt manager**. Includes **automatic blocking in Secret Chats and the Hidden Vault**, **optional sender name anonymization**, and strictly on-device API key storage.
+  - **Customization & privacy by design:** Configure response language, summary message limit (`20 / 50 / 100` or **All unread — unlimited**, with paginated pending-history fetching, quick confirmation above 500 unread messages, and **automatic chunked summarization** for long conversations), response style/temperature (*Precise*, *Balanced*, *Creative*), and a **custom prompt manager**. Includes **automatic blocking in Secret Chats and the Hidden Vault**, **`FLAG_SECURE`** protection on sensitive sheets, **optional sender name anonymization**, and **on-device API key encryption via Android Keystore (AES-256-GCM)** with transparent migration.
 - **Free Voice & Video-Message Transcription (No Premium, No API keys):**
-  - Powered by **Vosk** and **Media3 FFmpeg/AudioDecoder**, running 100% locally on any Android version.
+  - Powered by **Vosk** and **Media3 FFmpeg/AudioDecoder**, running 100% offline on-device on any Android version, with *Zip-Slip* path validation when extracting voice models.
   - **Two modes:** *Automatic (Free Telegram → Local offline)* or *Always local offline (no servers)*.
   - **Built-in offline model manager (~31–48 MB per language):** Download or clear lightweight models for **8 languages** (*Spanish*, *English (US)*, *Portuguese*, *French*, *German*, *Italian*, *Russian*, and *Catalan*), plus automatic detection based on your app or system language.
 - **Free Message & Full-Chat Translation:**
@@ -176,7 +181,7 @@
   - **Theme, appearance & portable custom `.attheme` themes:** Backs up day/night theme settings together with the color palettes of custom `.attheme` themes created or edited in the Theme Editor, automatically remapping file paths when restoring on a fresh install or another device.
   - **Telegram notifications.**
   - **Hidden Vault list** *(unchecked by default for privacy)*.
-- **Pre-apply validation & atomic rollback:** Validates every section before writing to disk and automatically rolls back both preferences and `.attheme` files if any error occurs during restore.
+- **Pre-apply SHA-256 validation, path-traversal protection & atomic rollback:** Verifies cryptographic **SHA-256** backup integrity and sanitizes `.attheme` paths/filenames before writing to disk, automatically rolling back both preferences and themes if any error occurs during restore.
 - **Saved Messages & local `.kronogram` files:** Send backups directly to *Saved Messages* — tap any `.kronogram` file in a chat to restore immediately — or export/import locally via Android's Storage Access Framework (SAF).
 - **Private & secure by design:** Never exports active login sessions, app passcodes, tokens, AI Assistant API keys, screen-dependent overlay coordinates, or your Hidden Vault PIN/password.
 - **Safe defaults reset:** Reset only KronoGram settings (including Theme Editor preferences and Glass defaults) with an option to keep your Hidden Vault untouched.
@@ -274,6 +279,16 @@ Generated artifacts can be found in:
 - **AAB (Google Play Store):** `app/build/outputs/bundle/play/`
 
 *(If `KEY_ALIAS` is omitted while `KEYSTORE_PATH` is set, it defaults to `"upload"`. Running `assembleRelease` without `KEYSTORE_PATH` falls back to the bundled `debug.keystore`. For CI/CD pipelines such as GitHub Actions, store `TELEGRAM_API_ID`, `TELEGRAM_API_HASH`, a Base64-encoded `google-services.json`, and your keystore secrets in Repository Secrets).*
+
+---
+
+## Support & Community
+
+Have questions, feedback, or bug reports? Join our official community or open an issue on GitHub:
+
+- **Official Telegram Support Group:** [@KronoGramSupport](https://t.me/KronoGramSupport)
+- **Bug Reports & Feature Requests:** [GitHub Issues](https://github.com/acuicultor/KronoGram/issues)
+- **Downloads & Changelogs:** [GitHub Releases](https://github.com/acuicultor/KronoGram/releases)
 
 ---
 
