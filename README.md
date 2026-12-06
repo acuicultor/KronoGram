@@ -13,6 +13,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/acuicultor/KronoGram/releases/latest">
+    <img src="https://img.shields.io/badge/Descargar_%C3%BAltima_versi%C3%B3n_(APK)-GitHub_Releases-00B4D8?style=for-the-badge&logo=android&logoColor=white" alt="Descargar última versión (APK)" height="46" />
+  </a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Plataforma-Android%207.0%2B-00E5FF?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
   <img src="https://img.shields.io/badge/Versi%C3%B3n-1.0.1%20%C2%B7%20TG%2013.2.2-0284C7?style=for-the-badge" alt="Versión 1.0.1 · TG 13.2.2" />
   <a href="https://t.me/KronoGramSupport">
@@ -30,8 +36,52 @@
 
 ---
 
+## Capturas de pantalla
+
+<table align="center">
+  <tr>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/01_chat_list_liquid_glass.png" alt="Lista de chats con pestañas de iconos y Liquid Glass" width="195" /><br />
+      <sub><strong>Lista de chats &amp; Liquid Glass</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/02_kronogram_settings.png" alt="Ajustes de KronoGram y actualizador integrado" width="195" /><br />
+      <sub><strong>Ajustes de KronoGram</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/03_appearance_liquid_glass.png" alt="Selector de motor Liquid Glass y Acento Monet" width="195" /><br />
+      <sub><strong>Liquid Glass &amp; Monet</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/04_ai_assistant_summary.png" alt="Asistente IA resumiendo mensajes sin leer" width="195" /><br />
+      <sub><strong>Asistente IA en chat</strong></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/05_theme_studio.png" alt="Estudio de Temas con vista previa en vivo" width="195" /><br />
+      <sub><strong>Estudio de Temas</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/06_theme_studio_menu.png" alt="Herramientas avanzadas del Editor de Temas" width="195" /><br />
+      <sub><strong>Editor Flotante &amp; .attheme</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/07_privacy_zero_telemetry.png" alt="Cero telemetría y bloqueo de rastreadores" width="195" /><br />
+      <sub><strong>Cero Telemetría</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/08_hidden_vault.png" alt="Bóveda Oculta de chats y carpetas" width="195" /><br />
+      <sub><strong>Bóveda Oculta</strong></sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Tabla de contenidos
 
+- [Capturas de pantalla](#capturas-de-pantalla)
 - [Privacidad, Modo Fantasma y Bóveda Oculta](#privacidad-modo-fantasma-y-bóveda-oculta)
 - [Cero Telemetría, Sin Anuncios y Mapas Privados](#cero-telemetría-sin-anuncios-y-mapas-privados)
 - [Diseño, Apariencia y Personalización](#diseño-apariencia-y-personalización)

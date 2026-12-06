@@ -13,6 +13,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/acuicultor/KronoGram/releases/latest">
+    <img src="https://img.shields.io/badge/Download_Latest_Version_(APK)-GitHub_Releases-00B4D8?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest Version (APK)" height="46" />
+  </a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Platform-Android%207.0%2B-00E5FF?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
   <img src="https://img.shields.io/badge/Version-1.0.1%20%C2%B7%20TG%2013.2.2-0284C7?style=for-the-badge" alt="Version 1.0.1 · TG 13.2.2" />
   <a href="https://t.me/KronoGramSupport">
@@ -30,8 +36,52 @@
 
 ---
 
+## Screenshots
+
+<table align="center">
+  <tr>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/01_chat_list_liquid_glass.png" alt="Chat list with icon folder tabs and Liquid Glass" width="195" /><br />
+      <sub><strong>Chat List &amp; Liquid Glass</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/02_kronogram_settings.png" alt="KronoGram Settings and built-in updater" width="195" /><br />
+      <sub><strong>KronoGram Settings</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/03_appearance_liquid_glass.png" alt="Liquid Glass engine and Dynamic Monet Accent" width="195" /><br />
+      <sub><strong>Liquid Glass &amp; Monet</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/04_ai_assistant_summary.png" alt="In-chat AI Assistant summarizing unread messages" width="195" /><br />
+      <sub><strong>In-Chat AI Assistant</strong></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/05_theme_studio.png" alt="Theme Studio with live preview and HEX keys" width="195" /><br />
+      <sub><strong>Theme Studio</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/06_theme_studio_menu.png" alt="Theme Editor advanced tools and floating editor" width="195" /><br />
+      <sub><strong>Floating Editor &amp; .attheme</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/07_privacy_zero_telemetry.png" alt="Zero Telemetry and tracker blocking" width="195" /><br />
+      <sub><strong>Zero Telemetry</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/08_hidden_vault.png" alt="Locked Hidden Vault for chats and folders" width="195" /><br />
+      <sub><strong>Hidden Vault</strong></sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Table of Contents
 
+- [Screenshots](#screenshots)
 - [Privacy, Ghost Mode & Hidden Vault](#privacy-ghost-mode--hidden-vault)
 - [Zero Telemetry, Ad-Free & Privacy-Friendly Maps](#zero-telemetry-ad-free--privacy-friendly-maps)
 - [Design, Appearance & Customization](#design-appearance--customization)
