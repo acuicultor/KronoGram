@@ -1370,6 +1370,8 @@
     <string name="KronoPersistentDisabled">종료 방지 상주 서비스 비활성화됨</string>
     <string name="KronoBgTcp">백그라운드 TCP 연결</string>
     <string name="KronoBgTcpDesc">FCM이 실패하거나 비활성화된 경우 MTProto 소켓을 유지합니다</string>
+    <string name="KronoSmartBatteryOpt">스마트 배터리 최적화</string>
+    <string name="KronoSmartBatteryOptDesc">Android 절전 모드와 동기화하고, 발열이나 절전 시 Liquid Glass를 낮추며 자동 백업을 연기합니다</string>
     <string name="KronoNotifServiceInfo">화면이 꺼졌을 때 알림이 지연되거나 FCM을 끈 경우 «상주 서비스»를 켜세요. 시스템 종료를 막기 위해 무음 알림이 표시됩니다.</string>
     <string name="KronoDiagPlayServices">Google Play 서비스</string>
     <string name="KronoAvailable">사용 가능</string>

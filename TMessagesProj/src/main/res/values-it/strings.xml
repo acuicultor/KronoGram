@@ -1771,6 +1771,8 @@
     <string name="KronoPersistentDisabled">Servizio persistente anti-chiusura disattivato</string>
     <string name="KronoBgTcp">Connessione TCP in background</string>
     <string name="KronoBgTcpDesc">Mantiene attivo il socket MTProto se FCM fallisce o è disattivato</string>
+    <string name="KronoSmartBatteryOpt">Ottimizzazione intelligente della batteria</string>
+    <string name="KronoSmartBatteryOptDesc">Si sincronizza con il risparmio energetico Android, riduce Liquid Glass con calore o basso consumo e rimanda i backup automatici</string>
     <string name="KronoNotifServiceInfo">Attiva «Servizio persistente» se noti ritardi a schermo spento o hai disattivato Google Push (FCM). Mostra una notifica silenziosa per impedire la chiusura dell\'app.</string>
     <string name="KronoDiagPlayServices">Google Play Services</string>
     <string name="KronoAvailable">Disponibili</string>

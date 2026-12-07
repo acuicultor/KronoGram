@@ -7,6 +7,7 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.os.BatteryManager;
 import android.os.Build;
+import android.os.PowerManager;
 import android.os.SystemClock;
 
 import androidx.annotation.RequiresApi;
@@ -109,7 +110,9 @@ public class LiteMode {
             loadPreference();
         }
         if (!ignorePowerSaving) {
-            if (powerSaverLevel > 0 && isBatteryLow(getBatteryLevel())) {
+            final boolean batteryLow = powerSaverLevel > 0 && isBatteryLow(getBatteryLevel());
+            final boolean systemPowerSaver = isSmartBatteryPowerSavingActive();
+            if (batteryLow || systemPowerSaver) {
                 if (!lastPowerSaverApplied) {
                     onPowerSaverApplied(lastPowerSaverApplied = true);
                 }
@@ -127,13 +130,42 @@ public class LiteMode {
     private static volatile int lastBatteryLevel = -1;
     private static volatile long lastBatteryLevelChecked;
     private static volatile boolean batteryLevelQueryRunning;
+    private static volatile boolean batteryReceiverRegistered;
+    private static volatile boolean systemPowerSaveMode;
+    private static volatile boolean thermalThrottlingActive;
+
+    public static boolean isSystemPowerSaveMode() {
+        return systemPowerSaveMode;
+    }
+
+    public static boolean isThermalThrottlingActive() {
+        return thermalThrottlingActive;
+    }
+
+    public static boolean isSmartBatteryPowerSavingActive() {
+        return KronoConfig.isSmartBatteryOptimization() && systemPowerSaveMode;
+    }
+
+    public static boolean shouldDowngradeLiquidGlassForPowerOrThermal() {
+        return KronoConfig.isSmartBatteryOptimization() && (systemPowerSaveMode || thermalThrottlingActive);
+    }
+
+    public static void onSmartBatterySettingChanged() {
+        AndroidUtilities.runOnUIThread(() -> {
+            getValue(false);
+            GlassEngine.refreshFromSettings();
+        });
+    }
 
     private static boolean isBatteryLow(int batteryLevel) {
         return powerSaverLevel >= 100 || batteryLevel >= 0 && batteryLevel <= powerSaverLevel;
     }
 
-    // returns the cached level (-1 if unknown); BatteryReceiver is the main source, BatteryManager is only queried in background
+    // returns the cached level (-1 if unknown); BatteryReceiver is the main source, BatteryManager is only queried as fallback
     public static int getBatteryLevel() {
+        if (batteryReceiverRegistered && lastBatteryLevel >= 0) {
+            return lastBatteryLevel;
+        }
         final long time = SystemClock.elapsedRealtime();
         if (!batteryLevelQueryRunning && (lastBatteryLevelChecked == 0 || time - lastBatteryLevelChecked > BATTERY_LEVEL_QUERY_INTERVAL)) {
             batteryLevelQueryRunning = true;
@@ -181,13 +213,72 @@ public class LiteMode {
         }
     }
 
+    private static void onPowerSaveModeChanged(Context context) {
+        if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) {
+            return;
+        }
+        try {
+            PowerManager powerManager = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+            if (powerManager == null) {
+                return;
+            }
+            final boolean powerSave = powerManager.isPowerSaveMode();
+            if (systemPowerSaveMode != powerSave) {
+                systemPowerSaveMode = powerSave;
+                AndroidUtilities.runOnUIThread(() -> {
+                    getValue(false);
+                    GlassEngine.refreshFromSettings();
+                });
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    private static void onThermalStatusChanged(int status) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            return;
+        }
+        final boolean throttling = status >= PowerManager.THERMAL_STATUS_MODERATE;
+        if (thermalThrottlingActive != throttling) {
+            thermalThrottlingActive = throttling;
+            AndroidUtilities.runOnUIThread(GlassEngine::refreshFromSettings);
+        }
+    }
+
     public static void registerBatteryReceiver() {
+        final Context context = ApplicationLoader.applicationContext;
+        if (context == null) {
+            return;
+        }
         try {
             // ACTION_BATTERY_CHANGED is sticky, the current state is returned right away
-            final Intent intent = ApplicationLoader.applicationContext.registerReceiver(new BatteryReceiver(), new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            final Intent intent = context.registerReceiver(new BatteryReceiver(), new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            batteryReceiverRegistered = true;
             onBatteryChanged(intent);
         } catch (Throwable e) {
             FileLog.e(e);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            try {
+                PowerManager powerManager = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+                if (powerManager != null) {
+                    systemPowerSaveMode = powerManager.isPowerSaveMode();
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        thermalThrottlingActive = powerManager.getCurrentThermalStatus() >= PowerManager.THERMAL_STATUS_MODERATE;
+                        powerManager.addThermalStatusListener(LiteMode::onThermalStatusChanged);
+                    }
+                }
+                context.registerReceiver(new PowerSaveReceiver(), new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
+                if (systemPowerSaveMode || thermalThrottlingActive) {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        getValue(false);
+                        GlassEngine.refreshFromSettings();
+                    });
+                }
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
         }
     }
 
@@ -208,6 +299,9 @@ public class LiteMode {
         if (flag == FLAG_CHAT_FORUM_TWOCOLUMN && AndroidUtilities.isTablet()) {
             // always enabled for tablets
             return true;
+        }
+        if (flag == FLAG_LIQUID_GLASS && shouldDowngradeLiquidGlassForPowerOrThermal()) {
+            return false;
         }
         return (getValue() & preprocessFlag(flag)) > 0;
     }
@@ -444,6 +538,13 @@ public class LiteMode {
         @Override
         public void onReceive(Context context, Intent intent) {
             onBatteryChanged(intent);
+        }
+    }
+
+    private static class PowerSaveReceiver extends BroadcastReceiver {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            onPowerSaveModeChanged(context);
         }
     }
 }

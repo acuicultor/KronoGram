@@ -245,6 +245,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int notifServiceHeaderRow = -1;
     private int persistentForegroundServiceRow = -1;
     private int backgroundPushConnectionRow = -1;
+    private int smartBatteryOptimizationRow = -1;
     private int notifServiceInfoRow = -1;
     private int notifDividerRow = -1;
     private int diagHeaderRow = -1;
@@ -485,6 +486,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             // Notifications & Diagnostics section
             case "persistentForegroundServiceRow": return persistentForegroundServiceRow;
             case "backgroundPushConnectionRow": return backgroundPushConnectionRow;
+            case "smartBatteryOptimizationRow": return smartBatteryOptimizationRow;
             case "diagPlayServicesRow": return diagPlayServicesRow;
             case "diagFcmStatusRow": return diagFcmStatusRow;
             case "diagFcmTokenRow": return diagFcmTokenRow;
@@ -721,6 +723,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         notifServiceHeaderRow = -1;
         persistentForegroundServiceRow = -1;
         backgroundPushConnectionRow = -1;
+        smartBatteryOptimizationRow = -1;
         notifServiceInfoRow = -1;
         notifDividerRow = -1;
         diagHeaderRow = -1;
@@ -882,6 +885,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             notifServiceHeaderRow = rowCount++;
             persistentForegroundServiceRow = rowCount++;
             backgroundPushConnectionRow = rowCount++;
+            smartBatteryOptimizationRow = rowCount++;
             notifServiceInfoRow = rowCount++;
             notifDividerRow = rowCount++;
             diagHeaderRow = rowCount++;
@@ -1609,6 +1613,12 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                         ConnectionsManager.getInstance(a).setPushConnectionEnabled(next || KronoConfig.isPersistentForegroundService() || KronoConfig.isDisableFirebasePush());
                     }
                 }
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(next);
+                }
+            } else if (position == smartBatteryOptimizationRow) {
+                boolean next = !KronoConfig.isSmartBatteryOptimization();
+                KronoConfig.setSmartBatteryOptimization(next);
                 if (view instanceof TextCheckCell) {
                     ((TextCheckCell) view).setChecked(next);
                 }
@@ -3040,6 +3050,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == keepOriginalFilenameRow || position == freeVoiceTranscriptionRow || position == freeChatTranslationRow ||
                        position == aiAssistantEnabledRow || position == aiBlockPrivateChatsRow || position == aiAnonymizeSendersRow ||
                        position == persistentForegroundServiceRow || position == backgroundPushConnectionRow ||
+                       position == smartBatteryOptimizationRow ||
                        position == monetCustomAccentRow ||
                        position == glassSettingsBarRow || position == glassSearchBarsRow ||
                        position == glassBottomBarRow || position == glassChatBarsRow ||
@@ -3282,8 +3293,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 } else if (position == backgroundPushConnectionRow) {
                     boolean persistent = KronoConfig.isPersistentForegroundService();
                     boolean bgConn = persistent || MessagesController.getGlobalNotificationsSettings().getBoolean("pushConnection", false);
-                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoBgTcp), LocaleController.getString(R.string.KronoBgTcpDesc), bgConn, true, false);
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoBgTcp), LocaleController.getString(R.string.KronoBgTcpDesc), bgConn, true, true);
                     checkCell.setEnabled(!persistent, null);
+                } else if (position == smartBatteryOptimizationRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoSmartBatteryOpt), LocaleController.getString(R.string.KronoSmartBatteryOptDesc), KronoConfig.isSmartBatteryOptimization(), true, false);
                 } else if (position == monetCustomAccentRow) {
                     checkCell.setTextAndValueAndCheck(
                             LocaleController.getString(R.string.KronoMonetCustomAccent),

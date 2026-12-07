@@ -233,6 +233,8 @@
     <string name="KronoPersistentDisabled">Kapanma önleyici servis devre dışı bırakıldı</string>
     <string name="KronoBgTcp">Arka plan TCP bağlantısı</string>
     <string name="KronoBgTcpDesc">FCM başarısızsa veya kapalıysa MTProto bağlantısını canlı tutar</string>
+    <string name="KronoSmartBatteryOpt">Akıllı pil optimizasyonu</string>
+    <string name="KronoSmartBatteryOptDesc">Android Pil Tasarrufu ile eşleşir, ısınma veya güç tasarrufunda Liquid Glass efektini azaltır ve otomatik yedeklemeleri erteler</string>
     <string name="KronoNotifServiceInfo">Ekran kapalıyken gecikme yaşıyorsanız veya FCM kapalıysa «Kalıcı servis»i açın. Sistemin uygulamayı kapatmasını önlemek için sessiz bir bildirim gösterir.</string>
     <string name="KronoDiagPlayServices">Google Play Hizmetleri</string>
     <string name="KronoAvailable">Kullanılabilir</string>

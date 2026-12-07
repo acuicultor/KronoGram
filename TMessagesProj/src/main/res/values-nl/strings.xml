@@ -1318,6 +1318,8 @@
     <string name="KronoPersistentDisabled">Blijvende anti-sluitservice uitgeschakeld</string>
     <string name="KronoBgTcp">Achtergrond TCP-verbinding</string>
     <string name="KronoBgTcpDesc">Houdt de MTProto-verbinding actief als FCM mislukt of uit staat</string>
+    <string name="KronoSmartBatteryOpt">Slimme batterijoptimalisatie</string>
+    <string name="KronoSmartBatteryOptDesc">Synchroniseert met Android-batterijbesparing, verlaagt Liquid Glass bij warmte of spaarstand en stelt automatische back-ups uit</string>
     <string name="KronoNotifServiceInfo">Schakel «Blijvende service» in bij vertraging met scherm uit of zonder FCM. Een stille melding voorkomt dat het systeem de app sluit.</string>
     <string name="KronoDiagPlayServices">Google Play-services</string>
     <string name="KronoAvailable">Beschikbaar</string>

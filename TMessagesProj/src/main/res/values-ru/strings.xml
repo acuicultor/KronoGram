@@ -497,6 +497,8 @@
     <string name="KronoPersistentDisabled">Постоянный сервис анти-закрытия отключён</string>
     <string name="KronoBgTcp">Фоновое TCP-соединение</string>
     <string name="KronoBgTcpDesc">Поддерживает MTProto-сокет активным при сбое или отключении FCM</string>
+    <string name="KronoSmartBatteryOpt">Умная оптимизация батареи</string>
+    <string name="KronoSmartBatteryOptDesc">Синхронизируется с энергосбережением Android, снижает нагрузку Liquid Glass при нагреве или экономии заряда и откладывает автокопии</string>
     <string name="KronoNotifServiceInfo">Включите «Постоянный сервис», если замечаете задержки при выключенном экране или отключили Google Push (FCM). Тихое уведомление не даст системе закрыть приложение.</string>
     <string name="KronoDiagPlayServices">Сервисы Google Play</string>
     <string name="KronoAvailable">Доступны</string>

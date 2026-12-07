@@ -13,6 +13,7 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager.widget.ViewPager;
 
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.KronoConfig;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.postdrawcompat.OnPostDrawListener;
@@ -316,9 +317,13 @@ public class GlassEngine {
             flags |= FLAG_INVALIDATED_THEMED;
         }
 
-        for (RecyclerListView recyclerListView : recyclerListViews) {
-            if (recyclerListView.isAnimating()) {
-                otherGenerationId++;
+        if (!ApplicationLoader.mainInterfacePaused
+                && !viewPositionStates.isEmpty()
+                && (glassSettings == null || glassSettings.isBlurEnabled || !externalCapturePosition.isEmpty())) {
+            for (RecyclerListView recyclerListView : recyclerListViews) {
+                if (recyclerListView.isAnimating()) {
+                    otherGenerationId++;
+                }
             }
         }
 
@@ -362,6 +367,9 @@ public class GlassEngine {
     }
 
     private void onPostDraw() {
+        if (onDrawUpdateFlags == 0 && (ApplicationLoader.mainInterfacePaused || (viewPositionStates.isEmpty() && externalCapturePosition.isEmpty()))) {
+            return;
+        }
         Trace.beginSection("G.CheckPositions");
         hasInvalidatedDrawables = false;
         final boolean hasInvalidatedPositionsOrVisibility = checkDrawablePositionsIfNeeded();
@@ -697,7 +705,10 @@ public class GlassEngine {
 
     private static void checkGlassSettings() {
         final boolean isBlurEnabled = !KronoConfig.isGlassOff() && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
-        final boolean isLiquidGlassEnabled = isBlurEnabled && (KronoConfig.isLiquidGlassSelected() || LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS));
+        final boolean isLiquidGlassEnabled = isBlurEnabled
+            && !LiteMode.shouldDowngradeLiquidGlassForPowerOrThermal()
+            && KronoConfig.isLiquidGlassSelected()
+            && LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
         final int togglesMask = KronoConfig.getGlassTogglesMask();
 
         final boolean glassSettingsInvalidated = glassSettings == null

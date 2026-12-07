@@ -233,6 +233,8 @@
     <string name="KronoPersistentDisabled">終了防止常駐サービスを無効にしました</string>
     <string name="KronoBgTcp">バックグラウンドTCP接続</string>
     <string name="KronoBgTcpDesc">FCMが失敗または無効の場合にMTProtoソケットを維持します</string>
+    <string name="KronoSmartBatteryOpt">スマートバッテリー最適化</string>
+    <string name="KronoSmartBatteryOptDesc">Androidのバッテリーセーバーと連動し、発熱時や省電力時にLiquid Glassを抑え、自動バックアップを延期します</string>
     <string name="KronoNotifServiceInfo">画面オフ時の遅延がある場合やFCMを無効にした場合は「常駐サービス」を有効にしてください。低優先度のサイレント通知で終了を防ぎます。</string>
     <string name="KronoDiagPlayServices">Google Play 開発者サービス</string>
     <string name="KronoAvailable">利用可能</string>

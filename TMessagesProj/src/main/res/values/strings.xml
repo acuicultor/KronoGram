@@ -11922,6 +11922,8 @@
     <string name="KronoPersistentDisabled">Anti-kill persistent service disabled</string>
     <string name="KronoBgTcp">Background TCP connection</string>
     <string name="KronoBgTcpDesc">Keeps the MTProto socket alive if FCM fails or is disabled</string>
+    <string name="KronoSmartBatteryOpt">Smart battery optimization</string>
+    <string name="KronoSmartBatteryOptDesc">Syncs with Android Battery Saver, lowers Liquid Glass under heat or power saving, and defers auto-backups on low power</string>
     <string name="KronoNotifServiceInfo">Enable \"Persistent service\" if you notice delays when the screen is off or if you disabled Google Push (FCM). It shows a silent low-priority notification to prevent the OS from killing the app.</string>
     <string name="KronoDiagPlayServices">Google Play Services</string>
     <string name="KronoAvailable">Available</string>

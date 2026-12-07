@@ -89,6 +89,11 @@ public class NotificationsService extends Service {
             }
             if (KronoConfig.isPersistentForegroundService() || KronoConfig.isDisableFirebasePush()) {
                 KeepAliveJob.startJob();
+                return START_STICKY;
+            }
+            if (!ApplicationLoader.shouldKeepPushServiceRunning()) {
+                stopSelf(startId);
+                return START_NOT_STICKY;
             }
         }
         return START_STICKY;
@@ -234,10 +239,7 @@ public class NotificationsService extends Service {
     }
 
     private void sendRestartBroadcastIfEnabled() {
-        SharedPreferences preferences = MessagesController.getGlobalNotificationsSettings();
-        if (preferences.getBoolean("pushService", true)
-                || KronoConfig.isPersistentForegroundService()
-                || KronoConfig.isDisableFirebasePush()) {
+        if (ApplicationLoader.shouldKeepPushServiceRunning()) {
             try {
                 Intent intent = new Intent("org.telegram.start");
                 intent.setPackage(getPackageName());

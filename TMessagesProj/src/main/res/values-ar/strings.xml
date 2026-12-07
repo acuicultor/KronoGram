@@ -1477,6 +1477,8 @@
     <string name="KronoPersistentDisabled">تم تعطيل خدمة منع الإغلاق الدائمة</string>
     <string name="KronoBgTcp">اتصال TCP في الخلفية</string>
     <string name="KronoBgTcpDesc">يبقي اتصال MTProto نشطاً إذا فشل FCM أو تم تعطيله</string>
+    <string name="KronoSmartBatteryOpt">تحسين البطارية الذكي</string>
+    <string name="KronoSmartBatteryOptDesc">يتزامن مع موفر البطارية في أندرويد، ويخفف Liquid Glass عند ارتفاع الحرارة أو توفير الطاقة، ويؤجل النسخ الاحتياطي التلقائي</string>
     <string name="KronoNotifServiceInfo">فعّل «الخدمة الدائمة» إذا لاحظت تأخراً عند إغلاق الشاشة أو عطّلت Google Push (FCM). ستعرض إشعاراً صامتاً لمنع النظام من إغلاق التطبيق.</string>
     <string name="KronoDiagPlayServices">خدمات Google Play</string>
     <string name="KronoAvailable">متوفرة</string>
