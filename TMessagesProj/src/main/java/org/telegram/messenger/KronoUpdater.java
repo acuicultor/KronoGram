@@ -7,10 +7,14 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.content.pm.SigningInfo;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.StyleSpan;
 
 import androidx.core.content.FileProvider;
 
@@ -30,10 +34,14 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Privacy-respecting GitHub Releases updater for KronoGram.
@@ -49,6 +57,8 @@ public final class KronoUpdater {
     private static final int MAX_REDIRECTS = 5;
     private static final long MAX_APK_BYTES = 250L * 1024L * 1024L;
     private static final int MAX_RELEASE_JSON_CHARS = 512 * 1024;
+    private static final int MAX_CHANGELOG_CHARS = 2500;
+    private static final Pattern MARKDOWN_LINK_PATTERN = Pattern.compile("\\[([^\\]]+)]\\(([^)]+)\\)");
 
     private static final AtomicBoolean checking = new AtomicBoolean(false);
     private static final AtomicBoolean downloading = new AtomicBoolean(false);
@@ -421,16 +431,18 @@ public final class KronoUpdater {
         if (isActivityInvalid(activity)) {
             return;
         }
-        StringBuilder message = new StringBuilder();
+        SpannableStringBuilder message = new SpannableStringBuilder();
         message.append(LocaleController.formatString(R.string.KronoUpdaterNewVersionMsg, info.tagName, currentVersion));
         if (!TextUtils.isEmpty(info.body)) {
-            String notes = info.body.length() > 1400 ? (info.body.substring(0, 1400) + "…") : info.body;
-            message.append("\n\n").append(notes);
+            CharSequence formattedNotes = formatReleaseNotesForDialog(info.body);
+            if (!TextUtils.isEmpty(formattedNotes)) {
+                message.append("\n\n").append(formattedNotes);
+            }
         }
 
         AlertDialog.Builder builder = new AlertDialog.Builder(activity, fragment.getResourceProvider());
         builder.setTitle(LocaleController.getString(R.string.KronoUpdaterNewVersionTitle));
-        builder.setMessage(message.toString());
+        builder.setMessage(message);
         if (!TextUtils.isEmpty(info.apkDownloadUrl)) {
             builder.setPositiveButton(LocaleController.getString(R.string.KronoUpdaterDownloadInstall), (d, w) -> downloadAndInstallApk(fragment, info));
             builder.setNeutralButton(LocaleController.getString(R.string.KronoGitHub), (d, w) -> Browser.openUrl(activity, info.htmlUrl));
@@ -439,6 +451,257 @@ public final class KronoUpdater {
         }
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         fragment.showDialog(builder.create());
+    }
+
+    private static boolean isAppLanguageSpanish() {
+        try {
+            LocaleController lc = LocaleController.getInstance();
+            LocaleController.LocaleInfo info = lc.getCurrentLocaleInfo();
+            if (info != null) {
+                boolean hasExplicitCode = !TextUtils.isEmpty(info.shortName) || !TextUtils.isEmpty(info.baseLangCode);
+                if (hasExplicitCode) {
+                    return isSpanishLangCode(info.shortName) || isSpanishLangCode(info.baseLangCode);
+                }
+            }
+            Locale current = lc.getCurrentLocale();
+            if (current != null) {
+                return isSpanishLangCode(current.getLanguage());
+            }
+        } catch (Throwable ignore) {
+        }
+        return isSpanishLangCode(Locale.getDefault().getLanguage());
+    }
+
+    private static boolean isSpanishLangCode(String code) {
+        if (TextUtils.isEmpty(code)) {
+            return false;
+        }
+        String normalized = code.trim().toLowerCase(Locale.US);
+        return normalized.equals("es") || normalized.startsWith("es_") || normalized.startsWith("es-");
+    }
+
+    private static boolean isHorizontalRule(String trimmed) {
+        return trimmed.equals("---") || trimmed.equals("***") || trimmed.equals("___")
+                || trimmed.matches("^[-*_]{3,}$");
+    }
+
+    private static boolean isLanguageSwitcherLine(String trimmed) {
+        return trimmed.contains("🇪🇸") && (trimmed.contains("🇬🇧") || trimmed.contains("🇺🇸"));
+    }
+
+    private static boolean isSpanishSectionHeader(String headingText) {
+        String lower = headingText.toLowerCase(Locale.US);
+        return headingText.contains("🇪🇸")
+                || lower.contains("notas de lanzamiento")
+                || lower.contains("español");
+    }
+
+    private static boolean isEnglishSectionHeader(String headingText) {
+        String lower = headingText.toLowerCase(Locale.US);
+        return headingText.contains("🇬🇧")
+                || headingText.contains("🇺🇸")
+                || lower.contains("release notes")
+                || lower.contains("english")
+                || lower.contains("what's new");
+    }
+
+    private static boolean isDownloadsSectionHeader(String headingText) {
+        String lower = headingText.toLowerCase(Locale.US);
+        return lower.contains("descargas") || lower.contains("downloads");
+    }
+
+    private static String stripMarkdownHeadingPrefix(String trimmed) {
+        int i = 0;
+        while (i < trimmed.length() && trimmed.charAt(i) == '#') {
+            i++;
+        }
+        return trimmed.substring(i).trim();
+    }
+
+    private static List<String> extractLocalizedReleaseLines(String rawBody, boolean preferSpanish) {
+        String normalized = rawBody.replace("\r\n", "\n").replace('\r', '\n');
+        String[] allLines = normalized.split("\n", -1);
+
+        int spanishIdx = -1;
+        int englishIdx = -1;
+        for (int i = 0; i < allLines.length; i++) {
+            String trimmed = allLines[i].trim();
+            if (trimmed.startsWith("## ") && !trimmed.startsWith("### ")) {
+                String heading = stripMarkdownHeadingPrefix(trimmed);
+                if (spanishIdx < 0 && isSpanishSectionHeader(heading)) {
+                    spanishIdx = i;
+                } else if (englishIdx < 0 && isEnglishSectionHeader(heading)) {
+                    englishIdx = i;
+                }
+            }
+        }
+
+        List<String> selected = new ArrayList<>();
+        int targetIdx = preferSpanish
+                ? (spanishIdx >= 0 ? spanishIdx : englishIdx)
+                : (englishIdx >= 0 ? englishIdx : spanishIdx);
+
+        if (targetIdx >= 0) {
+            for (int i = targetIdx + 1; i < allLines.length; i++) {
+                String trimmed = allLines[i].trim();
+                if (trimmed.startsWith("## ") && !trimmed.startsWith("### ")) {
+                    break;
+                }
+                selected.add(allLines[i]);
+            }
+        } else {
+            boolean skippedTopTitle = false;
+            for (String line : allLines) {
+                String trimmed = line.trim();
+                if (!skippedTopTitle && trimmed.startsWith("# ") && !trimmed.startsWith("## ")) {
+                    skippedTopTitle = true;
+                    continue;
+                }
+                if (isLanguageSwitcherLine(trimmed)) {
+                    continue;
+                }
+                selected.add(line);
+            }
+        }
+
+        // Strip redundant Downloads (APK) subsection (dialog already has direct Download & install button)
+        List<String> filtered = new ArrayList<>();
+        boolean skippingDownloads = false;
+        for (String line : selected) {
+            String trimmed = line.trim();
+            if (trimmed.startsWith("#")) {
+                String heading = stripMarkdownHeadingPrefix(trimmed);
+                if (isDownloadsSectionHeader(heading)) {
+                    skippingDownloads = true;
+                    continue;
+                } else if (skippingDownloads) {
+                    skippingDownloads = false;
+                }
+            }
+            if (!skippingDownloads) {
+                filtered.add(line);
+            }
+        }
+
+        // Trim leading and trailing blank lines / horizontal rules
+        while (!filtered.isEmpty()) {
+            String first = filtered.get(0).trim();
+            if (first.isEmpty() || isHorizontalRule(first) || isLanguageSwitcherLine(first)) {
+                filtered.remove(0);
+            } else {
+                break;
+            }
+        }
+        while (!filtered.isEmpty()) {
+            String last = filtered.get(filtered.size() - 1).trim();
+            if (last.isEmpty() || isHorizontalRule(last)) {
+                filtered.remove(filtered.size() - 1);
+            } else {
+                break;
+            }
+        }
+        return filtered;
+    }
+
+    private static CharSequence formatReleaseNotesForDialog(String rawBody) {
+        if (TextUtils.isEmpty(rawBody)) {
+            return "";
+        }
+        List<String> lines = extractLocalizedReleaseLines(rawBody, isAppLanguageSpanish());
+        SpannableStringBuilder out = new SpannableStringBuilder();
+        boolean lastWasBlank = true;
+
+        for (String line : lines) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty() || isHorizontalRule(trimmed) || isLanguageSwitcherLine(trimmed)) {
+                if (!lastWasBlank && out.length() > 0) {
+                    out.append('\n');
+                    lastWasBlank = true;
+                }
+                continue;
+            }
+
+            if (out.length() > 0) {
+                out.append('\n');
+            }
+
+            if (trimmed.startsWith("#")) {
+                String heading = stripMarkdownHeadingPrefix(trimmed).replace("`", "");
+                int start = out.length();
+                appendInlineMarkdown(out, heading);
+                if (out.length() > start) {
+                    out.setSpan(new StyleSpan(Typeface.BOLD), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+            } else if (trimmed.startsWith("* ") || trimmed.startsWith("- ")) {
+                out.append("• ");
+                appendInlineMarkdown(out, trimmed.substring(2).trim());
+            } else {
+                appendInlineMarkdown(out, trimmed);
+            }
+            lastWasBlank = false;
+        }
+
+        // Trim trailing whitespace/newlines
+        while (out.length() > 0 && Character.isWhitespace(out.charAt(out.length() - 1))) {
+            out.delete(out.length() - 1, out.length());
+        }
+
+        if (out.length() > MAX_CHANGELOG_CHARS) {
+            int cut = MAX_CHANGELOG_CHARS;
+            int lastNewline = out.toString().lastIndexOf('\n', MAX_CHANGELOG_CHARS);
+            if (lastNewline > MAX_CHANGELOG_CHARS - 200) {
+                cut = lastNewline;
+            } else {
+                int lastSpace = out.toString().lastIndexOf(' ', MAX_CHANGELOG_CHARS);
+                if (lastSpace > MAX_CHANGELOG_CHARS - 80) {
+                    cut = lastSpace;
+                }
+            }
+            out.delete(cut, out.length());
+            while (out.length() > 0 && Character.isWhitespace(out.charAt(out.length() - 1))) {
+                out.delete(out.length() - 1, out.length());
+            }
+            out.append("…");
+        }
+        return out;
+    }
+
+    private static void appendInlineMarkdown(SpannableStringBuilder out, String text) {
+        if (TextUtils.isEmpty(text)) {
+            return;
+        }
+        // Convert Markdown links [label](url) -> label
+        Matcher linkMatcher = MARKDOWN_LINK_PATTERN.matcher(text);
+        String cleaned = linkMatcher.replaceAll("$1");
+        // Strip inline code backticks cleanly
+        cleaned = cleaned.replace("`", "");
+
+        int len = cleaned.length();
+        int i = 0;
+        while (i < len) {
+            if (i + 1 < len && cleaned.charAt(i) == '*' && cleaned.charAt(i + 1) == '*') {
+                int end = cleaned.indexOf("**", i + 2);
+                if (end > i + 2) {
+                    int spanStart = out.length();
+                    out.append(cleaned, i + 2, end);
+                    out.setSpan(new StyleSpan(Typeface.BOLD), spanStart, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    i = end + 2;
+                    continue;
+                }
+            }
+            if (cleaned.charAt(i) == '*' && i + 1 < len && cleaned.charAt(i + 1) != ' ' && cleaned.charAt(i + 1) != '*') {
+                int end = cleaned.indexOf('*', i + 1);
+                if (end > i + 1 && cleaned.charAt(end - 1) != ' ') {
+                    int spanStart = out.length();
+                    out.append(cleaned, i + 1, end);
+                    out.setSpan(new StyleSpan(Typeface.ITALIC), spanStart, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    i = end + 1;
+                    continue;
+                }
+            }
+            out.append(cleaned.charAt(i));
+            i++;
+        }
     }
 
     private static void downloadAndInstallApk(BaseFragment fragment, ReleaseInfo info) {
