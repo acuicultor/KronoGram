@@ -20,7 +20,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Android%207.0%2B-00E5FF?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Version-1.0.1%20%C2%B7%20TG%2013.2.2-0284C7?style=for-the-badge" alt="Version 1.0.1 · TG 13.2.2" />
+  <img src="https://img.shields.io/badge/Version-1.0.2%20%C2%B7%20TG%2013.2.2-0284C7?style=for-the-badge" alt="Version 1.0.2 · TG 13.2.2" />
   <a href="https://t.me/KronoGramSupport">
     <img src="https://img.shields.io/badge/Telegram%20Support-%40KronoGramSupport-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram Support Group" />
   </a>
