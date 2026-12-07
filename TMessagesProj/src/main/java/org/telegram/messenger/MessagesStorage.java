@@ -3919,7 +3919,7 @@ public class MessagesStorage extends BaseController {
                     java.util.Iterator<HashMap.Entry<Long, TLRPC.InputPeer>> it = dialogsToLoadMap.entrySet().iterator();
                     while (it.hasNext()) {
                         long did = it.next().getKey();
-                        if (messagesController.isFilterPeerTemporarilyUnresolvable(did)) {
+                        if (messagesController.isFilterPeerTemporarilyUnresolvable(did) || messagesController.isFilterDialogTemporarilyEmpty(did)) {
                             it.remove();
                             skippedUnresolvable++;
                         }
