@@ -20,6 +20,7 @@ import org.telegram.messenger.FlagSecureReason;
 import org.telegram.messenger.FolderIconHelper;
 import org.telegram.messenger.KronoConfig;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
@@ -58,6 +59,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
     private ListAdapter listAdapter;
     private FlagSecureReason flagSecure;
     private boolean authPromptInFlight = false;
+    private final HashSet<Long> purgedPhantomDialogIds = new HashSet<>();
 
     private final ArrayList<RowItem> items = new ArrayList<>();
 
@@ -412,6 +414,29 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
         finishFragment();
     }
 
+    private boolean isPhantomEmptyVaultDialog(MessagesController mc, TLRPC.Dialog d) {
+        if (d == null) {
+            return true;
+        }
+        ArrayList<MessageObject> msgs = mc.dialogMessage.get(d.id);
+        boolean hasMsg = msgs != null && !msgs.isEmpty();
+        boolean hasLocalDraft = getMediaDataController().getDraft(d.id, 0) != null;
+        return MessagesController.isPhantomEmptyDialog(d, hasMsg, hasLocalDraft);
+    }
+
+    private void schedulePhantomDialogPurge(MessagesController mc, ArrayList<Long> phantomIds) {
+        if (phantomIds == null || phantomIds.isEmpty()) {
+            return;
+        }
+        AndroidUtilities.runOnUIThread(() -> {
+            for (int i = 0; i < phantomIds.size(); i++) {
+                long did = phantomIds.get(i);
+                mc.markFilterDialogEmpty(did);
+                mc.deleteDialog(did, 3);
+            }
+        });
+    }
+
     private void rebuildData() {
         items.clear();
         if (!KronoConfig.isHiddenVaultUnlocked()) {
@@ -419,6 +444,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
         }
         MessagesController mc = getMessagesController();
         ArrayList<TLRPC.Dialog> allDialogs = mc.getAllDialogs();
+        ArrayList<Long> phantomIdsToPurge = null;
 
         if (targetFilterId != 0) {
             MessagesController.DialogFilter filter = mc.dialogFiltersById.get(targetFilterId);
@@ -427,9 +453,19 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
                 for (int i = 0; i < allDialogs.size(); i++) {
                     TLRPC.Dialog d = allDialogs.get(i);
                     if (d != null && filter.includesDialog(getAccountInstance(), d.id)) {
+                        if (isPhantomEmptyVaultDialog(mc, d)) {
+                            if (purgedPhantomDialogIds.add(d.id)) {
+                                if (phantomIdsToPurge == null) {
+                                    phantomIdsToPurge = new ArrayList<>();
+                                }
+                                phantomIdsToPurge.add(d.id);
+                            }
+                            continue;
+                        }
                         matched.add(d);
                     }
                 }
+                schedulePhantomDialogPurge(mc, phantomIdsToPurge);
                 if (!matched.isEmpty()) {
                     items.add(new RowItem(TYPE_HEADER, filter.getDisplayName(), null, null, false));
                     for (int i = 0; i < matched.size(); i++) {
@@ -469,10 +505,20 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
             for (int i = 0; i < allDialogs.size(); i++) {
                 TLRPC.Dialog d = allDialogs.get(i);
                 if (d != null && directHiddenSet.contains(d.id)) {
+                    if (isPhantomEmptyVaultDialog(mc, d)) {
+                        if (purgedPhantomDialogIds.add(d.id)) {
+                            if (phantomIdsToPurge == null) {
+                                phantomIdsToPurge = new ArrayList<>();
+                            }
+                            phantomIdsToPurge.add(d.id);
+                        }
+                        continue;
+                    }
                     directHiddenDialogs.add(d);
                 }
             }
         }
+        schedulePhantomDialogPurge(mc, phantomIdsToPurge);
         if (!directHiddenDialogs.isEmpty()) {
             if (!hiddenFilters.isEmpty()) {
                 items.add(new RowItem(TYPE_SHADOW, null, null, null, false));

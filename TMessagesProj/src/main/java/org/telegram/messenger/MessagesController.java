@@ -2336,12 +2336,37 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
             } else if (response instanceof TLRPC.TL_messages_peerDialogs) {
                 TLRPC.TL_messages_peerDialogs peerDialogs = (TLRPC.TL_messages_peerDialogs) response;
-                FolderSyncLogger.logInfo(currentAccount, FolderSyncLogger.LAYER_NETWORK, "loadPeers_peerDialogs_response", "requested=" + (inputDialogsSnapshot != null ? inputDialogsSnapshot.size() : -1) + " returnedDialogs=" + peerDialogs.dialogs.size() + " returnedChats=" + peerDialogs.chats.size() + " returnedUsers=" + peerDialogs.users.size());
-                pinnedDialogs.dialogs.addAll(peerDialogs.dialogs);
+                HashSet<Long> peerMsgDialogIds = new HashSet<>();
+                for (int i = 0; i < peerDialogs.messages.size(); i++) {
+                    TLRPC.Message msg = peerDialogs.messages.get(i);
+                    if (msg != null) {
+                        long mdid = MessageObject.getDialogId(msg);
+                        if (mdid != 0) {
+                            peerMsgDialogIds.add(mdid);
+                        }
+                    }
+                }
+                int skippedPhantomEmpty = 0;
+                for (int i = 0; i < peerDialogs.dialogs.size(); i++) {
+                    TLRPC.Dialog d = peerDialogs.dialogs.get(i);
+                    if (d == null) {
+                        continue;
+                    }
+                    DialogObject.initDialog(d);
+                    boolean hasMsg = peerMsgDialogIds.contains(d.id);
+                    boolean hasLocalDraft = getMediaDataController().getDraft(d.id, 0) != null;
+                    if (isPhantomEmptyDialog(d, hasMsg, hasLocalDraft)) {
+                        markFilterDialogEmpty(d.id);
+                        skippedPhantomEmpty++;
+                        continue;
+                    }
+                    pinnedDialogs.dialogs.add(d);
+                    pinnedRemoteDialogs.dialogs.add(d);
+                }
+                FolderSyncLogger.logInfo(currentAccount, FolderSyncLogger.LAYER_NETWORK, "loadPeers_peerDialogs_response", "requested=" + (inputDialogsSnapshot != null ? inputDialogsSnapshot.size() : -1) + " returnedDialogs=" + peerDialogs.dialogs.size() + " skippedPhantomEmpty=" + skippedPhantomEmpty + " returnedChats=" + peerDialogs.chats.size() + " returnedUsers=" + peerDialogs.users.size());
                 pinnedDialogs.messages.addAll(peerDialogs.messages);
                 pinnedDialogs.users.addAll(peerDialogs.users);
                 pinnedDialogs.chats.addAll(peerDialogs.chats);
-                pinnedRemoteDialogs.dialogs.addAll(peerDialogs.dialogs);
                 pinnedRemoteDialogs.messages.addAll(peerDialogs.messages);
                 pinnedRemoteDialogs.users.addAll(peerDialogs.users);
                 pinnedRemoteDialogs.chats.addAll(peerDialogs.chats);
@@ -2382,7 +2407,7 @@ public class MessagesController extends BaseController implements NotificationCe
                         }
                     }
                     for (Long did : requestedDialogIds) {
-                        if (did != null && did != 0 && !resolvedDialogIds.contains(did)) {
+                        if (did != null && did != 0 && !resolvedDialogIds.contains(did) && !isFilterDialogTemporarilyEmpty(did)) {
                             markFilterPeerUnresolvable(did);
                             markedUnresolvable++;
                         }
@@ -2646,20 +2671,27 @@ public class MessagesController extends BaseController implements NotificationCe
                 if (promoDialogId != 0 && promoDialogId == d.id) {
                     promoDialog = d;
                 }
-                if (d.last_message_date == 0) {
-                    ArrayList<MessageObject> arrayList = new_dialogMessage.get(d.id);
-                    if (arrayList != null) {
-                        int maxDate = Integer.MIN_VALUE;
-                        for (int i = 0; i < arrayList.size(); ++i) {
-                            MessageObject msg = arrayList.get(i);
-                            if (msg != null && msg.messageOwner != null && maxDate < msg.messageOwner.date) {
-                                maxDate = msg.messageOwner.date;
-                            }
-                        }
-                        if (maxDate > Integer.MIN_VALUE) {
-                            d.last_message_date = maxDate;
+                ArrayList<MessageObject> dialogMsgs = new_dialogMessage.get(d.id);
+                if (d.last_message_date == 0 && dialogMsgs != null) {
+                    int maxDate = Integer.MIN_VALUE;
+                    for (int i = 0; i < dialogMsgs.size(); ++i) {
+                        MessageObject msg = dialogMsgs.get(i);
+                        if (msg != null && msg.messageOwner != null && maxDate < msg.messageOwner.date) {
+                            maxDate = msg.messageOwner.date;
                         }
                     }
+                    if (maxDate > Integer.MIN_VALUE) {
+                        d.last_message_date = maxDate;
+                    }
+                }
+                boolean hasDialogMsg = dialogMsgs != null && !dialogMsgs.isEmpty();
+                boolean hasLocalDraft = getMediaDataController().getDraft(d.id, 0) != null;
+                if (isPhantomEmptyDialog(d, hasDialogMsg, hasLocalDraft)) {
+                    markFilterDialogEmpty(d.id);
+                    if (pinnedRemoteDialogs != null && pinnedRemoteDialogs.dialogs != null) {
+                        pinnedRemoteDialogs.dialogs.remove(d);
+                    }
+                    continue;
                 }
                 if (DialogObject.isChannel(d)) {
                     TLRPC.Chat chat = chatsDict.get(-d.id);
@@ -2778,6 +2810,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     TLRPC.Dialog newDialog = new_dialogs_dict.valueAt(a);
                     TLRPC.Dialog currentDialog = dialogs_dict.get(key);
                     clearFilterPeerUnresolvable(key);
+                    clearFilterDialogEmpty(key);
 
                     if (pinnedRemoteDialogs != null && pinnedRemoteDialogs.dialogs.contains(newDialog)) {
                         if (newDialog.draft instanceof TLRPC.TL_draftMessage) {
@@ -3225,7 +3258,52 @@ public class MessagesController extends BaseController implements NotificationCe
     private boolean pendingFilterPeerRepair;
     private final HashSet<Long> checkedLocalFilterPeerIds = new HashSet<>();
     private final ConcurrentHashMap<Long, Long> unresolvableFilterPeerUntilMs = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, Long> emptyFilterDialogUntilMs = new ConcurrentHashMap<>();
     private final SparseArray<Long> lastEnsureFilterPeersCheckTime = new SparseArray<>();
+
+    public static boolean isPhantomEmptyDialog(TLRPC.Dialog d, boolean hasMessage, boolean hasLocalDraft) {
+        if (d == null || d.id == 0) {
+            return true;
+        }
+        if (DialogObject.isEncryptedDialog(d.id) || DialogObject.isFolderDialogId(d.id)) {
+            return false;
+        }
+        if (d.top_message > 0 || d.last_message_date > 0 || d.unread_count > 0 || d.unread_mark) {
+            return false;
+        }
+        if (hasMessage || hasLocalDraft || d.draft instanceof TLRPC.TL_draftMessage) {
+            return false;
+        }
+        return true;
+    }
+
+    public void markFilterDialogEmpty(long dialogId) {
+        if (dialogId == 0 || DialogObject.isEncryptedDialog(dialogId) || DialogObject.isFolderDialogId(dialogId)) {
+            return;
+        }
+        emptyFilterDialogUntilMs.put(dialogId, android.os.SystemClock.elapsedRealtime() + UNRESOLVABLE_FILTER_PEER_TTL_MS);
+    }
+
+    public void clearFilterDialogEmpty(long dialogId) {
+        if (dialogId != 0) {
+            emptyFilterDialogUntilMs.remove(dialogId);
+        }
+    }
+
+    public boolean isFilterDialogTemporarilyEmpty(long dialogId) {
+        if (dialogId == 0) {
+            return false;
+        }
+        Long until = emptyFilterDialogUntilMs.get(dialogId);
+        if (until == null) {
+            return false;
+        }
+        if (android.os.SystemClock.elapsedRealtime() >= until) {
+            emptyFilterDialogUntilMs.remove(dialogId, until);
+            return false;
+        }
+        return true;
+    }
 
     public void markFilterPeerUnresolvable(long dialogId) {
         if (dialogId == 0 || DialogObject.isEncryptedDialog(dialogId)) {
@@ -3256,7 +3334,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private boolean isFilterPeerMissingInRam(long did) {
-        if (did == 0 || DialogObject.isEncryptedDialog(did) || isFilterPeerTemporarilyUnresolvable(did)) {
+        if (did == 0 || DialogObject.isEncryptedDialog(did) || isFilterPeerTemporarilyUnresolvable(did) || isFilterDialogTemporarilyEmpty(did)) {
             return false;
         }
         if (dialogs_dict.get(did) == null) {
@@ -3339,6 +3417,12 @@ public class MessagesController extends BaseController implements NotificationCe
                                 continue;
                             }
                         }
+                        ArrayList<MessageObject> msgs = newDialogMessages.get(d.id);
+                        boolean hasLocalDraft = getMediaDataController().getDraft(d.id, 0) != null;
+                        if (isPhantomEmptyDialog(d, msgs != null && !msgs.isEmpty(), hasLocalDraft)) {
+                            markFilterDialogEmpty(d.id);
+                            continue;
+                        }
                         if (!d.pinned && KronoConfig.isLocallyPinned(currentAccount, d.id)) {
                             d.pinned = true;
                             if (d.pinnedNum <= 0) {
@@ -3346,8 +3430,8 @@ public class MessagesController extends BaseController implements NotificationCe
                             }
                         }
                         if (dialogs_dict.get(d.id) == null) {
+                            clearFilterDialogEmpty(d.id);
                             dialogs_dict.put(d.id, d);
-                            ArrayList<MessageObject> msgs = newDialogMessages.get(d.id);
                             if (msgs != null) {
                                 dialogMessage.put(d.id, msgs);
                                 for (int j = 0; j < msgs.size(); j++) {
@@ -11264,6 +11348,7 @@ public class MessagesController extends BaseController implements NotificationCe
             getMessagesStorage().deleteDialog(did, onlyHistory);
             TLRPC.Dialog dialog = dialogs_dict.get(did);
             if (onlyHistory == 0 || onlyHistory == 3) {
+                markFilterDialogEmpty(did);
                 getNotificationCenter().postNotificationName(NotificationCenter.dialogDeleted, did, 0);
                 getNotificationsController().deleteNotificationChannel(did, 0);
                 JoinCallAlert.processDeletedChat(currentAccount, did);
