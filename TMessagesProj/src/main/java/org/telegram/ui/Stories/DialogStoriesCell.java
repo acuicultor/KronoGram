@@ -1231,6 +1231,10 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         return currentState == EXPANDED_STATE;
     }
 
+    public boolean canScrollToFirst() {
+        return layoutManager != null && layoutManager.findFirstVisibleItemPosition() != 0;
+    }
+
     public boolean scrollToFirst() {
         if (layoutManager.findFirstVisibleItemPosition() != 0) {
             recyclerListView.smoothScrollToPosition(0);

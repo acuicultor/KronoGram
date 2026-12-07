@@ -50,6 +50,9 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.window.BackEvent;
+import android.window.OnBackAnimationCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -1681,9 +1684,154 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         }
     }
 
+    private boolean isCancelableFlag = true;
+    private Object predictiveBackCallback;
+    private boolean predictiveBackRegistered;
+    private boolean predictiveBackActive;
+    private int predictiveBackStartDimAlpha;
+    private AnimatorSet predictiveBackCancelAnimator;
+
+    @Override
+    public void setCancelable(boolean flag) {
+        isCancelableFlag = flag;
+        super.setCancelable(flag);
+    }
+
+    protected boolean canHandlePredictiveBack() {
+        return isCancelableFlag && !dismissed && canDismissWithSwipe() && !transitionFromRight
+                && (delegate == null || delegate.canDismiss())
+                && (simpleMenuOverlay == null || !simpleMenuOverlay.isOpened());
+    }
+
+    private void registerPredictiveBackCallback() {
+        if (Build.VERSION.SDK_INT < 34 || attachedFragment != null || predictiveBackRegistered) {
+            return;
+        }
+        try {
+            if (predictiveBackCallback == null) {
+                predictiveBackCallback = new OnBackAnimationCallback() {
+                    @Override
+                    public void onBackStarted(@NonNull BackEvent backEvent) {
+                        cancelPredictiveBackAnimator();
+                        predictiveBackActive = false;
+                        if (containerView != null && containerView.getVisibility() == View.VISIBLE
+                                && currentSheetAnimationType == 0 && canHandlePredictiveBack()) {
+                            predictiveBackActive = true;
+                            predictiveBackStartDimAlpha = backDrawable != null ? backDrawable.getAlpha() : 0;
+                        }
+                    }
+
+                    @Override
+                    public void onBackProgressed(@NonNull BackEvent backEvent) {
+                        if (!predictiveBackActive || dismissed || containerView == null) {
+                            return;
+                        }
+                        float eased = CubicBezierInterpolator.StandardDecelerate.getInterpolation(Utilities.clamp01(backEvent.getProgress()));
+                        float width = containerView.getWidth();
+                        float height = containerView.getHeight();
+                        if (width > 0 && height > 0) {
+                            float maxScaleXDelta = Math.min(dp(24) / width, 0.055f);
+                            float maxScaleYDelta = Math.min(dp(36) / height, 0.075f);
+                            containerView.setPivotX(width * 0.5f);
+                            containerView.setPivotY(height);
+                            containerView.setScaleX(1f - maxScaleXDelta * eased);
+                            containerView.setScaleY(1f - maxScaleYDelta * eased);
+                            if (dimBehind && backDrawable != null && predictiveBackStartDimAlpha > 0) {
+                                backDrawable.setAlpha(Math.round(predictiveBackStartDimAlpha * (1f - 0.25f * eased)));
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onBackCancelled() {
+                        restorePredictiveBackState(true);
+                    }
+
+                    @Override
+                    public void onBackInvoked() {
+                        boolean wasActive = predictiveBackActive;
+                        predictiveBackActive = false;
+                        onBackPressed();
+                        if (wasActive && !dismissed) {
+                            restorePredictiveBackState(true);
+                        }
+                    }
+                };
+            }
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                (OnBackAnimationCallback) predictiveBackCallback
+            );
+            predictiveBackRegistered = true;
+        } catch (Throwable ignore) {
+        }
+    }
+
+    private void unregisterPredictiveBackCallback() {
+        if (Build.VERSION.SDK_INT < 34 || !predictiveBackRegistered) {
+            return;
+        }
+        try {
+            if (predictiveBackCallback instanceof OnBackAnimationCallback) {
+                getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((OnBackAnimationCallback) predictiveBackCallback);
+            }
+        } catch (Throwable ignore) {
+        }
+        predictiveBackRegistered = false;
+        predictiveBackActive = false;
+        cancelPredictiveBackAnimator();
+    }
+
+    private void cancelPredictiveBackAnimator() {
+        if (predictiveBackCancelAnimator != null) {
+            predictiveBackCancelAnimator.cancel();
+            predictiveBackCancelAnimator = null;
+        }
+    }
+
+    private void restorePredictiveBackState(boolean animated) {
+        predictiveBackActive = false;
+        cancelPredictiveBackAnimator();
+        if (containerView == null) {
+            return;
+        }
+        if (!animated) {
+            containerView.setScaleX(1f);
+            containerView.setScaleY(1f);
+            return;
+        }
+        AnimatorSet set = new AnimatorSet();
+        ArrayList<Animator> animators = new ArrayList<>();
+        animators.add(ObjectAnimator.ofFloat(containerView, View.SCALE_X, 1f));
+        animators.add(ObjectAnimator.ofFloat(containerView, View.SCALE_Y, 1f));
+        if (dimBehind && backDrawable != null && predictiveBackStartDimAlpha > 0 && !dismissed) {
+            animators.add(ObjectAnimator.ofInt(backDrawable, AnimationProperties.COLOR_DRAWABLE_ALPHA, predictiveBackStartDimAlpha));
+        }
+        set.playTogether(animators);
+        set.setDuration(220);
+        set.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+        set.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (predictiveBackCancelAnimator == animation) {
+                    predictiveBackCancelAnimator = null;
+                }
+            }
+        });
+        predictiveBackCancelAnimator = set;
+        set.start();
+    }
+
     @Override
     protected void onStart() {
         super.onStart();
+        registerPredictiveBackCallback();
+    }
+
+    @Override
+    protected void onStop() {
+        unregisterPredictiveBackCallback();
+        super.onStop();
     }
 
     public void setUseLightStatusBar(boolean value) {
@@ -1913,6 +2061,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         if (dismissed) {
             return;
         }
+        restorePredictiveBackState(false);
         containerView.setVisibility(View.VISIBLE);
 
         if (!onCustomOpenAnimation()) {
@@ -2358,6 +2507,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     }
 
     public void dismissInternal() {
+        unregisterPredictiveBackCallback();
         if (attachedFragment != null) {
             attachedFragment.removeSheet(this);
             AndroidUtilities.removeFromParent(container);
