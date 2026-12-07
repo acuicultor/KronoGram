@@ -768,15 +768,20 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
                         if (AndroidUtilities.isTablet()) {
                             onBackPressed();
+                            scheduleBackCallbackStateUpdate();
                             return;
                         }
-                        if (!onBackPressed(true))
+                        if (!onBackPressed(true)) {
+                            scheduleBackCallbackStateUpdate();
                             return;
+                        }
                         if (actionBarLayout != null) {
                             actionBarLayout.onBackInvoked();
                         } else {
                             onBackPressed();
                         }
+                        scheduleBackCallbackStateUpdate();
+                        AndroidUtilities.runOnUIThread(LaunchActivity.this::updateOnBackInvokedCallbackRegistration, 320);
                     }
 
                     @Override
@@ -790,7 +795,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                         if (AndroidUtilities.isTablet()) return;
                         if (!onBackPressed(false)) return;
                         if (actionBarLayout != null) {
-                            boolean started = actionBarLayout.onBackStarted(backEvent.getTouchX(), backEvent.getTouchY());
+                            boolean fromLeft = backEvent.getSwipeEdge() == BackEvent.EDGE_LEFT;
+                            boolean started = actionBarLayout.onBackStarted(backEvent.getTouchX(), backEvent.getTouchY(), fromLeft);
                             if (started && !locked) {
                                 locker.lock();
                                 locked = true;
@@ -816,7 +822,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
                         if (AndroidUtilities.isTablet()) return;
                         if (actionBarLayout != null) {
-                            actionBarLayout.onBackProgress(fixedProgress);
+                            actionBarLayout.onBackProgress(fixedProgress, backEvent.getTouchY());
                         }
                     }
 
@@ -833,13 +839,11 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                         if (actionBarLayout != null) {
                             actionBarLayout.onBackCancelled();
                         }
+                        scheduleBackCallbackStateUpdate();
                     }
                 };
             }
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
-                (OnBackAnimationCallback) onBackAnimationCallback
-            );
+            updateOnBackInvokedCallbackRegistration();
         } else if (Build.VERSION.SDK_INT >= 33) {
             if (onBackInvokedCallback == null) {
                 onBackInvokedCallback = new OnBackInvokedCallback() {
@@ -847,22 +851,24 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     public void onBackInvoked() {
                         if (AndroidUtilities.isTablet()) {
                             onBackPressed();
+                            scheduleBackCallbackStateUpdate();
                             return;
                         }
-                        if (!onBackPressed(true))
+                        if (!onBackPressed(true)) {
+                            scheduleBackCallbackStateUpdate();
                             return;
+                        }
                         if (actionBarLayout != null) {
                             actionBarLayout.onBackInvoked();
                         } else {
                             onBackPressed();
                         }
+                        scheduleBackCallbackStateUpdate();
+                        AndroidUtilities.runOnUIThread(LaunchActivity.this::updateOnBackInvokedCallbackRegistration, 320);
                     }
                 };
             }
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
-                (OnBackInvokedCallback) onBackInvokedCallback
-            );
+            updateOnBackInvokedCallbackRegistration();
         }
 
         //if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -886,6 +892,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     private Object onBackAnimationCallback;
     private Object onBackInvokedCallback;
+    private boolean onBackCallbackRegistered;
+    private boolean backCallbackUpdateScheduled;
+    private final Runnable updateBackCallbackRunnable = () -> {
+        backCallbackUpdateScheduled = false;
+        updateOnBackInvokedCallbackRegistration();
+    };
 
     public static void showAttachMenuBot(LaunchActivity launchActivity, int currentAccount, TLRPC.TL_attachMenuBot attachMenuBot, String startApp, boolean sidemenu) {
         BaseFragment lastFragment = getLastFragment();
@@ -7418,14 +7430,22 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         } catch (Exception e) {
             FileLog.e(e);
         }
-        if (Build.VERSION.SDK_INT >= 34) {
-            if (onBackAnimationCallback instanceof OnBackAnimationCallback) {
-                getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((OnBackAnimationCallback) onBackAnimationCallback);
+        AndroidUtilities.cancelRunOnUIThread(updateBackCallbackRunnable);
+        backCallbackUpdateScheduled = false;
+        if (onBackCallbackRegistered) {
+            try {
+                if (Build.VERSION.SDK_INT >= 34) {
+                    if (onBackAnimationCallback instanceof OnBackAnimationCallback) {
+                        getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((OnBackAnimationCallback) onBackAnimationCallback);
+                    }
+                } else if (Build.VERSION.SDK_INT >= 33) {
+                    if (onBackInvokedCallback instanceof OnBackInvokedCallback) {
+                        getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((OnBackInvokedCallback) onBackInvokedCallback);
+                    }
+                }
+            } catch (Throwable ignore) {
             }
-        } else if (Build.VERSION.SDK_INT >= 33) {
-            if (onBackAnimationCallback instanceof OnBackInvokedCallback) {
-                getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((OnBackInvokedCallback) onBackInvokedCallback);
-            }
+            onBackCallbackRegistered = false;
         }
         Bulletin.removeDelegate(frameLayout);
         VideoAds.dropCache();
@@ -7531,6 +7551,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         org.telegram.messenger.KronoBackupManager.startSettingsObserver(autoBackupAccount);
         AndroidUtilities.runOnUIThread(() -> org.telegram.messenger.KronoBackupManager.maybeRunAutoBackup(autoBackupAccount), 8000);
         onPasscodeResume();
+        scheduleBackCallbackStateUpdate();
         if (passcodeDialog == null || passcodeDialog.passcodeView.getVisibility() != View.VISIBLE) {
             actionBarLayout.onResume();
             if (AndroidUtilities.isTablet()) {
@@ -8905,6 +8926,102 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             }
         } else {
             actionBarLayout.onBackPressed();
+        }
+        scheduleBackCallbackStateUpdate();
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        boolean handled = super.dispatchTouchEvent(ev);
+        if (Build.VERSION.SDK_INT >= 33 && ev != null) {
+            int action = ev.getActionMasked();
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                scheduleBackCallbackStateUpdate();
+            }
+        }
+        return handled;
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && Build.VERSION.SDK_INT >= 33) {
+            scheduleBackCallbackStateUpdate();
+        }
+    }
+
+    public void scheduleBackCallbackStateUpdate() {
+        if (Build.VERSION.SDK_INT < 33 || isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (!backCallbackUpdateScheduled) {
+            backCallbackUpdateScheduled = true;
+            AndroidUtilities.runOnUIThread(updateBackCallbackRunnable);
+        }
+    }
+
+    private boolean shouldInterceptSystemBack() {
+        if (!onBackPressed(false)) {
+            return true;
+        }
+        if (AndroidUtilities.isTablet()) {
+            if (layersActionBarLayout != null && layersActionBarLayout.getView().getVisibility() == View.VISIBLE && !layersActionBarLayout.getFragmentStack().isEmpty()) {
+                return true;
+            }
+            if (rightActionBarLayout != null && rightActionBarLayout.getView().getVisibility() == View.VISIBLE && !rightActionBarLayout.getFragmentStack().isEmpty()) {
+                return true;
+            }
+        }
+        if (actionBarLayout != null && !actionBarLayout.canExitAppOnBack()) {
+            return true;
+        }
+        return false;
+    }
+
+    public void updateOnBackInvokedCallbackRegistration() {
+        if (Build.VERSION.SDK_INT < 33 || isFinishing() || isDestroyed()) {
+            return;
+        }
+        boolean shouldRegister;
+        try {
+            shouldRegister = shouldInterceptSystemBack();
+        } catch (Throwable ignore) {
+            shouldRegister = true;
+        }
+        if (shouldRegister == onBackCallbackRegistered) {
+            return;
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= 34) {
+                if (onBackAnimationCallback instanceof OnBackAnimationCallback) {
+                    if (shouldRegister) {
+                        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                            OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                            (OnBackAnimationCallback) onBackAnimationCallback
+                        );
+                    } else {
+                        getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(
+                            (OnBackAnimationCallback) onBackAnimationCallback
+                        );
+                    }
+                    onBackCallbackRegistered = shouldRegister;
+                }
+            } else {
+                if (onBackInvokedCallback instanceof OnBackInvokedCallback) {
+                    if (shouldRegister) {
+                        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                            OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                            (OnBackInvokedCallback) onBackInvokedCallback
+                        );
+                    } else {
+                        getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(
+                            (OnBackInvokedCallback) onBackInvokedCallback
+                        );
+                    }
+                    onBackCallbackRegistered = shouldRegister;
+                }
+            }
+        } catch (Throwable ignore) {
         }
     }
 

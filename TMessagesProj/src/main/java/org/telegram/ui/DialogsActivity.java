@@ -7567,7 +7567,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         } else if (commentView != null && commentView.isPopupShowing()) {
             if (invoked) commentView.hidePopup(true);
             return false;
-        } else if (dialogStoriesCell.isFullExpanded() && dialogStoriesCell.scrollToFirst()) {
+        } else if (dialogStoriesCell != null && dialogStoriesCell.isFullExpanded() && dialogStoriesCell.canScrollToFirst()) {
+            if (invoked) {
+                dialogStoriesCell.scrollToFirst();
+            }
             return false;
         }
         return super.onBackPressed(invoked);
