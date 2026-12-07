@@ -6972,6 +6972,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         PipCoordinator.getInstance().onActivityPause(this);
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.stopAllHeavyOperations, 4096);
         ApplicationLoader.mainInterfacePaused = true;
+        AndroidUtilities.cancelRunOnUIThread(autoBackupRunnable);
+        org.telegram.messenger.KronoBackupManager.cancelPendingAutoBackup();
         int account = currentAccount;
         Utilities.stageQueue.postRunnable(() -> {
             ApplicationLoader.mainInterfacePausedStageQueue = true;
@@ -7430,6 +7432,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         } catch (Exception e) {
             FileLog.e(e);
         }
+        AndroidUtilities.cancelRunOnUIThread(autoBackupRunnable);
         AndroidUtilities.cancelRunOnUIThread(updateBackCallbackRunnable);
         backCallbackUpdateScheduled = false;
         if (onBackCallbackRegistered) {
@@ -7518,6 +7521,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     }
 
     View feedbackView;
+    private int pendingAutoBackupAccount = -1;
+    private final Runnable autoBackupRunnable = () -> {
+        if (isResumed && !ApplicationLoader.mainInterfacePaused && pendingAutoBackupAccount >= 0) {
+            org.telegram.messenger.KronoBackupManager.maybeRunAutoBackup(pendingAutoBackupAccount);
+        }
+    };
 
     @Override
     protected void onResume() {
@@ -7547,9 +7556,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         });
         checkFreeDiscSpace(0);
         MediaController.checkGallery();
-        final int autoBackupAccount = currentAccount;
-        org.telegram.messenger.KronoBackupManager.startSettingsObserver(autoBackupAccount);
-        AndroidUtilities.runOnUIThread(() -> org.telegram.messenger.KronoBackupManager.maybeRunAutoBackup(autoBackupAccount), 8000);
+        pendingAutoBackupAccount = currentAccount;
+        org.telegram.messenger.KronoBackupManager.startSettingsObserver(pendingAutoBackupAccount);
+        AndroidUtilities.cancelRunOnUIThread(autoBackupRunnable);
+        AndroidUtilities.runOnUIThread(autoBackupRunnable, 8000);
         onPasscodeResume();
         scheduleBackCallbackStateUpdate();
         if (passcodeDialog == null || passcodeDialog.passcodeView.getVisibility() != View.VISIBLE) {

@@ -15609,6 +15609,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
             list.add(kronoRowItem(f, 1090, R.string.KronoPersistentService, "persistentForegroundServiceRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram notifications doze xiaomi samsung huawei background"));
             list.add(kronoRowItem(f, 1091, R.string.KronoBgTcp, "backgroundPushConnectionRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram notifications tcp socket mtproto fcm"));
+            list.add(kronoRowItem(f, 1151, R.string.KronoSmartBatteryOpt, "smartBatteryOptimizationRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram battery saver power thermal liquid glass optimization ahorro bateria energia temperatura"));
             list.add(kronoRowItem(f, 1092, R.string.KronoDiagPlayServices, "diagPlayServicesRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram diagnostics push gms"));
             list.add(kronoRowItem(f, 1093, R.string.KronoDiagFcm, "diagFcmStatusRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram diagnostics fcm status"));
             list.add(kronoRowItem(f, 1094, R.string.KronoDiagFcmToken, "diagFcmTokenRow", R.string.KronoSectionNotifTitle, KronoSettingsActivity.SECTION_NOTIFICATIONS, "kronogram diagnostics fcm token"));

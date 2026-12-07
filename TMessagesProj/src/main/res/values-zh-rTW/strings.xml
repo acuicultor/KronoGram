@@ -233,6 +233,8 @@
     <string name="KronoPersistentDisabled">防殺背景常駐服務已關閉</string>
     <string name="KronoBgTcp">背景 TCP 長連線</string>
     <string name="KronoBgTcpDesc">當 FCM 失敗或停用時保持 MTProto 連線活躍</string>
+    <string name="KronoSmartBatteryOpt">智慧電池最佳化</string>
+    <string name="KronoSmartBatteryOptDesc">與 Android 省電模式同步，在裝置發熱或省電時降低 Liquid Glass 效果，並延後自動備份</string>
     <string name="KronoNotifServiceInfo">若息屏後通知延遲或已關閉 Google 推播（FCM），請開啟「常駐背景服務」。它會顯示低優先級靜默通知以防系統關閉應用。</string>
     <string name="KronoDiagPlayServices">Google Play 服務</string>
     <string name="KronoAvailable">可用</string>

@@ -78,6 +78,7 @@ public class KronoConfig {
     public static volatile boolean stripUrlTrackers = false;
     public static volatile boolean disableFirebasePush = false;
     public static volatile boolean persistentForegroundService = false;
+    public static volatile boolean smartBatteryOptimization = true;
     public static volatile boolean confirmBeforeCall = false;
     public static volatile boolean confirmSendStickersGifs = false;
     public static volatile boolean confirmSendVoice = false;
@@ -283,6 +284,7 @@ public class KronoConfig {
         zeroTelemetry = blockTelegramTelemetry && disableFirebaseAnalytics && stripUrlTrackers && (isPlayBuild() || blockSponsoredMessages);
         disableFirebasePush = preferences.getBoolean("disableFirebasePush", false);
         persistentForegroundService = preferences.getBoolean("persistentForegroundService", false);
+        smartBatteryOptimization = preferences.getBoolean("smartBatteryOptimization", true);
         confirmBeforeCall = preferences.getBoolean("confirmBeforeCall", false);
         confirmSendStickersGifs = preferences.getBoolean("confirmSendStickersGifs", false);
         confirmSendVoice = preferences.getBoolean("confirmSendVoice", false);
@@ -453,6 +455,7 @@ public class KronoConfig {
             if (preferences != null && preferences.contains("glassMode")) {
                 LiteMode.setGlassFlagsFromKrono(glassMode != GLASS_MODE_OFF, glassMode == GLASS_MODE_LIQUID);
             }
+            LiteMode.onSmartBatterySettingChanged();
             org.telegram.utils.glass.GlassEngine.refreshFromSettings();
         } catch (Throwable ignore) {
         }
@@ -667,6 +670,7 @@ public class KronoConfig {
                 .putBoolean("stripUrlTrackers", stripUrlTrackers)
                 .putBoolean("disableFirebasePush", disableFirebasePush)
                 .putBoolean("persistentForegroundService", persistentForegroundService)
+                .putBoolean("smartBatteryOptimization", smartBatteryOptimization)
                 .putBoolean("confirmBeforeCall", confirmBeforeCall)
                 .putBoolean("confirmSendStickersGifs", confirmSendStickersGifs)
                 .putBoolean("confirmSendVoice", confirmSendVoice)
@@ -770,6 +774,7 @@ public class KronoConfig {
         map.put("stripUrlTrackers", stripUrlTrackers);
         map.put("disableFirebasePush", disableFirebasePush);
         map.put("persistentForegroundService", persistentForegroundService);
+        map.put("smartBatteryOptimization", smartBatteryOptimization);
         map.put("confirmBeforeCall", confirmBeforeCall);
         map.put("confirmSendStickersGifs", confirmSendStickersGifs);
         map.put("confirmSendVoice", confirmSendVoice);
@@ -1058,6 +1063,14 @@ public class KronoConfig {
         saveConfig();
     }
 
+    public static synchronized void setSmartBatteryOptimization(boolean value) {
+        loadConfig();
+        smartBatteryOptimization = value;
+        saveConfig();
+        LiteMode.onSmartBatterySettingChanged();
+        org.telegram.utils.glass.GlassEngine.refreshFromSettings();
+    }
+
     public static synchronized void setUiStyle(int style) {
         loadConfig();
         uiStyle = style;
@@ -1192,8 +1205,8 @@ public class KronoConfig {
             return;
         }
         int oldMode = glassMode;
-        boolean hasBlur = LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
-        boolean hasLiquid = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
+        boolean hasBlur = LiteMode.isEnabledSetting(LiteMode.FLAG_CHAT_BLUR);
+        boolean hasLiquid = LiteMode.isEnabledSetting(LiteMode.FLAG_LIQUID_GLASS);
         glassMode = !hasBlur ? GLASS_MODE_OFF : (hasLiquid ? GLASS_MODE_LIQUID : GLASS_MODE_FROSTED);
         if (glassMode < GLASS_MODE_LIQUID || glassMode > GLASS_MODE_OFF) {
             glassMode = GLASS_MODE_LIQUID;
@@ -1207,8 +1220,8 @@ public class KronoConfig {
     public static synchronized void syncGlassModeFromLiteMode() {
         loadConfig();
         pendingGlassModeMigrationFromLiteMode = false;
-        boolean blur = LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
-        boolean liquid = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
+        boolean blur = LiteMode.isEnabledSetting(LiteMode.FLAG_CHAT_BLUR);
+        boolean liquid = LiteMode.isEnabledSetting(LiteMode.FLAG_LIQUID_GLASS);
         int derived = !blur ? GLASS_MODE_OFF : (liquid ? GLASS_MODE_LIQUID : GLASS_MODE_FROSTED);
         if (glassMode != derived) {
             glassMode = derived;
@@ -2215,6 +2228,11 @@ public class KronoConfig {
     public static boolean isPersistentForegroundService() {
         loadConfig();
         return persistentForegroundService;
+    }
+
+    public static boolean isSmartBatteryOptimization() {
+        loadConfig();
+        return smartBatteryOptimization;
     }
 
     public static void applyFirebaseAnalyticsPreference(Context context) {

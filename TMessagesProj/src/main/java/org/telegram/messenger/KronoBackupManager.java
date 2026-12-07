@@ -3315,12 +3315,20 @@ public class KronoBackupManager {
         AndroidUtilities.runOnUIThread(debouncedOnChangeRunnable, delayMs);
     }
 
+    public static void cancelPendingAutoBackup() {
+        AndroidUtilities.cancelRunOnUIThread(debouncedOnChangeRunnable);
+    }
+
     private static void executeOnChangeBackup(int account) {
         KronoConfig.loadConfig();
         if (KronoConfig.cloudBackupMode != KronoConfig.CLOUD_BACKUP_ON_CHANGE) {
             return;
         }
         if (!UserConfig.getInstance(account).isClientActivated()) {
+            return;
+        }
+        if (ApplicationLoader.mainInterfacePaused || LiteMode.isSmartBatteryPowerSavingActive()) {
+            KronoConfig.setCloudBackupPending(account, true);
             return;
         }
         int connState = ConnectionsManager.getInstance(account).getConnectionState();
@@ -3405,6 +3413,9 @@ public class KronoBackupManager {
     public static void maybeRunAutoBackup(int account) {
         KronoConfig.loadConfig();
         startSettingsObserver(account);
+        if (ApplicationLoader.mainInterfacePaused || LiteMode.isSmartBatteryPowerSavingActive()) {
+            return;
+        }
         int mode = KronoConfig.cloudBackupMode;
         if (mode == KronoConfig.CLOUD_BACKUP_MANUAL) {
             return;

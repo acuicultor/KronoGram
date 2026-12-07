@@ -1609,6 +1609,8 @@
     <string name="KronoPersistentDisabled">Anti-Kill-Dienst deaktiviert</string>
     <string name="KronoBgTcp">TCP-Hintergrundverbindung</string>
     <string name="KronoBgTcpDesc">Hält die MTProto-Verbindung aktiv, falls FCM fehlschlägt oder aus ist</string>
+    <string name="KronoSmartBatteryOpt">Intelligente Akku-Optimierung</string>
+    <string name="KronoSmartBatteryOptDesc">Synchronisiert mit dem Android-Energiesparmodus, reduziert Liquid Glass bei Wärme oder Stromsparen und verschiebt automatische Backups</string>
     <string name="KronoNotifServiceInfo">Aktiviere «Dauerhafter Dienst» bei Verzögerungen im Standby oder ohne Google Push (FCM). Eine stille Benachrichtigung verhindert das Beenden der App.</string>
     <string name="KronoDiagPlayServices">Google Play-Dienste</string>
     <string name="KronoAvailable">Verfügbar</string>

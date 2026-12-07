@@ -233,6 +233,8 @@
     <string name="KronoPersistentDisabled">防杀后台常驻服务已关闭</string>
     <string name="KronoBgTcp">后台 TCP 长连接</string>
     <string name="KronoBgTcpDesc">当 FCM 失败或禁用时保持 MTProto 连接活跃</string>
+    <string name="KronoSmartBatteryOpt">智能电池优化</string>
+    <string name="KronoSmartBatteryOptDesc">与 Android 省电模式同步，在设备发热或省电时降低 Liquid Glass 效果，并延后自动备份</string>
     <string name="KronoNotifServiceInfo">如果息屏后通知延迟或已关闭 Google 推送（FCM），请开启「常驻后台服务」。它会显示低优先级静默通知以防系统杀掉应用。</string>
     <string name="KronoDiagPlayServices">Google Play 服务</string>
     <string name="KronoAvailable">可用</string>

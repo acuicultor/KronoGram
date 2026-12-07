@@ -393,18 +393,23 @@ public class ApplicationLoader extends Application {
         NotificationCenter.sanitize();
     });
 
-    public static void startPushService() {
+    public static boolean shouldKeepPushServiceRunning() {
         SharedPreferences preferences = MessagesController.getGlobalNotificationsSettings();
         boolean antiKill = KronoConfig.isPersistentForegroundService();
         boolean fcmDisabled = KronoConfig.isDisableFirebasePush();
-        boolean enabled;
         if (antiKill || fcmDisabled) {
-            enabled = true;
-        } else if (preferences.contains("pushService")) {
-            enabled = preferences.getBoolean("pushService", true);
-        } else {
-            enabled = MessagesController.getMainSettings(UserConfig.selectedAccount).getBoolean("keepAliveService", false);
+            return true;
         }
+        if (preferences.contains("pushService")) {
+            return preferences.getBoolean("pushService", false);
+        }
+        return MessagesController.getMainSettings(UserConfig.selectedAccount).getBoolean("keepAliveService", false);
+    }
+
+    public static void startPushService() {
+        boolean antiKill = KronoConfig.isPersistentForegroundService();
+        boolean fcmDisabled = KronoConfig.isDisableFirebasePush();
+        boolean enabled = shouldKeepPushServiceRunning();
         if (enabled) {
             NotificationsService.clearTimeoutCooldownIfForeground();
             Intent intent = new Intent(applicationContext, NotificationsService.class);
