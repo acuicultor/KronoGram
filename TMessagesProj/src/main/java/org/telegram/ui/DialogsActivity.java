@@ -13940,6 +13940,46 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
             presentFragment(new ChatActivity(args));
         });
+        if (org.telegram.messenger.KronoConfig.getEnabledQuickShortcutsCount() > 0) {
+            io.addGap();
+            if (org.telegram.messenger.KronoConfig.quickShortcutGhost) {
+                final boolean ghostActive = org.telegram.messenger.KronoConfig.ghostMode;
+                io.add(ghostActive ? R.drawable.msg_check_s : R.drawable.settings_privacy,
+                        LocaleController.getString(ghostActive ? R.string.KronoQuickGhostOff : R.string.KronoQuickGhostOn), () -> {
+                    boolean next = !org.telegram.messenger.KronoConfig.ghostMode;
+                    org.telegram.messenger.KronoConfig.setGhostMode(next);
+                    BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(
+                            R.drawable.settings_privacy,
+                            LocaleController.getString(next ? R.string.KronoQuickGhostEnabledToast : R.string.KronoQuickGhostDisabledToast)
+                    ).show();
+                });
+            }
+            if (org.telegram.messenger.KronoConfig.quickShortcutVault) {
+                io.add(R.drawable.fingerprint, LocaleController.getString(R.string.KronoVaultTitle), () -> {
+                    KronoHiddenLockHelper.authenticate(
+                            DialogsActivity.this,
+                            LocaleController.getString(R.string.KronoVaultTitle),
+                            LocaleController.getString(R.string.KronoVaultOpenPrompt),
+                            () -> presentFragment(new KronoHiddenVaultActivity())
+                    );
+                });
+            }
+            if (org.telegram.messenger.KronoConfig.quickShortcutDownloads) {
+                io.add(R.drawable.msg_download, LocaleController.getString(R.string.DownloadsTabs), () -> {
+                    showSearch(true, true, true);
+                });
+            }
+            if (org.telegram.messenger.KronoConfig.quickShortcutProxy) {
+                io.add(R.drawable.msg_speed, LocaleController.getString(R.string.ProxySettings), () -> {
+                    presentFragment(new ProxyListActivity());
+                });
+            }
+            if (org.telegram.messenger.KronoConfig.quickShortcutSettings) {
+                io.add(R.drawable.msg_customize, LocaleController.getString(R.string.KronoSettingsTitle), () -> {
+                    presentFragment(new KronoSettingsActivity());
+                });
+            }
+        }
         if (ApplicationLoader.applicationLoaderInstance != null) {
             ApplicationLoader.applicationLoaderInstance.addItemOptions(io);
         }

@@ -169,6 +169,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int disableTitleMarqueeRow = -1;
     private int smoothSplashAnimationRow = -1;
     private int performanceClassRow = -1;
+    private int emojiPackRow = -1;
+    private int stickerSizeRow = -1;
+    private int quickShortcutsRow = -1;
+    private int chatInputButtonsRow = -1;
     private int hideContactsTabRow = -1;
     private int hideStoriesRow = -1;
     private int showIdAndDcRow = -1;
@@ -201,6 +205,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int disableNextVoiceAutoplayRow = -1;
     private int disableProximitySensorRow = -1;
     private int pauseVideoOnBackgroundRow = -1;
+    private int roundVideoCameraRow = -1;
+    private int cameraPreferWideAngleRow = -1;
+    private int cameraVideoStabilizationRow = -1;
+    private int photoCompressionRow = -1;
     private int deleteForAllDefaultRow = -1;
     private int forwardNoAuthorByDefaultRow = -1;
     private int showTimeWithSecondsRow = -1;
@@ -436,6 +444,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "disableTitleMarqueeRow": return disableTitleMarqueeRow;
             case "smoothSplashAnimationRow": return smoothSplashAnimationRow;
             case "performanceClassRow": return performanceClassRow;
+            case "emojiPackRow": return emojiPackRow;
+            case "stickerSizeRow": return stickerSizeRow;
+            case "quickShortcutsRow": return quickShortcutsRow;
+            case "chatInputButtonsRow": return chatInputButtonsRow;
             // Chats, Folders & Storage section
             case "tabModeRow": return tabModeRow;
             case "tabStyleRow": return tabStyleRow;
@@ -460,6 +472,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "disableNextVoiceAutoplayRow": return disableNextVoiceAutoplayRow;
             case "disableProximitySensorRow": return disableProximitySensorRow;
             case "pauseVideoOnBackgroundRow": return pauseVideoOnBackgroundRow;
+            case "roundVideoCameraRow": return roundVideoCameraRow;
+            case "cameraPreferWideAngleRow": return cameraPreferWideAngleRow;
+            case "cameraVideoStabilizationRow": return cameraVideoStabilizationRow;
+            case "photoCompressionRow": return photoCompressionRow;
             case "deleteForAllDefaultRow": return deleteForAllDefaultRow;
             case "forwardNoAuthorByDefaultRow": return forwardNoAuthorByDefaultRow;
             case "showTimeWithSecondsRow": return showTimeWithSecondsRow;
@@ -663,6 +679,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         disableTitleMarqueeRow = -1;
         smoothSplashAnimationRow = -1;
         performanceClassRow = -1;
+        emojiPackRow = -1;
+        stickerSizeRow = -1;
+        quickShortcutsRow = -1;
+        chatInputButtonsRow = -1;
         hideContactsTabRow = -1;
         hideStoriesRow = -1;
         showIdAndDcRow = -1;
@@ -694,6 +714,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         disableNextVoiceAutoplayRow = -1;
         disableProximitySensorRow = -1;
         pauseVideoOnBackgroundRow = -1;
+        roundVideoCameraRow = -1;
+        cameraPreferWideAngleRow = -1;
+        cameraVideoStabilizationRow = -1;
+        photoCompressionRow = -1;
         deleteForAllDefaultRow = -1;
         forwardNoAuthorByDefaultRow = -1;
         showTimeWithSecondsRow = -1;
@@ -834,6 +858,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             disableTitleMarqueeRow = rowCount++;
             smoothSplashAnimationRow = rowCount++;
             performanceClassRow = rowCount++;
+            emojiPackRow = rowCount++;
+            stickerSizeRow = rowCount++;
+            quickShortcutsRow = rowCount++;
+            chatInputButtonsRow = rowCount++;
             themeInfoRow = rowCount++;
         } else if (currentSection == SECTION_CHATS) {
             tabsHeaderRow = rowCount++;
@@ -862,6 +890,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             disableNextVoiceAutoplayRow = rowCount++;
             disableProximitySensorRow = rowCount++;
             pauseVideoOnBackgroundRow = rowCount++;
+            roundVideoCameraRow = rowCount++;
+            cameraPreferWideAngleRow = rowCount++;
+            cameraVideoStabilizationRow = rowCount++;
+            photoCompressionRow = rowCount++;
             deleteForAllDefaultRow = rowCount++;
             forwardNoAuthorByDefaultRow = rowCount++;
             showTimeWithSecondsRow = rowCount++;
@@ -1376,6 +1408,14 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 }
             } else if (position == performanceClassRow) {
                 showPerformanceClassDialog();
+            } else if (position == emojiPackRow) {
+                showEmojiPackDialog();
+            } else if (position == stickerSizeRow) {
+                showStickerSizeDialog();
+            } else if (position == quickShortcutsRow) {
+                showQuickShortcutsDialog();
+            } else if (position == chatInputButtonsRow) {
+                showChatInputButtonsDialog();
             } else if (position == messageSwipeActionRow) {
                 showMessageSwipeActionDialog();
             } else if (position == messageDoubleTapActionRow) {
@@ -1418,6 +1458,20 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 if (view instanceof TextCheckCell) {
                     ((TextCheckCell) view).setChecked(KronoConfig.pauseVideoOnBackground);
                 }
+            } else if (position == roundVideoCameraRow) {
+                showRoundVideoCameraDialog();
+            } else if (position == cameraPreferWideAngleRow) {
+                KronoConfig.setCameraPreferWideAngle(!KronoConfig.cameraPreferWideAngle);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.cameraPreferWideAngle);
+                }
+            } else if (position == cameraVideoStabilizationRow) {
+                KronoConfig.setCameraVideoStabilization(!KronoConfig.cameraVideoStabilization);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.cameraVideoStabilization);
+                }
+            } else if (position == photoCompressionRow) {
+                showPhotoCompressionDialog();
             } else if (position == deleteForAllDefaultRow) {
                 KronoConfig.setDeleteForAllByDefault(!KronoConfig.deleteForAllByDefault);
                 if (view instanceof TextCheckCell) {
@@ -3335,7 +3389,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == infiniteFolderScrollRow || position == swipeToEditOwnRow ||
                        position == confirmSendStickersGifsRow || position == confirmSendVoiceRow ||
                        position == disableNextVoiceAutoplayRow || position == disableProximitySensorRow ||
-                       position == pauseVideoOnBackgroundRow ||
+                       position == pauseVideoOnBackgroundRow || position == cameraPreferWideAngleRow || position == cameraVideoStabilizationRow ||
                        position == deleteForAllDefaultRow || position == forwardNoAuthorByDefaultRow || position == showTimeWithSecondsRow ||
                        position == unlimitedPinnedChatsRow || position == quickGoToMessageRow ||
                        position == longClickMediaMenuRow || disablePullToNextChannelRow == position ||
@@ -3355,6 +3409,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == zeroTelemetryRow ||
                        position == openThemesRow || position == themeEditorRow || position == monetThemeRow || position == uiStyleRow ||
                        position == glassModeRow || position == performanceClassRow ||
+                       position == emojiPackRow || position == stickerSizeRow || position == quickShortcutsRow || position == chatInputButtonsRow ||
+                       position == roundVideoCameraRow || position == photoCompressionRow ||
                        position == tabModeRow || position == tabStyleRow ||
                        position == sortUnreadFirstModeRow || position == sortUnreadFirstScopeRow ||
                        position == sendFolderLogsNowRow ||
@@ -3550,6 +3606,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoDisableProximitySensor), LocaleController.getString(R.string.KronoDisableProximitySensorDesc), KronoConfig.disableProximitySensor, true, true);
                 } else if (position == pauseVideoOnBackgroundRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoPauseVideoOnBackground), LocaleController.getString(R.string.KronoPauseVideoOnBackgroundDesc), KronoConfig.pauseVideoOnBackground, true, true);
+                } else if (position == cameraPreferWideAngleRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoCameraWideAngle), LocaleController.getString(R.string.KronoCameraWideAngleDesc), KronoConfig.cameraPreferWideAngle, true, true);
+                } else if (position == cameraVideoStabilizationRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoCameraStabilization), LocaleController.getString(R.string.KronoCameraStabilizationDesc), KronoConfig.cameraVideoStabilization, true, true);
                 } else if (position == deleteForAllDefaultRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoDeleteForAll), LocaleController.getString(R.string.KronoDeleteForAllDesc), KronoConfig.deleteForAllByDefault, true, true);
                 } else if (position == forwardNoAuthorByDefaultRow) {
@@ -3678,7 +3738,22 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 } else if (position == glassModeRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoGlassMode), KronoConfig.getGlassModeName(), true);
                 } else if (position == performanceClassRow) {
-                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoPerfClassTitle), KronoConfig.getPerformanceClassLabel(KronoConfig.getDevicePerformanceClassOverride()), false);
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoPerfClassTitle), KronoConfig.getPerformanceClassLabel(KronoConfig.getDevicePerformanceClassOverride()), true);
+                } else if (position == emojiPackRow) {
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoEmojiPackTitle), org.telegram.messenger.KronoEmojiManager.getPackDisplayName(KronoConfig.emojiPackStyle), true);
+                } else if (position == stickerSizeRow) {
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoStickerSizeTitle), KronoConfig.stickerSizeScale + "%", true);
+                } else if (position == quickShortcutsRow) {
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoQuickShortcutsTitle), KronoConfig.getEnabledQuickShortcutsCount() + "/5", true);
+                } else if (position == chatInputButtonsRow) {
+                    int hiddenCount = KronoConfig.getHiddenChatButtonsCount();
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoChatBarButtonsTitle),
+                            hiddenCount == 0 ? LocaleController.getString(R.string.KronoAllVisible) : LocaleController.formatString(R.string.KronoHiddenCountValue, hiddenCount),
+                            false);
+                } else if (position == roundVideoCameraRow) {
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoCameraDefaultTitle), KronoConfig.getRoundVideoDefaultCameraName(), true);
+                } else if (position == photoCompressionRow) {
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoPhotoQualityTitle), KronoConfig.getPhotoCompressionPresetName(), true);
                 } else if (position == tabModeRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoTabMode), KronoConfig.getTabModeName(), true);
                 } else if (position == tabStyleRow) {
@@ -3880,5 +3955,300 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 ? reaction
                 : LocaleController.getString(R.string.KronoDefault);
         cell.setTextAndValue(title, fallbackValue, true);
+    }
+
+    private void showEmojiPackDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final int[] packIds = new int[] {
+                org.telegram.messenger.KronoEmojiManager.PACK_DEFAULT,
+                org.telegram.messenger.KronoEmojiManager.PACK_SYSTEM,
+                org.telegram.messenger.KronoEmojiManager.PACK_NOTO,
+                org.telegram.messenger.KronoEmojiManager.PACK_TWEMOJI,
+                org.telegram.messenger.KronoEmojiManager.PACK_OPENMOJI
+        };
+        CharSequence[] labels = new CharSequence[packIds.length];
+        boolean hasDownloaded = false;
+        for (int i = 0; i < packIds.length; i++) {
+            int id = packIds[i];
+            String name = org.telegram.messenger.KronoEmojiManager.getPackDisplayName(id);
+            String prefix = (KronoConfig.emojiPackStyle == id) ? "✓ " : "";
+            if (org.telegram.messenger.KronoEmojiManager.isDownloadablePack(id)) {
+                if (org.telegram.messenger.KronoEmojiManager.isPackInstalled(id)) {
+                    hasDownloaded = true;
+                    String size = AndroidUtilities.formatFileSize(org.telegram.messenger.KronoEmojiManager.getPackFileSize(id));
+                    labels[i] = prefix + name + " (" + LocaleController.getString(R.string.KronoInstalled) + " · " + size + ")";
+                } else {
+                    labels[i] = prefix + name + " (" + LocaleController.getString(R.string.KronoDownloadPack) + ")";
+                }
+            } else {
+                labels[i] = prefix + name;
+            }
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoEmojiPackTitle));
+        builder.setItems(labels, (dialog, which) -> {
+            int chosen = packIds[which];
+            if (!org.telegram.messenger.KronoEmojiManager.isDownloadablePack(chosen)
+                    || org.telegram.messenger.KronoEmojiManager.isPackInstalled(chosen)) {
+                org.telegram.messenger.KronoEmojiManager.selectPack(chosen);
+                if (listAdapter != null && emojiPackRow >= 0) {
+                    listAdapter.notifyItemChanged(emojiPackRow);
+                }
+                BulletinFactory.of(this).createSimpleBulletin(
+                        R.drawable.msg_palette,
+                        LocaleController.formatString(R.string.KronoEmojiPackApplied, org.telegram.messenger.KronoEmojiManager.getPackDisplayName(chosen))
+                ).show();
+            } else {
+                startEmojiPackDownload(chosen);
+            }
+        });
+        if (hasDownloaded) {
+            builder.setNeutralButton(LocaleController.getString(R.string.KronoEmojiDeletePacks), (d, w) -> {
+                org.telegram.messenger.KronoEmojiManager.deletePack(org.telegram.messenger.KronoEmojiManager.PACK_NOTO);
+                org.telegram.messenger.KronoEmojiManager.deletePack(org.telegram.messenger.KronoEmojiManager.PACK_TWEMOJI);
+                org.telegram.messenger.KronoEmojiManager.deletePack(org.telegram.messenger.KronoEmojiManager.PACK_OPENMOJI);
+                if (listAdapter != null && emojiPackRow >= 0) {
+                    listAdapter.notifyItemChanged(emojiPackRow);
+                }
+                BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_delete, LocaleController.getString(R.string.KronoEmojiPacksDeleted)).show();
+            });
+        }
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void startEmojiPackDownload(int packId) {
+        if (getParentActivity() == null) {
+            return;
+        }
+        AlertDialog progressDialog = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
+        progressDialog.setMessage(LocaleController.formatString(R.string.KronoEmojiDownloadingPct, 0));
+        progressDialog.setCanCancel(false);
+        progressDialog.show();
+        org.telegram.messenger.KronoEmojiManager.downloadPack(packId, new org.telegram.messenger.KronoEmojiManager.DownloadCallback() {
+            @Override
+            public void onProgress(int percent) {
+                try {
+                    progressDialog.setMessage(LocaleController.formatString(R.string.KronoEmojiDownloadingPct, percent));
+                } catch (Throwable ignore) {
+                }
+            }
+
+            @Override
+            public void onComplete(boolean success, String errorMessage) {
+                try {
+                    progressDialog.dismiss();
+                } catch (Throwable ignore) {
+                }
+                if (listAdapter != null && emojiPackRow >= 0) {
+                    listAdapter.notifyItemChanged(emojiPackRow);
+                }
+                if (getParentActivity() == null) {
+                    return;
+                }
+                if (success) {
+                    BulletinFactory.of(KronoSettingsActivity.this).createSimpleBulletin(
+                            R.drawable.msg_palette,
+                            LocaleController.formatString(R.string.KronoEmojiPackApplied, org.telegram.messenger.KronoEmojiManager.getPackDisplayName(packId))
+                    ).show();
+                } else {
+                    String err = TextUtils.isEmpty(errorMessage)
+                            ? LocaleController.getString(R.string.KronoEmojiDownloadFailed)
+                            : LocaleController.getString(R.string.KronoEmojiDownloadFailed) + ": " + errorMessage;
+                    BulletinFactory.of(KronoSettingsActivity.this).createErrorBulletin(err).show();
+                }
+            }
+        });
+    }
+
+    private void showStickerSizeDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final int[] selected = new int[] { KronoConfig.stickerSizeScale };
+        LinearLayout container = new LinearLayout(getParentActivity());
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(AndroidUtilities.dp(22), AndroidUtilities.dp(12), AndroidUtilities.dp(22), AndroidUtilities.dp(6));
+
+        TextView valueLabel = new TextView(getParentActivity());
+        valueLabel.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        valueLabel.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+        valueLabel.setGravity(Gravity.CENTER_HORIZONTAL);
+        valueLabel.setText(selected[0] + "%");
+        container.addView(valueLabel, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+
+        android.widget.SeekBar seekBar = new android.widget.SeekBar(getParentActivity());
+        seekBar.setMax(10);
+        seekBar.setProgress(Math.max(0, Math.min(10, (selected[0] - 50) / 5)));
+        seekBar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar sb, int progress, boolean fromUser) {
+                selected[0] = 50 + progress * 5;
+                valueLabel.setText(selected[0] + "%");
+            }
+
+            @Override
+            public void onStartTrackingTouch(android.widget.SeekBar sb) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar sb) {
+            }
+        });
+        container.addView(seekBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+
+        TextView hint = new TextView(getParentActivity());
+        hint.setTextColor(Theme.getColor(Theme.key_dialogTextGray3));
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        hint.setText(LocaleController.getString(R.string.KronoStickerSizeDesc));
+        container.addView(hint, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoStickerSizeTitle));
+        builder.setView(container);
+        builder.setPositiveButton(LocaleController.getString(R.string.Save), (dialog, which) -> {
+            KronoConfig.setStickerSizeScale(selected[0]);
+            if (listAdapter != null && stickerSizeRow >= 0) {
+                listAdapter.notifyItemChanged(stickerSizeRow);
+            }
+            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showQuickShortcutsDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final boolean[] states = new boolean[] {
+                KronoConfig.quickShortcutGhost,
+                KronoConfig.quickShortcutVault,
+                KronoConfig.quickShortcutDownloads,
+                KronoConfig.quickShortcutProxy,
+                KronoConfig.quickShortcutSettings
+        };
+        final String[] names = new String[] {
+                LocaleController.getString(R.string.KronoGhostMaster),
+                LocaleController.getString(R.string.KronoVaultTitle),
+                LocaleController.getString(R.string.DownloadsTabs),
+                LocaleController.getString(R.string.ProxySettings),
+                LocaleController.getString(R.string.KronoSettingsTitle)
+        };
+        LinearLayout container = new LinearLayout(getParentActivity());
+        container.setOrientation(LinearLayout.VERTICAL);
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            org.telegram.ui.Cells.CheckBoxCell cell = new org.telegram.ui.Cells.CheckBoxCell(getParentActivity(), 1);
+            cell.setBackgroundDrawable(Theme.getSelectorDrawable(false));
+            cell.setText(names[i], "", states[i], i < names.length - 1);
+            cell.setOnClickListener(v -> {
+                states[idx] = !states[idx];
+                cell.setChecked(states[idx], true);
+            });
+            container.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+        }
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoQuickShortcutsTitle));
+        builder.setView(container);
+        builder.setPositiveButton(LocaleController.getString(R.string.Save), (d, w) -> {
+            KronoConfig.setQuickShortcuts(states[0], states[1], states[2], states[3], states[4]);
+            if (listAdapter != null && quickShortcutsRow >= 0) {
+                listAdapter.notifyItemChanged(quickShortcutsRow);
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showChatInputButtonsDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final boolean[] states = new boolean[] {
+                KronoConfig.hideChatGiftButton,
+                KronoConfig.hideChatBotButton,
+                KronoConfig.hideChatEmojiButton,
+                KronoConfig.hideChatAttachButton,
+                KronoConfig.hideChatVoiceVideoButton
+        };
+        final String[] names = new String[] {
+                LocaleController.getString(R.string.KronoHideChatGiftBtn),
+                LocaleController.getString(R.string.KronoHideChatBotBtn),
+                LocaleController.getString(R.string.KronoHideChatEmojiBtn),
+                LocaleController.getString(R.string.KronoHideChatAttachBtn),
+                LocaleController.getString(R.string.KronoHideChatVoiceBtn)
+        };
+        LinearLayout container = new LinearLayout(getParentActivity());
+        container.setOrientation(LinearLayout.VERTICAL);
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            org.telegram.ui.Cells.CheckBoxCell cell = new org.telegram.ui.Cells.CheckBoxCell(getParentActivity(), 1);
+            cell.setBackgroundDrawable(Theme.getSelectorDrawable(false));
+            cell.setText(names[i], "", states[i], i < names.length - 1);
+            cell.setOnClickListener(v -> {
+                states[idx] = !states[idx];
+                cell.setChecked(states[idx], true);
+            });
+            container.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+        }
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoChatBarButtonsTitle));
+        builder.setView(container);
+        builder.setPositiveButton(LocaleController.getString(R.string.Save), (d, w) -> {
+            KronoConfig.setHiddenChatButtons(states[0], states[1], states[2], states[3], states[4]);
+            if (listAdapter != null && chatInputButtonsRow >= 0) {
+                listAdapter.notifyItemChanged(chatInputButtonsRow);
+            }
+            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showRoundVideoCameraDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final CharSequence[] items = new CharSequence[] {
+                (KronoConfig.roundVideoDefaultCamera == KronoConfig.ROUND_CAMERA_FRONT ? "✓ " : "") + LocaleController.getString(R.string.KronoCameraDefaultFront),
+                (KronoConfig.roundVideoDefaultCamera == KronoConfig.ROUND_CAMERA_REAR ? "✓ " : "") + LocaleController.getString(R.string.KronoCameraDefaultRear),
+                (KronoConfig.roundVideoDefaultCamera == KronoConfig.ROUND_CAMERA_REMEMBER ? "✓ " : "") + LocaleController.getString(R.string.KronoCameraDefaultRemember)
+        };
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoCameraDefaultTitle));
+        builder.setItems(items, (d, which) -> {
+            KronoConfig.setRoundVideoDefaultCamera(which);
+            if (listAdapter != null && roundVideoCameraRow >= 0) {
+                listAdapter.notifyItemChanged(roundVideoCameraRow);
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showPhotoCompressionDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final CharSequence[] items = new CharSequence[] {
+                (KronoConfig.photoCompressionPreset == KronoConfig.PHOTO_QUALITY_STANDARD ? "✓ " : "") + LocaleController.getString(R.string.KronoPhotoQualityStandard),
+                (KronoConfig.photoCompressionPreset == KronoConfig.PHOTO_QUALITY_HIGH ? "✓ " : "") + LocaleController.getString(R.string.KronoPhotoQualityHigh),
+                (KronoConfig.photoCompressionPreset == KronoConfig.PHOTO_QUALITY_MAX ? "✓ " : "") + LocaleController.getString(R.string.KronoPhotoQualityMax)
+        };
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoPhotoQualityTitle));
+        builder.setItems(items, (d, which) -> {
+            KronoConfig.setPhotoCompressionPreset(which);
+            if (listAdapter != null && photoCompressionRow >= 0) {
+                listAdapter.notifyItemChanged(photoCompressionRow);
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
     }
 }

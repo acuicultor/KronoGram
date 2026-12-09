@@ -9015,6 +9015,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             photoWidth *= maxHeight / photoHeight;
                             photoHeight = (int) maxHeight;
                         }
+                        float stickerScale = org.telegram.messenger.KronoConfig.getStickerSizeScaleFloat();
+                        if (stickerScale < 0.999f) {
+                            photoWidth = Math.max(dp(48), Math.round(photoWidth * stickerScale));
+                            photoHeight = Math.max(dp(48), Math.round(photoHeight * stickerScale));
+                        }
                     }
                     Object parentObject = messageObject;
                     int w = (int) (photoWidth / AndroidUtilities.density);

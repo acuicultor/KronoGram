@@ -2733,6 +2733,14 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         emojiButton = new ChatActivityEnterViewAnimatedIconView(context) {
             @Override
+            public void setVisibility(int visibility) {
+                if (visibility == VISIBLE && org.telegram.messenger.KronoConfig.hideChatEmojiButton) {
+                    visibility = GONE;
+                }
+                super.setVisibility(visibility);
+            }
+
+            @Override
             protected void onDraw(Canvas canvas) {
                 super.onDraw(canvas);
                 if (getTag() != null && attachLayout != null && !emojiViewVisible && !isFormatMode() && !MediaDataController.getInstance(currentAccount).getUnreadStickerSets().isEmpty() && dotPaint != null) {
@@ -2743,6 +2751,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
             }
         };
+        if (org.telegram.messenger.KronoConfig.hideChatEmojiButton) {
+            emojiButton.setVisibility(GONE);
+        }
         emojiButton.setContentDescription(getString(R.string.AccDescrEmojiButton));
         emojiButton.setFocusable(true);
         int padding = dp(7.5f);
@@ -2825,7 +2836,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             attachLayout.setOrientation(LinearLayout.HORIZONTAL);
             attachLayout.setEnabled(false);
             attachLayout.setClipChildren(false);
-            messageEditTextContainer.addView(attachLayout, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT, 0, 0, DEFAULT_HEIGHT, 0));
+            messageEditTextContainer.addView(attachLayout, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT, 0, 0, org.telegram.messenger.KronoConfig.hideChatAttachButton ? 0 : DEFAULT_HEIGHT, 0));
 
             if (chatMode != ChatActivity.MODE_WELCOME_MESSAGES) {
                 notifyButton = new ImageView(context);
@@ -2862,8 +2873,16 @@ public class ChatActivityEnterView extends FrameLayout implements
 
             attachButton = new ImageView(context) {
                 @Override
+                public void setVisibility(int visibility) {
+                    if (visibility == VISIBLE && org.telegram.messenger.KronoConfig.hideChatAttachButton) {
+                        visibility = GONE;
+                    }
+                    super.setVisibility(visibility);
+                }
+
+                @Override
                 public boolean dispatchTouchEvent(MotionEvent event) {
-                    if (getAlpha() < 0.5f) return false;
+                    if (getAlpha() < 0.5f || org.telegram.messenger.KronoConfig.hideChatAttachButton) return false;
                     return super.dispatchTouchEvent(event);
                 }
             };
@@ -2872,8 +2891,11 @@ public class ChatActivityEnterView extends FrameLayout implements
             attachButton.setImageResource(R.drawable.msg_input_attach2);
             ThemeBind.selectorBackground(attachButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
             messageEditTextContainer.addView(attachButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT));
+            if (org.telegram.messenger.KronoConfig.hideChatAttachButton) {
+                attachButton.setVisibility(GONE);
+            }
             attachButton.setOnClickListener(v -> {
-                if (adjustPanLayoutHelper != null && adjustPanLayoutHelper.animationInProgress() || attachLayoutPaddingAlpha == 0f) {
+                if (adjustPanLayoutHelper != null && adjustPanLayoutHelper.animationInProgress() || attachLayoutPaddingAlpha == 0f || org.telegram.messenger.KronoConfig.hideChatAttachButton) {
                     return;
                 }
                 delegate.didPressAttachButton();
@@ -3068,18 +3090,21 @@ public class ChatActivityEnterView extends FrameLayout implements
 
             @Override
             public void setVisibility(int visibility) {
+                if (visibility == VISIBLE && org.telegram.messenger.KronoConfig.hideChatVoiceVideoButton) {
+                    visibility = GONE;
+                }
                 super.setVisibility(visibility);
             }
 
             @Override
             public boolean onInterceptTouchEvent(MotionEvent ev) {
-                if (isLiveComment) return false;
+                if (isLiveComment || org.telegram.messenger.KronoConfig.hideChatVoiceVideoButton) return false;
                 return true;
             }
 
             @Override
             public boolean onTouchEvent(MotionEvent motionEvent) {
-                if (isLiveComment) return false;
+                if (isLiveComment || org.telegram.messenger.KronoConfig.hideChatVoiceVideoButton) return false;
                 createRecordCircle();
                 if (motionEvent.getAction() == MotionEvent.ACTION_DOWN) {
                     if (recordCircle.isSendButtonVisible()) {
@@ -5972,7 +5997,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         ThemeBind.hintTextColor(messageEditText, Theme.key_chat_messagePanelHint, resourcesProvider);
         ThemeBind.cursorColor(messageEditText, Theme.key_chat_messagePanelCursor, resourcesProvider);
         ThemeBind.editHandlesColor(messageEditText, Theme.key_chat_TextSelectionCursor, resourcesProvider);
-        messageEditTextContainer.addView(messageEditText, 1, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 52, 0, isChat ? 50 : 2, 1.5f));
+        messageEditTextContainer.addView(messageEditText, 1, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, org.telegram.messenger.KronoConfig.hideChatEmojiButton ? 16 : 52, 0, isChat ? (org.telegram.messenger.KronoConfig.hideChatAttachButton ? 2 : 50) : 2, 1.5f));
 
         richDraftPreview = new RichMessageLayout.PreviewView(getContext(), currentAccount, resourcesProvider);
         richDraftPreview.setAllowActions(false);
@@ -8991,7 +9016,15 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (isStories && isLiveComment) {
             layoutParams.rightMargin = dp(suggestButtonVisible ? 50 : 2) + Math.max(0, sendButton.width() - dp(DEFAULT_HEIGHT));
         } else if (attachVisible == 1 || attachVisible == 2/* && layoutParams.rightMargin != dp(2)*/) {
-            if ((botVisible || giftVisible) && scheduledVisible && attachIconVisible) {
+            if (!attachIconVisible) {
+                if ((botVisible || giftVisible) && scheduledVisible) {
+                    layoutParams.rightMargin = dp(98);
+                } else if (botVisible || giftVisible || notifyVisible || scheduledVisible) {
+                    layoutParams.rightMargin = dp(50);
+                } else {
+                    layoutParams.rightMargin = dp(2);
+                }
+            } else if ((botVisible || giftVisible) && scheduledVisible) {
                 layoutParams.rightMargin = dp(146);
             } else if (botVisible || giftVisible || notifyVisible || scheduledVisible) {
                 layoutParams.rightMargin = dp(98);
@@ -11259,6 +11292,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     userInfo.disallowed_stargifts.disallow_unique_stargifts
                 )
             ) &&
+            !org.telegram.messenger.KronoConfig.hideChatGiftButton &&
             parentFragment != null && parentFragment.getChatMode() == 0;
 
         if (!visible && birthdayHint != null) {
@@ -11627,10 +11661,11 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (parentFragment != null && !parentFragment.openAnimationEnded) {
             animated = false;
         }
-        boolean hasBotWebView = hasBotWebView();
-        boolean canShowBotsMenu = botMenuButtonType != BotMenuButtonType.NO_BUTTON && dialog_id > 0;
+        boolean hideBotButtons = org.telegram.messenger.KronoConfig.hideChatBotButton;
+        boolean hasBotWebView = !hideBotButtons && hasBotWebView();
+        boolean canShowBotsMenu = !hideBotButtons && botMenuButtonType != BotMenuButtonType.NO_BUTTON && dialog_id > 0;
         boolean wasVisible = botButton != null && botButton.getVisibility() == VISIBLE;
-        if (hasBotWebView || hasBotCommands || hasQuickReplies || botReplyMarkup != null) {
+        if (!hideBotButtons && (hasBotWebView || hasBotCommands || hasQuickReplies || botReplyMarkup != null)) {
             if (botReplyMarkup != null) {
                 if (isPopupShowing() && currentPopupContentType == POPUP_CONTENT_BOT_KEYBOARD && botReplyMarkup.is_persistent) {
                     if (botButton != null && botButton.getVisibility() != GONE) {

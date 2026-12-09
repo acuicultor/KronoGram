@@ -2219,4 +2219,47 @@
     <string name="KronoContentFilterTestMatch">Coincide con las reglas actuales</string>
     <string name="KronoContentFilterTestNoMatch">No coincide con las reglas actuales</string>
     <string name="KronoContentFilterInvalidRegex">Regla no válida: %1$s</string>
+
+    <!-- KronoGram Phase 3 -->
+    <string name="KronoQuickGhostOn">Activar Modo Fantasma</string>
+    <string name="KronoQuickGhostOff">Desactivar Modo Fantasma</string>
+    <string name="KronoQuickGhostEnabledToast">Modo Fantasma activado</string>
+    <string name="KronoQuickGhostDisabledToast">Modo Fantasma desactivado</string>
+    <string name="KronoQuickShortcutsTitle">Accesos rápidos del menú</string>
+    <string name="KronoChatBarButtonsTitle">Ocultar botones de la barra de chat</string>
+    <string name="KronoAllVisible">Todos visibles</string>
+    <string name="KronoHiddenCountValue">%1$d ocultos</string>
+    <string name="KronoHideChatGiftBtn">Ocultar botón de Regalos / Estrellas</string>
+    <string name="KronoHideChatBotBtn">Ocultar botón de comandos de bot / Mini App</string>
+    <string name="KronoHideChatEmojiBtn">Ocultar botón de Emojis / Stickers</string>
+    <string name="KronoHideChatAttachBtn">Ocultar botón de Adjuntar</string>
+    <string name="KronoHideChatVoiceBtn">Ocultar botón de nota de voz / vídeo</string>
+    <string name="KronoEmojiPackTitle">Pack de emojis</string>
+    <string name="KronoEmojiPackDefault">Predeterminado (Apple)</string>
+    <string name="KronoEmojiPackSystem">Sistema Android</string>
+    <string name="KronoEmojiPackNoto">Google Noto Color</string>
+    <string name="KronoEmojiPackTwemoji">Twemoji</string>
+    <string name="KronoEmojiPackOpenMoji">OpenMoji Color</string>
+    <string name="KronoInstalled">Instalado</string>
+    <string name="KronoDownloadPack">Descargar</string>
+    <string name="KronoEmojiPackApplied">Pack de emojis aplicado: %1$s</string>
+    <string name="KronoEmojiDeletePacks">Eliminar packs descargados</string>
+    <string name="KronoEmojiPacksDeleted">Packs de emojis descargados eliminados</string>
+    <string name="KronoEmojiDownloadInProgress">Ya hay una descarga de pack de emojis en curso</string>
+    <string name="KronoEmojiDownloadingPct">Descargando pack de emojis (%1$d%%)...</string>
+    <string name="KronoEmojiDownloadFailed">Error al descargar el pack de emojis</string>
+    <string name="KronoStickerSizeTitle">Tamaño de stickers</string>
+    <string name="KronoStickerSizeDesc">Ajusta el tamaño de visualización de los stickers en los chats (50% a 100%).</string>
+    <string name="KronoCameraDefaultTitle">Cámara inicial en videomensajes</string>
+    <string name="KronoCameraDefaultFront">Cámara frontal</string>
+    <string name="KronoCameraDefaultRear">Cámara trasera</string>
+    <string name="KronoCameraDefaultRemember">Recordar la última usada</string>
+    <string name="KronoCameraWideAngle">Preferir lente gran angular (Camera2)</string>
+    <string name="KronoCameraWideAngleDesc">Selecciona la distancia focal más amplia disponible en la cámara activa.</string>
+    <string name="KronoCameraStabilization">Estabilización de vídeo (OIS/EIS)</string>
+    <string name="KronoCameraStabilizationDesc">Activa la estabilización óptica y electrónica al grabar con Camera2.</string>
+    <string name="KronoPhotoQualityTitle">Calidad de compresión de fotos</string>
+    <string name="KronoPhotoQualityStandard">Estándar (1280px · 80%)</string>
+    <string name="KronoPhotoQualityHigh">Alta (2048px · 88%)</string>
+    <string name="KronoPhotoQualityMax">Máxima (2560px · 95%)</string>
 </resources>

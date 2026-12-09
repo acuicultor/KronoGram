@@ -736,9 +736,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         cameraReady = false;
         selectedCamera = null;
         if (!fromPaused) {
-            if (!useCamera2) {
-                isFrontface = true;
-            }
+            isFrontface = org.telegram.messenger.KronoConfig.getInitialRoundVideoFront();
             updateFlash();
             recordedTime = 0;
             progress = 0;
@@ -1166,6 +1164,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
             }
         }
         isFrontface = !isFrontface;
+        org.telegram.messenger.KronoConfig.setRoundVideoLastFront(isFrontface);
         updateFlash();
         if (useCamera2) {
             if (bothCameras) {

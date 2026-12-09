@@ -390,9 +390,12 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         showInitialPlaceholder();
         upload = new TelegramRoundVideoUpload(currentAccount, secretChat);
         activeOutputResolution = SharedSettings.roundVideoOutputResolution.get();
+        RoundVideoSession.CameraFacing initialFacing = org.telegram.messenger.KronoConfig.getInitialRoundVideoFront()
+                ? RoundVideoSession.CameraFacing.FRONT
+                : RoundVideoSession.CameraFacing.BACK;
         session = new RoundVideoSession.Builder(getContext(), textureView)
                 .setOutputDirectory(new File(ApplicationLoader.getFilesDirFixed(), "cache"))
-                .setInitialFacing(SharedSettings.roundVideoLastCamera.get())
+                .setInitialFacing(initialFacing)
                 .setOutputResolution(activeOutputResolution)
                 .setVideoBitrate(SharedSettings.roundVideoVideoBitrate.get())
                 .setCameraResolution(SharedSettings.roundVideoCameraResolution.get())
@@ -997,6 +1000,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                         ? RoundVideoSession.CameraFacing.BACK
                         : RoundVideoSession.CameraFacing.FRONT;
         if (session.setCameraFacing(facing)) {
+            org.telegram.messenger.KronoConfig.setRoundVideoLastFront(facing == RoundVideoSession.CameraFacing.FRONT);
             switchCameraDrawable.setCurrentFrame(0);
             switchCameraDrawable.start();
         }

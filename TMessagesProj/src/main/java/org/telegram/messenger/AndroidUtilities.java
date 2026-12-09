@@ -3138,16 +3138,14 @@ public class AndroidUtilities {
     }
 
     public static int getPhotoSize(boolean highQuality) {
+        int configured = KronoConfig.getPhotoCompressionMaxSide();
         if (highQuality) {
             if (highQualityPhotoSize == null) {
                 highQualityPhotoSize = 2560;
             }
-            return highQualityPhotoSize;
+            return Math.max(highQualityPhotoSize, configured);
         } else {
-            if (photoSize == null) {
-                photoSize = 1280;
-            }
-            return photoSize;
+            return configured;
         }
     }
 

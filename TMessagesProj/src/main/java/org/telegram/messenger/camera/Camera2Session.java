@@ -85,15 +85,18 @@ public class Camera2Session {
         final CameraManager cameraManager = (CameraManager) context.getSystemService(Context.CAMERA_SERVICE);
 
         float bestAspectRatio = 0;
+        float bestFocalLength = Float.MAX_VALUE;
         Size bestSize = null;
         String cameraId = null;
+        final boolean preferWideAngle = org.telegram.messenger.KronoConfig.cameraPreferWideAngle;
         try {
             String[] cameraIds = cameraManager.getCameraIdList();
             for (int i = 0; i < cameraIds.length; ++i) {
                 final String id = cameraIds[i];
                 CameraCharacteristics characteristics = cameraManager.getCameraCharacteristics(id);
                 if (characteristics == null) continue;
-                if (characteristics.get(CameraCharacteristics.LENS_FACING) != (front ? CameraCharacteristics.LENS_FACING_FRONT : CameraCharacteristics.LENS_FACING_BACK)) {
+                Integer lensFacing = characteristics.get(CameraCharacteristics.LENS_FACING);
+                if (lensFacing == null || lensFacing != (front ? CameraCharacteristics.LENS_FACING_FRONT : CameraCharacteristics.LENS_FACING_BACK)) {
                     continue;
                 }
                 StreamConfigurationMap confMap = (StreamConfigurationMap) characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
@@ -102,17 +105,38 @@ public class Camera2Session {
                 if ((viewWidth / (float) viewHeight >= 1f) != (cameraAspectRatio >= 1f)) {
                     cameraAspectRatio = 1f / cameraAspectRatio;
                 }
-                if (bestAspectRatio <= 0 || Math.abs((float) viewWidth / viewHeight - bestAspectRatio) > Math.abs((float) viewWidth / viewHeight - cameraAspectRatio)) {
+                float minFocalLength = Float.MAX_VALUE;
+                if (preferWideAngle) {
+                    float[] focalLengths = characteristics.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS);
+                    if (focalLengths != null) {
+                        for (float fl : focalLengths) {
+                            if (fl > 0f && fl < minFocalLength) {
+                                minFocalLength = fl;
+                            }
+                        }
+                    }
+                }
+                boolean isBetterCandidate;
+                if (preferWideAngle && minFocalLength < Float.MAX_VALUE) {
+                    isBetterCandidate = cameraId == null
+                            || minFocalLength < bestFocalLength - 0.05f
+                            || (Math.abs(minFocalLength - bestFocalLength) <= 0.05f
+                            && Math.abs((float) viewWidth / viewHeight - bestAspectRatio) > Math.abs((float) viewWidth / viewHeight - cameraAspectRatio));
+                } else {
+                    isBetterCandidate = bestAspectRatio <= 0 || Math.abs((float) viewWidth / viewHeight - bestAspectRatio) > Math.abs((float) viewWidth / viewHeight - cameraAspectRatio);
+                }
+                if (isBetterCandidate) {
                     if (confMap != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                         Size size = chooseOptimalSize(confMap.getOutputSizes(SurfaceTexture.class), viewWidth, viewHeight, false);
                         if (size != null) {
                             bestAspectRatio = cameraAspectRatio;
+                            if (minFocalLength < Float.MAX_VALUE) {
+                                bestFocalLength = minFocalLength;
+                            }
                             cameraId = id;
                             bestSize = size;
                         }
                     }
-                } else {
-
                 }
             }
         } catch (Exception e) {
@@ -521,6 +545,7 @@ public class Camera2Session {
             if (recordingVideo) {
                 captureRequestBuilder.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, new Range<Integer>(30, 60));
                 captureRequestBuilder.set(CaptureRequest.CONTROL_CAPTURE_INTENT, CaptureRequest.CONTROL_CAPTURE_INTENT_VIDEO_RECORD);
+                applyVideoStabilization(captureRequestBuilder);
             }
 
             if (sensorSize != null && Math.abs(currentZoom - 1f) >= 0.01f) {
@@ -541,6 +566,52 @@ public class Camera2Session {
             captureSession.setRepeatingRequest(captureRequestBuilder.build(), null, handler);
         } catch (Exception e) {
             FileLog.e("Camera2Sessions setRepeatingRequest error in updateCaptureRequest", e);
+        }
+    }
+
+    private void applyVideoStabilization(CaptureRequest.Builder builder) {
+        if (builder == null || cameraCharacteristics == null) {
+            return;
+        }
+        final boolean enable = org.telegram.messenger.KronoConfig.cameraVideoStabilization;
+        try {
+            int[] oisModes = cameraCharacteristics.get(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION);
+            if (oisModes != null) {
+                boolean hasOisOn = false;
+                for (int mode : oisModes) {
+                    if (mode == CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON) {
+                        hasOisOn = true;
+                        break;
+                    }
+                }
+                if (hasOisOn) {
+                    builder.set(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
+                            enable ? CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON : CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_OFF);
+                }
+            }
+            int[] eisModes = cameraCharacteristics.get(CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES);
+            if (eisModes != null) {
+                int targetMode = CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_OFF;
+                if (enable) {
+                    boolean hasPreview = false;
+                    boolean hasStandard = false;
+                    for (int mode : eisModes) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                                && mode == CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION) {
+                            hasPreview = true;
+                        } else if (mode == CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON) {
+                            hasStandard = true;
+                        }
+                    }
+                    if (hasPreview && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        targetMode = CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION;
+                    } else if (hasStandard) {
+                        targetMode = CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON;
+                    }
+                }
+                builder.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE, targetMode);
+            }
+        } catch (Throwable ignore) {
         }
     }
 

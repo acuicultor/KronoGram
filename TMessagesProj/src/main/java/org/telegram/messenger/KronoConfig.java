@@ -200,6 +200,35 @@ public class KronoConfig {
     public static boolean showIdAndDc = false;
     public static volatile boolean monetCustomThemesAccent = false;
 
+    // 3a. Quick Navigation Shortcuts, Chat Input Bar, Emojis, Stickers & Camera2
+    public static volatile boolean quickShortcutGhost = true;
+    public static volatile boolean quickShortcutVault = true;
+    public static volatile boolean quickShortcutDownloads = true;
+    public static volatile boolean quickShortcutProxy = true;
+    public static volatile boolean quickShortcutSettings = true;
+
+    public static volatile boolean hideChatGiftButton = false;
+    public static volatile boolean hideChatBotButton = false;
+    public static volatile boolean hideChatEmojiButton = false;
+    public static volatile boolean hideChatAttachButton = false;
+    public static volatile boolean hideChatVoiceVideoButton = false;
+
+    public static volatile int emojiPackStyle = KronoEmojiManager.PACK_DEFAULT;
+    public static volatile int stickerSizeScale = 100;
+
+    public static final int ROUND_CAMERA_FRONT = 0;
+    public static final int ROUND_CAMERA_REAR = 1;
+    public static final int ROUND_CAMERA_REMEMBER = 2;
+    public static volatile int roundVideoDefaultCamera = ROUND_CAMERA_FRONT;
+    public static volatile boolean roundVideoLastFront = true;
+    public static volatile boolean cameraPreferWideAngle = false;
+    public static volatile boolean cameraVideoStabilization = true;
+
+    public static final int PHOTO_QUALITY_STANDARD = 0;
+    public static final int PHOTO_QUALITY_HIGH = 1;
+    public static final int PHOTO_QUALITY_MAX = 2;
+    public static volatile int photoCompressionPreset = PHOTO_QUALITY_STANDARD;
+
     // 3b. Glass / Blur Mode & Per-Component Toggles
     public static final int GLASS_MODE_LIQUID = 0;
     public static final int GLASS_MODE_FROSTED = 1;
@@ -373,6 +402,39 @@ public class KronoConfig {
         hideStories = preferences.getBoolean("hideStories", false);
         showIdAndDc = preferences.getBoolean("showIdAndDc", false);
         monetCustomThemesAccent = preferences.getBoolean("monetCustomThemesAccent", false);
+
+        quickShortcutGhost = preferences.getBoolean("quickShortcutGhost", true);
+        quickShortcutVault = preferences.getBoolean("quickShortcutVault", true);
+        quickShortcutDownloads = preferences.getBoolean("quickShortcutDownloads", true);
+        quickShortcutProxy = preferences.getBoolean("quickShortcutProxy", true);
+        quickShortcutSettings = preferences.getBoolean("quickShortcutSettings", true);
+
+        hideChatGiftButton = preferences.getBoolean("hideChatGiftButton", false);
+        hideChatBotButton = preferences.getBoolean("hideChatBotButton", false);
+        hideChatEmojiButton = preferences.getBoolean("hideChatEmojiButton", false);
+        hideChatAttachButton = preferences.getBoolean("hideChatAttachButton", false);
+        hideChatVoiceVideoButton = preferences.getBoolean("hideChatVoiceVideoButton", false);
+
+        emojiPackStyle = preferences.getInt("emojiPackStyle", KronoEmojiManager.PACK_DEFAULT);
+        if (emojiPackStyle < KronoEmojiManager.PACK_DEFAULT || emojiPackStyle > KronoEmojiManager.PACK_OPENMOJI) {
+            emojiPackStyle = KronoEmojiManager.PACK_DEFAULT;
+        }
+        stickerSizeScale = preferences.getInt("stickerSizeScale", 100);
+        if (stickerSizeScale < 50 || stickerSizeScale > 100) {
+            stickerSizeScale = 100;
+        }
+
+        roundVideoDefaultCamera = preferences.getInt("roundVideoDefaultCamera", ROUND_CAMERA_FRONT);
+        if (roundVideoDefaultCamera < ROUND_CAMERA_FRONT || roundVideoDefaultCamera > ROUND_CAMERA_REMEMBER) {
+            roundVideoDefaultCamera = ROUND_CAMERA_FRONT;
+        }
+        roundVideoLastFront = preferences.getBoolean("roundVideoLastFront", true);
+        cameraPreferWideAngle = preferences.getBoolean("cameraPreferWideAngle", false);
+        cameraVideoStabilization = preferences.getBoolean("cameraVideoStabilization", true);
+        photoCompressionPreset = preferences.getInt("photoCompressionPreset", PHOTO_QUALITY_STANDARD);
+        if (photoCompressionPreset < PHOTO_QUALITY_STANDARD || photoCompressionPreset > PHOTO_QUALITY_MAX) {
+            photoCompressionPreset = PHOTO_QUALITY_STANDARD;
+        }
         messageDoubleTapAction = preferences.getInt("messageDoubleTapAction", DOUBLE_TAP_ACTION_REACTION);
         if (messageDoubleTapAction < DOUBLE_TAP_ACTION_REACTION || messageDoubleTapAction > DOUBLE_TAP_ACTION_DISABLED) {
             messageDoubleTapAction = DOUBLE_TAP_ACTION_REACTION;
@@ -751,6 +813,23 @@ public class KronoConfig {
                 .putBoolean("hideStories", hideStories)
                 .putBoolean("showIdAndDc", showIdAndDc)
                 .putBoolean("monetCustomThemesAccent", monetCustomThemesAccent)
+                .putBoolean("quickShortcutGhost", quickShortcutGhost)
+                .putBoolean("quickShortcutVault", quickShortcutVault)
+                .putBoolean("quickShortcutDownloads", quickShortcutDownloads)
+                .putBoolean("quickShortcutProxy", quickShortcutProxy)
+                .putBoolean("quickShortcutSettings", quickShortcutSettings)
+                .putBoolean("hideChatGiftButton", hideChatGiftButton)
+                .putBoolean("hideChatBotButton", hideChatBotButton)
+                .putBoolean("hideChatEmojiButton", hideChatEmojiButton)
+                .putBoolean("hideChatAttachButton", hideChatAttachButton)
+                .putBoolean("hideChatVoiceVideoButton", hideChatVoiceVideoButton)
+                .putInt("emojiPackStyle", emojiPackStyle)
+                .putInt("stickerSizeScale", stickerSizeScale)
+                .putInt("roundVideoDefaultCamera", roundVideoDefaultCamera)
+                .putBoolean("roundVideoLastFront", roundVideoLastFront)
+                .putBoolean("cameraPreferWideAngle", cameraPreferWideAngle)
+                .putBoolean("cameraVideoStabilization", cameraVideoStabilization)
+                .putInt("photoCompressionPreset", photoCompressionPreset)
                 .putInt("glassMode", glassMode)
                 .putBoolean("glassOnSettingsBar", glassOnSettingsBar)
                 .putBoolean("glassOnSearchBars", glassOnSearchBars)
@@ -861,6 +940,23 @@ public class KronoConfig {
         map.put("hideStories", hideStories);
         map.put("showIdAndDc", showIdAndDc);
         map.put("monetCustomThemesAccent", monetCustomThemesAccent);
+        map.put("quickShortcutGhost", quickShortcutGhost);
+        map.put("quickShortcutVault", quickShortcutVault);
+        map.put("quickShortcutDownloads", quickShortcutDownloads);
+        map.put("quickShortcutProxy", quickShortcutProxy);
+        map.put("quickShortcutSettings", quickShortcutSettings);
+        map.put("hideChatGiftButton", hideChatGiftButton);
+        map.put("hideChatBotButton", hideChatBotButton);
+        map.put("hideChatEmojiButton", hideChatEmojiButton);
+        map.put("hideChatAttachButton", hideChatAttachButton);
+        map.put("hideChatVoiceVideoButton", hideChatVoiceVideoButton);
+        map.put("emojiPackStyle", emojiPackStyle);
+        map.put("stickerSizeScale", stickerSizeScale);
+        map.put("roundVideoDefaultCamera", roundVideoDefaultCamera);
+        map.put("roundVideoLastFront", roundVideoLastFront);
+        map.put("cameraPreferWideAngle", cameraPreferWideAngle);
+        map.put("cameraVideoStabilization", cameraVideoStabilization);
+        map.put("photoCompressionPreset", photoCompressionPreset);
         map.put("glassMode", glassMode);
         map.put("glassOnSettingsBar", glassOnSettingsBar);
         map.put("glassOnSearchBars", glassOnSearchBars);
@@ -3840,5 +3936,175 @@ public class KronoConfig {
         aiCustomPromptsJson = KronoAiPrompt.serializeList(prompts);
         saveConfig();
     }
+
+    // Phase 3 Helpers: Quick Shortcuts, Chat Bar, Emoji Packs, Sticker Size & Camera2
+    public static synchronized void setQuickShortcuts(boolean ghost, boolean vault, boolean downloads, boolean proxy, boolean settings) {
+        loadConfig();
+        quickShortcutGhost = ghost;
+        quickShortcutVault = vault;
+        quickShortcutDownloads = downloads;
+        quickShortcutProxy = proxy;
+        quickShortcutSettings = settings;
+        saveConfig();
+    }
+
+    public static int getEnabledQuickShortcutsCount() {
+        loadConfig();
+        int count = 0;
+        if (quickShortcutGhost) count++;
+        if (quickShortcutVault) count++;
+        if (quickShortcutDownloads) count++;
+        if (quickShortcutProxy) count++;
+        if (quickShortcutSettings) count++;
+        return count;
+    }
+
+    public static synchronized void setHiddenChatButtons(boolean gift, boolean bot, boolean emoji, boolean attach, boolean voiceVideo) {
+        loadConfig();
+        hideChatGiftButton = gift;
+        hideChatBotButton = bot;
+        hideChatEmojiButton = emoji;
+        hideChatAttachButton = attach;
+        hideChatVoiceVideoButton = voiceVideo;
+        saveConfig();
+    }
+
+    public static int getHiddenChatButtonsCount() {
+        loadConfig();
+        int count = 0;
+        if (hideChatGiftButton) count++;
+        if (hideChatBotButton) count++;
+        if (hideChatEmojiButton) count++;
+        if (hideChatAttachButton) count++;
+        if (hideChatVoiceVideoButton) count++;
+        return count;
+    }
+
+    public static synchronized void setEmojiPackStyle(int style) {
+        loadConfig();
+        if (style < KronoEmojiManager.PACK_DEFAULT || style > KronoEmojiManager.PACK_OPENMOJI) {
+            style = KronoEmojiManager.PACK_DEFAULT;
+        }
+        emojiPackStyle = style;
+        saveConfig();
+    }
+
+    public static synchronized void setStickerSizeScale(int percent) {
+        loadConfig();
+        if (percent < 50) percent = 50;
+        if (percent > 100) percent = 100;
+        stickerSizeScale = percent;
+        saveConfig();
+    }
+
+    public static float getStickerSizeScaleFloat() {
+        int pct = stickerSizeScale;
+        if (pct < 50) pct = 50;
+        if (pct > 100) pct = 100;
+        return pct / 100f;
+    }
+
+    public static synchronized void setRoundVideoDefaultCamera(int mode) {
+        loadConfig();
+        if (mode < ROUND_CAMERA_FRONT || mode > ROUND_CAMERA_REMEMBER) {
+            mode = ROUND_CAMERA_FRONT;
+        }
+        roundVideoDefaultCamera = mode;
+        saveConfig();
+    }
+
+    public static synchronized void setRoundVideoLastFront(boolean front) {
+        loadConfig();
+        if (roundVideoLastFront == front) {
+            return;
+        }
+        roundVideoLastFront = front;
+        saveConfig();
+    }
+
+    public static boolean getInitialRoundVideoFront() {
+        loadConfig();
+        switch (roundVideoDefaultCamera) {
+            case ROUND_CAMERA_REAR:
+                return false;
+            case ROUND_CAMERA_REMEMBER:
+                return roundVideoLastFront;
+            case ROUND_CAMERA_FRONT:
+            default:
+                return true;
+        }
+    }
+
+    public static String getRoundVideoDefaultCameraName() {
+        loadConfig();
+        switch (roundVideoDefaultCamera) {
+            case ROUND_CAMERA_REAR:
+                return LocaleController.getString(R.string.KronoCameraDefaultRear);
+            case ROUND_CAMERA_REMEMBER:
+                return LocaleController.getString(R.string.KronoCameraDefaultRemember);
+            case ROUND_CAMERA_FRONT:
+            default:
+                return LocaleController.getString(R.string.KronoCameraDefaultFront);
+        }
+    }
+
+    public static synchronized void setCameraPreferWideAngle(boolean enabled) {
+        loadConfig();
+        cameraPreferWideAngle = enabled;
+        saveConfig();
+    }
+
+    public static synchronized void setCameraVideoStabilization(boolean enabled) {
+        loadConfig();
+        cameraVideoStabilization = enabled;
+        saveConfig();
+    }
+
+    public static synchronized void setPhotoCompressionPreset(int preset) {
+        loadConfig();
+        if (preset < PHOTO_QUALITY_STANDARD || preset > PHOTO_QUALITY_MAX) {
+            preset = PHOTO_QUALITY_STANDARD;
+        }
+        photoCompressionPreset = preset;
+        saveConfig();
+    }
+
+    public static int getPhotoCompressionMaxSide() {
+        switch (photoCompressionPreset) {
+            case PHOTO_QUALITY_HIGH:
+                return 2048;
+            case PHOTO_QUALITY_MAX:
+                return 2560;
+            case PHOTO_QUALITY_STANDARD:
+            default:
+                return 1280;
+        }
+    }
+
+    public static int getPhotoCompressionQuality() {
+        switch (photoCompressionPreset) {
+            case PHOTO_QUALITY_HIGH:
+                return 88;
+            case PHOTO_QUALITY_MAX:
+                return 95;
+            case PHOTO_QUALITY_STANDARD:
+            default:
+                return 80;
+        }
+    }
+
+    public static String getPhotoCompressionPresetName() {
+        loadConfig();
+        switch (photoCompressionPreset) {
+            case PHOTO_QUALITY_HIGH:
+                return LocaleController.getString(R.string.KronoPhotoQualityHigh);
+            case PHOTO_QUALITY_MAX:
+                return LocaleController.getString(R.string.KronoPhotoQualityMax);
+            case PHOTO_QUALITY_STANDARD:
+            default:
+                return LocaleController.getString(R.string.KronoPhotoQualityStandard);
+        }
+    }
 }
+
 
