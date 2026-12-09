@@ -2172,7 +2172,7 @@
     <string name="KronoEmojiDownloadingPct">Downloading emoji pack (%1$d%%)...</string>
     <string name="KronoEmojiDownloadFailed">Failed to download emoji pack</string>
     <string name="KronoStickerSizeTitle">Sticker size</string>
-    <string name="KronoStickerSizeDesc">Adjust the display size of stickers in chats (50% to 100%).</string>
+    <string name="KronoStickerSizeDesc" formatted="false">Adjust the display size of stickers in chats (50% to 100%).</string>
     <string name="KronoCameraDefaultTitle">Round video default camera</string>
     <string name="KronoCameraDefaultFront">Front camera</string>
     <string name="KronoCameraDefaultRear">Rear camera</string>
@@ -2182,9 +2182,9 @@
     <string name="KronoCameraStabilization">Video stabilization (OIS/EIS)</string>
     <string name="KronoCameraStabilizationDesc">Enable optical and electronic stabilization when recording with Camera2.</string>
     <string name="KronoPhotoQualityTitle">Photo upload quality</string>
-    <string name="KronoPhotoQualityStandard">Standard (1280px · 80%)</string>
-    <string name="KronoPhotoQualityHigh">High (2048px · 88%)</string>
-    <string name="KronoPhotoQualityMax">Maximum (2560px · 95%)</string>
+    <string name="KronoPhotoQualityStandard" formatted="false">Standard (1280px · 80%)</string>
+    <string name="KronoPhotoQualityHigh" formatted="false">High (2048px · 88%)</string>
+    <string name="KronoPhotoQualityMax" formatted="false">Maximum (2560px · 95%)</string>
     <string name="KronoAiTranscribeAndSummarize">تفريغ وتلخيص (AI)</string>
     <string name="KronoAiVoiceTranscribing">جارٍ تفريغ الصوت محلياً…</string>
     <string name="KronoAiVoiceEmptyTranscript">لم يتم اكتشاف أي كلام في هذه الرسالة الصوتية.</string>

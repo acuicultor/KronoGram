@@ -874,13 +874,13 @@
     <string name="KronoUnreadFolderInfoLocal">Dossier virtuel local affichant les chats non lus</string>
     <string name="KronoShowUnreadFolder">Dossier virtuel « Non lus »</string>
     <string name="KronoShowUnreadFolderDesc">Afficher un onglet local Non lus sans utiliser la limite de dossiers</string>
-    <string name="KronoHideUnreadFolderTitle">Masquer l'onglet Non lus</string>
-    <string name="KronoHideUnreadFolderMessage">Masquer l'onglet local Non lus ? Vous pouvez le réactiver dans les paramètres KronoGram.</string>
+    <string name="KronoHideUnreadFolderTitle">Masquer l\'onglet Non lus</string>
+    <string name="KronoHideUnreadFolderMessage">Masquer l\'onglet local Non lus ? Vous pouvez le réactiver dans les paramètres KronoGram.</string>
     <string name="KronoMarkFolderReadConfirm">Marquer %1$d discussions non lues comme lues dans ce dossier ?</string>
     <string name="KronoMarkFolderReadDone">%1$d discussions marquées comme lues</string>
     <string name="KronoMarkFolderReadEmpty">Aucune discussion non lue dans ce dossier</string>
-    <string name="KronoForwardNoAuthorDefault">Masquer l'expéditeur par défaut au transfert</string>
-    <string name="KronoForwardNoAuthorDefaultDesc">Masque automatiquement l'auteur d'origine lors du transfert</string>
+    <string name="KronoForwardNoAuthorDefault">Masquer l\'expéditeur par défaut au transfert</string>
+    <string name="KronoForwardNoAuthorDefaultDesc">Masque automatiquement l\'auteur d\'origine lors du transfert</string>
     <string name="KronoForwardOptions">Options de transfert</string>
     <string name="KronoForwardStripLinks">Supprimer les liens et aperçus</string>
     <string name="KronoForwardKeepLinks">Conserver les liens et aperçus</string>
@@ -893,7 +893,7 @@
     <string name="KronoFilterScopeChannels">Canaux uniquement</string>
     <string name="KronoFilterCollapsedPlaceholder">Message filtré — appuyer pour afficher</string>
     <string name="KronoContentFilterSyntaxHint">Une règle par ligne ou séparée par virgule : mots, /regex/, ou @chatId:règle.</string>
-    <string name="KronoContentFilterTestHint">Texte d'exemple pour tester les règles...</string>
+    <string name="KronoContentFilterTestHint">Texte d\'exemple pour tester les règles...</string>
     <string name="KronoContentFilterTestButton">Tester</string>
     <string name="KronoContentFilterTestMatch">Correspond aux règles actuelles</string>
     <string name="KronoContentFilterTestNoMatch">Ne correspond pas aux règles actuelles</string>
@@ -928,7 +928,7 @@
     <string name="KronoEmojiDownloadingPct">Downloading emoji pack (%1$d%%)...</string>
     <string name="KronoEmojiDownloadFailed">Failed to download emoji pack</string>
     <string name="KronoStickerSizeTitle">Taille des autocollants</string>
-    <string name="KronoStickerSizeDesc">Adjust the display size of stickers in chats (50% to 100%).</string>
+    <string name="KronoStickerSizeDesc" formatted="false">Adjust the display size of stickers in chats (50% to 100%).</string>
     <string name="KronoCameraDefaultTitle">Caméra par défaut (vidéos rondes)</string>
     <string name="KronoCameraDefaultFront">Caméra frontale</string>
     <string name="KronoCameraDefaultRear">Caméra arrière</string>
@@ -938,9 +938,9 @@
     <string name="KronoCameraStabilization">Stabilisation vidéo (OIS/EIS)</string>
     <string name="KronoCameraStabilizationDesc">Enable optical and electronic stabilization when recording with Camera2.</string>
     <string name="KronoPhotoQualityTitle">Qualité de compression photo</string>
-    <string name="KronoPhotoQualityStandard">Standard (1280px · 80%)</string>
-    <string name="KronoPhotoQualityHigh">High (2048px · 88%)</string>
-    <string name="KronoPhotoQualityMax">Maximum (2560px · 95%)</string>
+    <string name="KronoPhotoQualityStandard" formatted="false">Standard (1280px · 80%)</string>
+    <string name="KronoPhotoQualityHigh" formatted="false">High (2048px · 88%)</string>
+    <string name="KronoPhotoQualityMax" formatted="false">Maximum (2560px · 95%)</string>
     <string name="KronoAiTranscribeAndSummarize">Transcrire et résumer (IA)</string>
     <string name="KronoAiVoiceTranscribing">Transcription audio locale…</string>
     <string name="KronoAiVoiceEmptyTranscript">Aucune parole détectée dans ce message audio.</string>

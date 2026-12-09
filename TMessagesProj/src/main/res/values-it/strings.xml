@@ -2417,8 +2417,8 @@
     <string name="KronoMarkFolderReadConfirm">Segnare %1$d chat non lette come lette in questa cartella?</string>
     <string name="KronoMarkFolderReadDone">%1$d chat segnate come lette</string>
     <string name="KronoMarkFolderReadEmpty">Nessuna chat non letta in questa cartella</string>
-    <string name="KronoForwardNoAuthorDefault">Nascondi mittente all'inoltro per impostazione predefinita</string>
-    <string name="KronoForwardNoAuthorDefaultDesc">Nasconde automaticamente l'autore originale durante l'inoltro</string>
+    <string name="KronoForwardNoAuthorDefault">Nascondi mittente all\'inoltro per impostazione predefinita</string>
+    <string name="KronoForwardNoAuthorDefaultDesc">Nasconde automaticamente l\'autore originale durante l\'inoltro</string>
     <string name="KronoForwardOptions">Opzioni di inoltro</string>
     <string name="KronoForwardStripLinks">Rimuovi link e anteprime web</string>
     <string name="KronoForwardKeepLinks">Mantieni link e anteprime web</string>
@@ -2466,7 +2466,7 @@
     <string name="KronoEmojiDownloadingPct">Downloading emoji pack (%1$d%%)...</string>
     <string name="KronoEmojiDownloadFailed">Failed to download emoji pack</string>
     <string name="KronoStickerSizeTitle">Dimensione sticker</string>
-    <string name="KronoStickerSizeDesc">Adjust the display size of stickers in chats (50% to 100%).</string>
+    <string name="KronoStickerSizeDesc" formatted="false">Adjust the display size of stickers in chats (50% to 100%).</string>
     <string name="KronoCameraDefaultTitle">Fotocamera predefinita videomessaggi</string>
     <string name="KronoCameraDefaultFront">Fotocamera anteriore</string>
     <string name="KronoCameraDefaultRear">Fotocamera posteriore</string>
@@ -2476,9 +2476,9 @@
     <string name="KronoCameraStabilization">Stabilizzazione video (OIS/EIS)</string>
     <string name="KronoCameraStabilizationDesc">Enable optical and electronic stabilization when recording with Camera2.</string>
     <string name="KronoPhotoQualityTitle">Qualità caricamento foto</string>
-    <string name="KronoPhotoQualityStandard">Standard (1280px · 80%)</string>
-    <string name="KronoPhotoQualityHigh">High (2048px · 88%)</string>
-    <string name="KronoPhotoQualityMax">Maximum (2560px · 95%)</string>
+    <string name="KronoPhotoQualityStandard" formatted="false">Standard (1280px · 80%)</string>
+    <string name="KronoPhotoQualityHigh" formatted="false">High (2048px · 88%)</string>
+    <string name="KronoPhotoQualityMax" formatted="false">Maximum (2560px · 95%)</string>
     <string name="KronoAiTranscribeAndSummarize">Trascrivi e riassumi (IA)</string>
     <string name="KronoAiVoiceTranscribing">Trascrizione audio locale…</string>
     <string name="KronoAiVoiceEmptyTranscript">Nessun parlato rilevato in questo messaggio audio.</string>

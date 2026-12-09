@@ -1704,7 +1704,7 @@
     <string name="KronoBackupModeApplied">Modo de copia: %1$s</string>
     <string name="KronoBackupAutoScope">Alcance de copia automática</string>
     <string name="KronoBackupAutoScopeTitle">Categorías para copia automática</string>
-    <string name="KronoBackupAutoScopeDesc">Por defecto se incluyen todas las categorías (100% de los ajustes de KronoGram y Telegram, incluyendo notificaciones y chats/carpetas ocultas sin PIN). Puedes desmarcar las que prefieras omitir.</string>
+    <string name="KronoBackupAutoScopeDesc" formatted="false">Por defecto se incluyen todas las categorías (100% de los ajustes de KronoGram y Telegram, incluyendo notificaciones y chats/carpetas ocultas sin PIN). Puedes desmarcar las que prefieras omitir.</string>
     <string name="KronoSaveSelection">Guardar selección</string>
     <string name="KronoBackupScopeUpdated">Alcance de copia automática actualizado</string>
     <string name="KronoBackupSentSaved">Copia enviada a Mensajes Guardados</string>
@@ -2249,7 +2249,7 @@
     <string name="KronoEmojiDownloadingPct">Descargando pack de emojis (%1$d%%)...</string>
     <string name="KronoEmojiDownloadFailed">Error al descargar el pack de emojis</string>
     <string name="KronoStickerSizeTitle">Tamaño de stickers</string>
-    <string name="KronoStickerSizeDesc">Ajusta el tamaño de visualización de los stickers en los chats (50% a 100%).</string>
+    <string name="KronoStickerSizeDesc" formatted="false">Ajusta el tamaño de visualización de los stickers en los chats (50% a 100%).</string>
     <string name="KronoCameraDefaultTitle">Cámara inicial en videomensajes</string>
     <string name="KronoCameraDefaultFront">Cámara frontal</string>
     <string name="KronoCameraDefaultRear">Cámara trasera</string>
@@ -2259,9 +2259,9 @@
     <string name="KronoCameraStabilization">Estabilización de vídeo (OIS/EIS)</string>
     <string name="KronoCameraStabilizationDesc">Activa la estabilización óptica y electrónica al grabar con Camera2.</string>
     <string name="KronoPhotoQualityTitle">Calidad de compresión de fotos</string>
-    <string name="KronoPhotoQualityStandard">Estándar (1280px · 80%)</string>
-    <string name="KronoPhotoQualityHigh">Alta (2048px · 88%)</string>
-    <string name="KronoPhotoQualityMax">Máxima (2560px · 95%)</string>
+    <string name="KronoPhotoQualityStandard" formatted="false">Estándar (1280px · 80%)</string>
+    <string name="KronoPhotoQualityHigh" formatted="false">Alta (2048px · 88%)</string>
+    <string name="KronoPhotoQualityMax" formatted="false">Máxima (2560px · 95%)</string>
     <string name="KronoAiTranscribeAndSummarize">Transcribir y resumir (IA)</string>
     <string name="KronoAiVoiceTranscribing">Transcribiendo audio en el dispositivo…</string>
     <string name="KronoAiVoiceEmptyTranscript">No se detectó voz en este mensaje de audio.</string>
