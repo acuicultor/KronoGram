@@ -1658,6 +1658,18 @@ public class SharedConfig {
     })
     public @interface PerformanceClass {}
 
+    public static int getOverrideDevicePerformanceClass() {
+        return overrideDevicePerformanceClass;
+    }
+
+    @PerformanceClass
+    public static int getMeasuredDevicePerformanceClass() {
+        if (devicePerformanceClass == -1) {
+            devicePerformanceClass = measureDevicePerformanceClass();
+        }
+        return devicePerformanceClass;
+    }
+
     @PerformanceClass
     public static int getDevicePerformanceClass() {
         if (overrideDevicePerformanceClass != -1) {

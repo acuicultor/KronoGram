@@ -91,6 +91,12 @@ public class KronoConfig {
     public static final int DOWNLOAD_SPEED_BOOST_FAST = 1;
     public static final int DOWNLOAD_SPEED_BOOST_EXTREME = 2;
     public static volatile int downloadSpeedBoost = DOWNLOAD_SPEED_BOOST_OFF;
+    public static final int UPLOAD_SPEED_BOOST_OFF = 0;
+    public static final int UPLOAD_SPEED_BOOST_FAST = 1;
+    public static final int UPLOAD_SPEED_BOOST_EXTREME = 2;
+    public static volatile int uploadSpeedBoost = UPLOAD_SPEED_BOOST_OFF;
+    public static final int PERF_CLASS_AUTO = -1;
+    public static volatile int devicePerformanceClassOverride = PERF_CLASS_AUTO;
     public static boolean deleteForAllByDefault = false;
     public static boolean showTimeWithSeconds = false;
     public static volatile boolean spoilerWordsEnabled = false;
@@ -295,6 +301,18 @@ public class KronoConfig {
         if (downloadSpeedBoost < DOWNLOAD_SPEED_BOOST_OFF || downloadSpeedBoost > DOWNLOAD_SPEED_BOOST_EXTREME) {
             downloadSpeedBoost = DOWNLOAD_SPEED_BOOST_OFF;
         }
+        uploadSpeedBoost = preferences.getInt("uploadSpeedBoost", UPLOAD_SPEED_BOOST_OFF);
+        if (uploadSpeedBoost < UPLOAD_SPEED_BOOST_OFF || uploadSpeedBoost > UPLOAD_SPEED_BOOST_EXTREME) {
+            uploadSpeedBoost = UPLOAD_SPEED_BOOST_OFF;
+        }
+        if (preferences.contains("devicePerformanceClassOverride")) {
+            devicePerformanceClassOverride = preferences.getInt("devicePerformanceClassOverride", PERF_CLASS_AUTO);
+        } else {
+            devicePerformanceClassOverride = SharedConfig.getOverrideDevicePerformanceClass();
+        }
+        if (devicePerformanceClassOverride < PERF_CLASS_AUTO || devicePerformanceClassOverride > SharedConfig.PERFORMANCE_CLASS_HIGH) {
+            devicePerformanceClassOverride = PERF_CLASS_AUTO;
+        }
         deleteForAllByDefault = preferences.getBoolean("deleteForAllByDefault", false);
         showTimeWithSeconds = preferences.getBoolean("showTimeWithSeconds", false);
         spoilerWordsEnabled = preferences.getBoolean("spoilerWordsEnabled", false);
@@ -454,6 +472,11 @@ public class KronoConfig {
             }
             if (preferences != null && preferences.contains("glassMode")) {
                 LiteMode.setGlassFlagsFromKrono(glassMode != GLASS_MODE_OFF, glassMode == GLASS_MODE_LIQUID);
+            }
+            if (preferences != null && preferences.contains("devicePerformanceClassOverride")) {
+                if (SharedConfig.getOverrideDevicePerformanceClass() != devicePerformanceClassOverride) {
+                    SharedConfig.overrideDevicePerformanceClass(devicePerformanceClassOverride);
+                }
             }
             LiteMode.onSmartBatterySettingChanged();
             org.telegram.utils.glass.GlassEngine.refreshFromSettings();
@@ -677,6 +700,8 @@ public class KronoConfig {
                 .putBoolean("autoCheckUpdates", autoCheckUpdates)
                 .putBoolean("keepOriginalFilename", keepOriginalFilename)
                 .putInt("downloadSpeedBoost", downloadSpeedBoost)
+                .putInt("uploadSpeedBoost", uploadSpeedBoost)
+                .putInt("devicePerformanceClassOverride", devicePerformanceClassOverride)
                 .putBoolean("deleteForAllByDefault", deleteForAllByDefault)
                 .putBoolean("showTimeWithSeconds", showTimeWithSeconds)
                 .putBoolean("spoilerWordsEnabled", spoilerWordsEnabled)
@@ -781,6 +806,8 @@ public class KronoConfig {
         map.put("autoCheckUpdates", autoCheckUpdates);
         map.put("keepOriginalFilename", keepOriginalFilename);
         map.put("downloadSpeedBoost", downloadSpeedBoost);
+        map.put("uploadSpeedBoost", uploadSpeedBoost);
+        map.put("devicePerformanceClassOverride", devicePerformanceClassOverride);
         map.put("deleteForAllByDefault", deleteForAllByDefault);
         map.put("showTimeWithSeconds", showTimeWithSeconds);
         map.put("spoilerWordsEnabled", spoilerWordsEnabled);
@@ -1424,6 +1451,61 @@ public class KronoConfig {
             return LocaleController.getString(R.string.KronoDownloadSpeedBoostExtreme);
         }
         return LocaleController.getString(R.string.KronoDisabled);
+    }
+
+    public static synchronized void setUploadSpeedBoost(int mode) {
+        loadConfig();
+        if (mode < UPLOAD_SPEED_BOOST_OFF || mode > UPLOAD_SPEED_BOOST_EXTREME) {
+            mode = UPLOAD_SPEED_BOOST_OFF;
+        }
+        uploadSpeedBoost = mode;
+        saveConfig();
+    }
+
+    public static int getUploadSpeedBoost() {
+        loadConfig();
+        return uploadSpeedBoost;
+    }
+
+    public static String getUploadSpeedBoostName() {
+        loadConfig();
+        if (uploadSpeedBoost == UPLOAD_SPEED_BOOST_FAST) {
+            return LocaleController.getString(R.string.KronoDownloadSpeedBoostFast);
+        } else if (uploadSpeedBoost == UPLOAD_SPEED_BOOST_EXTREME) {
+            return LocaleController.getString(R.string.KronoDownloadSpeedBoostExtreme);
+        }
+        return LocaleController.getString(R.string.KronoDisabled);
+    }
+
+    public static synchronized void setDevicePerformanceClassOverride(int perfClass) {
+        loadConfig();
+        if (perfClass < PERF_CLASS_AUTO || perfClass > SharedConfig.PERFORMANCE_CLASS_HIGH) {
+            perfClass = PERF_CLASS_AUTO;
+        }
+        devicePerformanceClassOverride = perfClass;
+        SharedConfig.overrideDevicePerformanceClass(perfClass);
+        saveConfig();
+    }
+
+    public static int getDevicePerformanceClassOverride() {
+        loadConfig();
+        int sharedOverride = SharedConfig.getOverrideDevicePerformanceClass();
+        if (preferences == null || !preferences.contains("devicePerformanceClassOverride")) {
+            devicePerformanceClassOverride = sharedOverride;
+        }
+        return devicePerformanceClassOverride;
+    }
+
+    public static String getPerformanceClassLabel(int perfClass) {
+        if (perfClass == SharedConfig.PERFORMANCE_CLASS_LOW) {
+            return LocaleController.getString(R.string.KronoPerfClassLow);
+        } else if (perfClass == SharedConfig.PERFORMANCE_CLASS_AVERAGE) {
+            return LocaleController.getString(R.string.KronoPerfClassAverage);
+        } else if (perfClass == SharedConfig.PERFORMANCE_CLASS_HIGH) {
+            return LocaleController.getString(R.string.KronoPerfClassHigh);
+        }
+        int measured = SharedConfig.getMeasuredDevicePerformanceClass();
+        return LocaleController.formatString(R.string.KronoPerfClassAutoValue, getPerformanceClassLabel(measured));
     }
 
     public static synchronized void setFreeVoiceTranscription(boolean value) {

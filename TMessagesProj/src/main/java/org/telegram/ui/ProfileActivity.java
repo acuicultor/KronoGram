@@ -688,6 +688,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int channelInfoRow;
     private int usernameRow;
     private int kronoIdDcRow;
+    private int kronoAccountAgeRow;
     private int notificationsDividerRow;
     private int notificationsRow;
     private int bizHoursRow;
@@ -4643,6 +4644,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 long entityId = userId != 0 ? userId : chatId;
                 if (entityId != 0 && AndroidUtilities.addToClipboard(String.valueOf(entityId))) {
                     BulletinFactory.of(ProfileActivity.this).createCopyBulletin(LocaleController.getString(R.string.KronoIdCopied)).show();
+                }
+            } else if (position == kronoAccountAgeRow) {
+                String age = org.telegram.messenger.KronoAccountAgeHelper.estimateCreationDate(userId);
+                if (!TextUtils.isEmpty(age) && AndroidUtilities.addToClipboard(age)) {
+                    BulletinFactory.of(ProfileActivity.this).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
                 }
             } else if (position == linkedCommunityRow) {
                 if (currentChat != null) {
@@ -11109,6 +11115,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         channelInfoRow = -1;
         usernameRow = -1;
         kronoIdDcRow = -1;
+        kronoAccountAgeRow = -1;
         settingsTimerRow = -1;
         settingsKeyRow = -1;
         notificationsDividerRow = -1;
@@ -11306,6 +11313,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 if (org.telegram.messenger.KronoConfig.showIdAndDc && userId != 0) {
                     kronoIdDcRow = rowCount++;
+                    if (userId > 0) {
+                        kronoAccountAgeRow = rowCount++;
+                    }
                 }
                 if (userInfo != null) {
                     if (userInfo.birthday != null) {
@@ -14171,7 +14181,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             dcId = currentChat.photo.dc_id;
                         }
                         String idValue = dcId > 0 ? (entityId + " · DC" + dcId) : String.valueOf(entityId);
-                        detailCell.setTextAndValue(idValue, LocaleController.getString(R.string.KronoProfileIdAndDcLabel), false);
+                        detailCell.setTextAndValue(idValue, LocaleController.getString(R.string.KronoProfileIdAndDcLabel), kronoAccountAgeRow != -1);
+                    } else if (position == kronoAccountAgeRow) {
+                        String age = org.telegram.messenger.KronoAccountAgeHelper.estimateCreationDate(userId);
+                        detailCell.setTextAndValue(age != null ? age : "—", LocaleController.getString(R.string.KronoProfileAccountAgeLabel), false);
                     } else if (position == numberRow) {
                         TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
                         String value;
@@ -14912,7 +14925,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
-            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow || position == kronoIdDcRow) {
+            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow || position == kronoIdDcRow || position == kronoAccountAgeRow) {
                 return VIEW_TYPE_TEXT_DETAIL;
             } else if (position == usernameRow || position == setUsernameRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;
@@ -15552,6 +15565,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             list.add(kronoRowItem(f, 1116, R.string.KronoShowIdAndDc, "showIdAndDcRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram id dc datacenter profile mostrar"));
             list.add(kronoRowItem(f, 1043, R.string.KronoDisableMarquee, "disableTitleMarqueeRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram marquee titles scroll"));
             list.add(kronoRowItem(f, 1125, R.string.KronoSmoothSplashAnimation, "smoothSplashAnimationRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram splash animation launch inicio animacion"));
+            list.add(kronoRowItem(f, 1150, R.string.KronoPerfClassTitle, "performanceClassRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram performance class low average high rendimiento baja media alta animaciones bateria"));
 
             list.add(kronoRowItem(f, 1050, R.string.KronoTabMode, "tabModeRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram folders tabs icons text"));
             list.add(kronoRowItem(f, 1051, R.string.KronoTabStyle, "tabStyleRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram folders tabs pill chips"));
@@ -15583,6 +15597,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             list.add(kronoRowItem(f, 1068, R.string.KronoSpoilerWordsEdit, "spoilerWordsEditRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram spoiler words list"));
             list.add(kronoRowItem(f, 1069, R.string.KronoKeepOriginalFilename, "keepOriginalFilenameRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram original filename downloads"));
             list.add(kronoRowItem(f, 1074, R.string.KronoDownloadSpeedBoost, "downloadSpeedBoostRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram download speed boost fast extreme premium"));
+            list.add(kronoRowItem(f, 1151, R.string.KronoUploadSpeedBoost, "uploadSpeedBoostRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram upload speed boost fast extreme subir velocidad acelerador"));
             list.add(kronoRowItem(f, 1070, R.string.KronoClearCacheNow, "clearCacheNowRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram clear cache storage"));
             list.add(kronoRowItem(f, 1071, R.string.KronoOpenStorageUsage, "openStorageUsageRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram storage usage manager"));
             list.add(kronoRowItem(f, 1072, R.string.KronoAutoSendFolderLogs, "autoSendFolderLogsRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram folder sync logs saved messages"));
@@ -16602,6 +16617,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, channelInfoRow, sparseIntArray);
             put(++pointer, usernameRow, sparseIntArray);
             put(++pointer, kronoIdDcRow, sparseIntArray);
+            put(++pointer, kronoAccountAgeRow, sparseIntArray);
             put(++pointer, notificationsDividerRow, sparseIntArray);
             put(++pointer, reportDividerRow, sparseIntArray);
             put(++pointer, notificationsRow, sparseIntArray);

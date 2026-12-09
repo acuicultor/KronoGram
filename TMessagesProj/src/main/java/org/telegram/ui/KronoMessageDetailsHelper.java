@@ -103,11 +103,42 @@ public final class KronoMessageDetailsHelper {
         if (senderId != 0 && senderId != resolvedDialog) {
             appendLine(sb, LocaleController.getString(R.string.KronoDetailsSenderId), String.valueOf(senderId));
         }
+        long ageUserId = senderId > 0 ? senderId : (resolvedDialog > 0 ? resolvedDialog : 0);
+        if (ageUserId > 0) {
+            String approxAge = org.telegram.messenger.KronoAccountAgeHelper.estimateCreationDate(ageUserId);
+            if (!TextUtils.isEmpty(approxAge)) {
+                appendLine(sb, LocaleController.getString(R.string.KronoDetailsSenderCreated), approxAge);
+            }
+        }
         if (msg.date > 0) {
             appendLine(sb, LocaleController.getString(R.string.KronoDetailsSentDate), fmt.format(new Date(msg.date * 1000L)));
         }
         if (msg.edit_date > 0) {
             appendLine(sb, LocaleController.getString(R.string.KronoDetailsEditedDate), fmt.format(new Date(msg.edit_date * 1000L)));
+        }
+        if (msg.reply_to != null && msg.reply_to.reply_to_msg_id > 0) {
+            appendLine(sb, LocaleController.getString(R.string.KronoDetailsReplyToId), String.valueOf(msg.reply_to.reply_to_msg_id));
+        }
+        if (msg.grouped_id != 0) {
+            appendLine(sb, LocaleController.getString(R.string.KronoDetailsGroupedId), String.valueOf(msg.grouped_id));
+        }
+        if (msg.fwd_from != null) {
+            String fwdOrigin = null;
+            if (msg.fwd_from.from_id != null) {
+                long fwdPeerId = DialogObject.getPeerDialogId(msg.fwd_from.from_id);
+                if (fwdPeerId != 0) {
+                    fwdOrigin = String.valueOf(fwdPeerId);
+                }
+            }
+            if (TextUtils.isEmpty(fwdOrigin) && !TextUtils.isEmpty(msg.fwd_from.from_name)) {
+                fwdOrigin = msg.fwd_from.from_name;
+            }
+            if (!TextUtils.isEmpty(fwdOrigin)) {
+                appendLine(sb, LocaleController.getString(R.string.KronoDetailsForwardedFrom), fwdOrigin);
+            }
+            if (msg.fwd_from.date > 0) {
+                appendLine(sb, LocaleController.getString(R.string.KronoDetailsForwardedDate), fmt.format(new Date(msg.fwd_from.date * 1000L)));
+            }
         }
         if (msg.views > 0) {
             appendLine(sb, LocaleController.getString(R.string.KronoDetailsViews), String.valueOf(msg.views));
@@ -131,17 +162,27 @@ public final class KronoMessageDetailsHelper {
                 }
                 int w = 0, h = 0;
                 double duration = 0;
+                String audioMeta = null;
+                String videoCodec = null;
                 if (doc.attributes != null) {
                     for (TLRPC.DocumentAttribute attr : doc.attributes) {
                         if (attr instanceof TLRPC.TL_documentAttributeVideo) {
                             w = attr.w;
                             h = attr.h;
                             duration = attr.duration;
+                            if (!TextUtils.isEmpty(attr.video_codec)) {
+                                videoCodec = attr.video_codec;
+                            }
                         } else if (attr instanceof TLRPC.TL_documentAttributeImageSize) {
                             if (w == 0) w = attr.w;
                             if (h == 0) h = attr.h;
                         } else if (attr instanceof TLRPC.TL_documentAttributeAudio) {
                             if (duration <= 0) duration = attr.duration;
+                            if (!TextUtils.isEmpty(attr.title) || !TextUtils.isEmpty(attr.performer)) {
+                                String t = attr.title != null ? attr.title.trim() : "";
+                                String p = attr.performer != null ? attr.performer.trim() : "";
+                                audioMeta = (!TextUtils.isEmpty(p) && !TextUtils.isEmpty(t)) ? (p + " — " + t) : (!TextUtils.isEmpty(t) ? t : p);
+                            }
                         }
                     }
                 }
@@ -150,6 +191,12 @@ public final class KronoMessageDetailsHelper {
                 }
                 if (duration > 0) {
                     appendLine(sb, LocaleController.getString(R.string.KronoDetailsDuration), AndroidUtilities.formatLongDuration((int) Math.round(duration)));
+                }
+                if (!TextUtils.isEmpty(videoCodec)) {
+                    appendLine(sb, LocaleController.getString(R.string.KronoDetailsCodec), videoCodec);
+                }
+                if (!TextUtils.isEmpty(audioMeta)) {
+                    appendLine(sb, LocaleController.getString(R.string.KronoDetailsAudioTrack), audioMeta);
                 }
                 if (doc.dc_id > 0) {
                     appendLine(sb, LocaleController.getString(R.string.KronoDetailsDc), "DC" + doc.dc_id);
@@ -168,6 +215,13 @@ public final class KronoMessageDetailsHelper {
                 if (photo.dc_id > 0) {
                     appendLine(sb, LocaleController.getString(R.string.KronoDetailsDc), "DC" + photo.dc_id);
                 }
+            }
+            try {
+                File localFile = FileLoader.getInstance(account).getPathToMessage(msg);
+                if (localFile != null && localFile.exists() && localFile.length() > 0) {
+                    appendLine(sb, LocaleController.getString(R.string.KronoDetailsLocalPath), localFile.getAbsolutePath());
+                }
+            } catch (Throwable ignore) {
             }
         }
 

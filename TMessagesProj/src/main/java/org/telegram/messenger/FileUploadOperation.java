@@ -328,7 +328,19 @@ public class FileUploadOperation {
                 if (AccountInstance.getInstance(currentAccount).getUserConfig().isPremium() && totalFileSize > FileLoader.DEFAULT_MAX_FILE_SIZE) {
                     maxUploadParts = MessagesController.getInstance(currentAccount).uploadMaxFilePartsPremium;
                 }
-                uploadChunkSize = (int) Math.max(slowNetwork ? minUploadChunkSlowNetworkSize : isBigFile ? minUploadChunkSizeBig : minUploadChunkSize, (totalFileSize + 1024L * maxUploadParts - 1) / (1024L * maxUploadParts));
+                int uploadBoost = KronoConfig.getUploadSpeedBoost();
+                boolean useUploadBoost = !slowNetwork && !caughtPremiumFloodWait && uploadBoost != KronoConfig.UPLOAD_SPEED_BOOST_OFF;
+                int effectiveMinChunk;
+                if (slowNetwork) {
+                    effectiveMinChunk = minUploadChunkSlowNetworkSize;
+                } else if (useUploadBoost && uploadBoost == KronoConfig.UPLOAD_SPEED_BOOST_EXTREME) {
+                    effectiveMinChunk = minUploadChunkSizeBig;
+                } else if (useUploadBoost && uploadBoost == KronoConfig.UPLOAD_SPEED_BOOST_FAST) {
+                    effectiveMinChunk = isBigFile ? minUploadChunkSizeBig : 256;
+                } else {
+                    effectiveMinChunk = isBigFile ? minUploadChunkSizeBig : minUploadChunkSize;
+                }
+                uploadChunkSize = (int) Math.max(effectiveMinChunk, (totalFileSize + 1024L * maxUploadParts - 1) / (1024L * maxUploadParts));
                 if (1024 % uploadChunkSize != 0) {
                     int chunkSize = 64;
                     while (uploadChunkSize > chunkSize) {
@@ -336,9 +348,23 @@ public class FileUploadOperation {
                     }
                     uploadChunkSize = chunkSize;
                 }
-                maxRequestsCount = Math.max(1, (slowNetwork ? maxUploadingSlowNetworkKBytes : maxUploadingKBytes) / uploadChunkSize);
+                int effectiveMaxUploadingKBytes;
+                if (slowNetwork) {
+                    effectiveMaxUploadingKBytes = maxUploadingSlowNetworkKBytes;
+                } else if (useUploadBoost && uploadBoost == KronoConfig.UPLOAD_SPEED_BOOST_EXTREME) {
+                    effectiveMaxUploadingKBytes = 1024 * 32;
+                } else if (useUploadBoost && uploadBoost == KronoConfig.UPLOAD_SPEED_BOOST_FAST) {
+                    effectiveMaxUploadingKBytes = 1024 * 16;
+                } else {
+                    effectiveMaxUploadingKBytes = maxUploadingKBytes;
+                }
+                maxRequestsCount = Math.max(1, effectiveMaxUploadingKBytes / uploadChunkSize);
                 // TDLib uploads premium files over 8 sessions.
-                uploadConnectionsCount = AccountInstance.getInstance(currentAccount).getUserConfig().isPremium() ? ConnectionsManager.UploadConnectionsCountPremium : 4;
+                if (AccountInstance.getInstance(currentAccount).getUserConfig().isPremium() || useUploadBoost) {
+                    uploadConnectionsCount = ConnectionsManager.UploadConnectionsCountPremium;
+                } else {
+                    uploadConnectionsCount = 4;
+                }
 
                 if (isEncrypted) {
                     freeRequestIvs = new ArrayList<>(maxRequestsCount);
