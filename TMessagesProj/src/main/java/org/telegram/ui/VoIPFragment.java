@@ -307,11 +307,17 @@ public class VoIPFragment implements
     /* === pinch to zoom === */
 
     public static void show(Activity activity, int account) {
-        if (instance != null && instance.windowView.getParent() == null) {
+        if (instance != null && instance.windowView != null && instance.windowView.getParent() == null) {
             if (instance != null) {
-                instance.callingUserTextureView.renderer.release();
-                instance.currentUserTextureView.renderer.release();
-                instance.callingUserMiniTextureRenderer.release();
+                if (instance.callingUserTextureView != null && instance.callingUserTextureView.renderer != null) {
+                    instance.callingUserTextureView.renderer.release();
+                }
+                if (instance.currentUserTextureView != null && instance.currentUserTextureView.renderer != null) {
+                    instance.currentUserTextureView.renderer.release();
+                }
+                if (instance.callingUserMiniTextureRenderer != null) {
+                    instance.callingUserMiniTextureRenderer.release();
+                }
                 if (instance.windowView != null) {
                     instance.windowView.finishImmediate();
                 }
@@ -319,7 +325,32 @@ public class VoIPFragment implements
             }
             instance = null;
         }
-        if (instance != null || activity.isFinishing()) {
+        if (instance != null || activity == null || activity.isFinishing() || (Build.VERSION.SDK_INT >= 17 && activity.isDestroyed())) {
+            return;
+        }
+        View decorView = activity.getWindow() != null ? activity.getWindow().getDecorView() : null;
+        if (decorView == null) {
+            return;
+        }
+        if (!decorView.isAttachedToWindow() || decorView.getWindowToken() == null) {
+            final java.lang.ref.WeakReference<Activity> activityRef = new java.lang.ref.WeakReference<>(activity);
+            decorView.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                    v.removeOnAttachStateChangeListener(this);
+                    v.post(() -> {
+                        Activity target = activityRef.get();
+                        if (target != null && !target.isFinishing() && (Build.VERSION.SDK_INT < 17 || !target.isDestroyed())) {
+                            show(target, account);
+                        }
+                    });
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    v.removeOnAttachStateChangeListener(this);
+                }
+            });
             return;
         }
         boolean transitionFromPip = VoIPPiPView.getInstance() != null;
@@ -422,16 +453,28 @@ public class VoIPFragment implements
         windowView.setLockOnScreen(instance.deviceIsLocked);
         fragment.windowView = windowView;
 
-        ViewCompat.setOnApplyWindowInsetsListener(windowView, (view, windowInsets) -> {
+        View view = fragment.createView(activity);
+        windowView.addView(view);
+
+        ViewCompat.setOnApplyWindowInsetsListener(windowView, (v, windowInsets) -> {
             fragment.setInsets(windowInsets.toWindowInsets());
             return WindowInsetsCompat.CONSUMED;
         });
 
         WindowManager wm = (WindowManager) activity.getSystemService(Context.WINDOW_SERVICE);
         WindowManager.LayoutParams layoutParams = windowView.createWindowLayoutParams();
-        wm.addView(windowView, layoutParams);
-        View view = fragment.createView(activity);
-        windowView.addView(view);
+        try {
+            wm.addView(windowView, layoutParams);
+        } catch (WindowManager.BadTokenException e) {
+            FileLog.e("VoIPFragment wm.addView BadTokenException", e);
+            instance = null;
+            fragment.destroy();
+            return;
+        }
+
+        if (VoIPService.getSharedInstance() != null) {
+            VoIPService.getSharedInstance().updateCurrentForegroundType();
+        }
 
         if (transitionFromPip) {
             fragment.enterTransitionProgress = 0f;
@@ -505,7 +548,13 @@ public class VoIPFragment implements
     }
 
     private void setInsets(WindowInsets windowInsets) {
+        if (windowInsets == null) {
+            return;
+        }
         lastInsets = windowInsets;
+        if (buttonsLayout == null || fragmentView == null) {
+            return;
+        }
         ((FrameLayout.LayoutParams) buttonsLayout.getLayoutParams()).bottomMargin = lastInsets.getSystemWindowInsetBottom();
         ((FrameLayout.LayoutParams) acceptDeclineView.getLayoutParams()).bottomMargin = lastInsets.getSystemWindowInsetBottom();
         ((FrameLayout.LayoutParams) backIcon.getLayoutParams()).topMargin = lastInsets.getSystemWindowInsetTop();

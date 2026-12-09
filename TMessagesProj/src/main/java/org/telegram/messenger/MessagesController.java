@@ -22192,6 +22192,9 @@ public class MessagesController extends BaseController implements NotificationCe
                                     ignoreSetOnline = true;
                                 }
                             } catch (Throwable e) {
+                                if (VoIPService.callIShouldHavePutIntoIntent == call) {
+                                    VoIPService.callIShouldHavePutIntoIntent = null;
+                                }
                                 FileLog.e(e);
                             }
                         } else {

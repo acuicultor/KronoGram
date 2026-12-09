@@ -28,6 +28,7 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.R;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
@@ -69,7 +70,18 @@ public class VoIPGroupNotification {
 
         @Override
         public TLRPC.User getUser() {
-            return MessagesController.getInstance(currentAccount).getUser(dialogId);
+            TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(dialogId);
+            if (user == null && dialogId > 0) {
+                try {
+                    user = MessagesStorage.getInstance(currentAccount).getUserSync(dialogId);
+                    if (user != null) {
+                        MessagesController.getInstance(currentAccount).putUser(user, true);
+                    }
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
+            }
+            return user;
         }
 
         @Override
@@ -299,23 +311,69 @@ public class VoIPGroupNotification {
         builder.setDeleteIntent(hidePendingIntent);
 
         TLObject obj = MessagesController.getInstance(account).getUserOrChat(dialogId);
+        if (obj == null && dialogId > 0) {
+            try {
+                TLRPC.User user = MessagesStorage.getInstance(account).getUserSync(dialogId);
+                if (user != null) {
+                    MessagesController.getInstance(account).putUser(user, true);
+                    obj = user;
+                }
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+        }
         Bitmap avatar = VoIPService.getRoundAvatarBitmap(context, account, obj);
         String personName = !TextUtils.isEmpty(names) ? names : ContactsController.formatName(obj);
         if (TextUtils.isEmpty(personName)) {
             //java.lang.IllegalArgumentException: person must have a non-empty a name
             personName = "___";
         }
+        boolean usedCallStyle = false;
         if (android.os.Build.VERSION.SDK_INT >= 31) {
-            Person person = new Person.Builder()
-                .setName(personName)
-                .setIcon(Icon.createWithAdaptiveBitmap(avatar)).build();
-            Notification.CallStyle notificationStyle = Notification.CallStyle.forIncomingCall(person, endPendingIntent, answerPendingIntent);
-            builder.setStyle(notificationStyle);
+            try {
+                Person.Builder personBuilder = new Person.Builder().setName(personName);
+                if (avatar != null) {
+                    personBuilder.setIcon(Icon.createWithAdaptiveBitmap(avatar));
+                }
+                Person person = personBuilder.build();
+                Notification.CallStyle notificationStyle = Notification.CallStyle.forIncomingCall(person, endPendingIntent, answerPendingIntent);
+                builder.setStyle(notificationStyle);
+                usedCallStyle = true;
+            } catch (Throwable e) {
+                FileLog.e("VoIPGroupNotification CallStyle build failed, using fallback", e);
+                builder.setStyle(null);
+            }
+        }
+        if (!usedCallStyle) {
+            builder.setContentText(personName);
+            if (avatar != null) {
+                builder.setLargeIcon(avatar);
+            }
+            builder.addAction(R.drawable.ic_call_end_white_24dp, endTitle, endPendingIntent);
+            builder.addAction(R.drawable.call, answerTitle, answerPendingIntent);
         }
 
         Notification notification = builder.build();
 
-        nm.notify(VoIPService.ID_INCOMING_CALL_PRENOTIFICATION, notification);
+        try {
+            nm.notify(VoIPService.ID_INCOMING_CALL_PRENOTIFICATION, notification);
+        } catch (Throwable e) {
+            FileLog.e("VoIPGroupNotification notify failed, retrying fallback", e);
+            if (usedCallStyle) {
+                try {
+                    builder.setStyle(null);
+                    builder.setContentText(personName);
+                    if (avatar != null) {
+                        builder.setLargeIcon(avatar);
+                    }
+                    builder.addAction(R.drawable.ic_call_end_white_24dp, endTitle, endPendingIntent);
+                    builder.addAction(R.drawable.call, answerTitle, answerPendingIntent);
+                    nm.notify(VoIPService.ID_INCOMING_CALL_PRENOTIFICATION, builder.build());
+                } catch (Throwable e2) {
+                    FileLog.e("VoIPGroupNotification fallback notify failed", e2);
+                }
+            }
+        }
         VoIPPreNotificationService.startRinging(context, account, dialogId);
 
         if (missRunnable != null) {

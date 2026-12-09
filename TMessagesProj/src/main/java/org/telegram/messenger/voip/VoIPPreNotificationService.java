@@ -33,6 +33,7 @@ import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.XiaomiUtilities;
@@ -63,7 +64,7 @@ public class VoIPPreNotificationService { // } extends Service implements AudioM
 
         @Override
         public TLRPC.User getUser() {
-            return MessagesController.getInstance(currentAccount).getUser(userId);
+            return resolveUser(currentAccount, userId);
         }
 
         @Override
@@ -134,12 +135,31 @@ public class VoIPPreNotificationService { // } extends Service implements AudioM
 
 //    public static VoIPPreNotificationService instance;
 
-    private static Notification makeNotification(Context context, int account, long user_id, long call_id, boolean video) {
+    private static TLRPC.User resolveUser(int account, long userId) {
+        if (userId == 0) {
+            return null;
+        }
+        TLRPC.User user = MessagesController.getInstance(account).getUser(userId);
+        if (user == null) {
+            try {
+                user = MessagesStorage.getInstance(account).getUserSync(userId);
+                if (user != null) {
+                    MessagesController.getInstance(account).putUser(user, true);
+                }
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+        }
+        return user;
+    }
+
+    private static Notification makeNotification(Context context, int account, long user_id, long call_id, boolean video, boolean useCallStyle) {
         if (Build.VERSION.SDK_INT < 33) return null;
 
-        final TLRPC.User user = MessagesController.getInstance(account).getUser(user_id);
+        final TLRPC.User user = resolveUser(account, user_id);
 
         final NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return null;
 
         final Intent intent = new Intent(context, LaunchActivity.class).setAction("voip");
         final Notification.Builder builder = new Notification.Builder(context)
@@ -265,12 +285,27 @@ public class VoIPPreNotificationService { // } extends Service implements AudioM
             //java.lang.IllegalArgumentException: person must have a non-empty a name
             personName = "___";
         }
-        Person person = new Person.Builder()
-                .setName(personName)
-                .setIcon(Icon.createWithAdaptiveBitmap(avatar)).build();
-        Notification.CallStyle notificationStyle = Notification.CallStyle.forIncomingCall(person, endPendingIntent, answerPendingIntent);
-
-        builder.setStyle(notificationStyle);
+        if (useCallStyle) {
+            try {
+                Person.Builder personBuilder = new Person.Builder().setName(personName);
+                if (avatar != null) {
+                    personBuilder.setIcon(Icon.createWithAdaptiveBitmap(avatar));
+                }
+                Person person = personBuilder.build();
+                Notification.CallStyle notificationStyle = Notification.CallStyle.forIncomingCall(person, endPendingIntent, answerPendingIntent);
+                builder.setStyle(notificationStyle);
+                return builder.build();
+            } catch (Throwable e) {
+                FileLog.e("VoIPPreNotification CallStyle build failed, using fallback", e);
+                builder.setStyle(null);
+            }
+        }
+        builder.setContentText(personName);
+        if (avatar != null) {
+            builder.setLargeIcon(avatar);
+        }
+        builder.addAction(R.drawable.ic_call_end_white_24dp, endTitle, endPendingIntent);
+        builder.addAction(R.drawable.call, answerTitle, answerPendingIntent);
         return builder.build();
     }
 
@@ -344,21 +379,27 @@ public class VoIPPreNotificationService { // } extends Service implements AudioM
                 }
                 if ((vibrate != 2 && vibrate != 4 && (am.getRingerMode() == AudioManager.RINGER_MODE_VIBRATE || am.getRingerMode() == AudioManager.RINGER_MODE_NORMAL)) || (vibrate == 4 && am.getRingerMode() == AudioManager.RINGER_MODE_VIBRATE)) {
                     vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
-                    long duration = 700;
-                    if (vibrate == 1) {
-                        duration /= 2;
-                    } else if (vibrate == 3) {
-                        duration *= 2;
-                    }
-                    long[] pattern = new long[]{0, duration, 500};
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        vibrator.vibrate(
-                                VibrationEffect.createWaveform(pattern, 0),
-                                new VibrationAttributes.Builder()
-                                    .setUsage(VibrationAttributes.USAGE_RINGTONE) // required for background apps
-                                    .build());
-                    } else {
-                        vibrator.vibrate(pattern, 0);
+                    if (vibrator != null) {
+                        long duration = 700;
+                        if (vibrate == 1) {
+                            duration /= 2;
+                        } else if (vibrate == 3) {
+                            duration *= 2;
+                        }
+                        long[] pattern = new long[]{0, duration, 500};
+                        try {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                vibrator.vibrate(
+                                        VibrationEffect.createWaveform(pattern, 0),
+                                        new VibrationAttributes.Builder()
+                                            .setUsage(VibrationAttributes.USAGE_RINGTONE) // required for background apps
+                                            .build());
+                            } else {
+                                vibrator.vibrate(pattern, 0);
+                            }
+                        } catch (Throwable e) {
+                            FileLog.e(e);
+                        }
                     }
                 }
             }
@@ -368,13 +409,22 @@ public class VoIPPreNotificationService { // } extends Service implements AudioM
     public static void stopRinging() {
         synchronized (sync) {
             if (ringtonePlayer != null) {
-                ringtonePlayer.stop();
-                ringtonePlayer.release();
+                try {
+                    ringtonePlayer.stop();
+                } catch (Throwable ignore) {
+                }
+                try {
+                    ringtonePlayer.release();
+                } catch (Throwable ignore) {
+                }
                 ringtonePlayer = null;
             }
         }
         if (vibrator != null) {
-            vibrator.cancel();
+            try {
+                vibrator.cancel();
+            } catch (Throwable ignore) {
+            }
             vibrator = null;
         }
     }
@@ -421,7 +471,24 @@ public class VoIPPreNotificationService { // } extends Service implements AudioM
             pendingCall = call;
 
             final NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            nm.notify(VoIPService.ID_INCOMING_CALL_PRENOTIFICATION, makeNotification(context, account, user_id, call.id, video));
+            if (nm != null) {
+                Notification notification = makeNotification(context, account, user_id, call.id, video, true);
+                if (notification != null) {
+                    try {
+                        nm.notify(VoIPService.ID_INCOMING_CALL_PRENOTIFICATION, notification);
+                    } catch (Throwable e) {
+                        FileLog.e("VoIPPreNotification notify with CallStyle failed, trying fallback", e);
+                        Notification fallback = makeNotification(context, account, user_id, call.id, video, false);
+                        if (fallback != null) {
+                            try {
+                                nm.notify(VoIPService.ID_INCOMING_CALL_PRENOTIFICATION, fallback);
+                            } catch (Throwable e2) {
+                                FileLog.e("VoIPPreNotification fallback notify failed", e2);
+                            }
+                        }
+                    }
+                }
+            }
             startRinging(context, account, user_id);
         });
     }
@@ -483,10 +550,24 @@ public class VoIPPreNotificationService { // } extends Service implements AudioM
         final int account = pendingVoIP.getIntExtra("account", UserConfig.selectedAccount);
         pendingVoIP.putExtra("openFragment", true);
         pendingVoIP.putExtra("accept", false);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.startForegroundService(pendingVoIP);
-        } else {
-            context.startService(pendingVoIP);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(pendingVoIP);
+            } else {
+                context.startService(pendingVoIP);
+            }
+        } catch (Throwable e) {
+            FileLog.e("VoIPPreNotification.open() failed to start VoIPService, opening LaunchActivity", e);
+            try {
+                Intent launchIntent = new Intent(context, LaunchActivity.class)
+                        .setAction("voip")
+                        .putExtra("currentAccount", account)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(launchIntent);
+            } catch (Throwable e2) {
+                FileLog.e(e2);
+            }
+            return false;
         }
         pendingVoIP = null;
         dismiss(context, true);
@@ -522,10 +603,25 @@ public class VoIPPreNotificationService { // } extends Service implements AudioM
                 }
                 return;
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(pendingVoIP);
-            } else {
-                context.startService(pendingVoIP);
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(pendingVoIP);
+                } else {
+                    context.startService(pendingVoIP);
+                }
+            } catch (Throwable e) {
+                FileLog.e("VoIPPreNotification.answer() failed to start VoIPService, opening LaunchActivity", e);
+                try {
+                    Intent launchIntent = new Intent(context, LaunchActivity.class)
+                            .setAction("voip_answer")
+                            .putExtra(LaunchActivity.EXTRA_VOIP_ANSWER_TOKEN, LaunchActivity.VOIP_ANSWER_TOKEN)
+                            .putExtra("currentAccount", account)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    context.startActivity(launchIntent);
+                } catch (Throwable e2) {
+                    FileLog.e(e2);
+                }
+                return;
             }
             pendingVoIP = null;
         }
@@ -581,13 +677,21 @@ public class VoIPPreNotificationService { // } extends Service implements AudioM
 
     public static void dismiss(Context context, boolean answered) {
         FileLog.d("VoIPPreNotification.dismiss()");
+        final TL_phone.PhoneCall dismissedCall = pendingCall;
         pendingVoIP = null;
         pendingCall = null;
+        if (!answered && VoIPService.getSharedInstance() == null && dismissedCall != null
+                && VoIPService.callIShouldHavePutIntoIntent != null
+                && VoIPService.callIShouldHavePutIntoIntent.id == dismissedCall.id) {
+            VoIPService.callIShouldHavePutIntoIntent = null;
+        }
         if (currentState != null) {
             currentState.destroy();
         }
         final NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        nm.cancel(VoIPService.ID_INCOMING_CALL_PRENOTIFICATION);
+        if (nm != null) {
+            nm.cancel(VoIPService.ID_INCOMING_CALL_PRENOTIFICATION);
+        }
         stopRinging();
         if (!answered) {
             for (int i = 0; i < UserConfig.MAX_ACCOUNT_COUNT; ++i) {
