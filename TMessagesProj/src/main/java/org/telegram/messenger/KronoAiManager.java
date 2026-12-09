@@ -1,13 +1,23 @@
 package org.telegram.messenger;
 
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
 import android.net.Uri;
 import android.text.TextUtils;
+import android.util.Base64;
+
+import androidx.exifinterface.media.ExifInterface;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.tgnet.TLRPC;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -15,6 +25,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -91,11 +102,17 @@ public class KronoAiManager {
         public final String systemPrompt;
         public final String userPrompt;
         public final double temperature;
+        public final String imageDataUrl;
 
         public AiRequest(String systemPrompt, String userPrompt, double temperature) {
+            this(systemPrompt, userPrompt, temperature, null);
+        }
+
+        public AiRequest(String systemPrompt, String userPrompt, double temperature, String imageDataUrl) {
             this.systemPrompt = systemPrompt != null ? systemPrompt : "";
             this.userPrompt = userPrompt != null ? userPrompt : "";
             this.temperature = temperature;
+            this.imageDataUrl = !TextUtils.isEmpty(imageDataUrl) ? imageDataUrl : null;
         }
     }
 
@@ -457,12 +474,20 @@ public class KronoAiManager {
     }
 
     public static AiRequest buildMessageActionRequest(String actionKey, String content, String customInstruction) {
+        return buildMessageActionRequest(actionKey, content, customInstruction, null);
+    }
+
+    public static AiRequest buildMessageActionRequest(String actionKey, String content, String customInstruction, String imageDataUrl) {
         String langRule = getResponseLanguageDirective();
         String system;
         String user;
-        switch (actionKey) {
+        switch (actionKey != null ? actionKey : "summarize") {
             case "summarize":
                 system = "You are a concise messaging assistant. Summarize the message clearly in short bullet points or 2-3 sentences. Do not invent details. " + langRule;
+                user = content;
+                break;
+            case "summarize_voice":
+                system = "You are a concise messaging assistant. Summarize this voice message transcript clearly in short bullet points or 2-3 sentences, capturing key takeaways, dates, and action items. Do not invent details. " + langRule;
                 user = content;
                 break;
             case "explain":
@@ -479,6 +504,37 @@ public class KronoAiManager {
                 break;
             case "summarize_chat":
                 system = "You are a concise chat summarizer. Summarize the conversation below highlighting: main topics, decisions/agreements, pending questions or action items. Keep it scannable with bullet points. " + langRule;
+                user = content;
+                break;
+            case "image_describe":
+                system = "You are a helpful visual assistant. Describe the image clearly and accurately, highlighting important objects, scenes, visible text, and key details. Do not invent details. " + langRule;
+                user = !TextUtils.isEmpty(content)
+                        ? "Describe this image clearly.\n\nMessage caption:\n" + content
+                        : "Describe this image clearly.";
+                break;
+            case "image_ocr_translate":
+                system = "You are a precise OCR and translation assistant. Extract all visible text from the image cleanly, and if it is in another language, provide a natural translation right below it. Preserve layout where helpful. " + langRule;
+                user = !TextUtils.isEmpty(content)
+                        ? "Extract all visible text from this image and translate it if needed.\n\nMessage caption:\n" + content
+                        : "Extract all visible text from this image and translate it if needed.";
+                break;
+            case "image_ask":
+                system = "You are a helpful visual assistant. Answer the user's question about the image accurately and concisely based on what is visible. Do not invent details. " + langRule;
+                String question = !TextUtils.isEmpty(customInstruction) ? customInstruction.trim() : "Describe what is important in this image.";
+                user = !TextUtils.isEmpty(content)
+                        ? question + "\n\nMessage caption:\n" + content
+                        : question;
+                break;
+            case "doc_summarize":
+                system = "You are a concise document analyst. Summarize this document clearly in structured bullet points, covering its purpose, main topics, and key takeaways. Do not invent details. " + langRule;
+                user = content;
+                break;
+            case "doc_key_points":
+                system = "You are a helpful document analyst. Explain the key points, important facts, dates, figures, or technical details from this document clearly and concisely. Do not invent details. " + langRule;
+                user = content;
+                break;
+            case "doc_translate":
+                system = "You are a precise translator. Translate the following document naturally while preserving its formatting and meaning. Output ONLY the translation without extra commentary. " + langRule;
                 user = content;
                 break;
             case "proofread":
@@ -515,7 +571,346 @@ public class KronoAiManager {
                 }
                 break;
         }
-        return new AiRequest(system, user, KronoConfig.getAiTemperatureValue());
+        return new AiRequest(system, user, KronoConfig.getAiTemperatureValue(), imageDataUrl);
+    }
+
+    // ==================== Multimodal Photo & Plain-Text Document Helpers ====================
+
+    private static final int MAX_VISION_IMAGE_SIDE = 1024;
+    private static final int MAX_VISION_IMAGE_BYTES = 512 * 1024;
+    private static final int MAX_DOC_BINARY_SNIFF_BYTES = 8192;
+    private static final HashSet<String> SUPPORTED_TEXT_DOC_EXTENSIONS = new HashSet<>(Arrays.asList(
+            "txt", "md", "markdown", "json", "csv", "tsv", "xml", "log",
+            "html", "htm", "css", "yml", "yaml", "toml", "ini", "cfg", "conf",
+            "properties", "java", "kt", "kts", "py", "js", "jsx", "ts", "tsx",
+            "c", "cc", "cpp", "h", "hpp", "cs", "go", "rs", "rb", "php", "swift",
+            "sh", "bash", "zsh", "sql", "gradle", "tex", "srt", "vtt", "diff", "patch"
+    ));
+    private static final HashSet<String> SUPPORTED_TEXT_DOC_MIMES = new HashSet<>(Arrays.asList(
+            "application/json", "application/xml", "application/javascript",
+            "application/x-javascript", "application/yaml", "application/x-yaml",
+            "application/toml", "application/x-sh", "application/sql"
+    ));
+
+    public static File resolveLocalPhotoFile(int account, MessageObject msg) {
+        if (msg == null || msg.messageOwner == null || msg.isSponsored() || msg.isDateObject) {
+            return null;
+        }
+        boolean isRasterImage = msg.isPhoto();
+        TLRPC.Document doc = msg.getDocument();
+        if (!isRasterImage && doc != null && !msg.isSticker() && !msg.isAnimatedSticker() && !msg.isGif() && !msg.isVideo()) {
+            String mime = doc.mime_type != null ? doc.mime_type.toLowerCase(Locale.US) : "";
+            if ("image/jpeg".equals(mime) || "image/jpg".equals(mime) || "image/png".equals(mime) || "image/webp".equals(mime)) {
+                isRasterImage = true;
+            }
+        }
+        if (!isRasterImage) {
+            return null;
+        }
+        try {
+            FileLoader loader = FileLoader.getInstance(account);
+            File file = loader.getPathToMessage(msg.messageOwner);
+            if (file != null && file.exists() && file.length() > 0) {
+                return file;
+            }
+            if (doc != null) {
+                File attach = loader.getPathToAttach(doc, true);
+                if (attach != null && attach.exists() && attach.length() > 0) {
+                    return attach;
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+        return null;
+    }
+
+    public static boolean canAnalyzePhoto(int account, MessageObject msg) {
+        return resolveLocalPhotoFile(account, msg) != null;
+    }
+
+    public static void preparePhotoDataUrlAsync(File file, Utilities.Callback2<String, String> callback) {
+        AI_EXECUTOR.execute(() -> {
+            String dataUrl = null;
+            String error = null;
+            try {
+                dataUrl = encodePhotoToDataUrl(file);
+                if (TextUtils.isEmpty(dataUrl)) {
+                    error = LocaleController.getString(R.string.KronoAiImageErrRead);
+                }
+            } catch (Throwable e) {
+                FileLog.e(e);
+                error = LocaleController.getString(R.string.KronoAiImageErrRead);
+            }
+            final String finalUrl = dataUrl;
+            final String finalErr = error;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (callback != null) {
+                    callback.run(finalUrl, finalErr);
+                }
+            });
+        });
+    }
+
+    public static String encodePhotoToDataUrl(File file) throws IOException {
+        if (file == null || !file.exists() || file.length() <= 0) {
+            return null;
+        }
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(file.getAbsolutePath(), bounds);
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            return null;
+        }
+
+        int sampleSize = 1;
+        int longest = Math.max(bounds.outWidth, bounds.outHeight);
+        while (longest / (sampleSize * 2) >= MAX_VISION_IMAGE_SIDE) {
+            sampleSize *= 2;
+        }
+
+        BitmapFactory.Options decodeOpts = new BitmapFactory.Options();
+        decodeOpts.inSampleSize = sampleSize;
+        decodeOpts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+        Bitmap decoded = BitmapFactory.decodeFile(file.getAbsolutePath(), decodeOpts);
+        if (decoded == null) {
+            return null;
+        }
+
+        Bitmap current = decoded;
+        try {
+            // Apply EXIF orientation if present
+            int rotation = 0;
+            try {
+                ExifInterface exif = new ExifInterface(file.getAbsolutePath());
+                int orient = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+                if (orient == ExifInterface.ORIENTATION_ROTATE_90) {
+                    rotation = 90;
+                } else if (orient == ExifInterface.ORIENTATION_ROTATE_180) {
+                    rotation = 180;
+                } else if (orient == ExifInterface.ORIENTATION_ROTATE_270) {
+                    rotation = 270;
+                }
+            } catch (Throwable ignore) {
+            }
+            if (rotation != 0) {
+                Matrix m = new Matrix();
+                m.postRotate(rotation);
+                Bitmap rotated = Bitmap.createBitmap(current, 0, 0, current.getWidth(), current.getHeight(), m, true);
+                if (rotated != current) {
+                    current.recycle();
+                    current = rotated;
+                }
+            }
+
+            // Downscale to <= MAX_VISION_IMAGE_SIDE on longest edge
+            int w = current.getWidth();
+            int h = current.getHeight();
+            int maxDim = Math.max(w, h);
+            if (maxDim > MAX_VISION_IMAGE_SIDE) {
+                float scale = (float) MAX_VISION_IMAGE_SIDE / (float) maxDim;
+                int targetW = Math.max(1, Math.round(w * scale));
+                int targetH = Math.max(1, Math.round(h * scale));
+                Bitmap scaled = Bitmap.createScaledBitmap(current, targetW, targetH, true);
+                if (scaled != current) {
+                    current.recycle();
+                    current = scaled;
+                }
+            }
+
+            byte[] jpegBytes = compressBoundedJpeg(current, MAX_VISION_IMAGE_BYTES);
+            if (jpegBytes == null || jpegBytes.length == 0) {
+                return null;
+            }
+            if (jpegBytes.length > MAX_VISION_IMAGE_BYTES) {
+                int targetW = Math.max(1, (int) (current.getWidth() * 0.72f));
+                int targetH = Math.max(1, (int) (current.getHeight() * 0.72f));
+                Bitmap smaller = Bitmap.createScaledBitmap(current, targetW, targetH, true);
+                if (smaller != current) {
+                    current.recycle();
+                    current = smaller;
+                }
+                jpegBytes = compressBoundedJpeg(current, MAX_VISION_IMAGE_BYTES);
+                if (jpegBytes == null || jpegBytes.length == 0) {
+                    return null;
+                }
+            }
+
+            String b64 = Base64.encodeToString(jpegBytes, Base64.NO_WRAP);
+            return "data:image/jpeg;base64," + b64;
+        } finally {
+            if (current != null && !current.isRecycled()) {
+                current.recycle();
+            }
+        }
+    }
+
+    private static byte[] compressBoundedJpeg(Bitmap bitmap, int maxBytes) {
+        int[] qualities = new int[]{82, 74, 66, 60};
+        byte[] last = null;
+        for (int q : qualities) {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream(64 * 1024);
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, q, baos)) {
+                return null;
+            }
+            last = baos.toByteArray();
+            if (last.length <= maxBytes) {
+                return last;
+            }
+        }
+        return last;
+    }
+
+    public static String getDocumentDisplayName(TLRPC.Document doc, File file) {
+        if (doc != null) {
+            String name = FileLoader.getDocumentFileName(doc);
+            if (!TextUtils.isEmpty(name)) {
+                return name;
+            }
+        }
+        return file != null ? file.getName() : "";
+    }
+
+    public static boolean isSupportedTextDocument(TLRPC.Document doc, File file) {
+        if (doc == null && file == null) {
+            return false;
+        }
+        String mime = doc != null && doc.mime_type != null ? doc.mime_type.toLowerCase(Locale.US).trim() : "";
+        String name = getDocumentDisplayName(doc, file);
+        String ext = "";
+        if (!TextUtils.isEmpty(name)) {
+            int dot = name.lastIndexOf('.');
+            if (dot >= 0 && dot + 1 < name.length()) {
+                ext = name.substring(dot + 1).toLowerCase(Locale.US).trim();
+            }
+        }
+        if (!TextUtils.isEmpty(ext) && SUPPORTED_TEXT_DOC_EXTENSIONS.contains(ext)) {
+            return true;
+        }
+        if (mime.startsWith("text/") || SUPPORTED_TEXT_DOC_MIMES.contains(mime)) {
+            return true;
+        }
+        return false;
+    }
+
+    public static File resolveLocalTextDocumentFile(int account, MessageObject msg) {
+        if (msg == null || msg.messageOwner == null || msg.isSponsored() || msg.isDateObject) {
+            return null;
+        }
+        if (msg.isPhoto() || msg.isVoice() || msg.isRoundVideo() || msg.isSticker()
+                || msg.isAnimatedSticker() || msg.isGif() || msg.isVideo() || msg.isMusic()) {
+            return null;
+        }
+        TLRPC.Document doc = msg.getDocument();
+        if (doc == null || !isSupportedTextDocument(doc, null)) {
+            return null;
+        }
+        try {
+            FileLoader loader = FileLoader.getInstance(account);
+            File file = loader.getPathToMessage(msg.messageOwner);
+            if (file != null && file.exists() && file.length() > 0) {
+                return file;
+            }
+            File attach = loader.getPathToAttach(doc, true);
+            if (attach != null && attach.exists() && attach.length() > 0) {
+                return attach;
+            }
+        } catch (Throwable ignore) {
+        }
+        return null;
+    }
+
+    public static boolean canAnalyzeTextDocument(int account, MessageObject msg) {
+        return resolveLocalTextDocumentFile(account, msg) != null;
+    }
+
+    public static void readTextDocumentAsync(File file, String fileName, Utilities.Callback2<String, String> callback) {
+        AI_EXECUTOR.execute(() -> {
+            String resultText = null;
+            String error = null;
+            try {
+                if (file == null || !file.exists() || file.length() <= 0) {
+                    error = LocaleController.getString(R.string.KronoAiDocErrRead);
+                } else if (isLikelyBinaryFile(file)) {
+                    error = LocaleController.getString(R.string.KronoAiDocBinaryUnsupported);
+                } else {
+                    String content = readBoundedUtf8Text(file, MAX_INPUT_CHARS);
+                    if (TextUtils.isEmpty(content)) {
+                        error = LocaleController.getString(R.string.KronoAiDocEmpty);
+                    } else {
+                        StringBuilder header = new StringBuilder();
+                        if (!TextUtils.isEmpty(fileName)) {
+                            header.append("File: ").append(fileName.trim()).append("\n\n");
+                        }
+                        header.append(content);
+                        resultText = header.toString();
+                    }
+                }
+            } catch (Throwable e) {
+                FileLog.e(e);
+                error = LocaleController.getString(R.string.KronoAiDocErrRead);
+            }
+            final String finalText = resultText;
+            final String finalErr = error;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (callback != null) {
+                    callback.run(finalText, finalErr);
+                }
+            });
+        });
+    }
+
+    private static boolean isLikelyBinaryFile(File file) throws IOException {
+        byte[] buf = new byte[MAX_DOC_BINARY_SNIFF_BYTES];
+        int read;
+        try (FileInputStream fis = new FileInputStream(file)) {
+            read = fis.read(buf);
+        }
+        if (read <= 0) {
+            return false;
+        }
+        int suspiciousControl = 0;
+        for (int i = 0; i < read; i++) {
+            int b = buf[i] & 0xFF;
+            if (b == 0x00) {
+                return true;
+            }
+            if (b < 0x09 || (b > 0x0D && b < 0x20 && b != 0x1B)) {
+                suspiciousControl++;
+            }
+        }
+        return suspiciousControl > (read / 10);
+    }
+
+    private static String readBoundedUtf8Text(File file, int maxChars) throws IOException {
+        StringBuilder sb = new StringBuilder(Math.min(maxChars, 16384));
+        char[] cbuf = new char[4096];
+        boolean truncated = false;
+        try (InputStreamReader reader = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
+            int n;
+            while ((n = reader.read(cbuf)) != -1) {
+                if (sb.length() + n > maxChars) {
+                    int remain = maxChars - sb.length();
+                    if (remain > 0) {
+                        sb.append(cbuf, 0, remain);
+                    }
+                    truncated = true;
+                    break;
+                }
+                sb.append(cbuf, 0, n);
+            }
+        }
+        String text = sb.toString();
+        if (!text.isEmpty() && text.charAt(0) == '\uFEFF') {
+            text = text.substring(1);
+        }
+        text = text.trim();
+        if (TextUtils.isEmpty(text)) {
+            return "";
+        }
+        if (truncated) {
+            text = text + "\n\n[Truncated at " + maxChars + " characters]";
+        }
+        return text;
     }
 
     private static AiRequest buildChunkDigestRequest(String chunkContent, int chunkIndex, int totalChunks, boolean isRawConversation, String actionKey, String customInstruction) {
@@ -802,7 +1197,24 @@ public class KronoAiManager {
                     }
                     JSONObject usr = new JSONObject();
                     usr.put("role", "user");
-                    usr.put("content", request.userPrompt);
+                    if (!TextUtils.isEmpty(request.imageDataUrl)) {
+                        JSONArray contentParts = new JSONArray();
+                        JSONObject textPart = new JSONObject();
+                        textPart.put("type", "text");
+                        textPart.put("text", request.userPrompt);
+                        contentParts.put(textPart);
+
+                        JSONObject imgUrlObj = new JSONObject();
+                        imgUrlObj.put("url", request.imageDataUrl);
+                        JSONObject imgPart = new JSONObject();
+                        imgPart.put("type", "image_url");
+                        imgPart.put("image_url", imgUrlObj);
+                        contentParts.put(imgPart);
+
+                        usr.put("content", contentParts);
+                    } else {
+                        usr.put("content", request.userPrompt);
+                    }
                     messages.put(usr);
                     body.put("messages", messages);
 

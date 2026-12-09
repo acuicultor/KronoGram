@@ -1307,6 +1307,9 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_MESSAGE_DETAILS = 1001;
     public final static int OPTION_COPY_PHOTO = 1002;
     public final static int OPTION_KRONO_AI = 1003;
+    public final static int OPTION_KRONO_AI_VOICE_SUMMARY = 1004;
+    public final static int OPTION_KRONO_AI_IMAGE = 1005;
+    public final static int OPTION_KRONO_AI_DOCUMENT = 1006;
 
     private final static int[] allowedNotificationsDuringChatListAnimations = new int[]{
             NotificationCenter.messagesRead,
@@ -35549,6 +35552,33 @@ public class ChatActivity extends BaseFragment implements
                 selectedObjectToEditCaption = null;
                 break;
             }
+            case OPTION_KRONO_AI_VOICE_SUMMARY: {
+                if (selectedObject != null) {
+                    kronoOpenAiVoiceTranscribeAndSummarize(selectedObject);
+                }
+                selectedObject = null;
+                selectedObjectGroup = null;
+                selectedObjectToEditCaption = null;
+                break;
+            }
+            case OPTION_KRONO_AI_IMAGE: {
+                if (selectedObject != null) {
+                    kronoOpenAiImageMenu(selectedObject);
+                }
+                selectedObject = null;
+                selectedObjectGroup = null;
+                selectedObjectToEditCaption = null;
+                break;
+            }
+            case OPTION_KRONO_AI_DOCUMENT: {
+                if (selectedObject != null) {
+                    kronoOpenAiDocumentMenu(selectedObject);
+                }
+                selectedObject = null;
+                selectedObjectGroup = null;
+                selectedObjectToEditCaption = null;
+                break;
+            }
             case OPTION_DELETE_LOCALLY: {
                 ArrayList<Integer> ids = new ArrayList<>();
                 ArrayList<Long> randoms = currentEncryptedChat != null ? new ArrayList<>() : null;
@@ -48101,6 +48131,26 @@ public class ChatActivity extends BaseFragment implements
             options.add(OPTION_KRONO_AI);
             icons.add(R.drawable.input_ai);
         }
+        if (org.telegram.messenger.KronoConfig.isAiAssistantEnabled()
+                && !kronoIsSensitiveChat()
+                && selectedObject != null
+                && selectedObject.messageOwner != null
+                && !selectedObject.isSponsored()
+                && !selectedObject.isDateObject) {
+            if (selectedObject.isVoice() || selectedObject.isRoundVideo()) {
+                items.add(LocaleController.getString(R.string.KronoAiTranscribeAndSummarize));
+                options.add(OPTION_KRONO_AI_VOICE_SUMMARY);
+                icons.add(R.drawable.input_ai);
+            } else if (!noforwardsOrPaidMedia && org.telegram.messenger.KronoAiManager.canAnalyzePhoto(currentAccount, selectedObject)) {
+                items.add(LocaleController.getString(R.string.KronoAiAnalyzeImageMenu));
+                options.add(OPTION_KRONO_AI_IMAGE);
+                icons.add(R.drawable.input_ai);
+            } else if (!noforwardsOrPaidMedia && org.telegram.messenger.KronoAiManager.canAnalyzeTextDocument(currentAccount, selectedObject)) {
+                items.add(LocaleController.getString(R.string.KronoAiAnalyzeDocMenu));
+                options.add(OPTION_KRONO_AI_DOCUMENT);
+                icons.add(R.drawable.input_ai);
+            }
+        }
         if (selectedObject != null && selectedObject.messageOwner != null && !selectedObject.isSponsored() && !selectedObject.isDateObject) {
             items.add(LocaleController.getString(R.string.KronoMessageDetailsMenu));
             options.add(OPTION_MESSAGE_DETAILS);
@@ -49518,7 +49568,242 @@ public class ChatActivity extends BaseFragment implements
 
     private boolean kronoIsSensitiveChat() {
         return currentEncryptedChat != null
+                || DialogObject.isEncryptedDialog(dialog_id)
                 || org.telegram.messenger.KronoConfig.isDialogOrFolderHidden(currentAccount, dialog_id);
+    }
+
+    private boolean kronoCheckStrictSensitiveAiBlock() {
+        if (kronoIsSensitiveChat()) {
+            if (BulletinFactory.canShowBulletin(ChatActivity.this)) {
+                BulletinFactory.of(ChatActivity.this)
+                        .createSimpleBulletin(R.drawable.msg_secret, LocaleController.getString(R.string.KronoAiBlockedPrivateChat))
+                        .show();
+            }
+            return true;
+        }
+        return kronoCheckAiPrivacyAndWarn();
+    }
+
+    private void kronoOpenAiVoiceTranscribeAndSummarize(MessageObject msg) {
+        if (getParentActivity() == null || msg == null || msg.messageOwner == null || kronoCheckStrictSensitiveAiBlock()) {
+            return;
+        }
+        final String title = LocaleController.getString(R.string.KronoAiTranscribeAndSummarize);
+        final String existing = msg.messageOwner.voiceTranscription != null ? msg.messageOwner.voiceTranscription.trim() : "";
+        if (!TextUtils.isEmpty(existing)) {
+            new KronoAiBottomSheet(
+                    getParentActivity(),
+                    getResourceProvider(),
+                    KronoAiBottomSheet.MODE_MESSAGE,
+                    title,
+                    existing,
+                    "summarize_voice",
+                    null,
+                    kronoGetInsertComposerCallback()
+            ).setSensitiveContent(false).show();
+            return;
+        }
+
+        final KronoAiBottomSheet sheet = new KronoAiBottomSheet(
+                getParentActivity(),
+                getResourceProvider(),
+                KronoAiBottomSheet.MODE_MESSAGE,
+                title,
+                "summarize_voice",
+                null,
+                LocaleController.getString(R.string.KronoAiVoiceTranscribing),
+                null,
+                kronoGetInsertComposerCallback()
+        );
+        sheet.setSensitiveContent(false);
+        sheet.show();
+
+        final int account = msg.currentAccount;
+        org.telegram.messenger.KronoVoiceTranscriber.transcribe(
+                msg,
+                status -> {
+                    if (!sheet.isDismissedOrCancelled() && !TextUtils.isEmpty(status)) {
+                        sheet.updateLoadingStatus(status);
+                    }
+                },
+                (success, text, errorMessage) -> {
+                    if (sheet.isDismissedOrCancelled()) {
+                        return;
+                    }
+                    if (!success) {
+                        sheet.showDeferredError(!TextUtils.isEmpty(errorMessage)
+                                ? errorMessage
+                                : LocaleController.getString(R.string.KronoVoiceErrTranscribe));
+                        return;
+                    }
+                    String transcript = text != null ? text.trim() : "";
+                    if (TextUtils.isEmpty(transcript)) {
+                        sheet.showDeferredError(LocaleController.getString(R.string.KronoAiVoiceEmptyTranscript));
+                        return;
+                    }
+                    try {
+                        long targetDialogId = msg.getDialogId();
+                        if (msg.messageOwner.peer_id != null) {
+                            TLRPC.InputPeer peer = MessagesController.getInstance(account).getInputPeer(msg.messageOwner.peer_id);
+                            if (peer != null) {
+                                long peerDialog = DialogObject.getPeerDialogId(peer);
+                                if (peerDialog != 0) {
+                                    targetDialogId = peerDialog;
+                                }
+                            }
+                        }
+                        msg.messageOwner.voiceTranscription = transcript;
+                        msg.messageOwner.voiceTranscriptionOpen = true;
+                        msg.messageOwner.voiceTranscriptionFinal = true;
+                        MessagesStorage.getInstance(account).updateMessageVoiceTranscription(targetDialogId, msg.messageOwner.id, transcript, msg.messageOwner);
+                        NotificationCenter.getInstance(account).postNotificationName(
+                                NotificationCenter.voiceTranscriptionUpdate,
+                                msg,
+                                0L,
+                                transcript,
+                                Boolean.TRUE,
+                                Boolean.TRUE
+                        );
+                    } catch (Throwable ignore) {
+                    }
+                    sheet.startWithSourceContent(null, transcript, null);
+                }
+        );
+    }
+
+    private void kronoOpenAiImageMenu(MessageObject msg) {
+        if (getParentActivity() == null || msg == null || msg.messageOwner == null || kronoCheckStrictSensitiveAiBlock()) {
+            return;
+        }
+        final File photoFile = org.telegram.messenger.KronoAiManager.resolveLocalPhotoFile(currentAccount, msg);
+        if (photoFile == null) {
+            if (BulletinFactory.canShowBulletin(ChatActivity.this)) {
+                BulletinFactory.of(ChatActivity.this)
+                        .createSimpleBulletin(R.drawable.msg_info, LocaleController.getString(R.string.KronoAiImageErrRead))
+                        .show();
+            }
+            return;
+        }
+        final String caption = msg.caption != null ? msg.caption.toString().trim() : "";
+        final String[] labels = new String[]{
+                LocaleController.getString(R.string.KronoAiImageDescribe),
+                LocaleController.getString(R.string.KronoAiImageOcrTranslate),
+                LocaleController.getString(R.string.KronoAiImageAsk)
+        };
+        final String[] keys = new String[]{
+                "image_describe",
+                "image_ocr_translate",
+                "image_ask"
+        };
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+        builder.setTitle(LocaleController.getString(R.string.KronoAiAnalyzeImageMenu));
+        builder.setItems(labels, (dialog, which) -> {
+            if (getParentActivity() == null) {
+                return;
+            }
+            final KronoAiBottomSheet sheet = new KronoAiBottomSheet(
+                    getParentActivity(),
+                    getResourceProvider(),
+                    KronoAiBottomSheet.MODE_IMAGE,
+                    labels[which],
+                    keys[which],
+                    null,
+                    LocaleController.getString(R.string.KronoAiImagePreparing),
+                    null,
+                    kronoGetInsertComposerCallback()
+            );
+            sheet.setSensitiveContent(false);
+            sheet.show();
+
+            org.telegram.messenger.KronoAiManager.preparePhotoDataUrlAsync(photoFile, (dataUrl, err) -> {
+                if (sheet.isDismissedOrCancelled()) {
+                    return;
+                }
+                if (!TextUtils.isEmpty(err) || TextUtils.isEmpty(dataUrl)) {
+                    sheet.showDeferredError(!TextUtils.isEmpty(err) ? err : LocaleController.getString(R.string.KronoAiImageErrRead));
+                } else {
+                    sheet.startWithSourceContent(null, caption, dataUrl);
+                }
+            });
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void kronoOpenAiDocumentMenu(MessageObject msg) {
+        if (getParentActivity() == null || msg == null || msg.messageOwner == null || kronoCheckStrictSensitiveAiBlock()) {
+            return;
+        }
+        final File docFile = org.telegram.messenger.KronoAiManager.resolveLocalTextDocumentFile(currentAccount, msg);
+        if (docFile == null) {
+            if (BulletinFactory.canShowBulletin(ChatActivity.this)) {
+                BulletinFactory.of(ChatActivity.this)
+                        .createSimpleBulletin(R.drawable.msg_info, LocaleController.getString(R.string.KronoAiDocErrRead))
+                        .show();
+            }
+            return;
+        }
+        final String docName = org.telegram.messenger.KronoAiManager.getDocumentDisplayName(msg.getDocument(), docFile);
+        final ArrayList<String> labels = new ArrayList<>();
+        final ArrayList<String> keys = new ArrayList<>();
+        final ArrayList<String> customInstrs = new ArrayList<>();
+
+        labels.add(LocaleController.getString(R.string.KronoAiDocSummarize));
+        keys.add("doc_summarize");
+        customInstrs.add(null);
+
+        labels.add(LocaleController.getString(R.string.KronoAiDocKeyPoints));
+        keys.add("doc_key_points");
+        customInstrs.add(null);
+
+        labels.add(LocaleController.getString(R.string.KronoAiDocTranslate));
+        keys.add("doc_translate");
+        customInstrs.add(null);
+
+        ArrayList<org.telegram.messenger.KronoAiPrompt> customPrompts = org.telegram.messenger.KronoConfig.getAiCustomPrompts();
+        for (int i = 0; i < customPrompts.size(); i++) {
+            org.telegram.messenger.KronoAiPrompt p = customPrompts.get(i);
+            if (p != null && p.appliesToMessage()) {
+                labels.add(p.title);
+                keys.add("custom");
+                customInstrs.add(p.instruction);
+            }
+        }
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+        builder.setTitle(!TextUtils.isEmpty(docName) ? docName : LocaleController.getString(R.string.KronoAiAnalyzeDocMenu));
+        builder.setItems(labels.toArray(new CharSequence[0]), (dialog, which) -> {
+            if (getParentActivity() == null) {
+                return;
+            }
+            final KronoAiBottomSheet sheet = new KronoAiBottomSheet(
+                    getParentActivity(),
+                    getResourceProvider(),
+                    KronoAiBottomSheet.MODE_DOCUMENT,
+                    labels.get(which),
+                    keys.get(which),
+                    customInstrs.get(which),
+                    LocaleController.getString(R.string.KronoAiDocReading),
+                    null,
+                    kronoGetInsertComposerCallback()
+            );
+            sheet.setSensitiveContent(false);
+            sheet.show();
+
+            org.telegram.messenger.KronoAiManager.readTextDocumentAsync(docFile, docName, (text, err) -> {
+                if (sheet.isDismissedOrCancelled()) {
+                    return;
+                }
+                if (!TextUtils.isEmpty(err) || TextUtils.isEmpty(text)) {
+                    sheet.showDeferredError(!TextUtils.isEmpty(err) ? err : LocaleController.getString(R.string.KronoAiDocErrRead));
+                } else {
+                    sheet.startWithSourceContent(null, text, null);
+                }
+            });
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
     }
 
     private void kronoOpenAiSelectionMenu() {

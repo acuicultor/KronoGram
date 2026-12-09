@@ -2078,4 +2078,22 @@
     <string name="KronoPhotoQualityStandard">Standard (1280px · 80%)</string>
     <string name="KronoPhotoQualityHigh">High (2048px · 88%)</string>
     <string name="KronoPhotoQualityMax">Maximum (2560px · 95%)</string>
+    <string name="KronoAiTranscribeAndSummarize">텍스트 변환 및 요약 (AI)</string>
+    <string name="KronoAiVoiceTranscribing">오디오를 로컬에서 변환하는 중…</string>
+    <string name="KronoAiVoiceEmptyTranscript">이 음성 메시지에서 음성이 감지되지 않았습니다.</string>
+    <string name="KronoAiAnalyzeImageMenu">이미지 분석 (AI)</string>
+    <string name="KronoAiImageDescribe">이미지 설명</string>
+    <string name="KronoAiImageOcrTranslate">텍스트 추출 및 번역</string>
+    <string name="KronoAiImageAsk">이미지에 대해 AI에 질문</string>
+    <string name="KronoAiImageAskHint">이 이미지에 대해 질문하세요…</string>
+    <string name="KronoAiImagePreparing">AI용 이미지 준비 중…</string>
+    <string name="KronoAiImageErrRead">이 이미지를 읽거나 처리할 수 없습니다.</string>
+    <string name="KronoAiAnalyzeDocMenu">문서 분석 (AI)</string>
+    <string name="KronoAiDocSummarize">문서 요약</string>
+    <string name="KronoAiDocKeyPoints">핵심 내용 설명</string>
+    <string name="KronoAiDocTranslate">문서 번역</string>
+    <string name="KronoAiDocReading">문서 읽는 중…</string>
+    <string name="KronoAiDocBinaryUnsupported">이 파일은 바이너리 파일로 보이며 일반 텍스트로 분석할 수 없습니다.</string>
+    <string name="KronoAiDocEmpty">이 문서에 읽을 수 있는 텍스트가 없습니다.</string>
+    <string name="KronoAiDocErrRead">이 문서를 읽을 수 없습니다.</string>
 </resources>

@@ -941,4 +941,22 @@
     <string name="KronoPhotoQualityStandard">Standard (1280px · 80%)</string>
     <string name="KronoPhotoQualityHigh">High (2048px · 88%)</string>
     <string name="KronoPhotoQualityMax">Maximum (2560px · 95%)</string>
+    <string name="KronoAiTranscribeAndSummarize">文字起こし＆要約 (AI)</string>
+    <string name="KronoAiVoiceTranscribing">音声をローカルで文字起こし中…</string>
+    <string name="KronoAiVoiceEmptyTranscript">この音声メッセージから話し声は検出されませんでした。</string>
+    <string name="KronoAiAnalyzeImageMenu">画像を分析 (AI)</string>
+    <string name="KronoAiImageDescribe">画像を説明</string>
+    <string name="KronoAiImageOcrTranslate">テキスト抽出＆翻訳</string>
+    <string name="KronoAiImageAsk">画像についてAIに質問</string>
+    <string name="KronoAiImageAskHint">この画像について質問してください…</string>
+    <string name="KronoAiImagePreparing">AI用に画像を準備中…</string>
+    <string name="KronoAiImageErrRead">この画像を読み込めないか処理できませんでした。</string>
+    <string name="KronoAiAnalyzeDocMenu">ドキュメントを分析 (AI)</string>
+    <string name="KronoAiDocSummarize">ドキュメントを要約</string>
+    <string name="KronoAiDocKeyPoints">要点を解説</string>
+    <string name="KronoAiDocTranslate">ドキュメントを翻訳</string>
+    <string name="KronoAiDocReading">ドキュメントを読み込み中…</string>
+    <string name="KronoAiDocBinaryUnsupported">このファイルはバイナリ形式のため、プレーンテキストとして分析できません。</string>
+    <string name="KronoAiDocEmpty">このドキュメントには読み取り可能なテキストがありません。</string>
+    <string name="KronoAiDocErrRead">このドキュメントを読み込めませんでした。</string>
 </resources>

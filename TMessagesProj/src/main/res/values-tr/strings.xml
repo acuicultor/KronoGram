@@ -941,4 +941,22 @@
     <string name="KronoPhotoQualityStandard">Standard (1280px · 80%)</string>
     <string name="KronoPhotoQualityHigh">High (2048px · 88%)</string>
     <string name="KronoPhotoQualityMax">Maximum (2560px · 95%)</string>
+    <string name="KronoAiTranscribeAndSummarize">Metne dök ve özetle (YZ)</string>
+    <string name="KronoAiVoiceTranscribing">Ses yerel olarak metne dökülüyor…</string>
+    <string name="KronoAiVoiceEmptyTranscript">Bu sesli mesajda konuşma algılanmadı.</string>
+    <string name="KronoAiAnalyzeImageMenu">Görseli analiz et (YZ)</string>
+    <string name="KronoAiImageDescribe">Görseli açıkla</string>
+    <string name="KronoAiImageOcrTranslate">Metni çıkar ve çevir</string>
+    <string name="KronoAiImageAsk">Görsel hakkında YZ\'ye sor</string>
+    <string name="KronoAiImageAskHint">Bu görsel hakkında bir şey sor…</string>
+    <string name="KronoAiImagePreparing">Görsel YZ için hazırlanıyor…</string>
+    <string name="KronoAiImageErrRead">Bu görsel okunamadı veya işlenemedi.</string>
+    <string name="KronoAiAnalyzeDocMenu">Belgeyi analiz et (YZ)</string>
+    <string name="KronoAiDocSummarize">Belgeyi özetle</string>
+    <string name="KronoAiDocKeyPoints">Önemli noktaları açıkla</string>
+    <string name="KronoAiDocTranslate">Belgeyi çevir</string>
+    <string name="KronoAiDocReading">Belge okunuyor…</string>
+    <string name="KronoAiDocBinaryUnsupported">Bu dosya ikili (binary) görünüyor ve düz metin olarak analiz edilemez.</string>
+    <string name="KronoAiDocEmpty">Bu belge okunabilir metin içermiyor.</string>
+    <string name="KronoAiDocErrRead">Bu belge okunamadı.</string>
 </resources>

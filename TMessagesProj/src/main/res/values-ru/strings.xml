@@ -1205,4 +1205,22 @@
     <string name="KronoPhotoQualityStandard">Standard (1280px · 80%)</string>
     <string name="KronoPhotoQualityHigh">High (2048px · 88%)</string>
     <string name="KronoPhotoQualityMax">Maximum (2560px · 95%)</string>
+    <string name="KronoAiTranscribeAndSummarize">Расшифровать и кратко (ИИ)</string>
+    <string name="KronoAiVoiceTranscribing">Локальная расшифровка аудио…</string>
+    <string name="KronoAiVoiceEmptyTranscript">В этом голосовом сообщении речь не обнаружена.</string>
+    <string name="KronoAiAnalyzeImageMenu">Анализ изображения (ИИ)</string>
+    <string name="KronoAiImageDescribe">Описать изображение</string>
+    <string name="KronoAiImageOcrTranslate">Извлечь и перевести текст</string>
+    <string name="KronoAiImageAsk">Спросить ИИ об изображении</string>
+    <string name="KronoAiImageAskHint">Задайте вопрос об этом изображении…</string>
+    <string name="KronoAiImagePreparing">Подготовка изображения для ИИ…</string>
+    <string name="KronoAiImageErrRead">Не удалось прочитать или обработать изображение.</string>
+    <string name="KronoAiAnalyzeDocMenu">Анализ документа (ИИ)</string>
+    <string name="KronoAiDocSummarize">Краткое содержание документа</string>
+    <string name="KronoAiDocKeyPoints">Объяснить ключевые моменты</string>
+    <string name="KronoAiDocTranslate">Перевести документ</string>
+    <string name="KronoAiDocReading">Чтение документа…</string>
+    <string name="KronoAiDocBinaryUnsupported">Этот файл является бинарным и не может быть проанализирован как текст.</string>
+    <string name="KronoAiDocEmpty">Этот документ не содержит читаемого текста.</string>
+    <string name="KronoAiDocErrRead">Не удалось прочитать этот документ.</string>
 </resources>

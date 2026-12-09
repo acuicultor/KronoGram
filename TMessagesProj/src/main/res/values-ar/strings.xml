@@ -2185,4 +2185,22 @@
     <string name="KronoPhotoQualityStandard">Standard (1280px · 80%)</string>
     <string name="KronoPhotoQualityHigh">High (2048px · 88%)</string>
     <string name="KronoPhotoQualityMax">Maximum (2560px · 95%)</string>
+    <string name="KronoAiTranscribeAndSummarize">تفريغ وتلخيص (AI)</string>
+    <string name="KronoAiVoiceTranscribing">جارٍ تفريغ الصوت محلياً…</string>
+    <string name="KronoAiVoiceEmptyTranscript">لم يتم اكتشاف أي كلام في هذه الرسالة الصوتية.</string>
+    <string name="KronoAiAnalyzeImageMenu">تحليل الصورة (AI)</string>
+    <string name="KronoAiImageDescribe">وصف الصورة</string>
+    <string name="KronoAiImageOcrTranslate">استخراج وترجمة النص</string>
+    <string name="KronoAiImageAsk">اسأل الذكاء الاصطناعي عن الصورة</string>
+    <string name="KronoAiImageAskHint">اسأل شيئاً عن هذه الصورة…</string>
+    <string name="KronoAiImagePreparing">جارٍ تجهيز الصورة للذكاء الاصطناعي…</string>
+    <string name="KronoAiImageErrRead">تعذر قراءة هذه الصورة أو معالجتها.</string>
+    <string name="KronoAiAnalyzeDocMenu">تحليل المستند (AI)</string>
+    <string name="KronoAiDocSummarize">تلخيص المستند</string>
+    <string name="KronoAiDocKeyPoints">شرح النقاط الرئيسية</string>
+    <string name="KronoAiDocTranslate">ترجمة المستند</string>
+    <string name="KronoAiDocReading">جارٍ قراءة المستند…</string>
+    <string name="KronoAiDocBinaryUnsupported">يبدو أن هذا الملف ثنائي ولا يمكن تحليله كنص عادي.</string>
+    <string name="KronoAiDocEmpty">لا يحتوي هذا المستند على نص قابل للقراءة.</string>
+    <string name="KronoAiDocErrRead">تعذر قراءة هذا المستند.</string>
 </resources>

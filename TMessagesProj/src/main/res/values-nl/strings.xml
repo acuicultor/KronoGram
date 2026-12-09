@@ -2026,4 +2026,22 @@
     <string name="KronoPhotoQualityStandard">Standard (1280px · 80%)</string>
     <string name="KronoPhotoQualityHigh">High (2048px · 88%)</string>
     <string name="KronoPhotoQualityMax">Maximum (2560px · 95%)</string>
+    <string name="KronoAiTranscribeAndSummarize">Transcriberen &amp; samenvatten (AI)</string>
+    <string name="KronoAiVoiceTranscribing">Audio lokaal transcriberen…</string>
+    <string name="KronoAiVoiceEmptyTranscript">Er is geen spraak gedetecteerd in dit spraakbericht.</string>
+    <string name="KronoAiAnalyzeImageMenu">Afbeelding analyseren (AI)</string>
+    <string name="KronoAiImageDescribe">Afbeelding beschrijven</string>
+    <string name="KronoAiImageOcrTranslate">Tekst extraheren &amp; vertalen</string>
+    <string name="KronoAiImageAsk">Vraag AI over afbeelding</string>
+    <string name="KronoAiImageAskHint">Vraag iets over deze afbeelding…</string>
+    <string name="KronoAiImagePreparing">Afbeelding voorbereiden voor AI…</string>
+    <string name="KronoAiImageErrRead">Kan deze afbeelding niet lezen of verwerken.</string>
+    <string name="KronoAiAnalyzeDocMenu">Document analyseren (AI)</string>
+    <string name="KronoAiDocSummarize">Document samenvatten</string>
+    <string name="KronoAiDocKeyPoints">Kernpunten uitleggen</string>
+    <string name="KronoAiDocTranslate">Document vertalen</string>
+    <string name="KronoAiDocReading">Document lezen…</string>
+    <string name="KronoAiDocBinaryUnsupported">Dit bestand lijkt binair te zijn en kan niet als platte tekst worden geanalyseerd.</string>
+    <string name="KronoAiDocEmpty">Dit document bevat geen leesbare tekst.</string>
+    <string name="KronoAiDocErrRead">Kan dit document niet lezen.</string>
 </resources>

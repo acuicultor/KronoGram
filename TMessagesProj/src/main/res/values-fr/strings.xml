@@ -941,4 +941,22 @@
     <string name="KronoPhotoQualityStandard">Standard (1280px · 80%)</string>
     <string name="KronoPhotoQualityHigh">High (2048px · 88%)</string>
     <string name="KronoPhotoQualityMax">Maximum (2560px · 95%)</string>
+    <string name="KronoAiTranscribeAndSummarize">Transcrire et résumer (IA)</string>
+    <string name="KronoAiVoiceTranscribing">Transcription audio locale…</string>
+    <string name="KronoAiVoiceEmptyTranscript">Aucune parole détectée dans ce message audio.</string>
+    <string name="KronoAiAnalyzeImageMenu">Analyser l\'image (IA)</string>
+    <string name="KronoAiImageDescribe">Décrire l\'image</string>
+    <string name="KronoAiImageOcrTranslate">Extraire et traduire le texte</string>
+    <string name="KronoAiImageAsk">Interroger l\'IA sur l\'image</string>
+    <string name="KronoAiImageAskHint">Posez une question sur cette image…</string>
+    <string name="KronoAiImagePreparing">Préparation de l\'image pour l\'IA…</string>
+    <string name="KronoAiImageErrRead">Impossible de lire ou de traiter cette image.</string>
+    <string name="KronoAiAnalyzeDocMenu">Analyser le document (IA)</string>
+    <string name="KronoAiDocSummarize">Résumer le document</string>
+    <string name="KronoAiDocKeyPoints">Expliquer les points clés</string>
+    <string name="KronoAiDocTranslate">Traduire le document</string>
+    <string name="KronoAiDocReading">Lecture du document…</string>
+    <string name="KronoAiDocBinaryUnsupported">Ce fichier semble être binaire et ne peut pas être analysé comme texte brut.</string>
+    <string name="KronoAiDocEmpty">Ce document ne contient pas de texte lisible.</string>
+    <string name="KronoAiDocErrRead">Impossible de lire ce document.</string>
 </resources>

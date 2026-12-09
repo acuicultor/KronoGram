@@ -50,6 +50,8 @@ public class KronoAiBottomSheet extends BottomSheet {
     public static final int MODE_MESSAGE = 0;
     public static final int MODE_CHAT_SUMMARY = 1;
     public static final int MODE_COMPOSER = 2;
+    public static final int MODE_IMAGE = 3;
+    public static final int MODE_DOCUMENT = 4;
 
     private static class ChipAction {
         final String key;
@@ -64,7 +66,8 @@ public class KronoAiBottomSheet extends BottomSheet {
     }
 
     private final int mode;
-    private final String sourceContent;
+    private String sourceContent;
+    private String imageDataUrl;
     private ArrayList<String> sourceChunks;
     private final Utilities.Callback<String> onInsertCallback;
 
@@ -137,6 +140,20 @@ public class KronoAiBottomSheet extends BottomSheet {
         this(context, resourcesProvider, MODE_CHAT_SUMMARY, headerTitle, "", null, "summarize_chat", null, true, initialLoadingStatus, onCancelDeferredLoad, onInsertCallback);
     }
 
+    public KronoAiBottomSheet(
+            Context context,
+            Theme.ResourcesProvider resourcesProvider,
+            int mode,
+            String headerTitle,
+            String initialActionKey,
+            String initialCustomInstruction,
+            String initialLoadingStatus,
+            Runnable onCancelDeferredLoad,
+            Utilities.Callback<String> onInsertCallback
+    ) {
+        this(context, resourcesProvider, mode, headerTitle, "", null, initialActionKey, initialCustomInstruction, true, initialLoadingStatus, onCancelDeferredLoad, onInsertCallback);
+    }
+
     private KronoAiBottomSheet(
             Context context,
             Theme.ResourcesProvider resourcesProvider,
@@ -154,6 +171,7 @@ public class KronoAiBottomSheet extends BottomSheet {
         super(context, true, resourcesProvider);
         this.mode = mode;
         this.sourceContent = sourceContent != null ? sourceContent : "";
+        this.imageDataUrl = null;
         this.sourceChunks = sourceChunks != null ? new ArrayList<>(sourceChunks) : null;
         this.onCancelDeferredLoad = onCancelDeferredLoad;
         this.onInsertCallback = onInsertCallback;
@@ -232,10 +250,12 @@ public class KronoAiBottomSheet extends BottomSheet {
                     currentActionKey = chip.key;
                     currentCustomInstruction = chip.customInstruction;
                     updateChipSelection(idx);
-                    if ("compose".equals(chip.key) && composeInput != null) {
+                    if (("compose".equals(chip.key) || "image_ask".equals(chip.key)) && composeInput != null) {
                         composeInput.requestFocus();
                         if (!TextUtils.isEmpty(composeInput.getText().toString().trim())) {
                             runCurrentRequest();
+                        } else {
+                            AndroidUtilities.showKeyboard(composeInput);
                         }
                     } else {
                         runCurrentRequest();
@@ -248,14 +268,19 @@ public class KronoAiBottomSheet extends BottomSheet {
             root.addView(chipScroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
         }
 
-        // Compose / custom instruction input box (shown in composer mode when empty or compose action)
-        if (mode == MODE_COMPOSER && (TextUtils.isEmpty(sourceContent.trim()) || "compose".equals(initialActionKey))) {
+        // Compose / custom instruction input box (shown in composer mode when empty/compose, or in image vision mode)
+        boolean showComposeRow = (mode == MODE_COMPOSER && (TextUtils.isEmpty(sourceContent.trim()) || "compose".equals(initialActionKey)))
+                || mode == MODE_IMAGE;
+        if (showComposeRow) {
             LinearLayout composeRow = new LinearLayout(context);
             composeRow.setOrientation(LinearLayout.HORIZONTAL);
             composeRow.setGravity(Gravity.CENTER_VERTICAL);
 
             composeInput = new EditText(context);
-            composeInput.setHint(LocaleController.getString(R.string.KronoAiComposeHint));
+            composeInput.setHint(LocaleController.getString(mode == MODE_IMAGE ? R.string.KronoAiImageAskHint : R.string.KronoAiComposeHint));
+            if (mode == MODE_IMAGE && !TextUtils.isEmpty(initialCustomInstruction)) {
+                composeInput.setText(initialCustomInstruction);
+            }
             composeInput.setTextColor(getThemedColor(Theme.key_dialogTextBlack));
             composeInput.setHintTextColor(getThemedColor(Theme.key_dialogTextGray3));
             composeInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
@@ -425,6 +450,39 @@ public class KronoAiBottomSheet extends BottomSheet {
         runCurrentRequest();
     }
 
+    public void startWithSourceContent(String updatedTitle, String newSourceContent, String newImageDataUrl) {
+        if (dismissed || !isLoadingExternal) {
+            return;
+        }
+        isLoadingExternal = false;
+        onCancelDeferredLoad = null;
+        sourceContent = newSourceContent != null ? newSourceContent : "";
+        imageDataUrl = !TextUtils.isEmpty(newImageDataUrl) ? newImageDataUrl : null;
+        if (!TextUtils.isEmpty(updatedTitle) && titleView != null) {
+            titleView.setText(updatedTitle);
+        }
+        if (mode == MODE_IMAGE && "image_ask".equals(currentActionKey)
+                && TextUtils.isEmpty(currentCustomInstruction)
+                && (composeInput == null || TextUtils.isEmpty(composeInput.getText().toString().trim()))) {
+            if (progressView != null) {
+                progressView.setVisibility(View.GONE);
+            }
+            if (statusView != null) {
+                statusView.setVisibility(View.GONE);
+            }
+            if (resultTextView != null) {
+                resultTextView.setText(LocaleController.getString(R.string.KronoAiImageAskHint));
+            }
+            updateFooterState(false);
+            if (composeInput != null) {
+                composeInput.requestFocus();
+                AndroidUtilities.showKeyboard(composeInput);
+            }
+            return;
+        }
+        runCurrentRequest();
+    }
+
     public void showDeferredError(String message) {
         if (dismissed) {
             return;
@@ -451,7 +509,7 @@ public class KronoAiBottomSheet extends BottomSheet {
     }
 
     private void triggerComposeRun() {
-        if (composeInput == null) {
+        if (composeInput == null || isLoadingExternal) {
             return;
         }
         String instruction = composeInput.getText().toString().trim();
@@ -459,9 +517,16 @@ public class KronoAiBottomSheet extends BottomSheet {
             return;
         }
         AndroidUtilities.hideKeyboard(composeInput);
-        currentActionKey = "compose";
-        currentCustomInstruction = instruction;
-        runCurrentRequest();
+        if (mode == MODE_IMAGE) {
+            currentActionKey = "image_ask";
+            currentCustomInstruction = instruction;
+            selectInitialChip();
+            runCurrentRequest();
+        } else {
+            currentActionKey = "compose";
+            currentCustomInstruction = instruction;
+            runCurrentRequest();
+        }
     }
 
     private void buildChipActions() {
@@ -482,6 +547,20 @@ public class KronoAiBottomSheet extends BottomSheet {
             chipActions.add(new ChipAction("summarize_chat", LocaleController.getString(R.string.KronoAiActionSummarizeChat), null));
             chipActions.add(new ChipAction("explain", LocaleController.getString(R.string.KronoAiActionKeyPoints), null));
             chipActions.add(new ChipAction("reply", LocaleController.getString(R.string.KronoAiActionReply), null));
+            for (int i = 0; i < customPrompts.size(); i++) {
+                KronoAiPrompt p = customPrompts.get(i);
+                if (p != null && p.appliesToMessage()) {
+                    chipActions.add(new ChipAction("custom", p.title, p.instruction));
+                }
+            }
+        } else if (mode == MODE_IMAGE) {
+            chipActions.add(new ChipAction("image_describe", LocaleController.getString(R.string.KronoAiImageDescribe), null));
+            chipActions.add(new ChipAction("image_ocr_translate", LocaleController.getString(R.string.KronoAiImageOcrTranslate), null));
+            chipActions.add(new ChipAction("image_ask", LocaleController.getString(R.string.KronoAiImageAsk), null));
+        } else if (mode == MODE_DOCUMENT) {
+            chipActions.add(new ChipAction("doc_summarize", LocaleController.getString(R.string.KronoAiDocSummarize), null));
+            chipActions.add(new ChipAction("doc_key_points", LocaleController.getString(R.string.KronoAiDocKeyPoints), null));
+            chipActions.add(new ChipAction("doc_translate", LocaleController.getString(R.string.KronoAiDocTranslate), null));
             for (int i = 0; i < customPrompts.size(); i++) {
                 KronoAiPrompt p = customPrompts.get(i);
                 if (p != null && p.appliesToMessage()) {
@@ -559,19 +638,43 @@ public class KronoAiBottomSheet extends BottomSheet {
         return (sourceChunks != null && !sourceChunks.isEmpty()) || !TextUtils.isEmpty(sourceContent.trim());
     }
 
+    private boolean hasReadySource() {
+        if (mode == MODE_CHAT_SUMMARY) {
+            return hasChatSummarySource();
+        }
+        if (mode == MODE_IMAGE) {
+            return !TextUtils.isEmpty(imageDataUrl);
+        }
+        if (mode == MODE_DOCUMENT) {
+            return !TextUtils.isEmpty(sourceContent.trim());
+        }
+        if (mode == MODE_MESSAGE) {
+            return !TextUtils.isEmpty(sourceContent.trim());
+        }
+        return true;
+    }
+
     private void runCurrentRequest() {
         if (isLoadingExternal) {
             return;
         }
-        if (mode == MODE_CHAT_SUMMARY && !hasChatSummarySource()) {
+        if (!hasReadySource()) {
             return;
         }
         cancelActiveStream();
         if (TextUtils.isEmpty(currentActionKey)) {
-            currentActionKey = mode == MODE_COMPOSER ? "proofread" : "summarize";
+            if (mode == MODE_COMPOSER) {
+                currentActionKey = "proofread";
+            } else if (mode == MODE_IMAGE) {
+                currentActionKey = "image_describe";
+            } else if (mode == MODE_DOCUMENT) {
+                currentActionKey = "doc_summarize";
+            } else {
+                currentActionKey = "summarize";
+            }
         }
         String instruction = currentCustomInstruction;
-        if ("compose".equals(currentActionKey) && composeInput != null) {
+        if (("compose".equals(currentActionKey) || "image_ask".equals(currentActionKey)) && composeInput != null) {
             String typed = composeInput.getText().toString().trim();
             if (!TextUtils.isEmpty(typed)) {
                 instruction = typed;
@@ -649,7 +752,7 @@ public class KronoAiBottomSheet extends BottomSheet {
             return;
         }
 
-        KronoAiManager.AiRequest req = KronoAiManager.buildMessageActionRequest(currentActionKey, sourceContent, instruction);
+        KronoAiManager.AiRequest req = KronoAiManager.buildMessageActionRequest(currentActionKey, sourceContent, instruction, imageDataUrl);
         activeHandle = KronoAiManager.getActiveProvider().streamCompletion(req, new KronoAiManager.StreamCallback() {
             @Override
             public void onDelta(String chunk, String fullText) {
@@ -837,7 +940,7 @@ public class KronoAiBottomSheet extends BottomSheet {
         copyButton.setVisibility(streaming ? View.GONE : View.VISIBLE);
         regenerateButton.setVisibility(streaming ? View.GONE : View.VISIBLE);
         boolean hasText = !TextUtils.isEmpty(lastCompletedText);
-        boolean canRegenerate = mode != MODE_CHAT_SUMMARY || hasChatSummarySource();
+        boolean canRegenerate = hasReadySource();
         copyButton.setEnabled(hasText);
         copyButton.setAlpha(hasText ? 1f : 0.45f);
         regenerateButton.setEnabled(canRegenerate);

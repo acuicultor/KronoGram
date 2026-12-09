@@ -941,4 +941,22 @@
     <string name="KronoPhotoQualityStandard">Standard (1280px · 80%)</string>
     <string name="KronoPhotoQualityHigh">High (2048px · 88%)</string>
     <string name="KronoPhotoQualityMax">Maximum (2560px · 95%)</string>
+    <string name="KronoAiTranscribeAndSummarize">转写并总结 (AI)</string>
+    <string name="KronoAiVoiceTranscribing">正在本地转写音频…</string>
+    <string name="KronoAiVoiceEmptyTranscript">未在此语音消息中检测到语音内容。</string>
+    <string name="KronoAiAnalyzeImageMenu">分析图片 (AI)</string>
+    <string name="KronoAiImageDescribe">描述图片</string>
+    <string name="KronoAiImageOcrTranslate">提取并翻译文字</string>
+    <string name="KronoAiImageAsk">向 AI 询问图片</string>
+    <string name="KronoAiImageAskHint">询问关于此图片的问题…</string>
+    <string name="KronoAiImagePreparing">正在为 AI 准备图片…</string>
+    <string name="KronoAiImageErrRead">无法读取或处理此图片。</string>
+    <string name="KronoAiAnalyzeDocMenu">分析文档 (AI)</string>
+    <string name="KronoAiDocSummarize">总结文档</string>
+    <string name="KronoAiDocKeyPoints">解释要点</string>
+    <string name="KronoAiDocTranslate">翻译文档</string>
+    <string name="KronoAiDocReading">正在读取文档…</string>
+    <string name="KronoAiDocBinaryUnsupported">此文件似乎是二进制文件，无法作为纯文本分析。</string>
+    <string name="KronoAiDocEmpty">此文档不包含可读文本。</string>
+    <string name="KronoAiDocErrRead">无法读取此文档。</string>
 </resources>
