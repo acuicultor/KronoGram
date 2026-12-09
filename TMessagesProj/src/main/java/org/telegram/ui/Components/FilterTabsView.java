@@ -1967,7 +1967,7 @@ public class FilterTabsView extends FrameLayout {
             if (isPremium) {
                 for (int a = 0, N = filters.size(); a < N; a++) {
                     MessagesController.DialogFilter filter = filters.get(a);
-                    if (filter.isLocalFavorites()) {
+                    if (filter.isLocalVirtual()) {
                         continue;
                     }
                     if (filter.isDefault()) {
@@ -1989,7 +1989,7 @@ public class FilterTabsView extends FrameLayout {
                 }
                 for (int a = 0, N = filters.size(); a < N; a++) {
                     MessagesController.DialogFilter filter = filters.get(a);
-                    if (!filter.isLocalFavorites() && !filter.isDefault()) {
+                    if (!filter.isLocalVirtual() && !filter.isDefault()) {
                         req.order.add(filter.id);
                     }
                 }

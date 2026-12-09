@@ -180,6 +180,7 @@ public class MessagePreviewParams {
 
     public boolean hideForwardSendersName;
     public boolean hideCaption;
+    public boolean stripLinks;
     public boolean willSeeSenders;
 
     public boolean singleLink;

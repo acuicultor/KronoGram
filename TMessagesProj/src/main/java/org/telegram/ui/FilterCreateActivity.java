@@ -1223,7 +1223,7 @@ public class FilterCreateActivity extends BaseFragment {
             ArrayList<MessagesController.DialogFilter> filters = fragment.getMessagesController().getDialogFilters();
             for (int a = 0, N = filters.size(); a < N; a++) {
                 MessagesController.DialogFilter f = filters.get(a);
-                if (!f.isLocalFavorites()) {
+                if (!f.isLocalVirtual()) {
                     req.order.add(f.id);
                 }
             }
@@ -1236,6 +1236,12 @@ public class FilterCreateActivity extends BaseFragment {
 
     public static void saveFilterToServer(MessagesController.DialogFilter filter, int newFilterFlags, String newFilterName, ArrayList<TLRPC.MessageEntity> newFilterNameEntities, boolean newFilterNoanimate, int newFilterColor, ArrayList<Long> newAlwaysShow, ArrayList<Long> newNeverShow, LongSparseIntArray newPinned, boolean creatingNew, boolean atBegin, boolean hasUserChanged, boolean resetUnreadCounter, boolean progress, BaseFragment fragment, Runnable onFinish) {
         if (fragment == null || fragment.getParentActivity() == null) {
+            return;
+        }
+        if (filter != null && filter.isLocalUnread()) {
+            if (onFinish != null) {
+                onFinish.run();
+            }
             return;
         }
         if (filter != null && filter.isLocalFavorites()) {

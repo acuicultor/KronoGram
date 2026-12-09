@@ -486,7 +486,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                 lastColor = color;
             }
 
-            shareImageView.setVisibility(!filter.isLocalFavorites() && filter.isChatlist() ? VISIBLE : GONE);
+            shareImageView.setVisibility(!filter.isLocalVirtual() && filter.isChatlist() ? VISIBLE : GONE);
 
             StringBuilder info = new StringBuilder();
             if (filter.isLocalFavorites()) {
@@ -498,6 +498,8 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                 } else {
                     info.append(LocaleController.formatString(R.string.KronoFavoritesCountLocal, favCount));
                 }
+            } else if (filter.isLocalUnread()) {
+                info.append(LocaleController.getString(R.string.KronoUnreadFolderInfoLocal));
             } else if (filter.isDefault() || (filter.flags & MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS) == MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS) {
                 info.append(LocaleController.getString(R.string.FilterAllChats));
             } else {
@@ -532,7 +534,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                     info.append(LocaleController.getString(R.string.FilterBots));
                 }
             }
-            if (!filter.isLocalFavorites() && (!filter.alwaysShow.isEmpty() || !filter.neverShow.isEmpty())) {
+            if (!filter.isLocalVirtual() && (!filter.alwaysShow.isEmpty() || !filter.neverShow.isEmpty())) {
                 if (info.length() != 0) {
                     info.append(", ");
                 }
@@ -547,6 +549,8 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                 name = LocaleController.getString(R.string.FilterAllChats);
             } else if (filter.isLocalFavorites()) {
                 name = "⭐ " + LocaleController.getString(R.string.KronoFavoritesFolderName);
+            } else if (filter.isLocalUnread()) {
+                name = "📩 " + LocaleController.getString(R.string.KronoUnreadFolderName);
             }
             if (!animated) {
                 progressToLock = currentFilter.locked ? 1f : 0;
@@ -670,7 +674,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
         ArrayList<MessagesController.DialogFilter> dialogFilters = getMessagesController().getDialogFilters();
         int nonFavoritesCount = 0;
         for (int i = 0; i < dialogFilters.size(); ++i) {
-            if (!dialogFilters.get(i).isLocalFavorites()) {
+            if (!dialogFilters.get(i).isLocalVirtual()) {
                 nonFavoritesCount++;
             }
         }
@@ -751,7 +755,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
         if (isPremium) {
             for (int a = 0, N = filters.size(); a < N; a++) {
                 MessagesController.DialogFilter filter = filters.get(a);
-                if (!filter.isLocalFavorites()) {
+                if (!filter.isLocalVirtual()) {
                     req.order.add(filter.isDefault() ? 0 : filter.id);
                 }
             }
@@ -768,7 +772,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
             }
             for (int a = 0, N = filters.size(); a < N; a++) {
                 MessagesController.DialogFilter filter = filters.get(a);
-                if (!filter.isLocalFavorites() && !filter.isDefault()) {
+                if (!filter.isLocalVirtual() && !filter.isDefault()) {
                     req.order.add(filter.id);
                 }
             }
@@ -872,6 +876,10 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                     BulletinFactory.of(FiltersSetupActivity.this).createSimpleBulletin(R.drawable.msg_fave, LocaleController.getString(R.string.KronoFavoritesLongPressHint)).show();
                     return;
                 }
+                if (filter.isLocalUnread()) {
+                    BulletinFactory.of(FiltersSetupActivity.this).createSimpleBulletin(R.drawable.msg_markunread, LocaleController.getString(R.string.KronoUnreadFolderInfoLocal)).show();
+                    return;
+                }
                 if (filter.locked) {
                     showDialog(new LimitReachedBottomSheet(this, context, LimitReachedBottomSheet.TYPE_FOLDERS, currentAccount, null));
                 } else {
@@ -903,7 +911,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
         ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
         int count = 0;
         for (int i = 0; i < filters.size(); ++i) {
-            if (!filters.get(i).isLocalFavorites()) {
+            if (!filters.get(i).isLocalVirtual()) {
                 count++;
             }
         }
@@ -1109,6 +1117,24 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                                 () -> {
                                     org.telegram.messenger.KronoConfig.toggleShowFavoritesFolder();
                                     getMessagesController().syncLocalFavoritesFilter(true);
+                                    updateRows(true);
+                                }
+                            );
+                            if (LocaleController.isRTL) {
+                                options.setGravity(Gravity.LEFT);
+                            }
+                            options.setScrimViewBackground(listView.getClipBackground(cell));
+                            options.show();
+                            return;
+                        }
+                        if (filter.isLocalUnread()) {
+                            options.add(
+                                R.drawable.msg_delete,
+                                LocaleController.getString(R.string.KronoHideUnreadFolderTitle),
+                                true,
+                                () -> {
+                                    org.telegram.messenger.KronoConfig.toggleShowUnreadFolder();
+                                    getMessagesController().syncLocalUnreadFilter(true);
                                     updateRows(true);
                                 }
                             );

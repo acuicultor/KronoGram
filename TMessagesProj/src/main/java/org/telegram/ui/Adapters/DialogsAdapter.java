@@ -1831,7 +1831,7 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
                     || (isFolderList && !MessagesController.getInstance(currentAccount).isServerDialogsEndReached(folderId));
             if (isFolderList && hasMoreDialogsToLoad) {
                 MessagesController.DialogFilter currentFilter = MessagesController.getInstance(currentAccount).selectedDialogFilter[dialogsType == DialogsActivity.DIALOGS_TYPE_FOLDER1 ? 0 : 1];
-                if (currentFilter != null && currentFilter.isLocalFavorites()) {
+                if (currentFilter != null && currentFilter.isLocalVirtual()) {
                     hasMoreDialogsToLoad = false;
                 }
             }

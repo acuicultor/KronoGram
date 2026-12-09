@@ -2826,6 +2826,8 @@ public class MessagesStorage extends BaseController {
                 filtersCursor.dispose();
                 filtersCursor = null;
 
+                MessagesController.DialogFilter unreadFilter = filtersById.get(MessagesController.DIALOG_FILTER_UNREAD_ID);
+
                 if (!hasDefaultFilter) {
                     MessagesController.DialogFilter filter = new MessagesController.DialogFilter();
                     filter.id = 0;
@@ -2902,6 +2904,26 @@ public class MessagesStorage extends BaseController {
                     deleteDialogFilterInternal(favoritesFilter);
                 }
 
+                if (KronoConfig.showUnreadFolder) {
+                    if (unreadFilter == null) {
+                        unreadFilter = getMessagesController().createLocalUnreadFilter();
+                        dialogFilters.add(unreadFilter);
+                        dialogFiltersMap.put(unreadFilter.id, unreadFilter);
+                        filtersById.put(unreadFilter.id, unreadFilter);
+                        saveDialogFilterInternal(unreadFilter, false, true);
+                        updateCounters = true;
+                    } else {
+                        unreadFilter.name = LocaleController.getString(R.string.KronoUnreadFolderName);
+                        unreadFilter.emoticon = "\uD83D\uDCE9";
+                        unreadFilter.locked = false;
+                        unreadFilter.flags = MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS | MessagesController.DIALOG_FILTER_FLAG_EXCLUDE_READ | MessagesController.DIALOG_FILTER_FLAG_EXCLUDE_ARCHIVED;
+                        unreadFilter.pendingUnreadCount = -1;
+                        updateCounters = true;
+                    }
+                } else if (unreadFilter != null) {
+                    deleteDialogFilterInternal(unreadFilter);
+                }
+
                 Collections.sort(dialogFilters, (o1, o2) -> {
                     if (o1.order > o2.order) {
                         return 1;
@@ -2913,6 +2935,9 @@ public class MessagesStorage extends BaseController {
                     }
                     if (o1.isLocalFavorites() != o2.isLocalFavorites()) {
                         return o1.isLocalFavorites() ? -1 : 1;
+                    }
+                    if (o1.isLocalUnread() != o2.isLocalUnread()) {
+                        return o1.isLocalUnread() ? -1 : 1;
                     }
                     return 0;
                 });
@@ -3555,7 +3580,7 @@ public class MessagesStorage extends BaseController {
                 SparseArray<MessagesController.DialogFilter> filtersToDelete = new SparseArray<>();
                 for (int a = 0, N = dialogFilters.size(); a < N; a++) {
                     MessagesController.DialogFilter filter = dialogFilters.get(a);
-                    if (filter.isDefault() || filter.isLocalFavorites()) {
+                    if (filter.isDefault() || filter.isLocalVirtual()) {
                         continue;
                     }
                     filtersToDelete.put(filter.id, filter);
@@ -4001,7 +4026,7 @@ public class MessagesStorage extends BaseController {
         ArrayList<Integer> remoteCanonicalOrder = new ArrayList<>(filtersOrder.size());
         for (int i = 0; i < filtersOrder.size(); i++) {
             Integer fid = filtersOrder.get(i);
-            if (fid != null && fid != MessagesController.DIALOG_FILTER_FAVORITES_ID && !remoteCanonicalOrder.contains(fid)) {
+            if (fid != null && fid != MessagesController.DIALOG_FILTER_FAVORITES_ID && fid != MessagesController.DIALOG_FILTER_UNREAD_ID && !remoteCanonicalOrder.contains(fid)) {
                 remoteCanonicalOrder.add(fid);
             }
         }
@@ -4013,10 +4038,13 @@ public class MessagesStorage extends BaseController {
         ArrayList<Integer> previousRemoteOrder = new ArrayList<>(dialogFilters.size());
         boolean ordersContiguous = true;
         MessagesController.DialogFilter favoritesFilter = null;
+        MessagesController.DialogFilter unreadFilter = null;
         int prevFavoritesIndex = -1;
+        int prevUnreadIndex = -1;
         ArrayList<Integer> currentCustomOrder = KronoConfig.getCustomFilterOrder(currentAccount);
         if (!currentCustomOrder.isEmpty()) {
             prevFavoritesIndex = currentCustomOrder.indexOf(MessagesController.DIALOG_FILTER_FAVORITES_ID);
+            prevUnreadIndex = currentCustomOrder.indexOf(MessagesController.DIALOG_FILTER_UNREAD_ID);
         }
         for (int a = 0, N = dialogFilters.size(); a < N; a++) {
             MessagesController.DialogFilter filter = dialogFilters.get(a);
@@ -4036,6 +4064,16 @@ public class MessagesStorage extends BaseController {
                 filter.alwaysShow.addAll(KronoConfig.getFavoriteDialogs(currentAccount));
                 filter.neverShow.clear();
                 filter.pendingUnreadCount = -1;
+            } else if (filter.isLocalUnread()) {
+                unreadFilter = filter;
+                if (prevUnreadIndex < 0) {
+                    prevUnreadIndex = Math.max(1, a);
+                }
+                filter.name = LocaleController.getString(R.string.KronoUnreadFolderName);
+                filter.emoticon = "\uD83D\uDCE9";
+                filter.locked = false;
+                filter.flags = MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS | MessagesController.DIALOG_FILTER_FLAG_EXCLUDE_READ | MessagesController.DIALOG_FILTER_FLAG_EXCLUDE_ARCHIVED;
+                filter.pendingUnreadCount = -1;
             } else {
                 previousRemoteOrder.add(filter.id);
             }
@@ -4053,11 +4091,24 @@ public class MessagesStorage extends BaseController {
             anythingChanged = true;
             favoritesToggled = true;
         }
+        if (KronoConfig.showUnreadFolder) {
+            if (unreadFilter == null) {
+                unreadFilter = getMessagesController().createLocalUnreadFilter();
+                saveDialogFilterInternal(unreadFilter, false, true);
+                anythingChanged = true;
+                favoritesToggled = true;
+            }
+        } else if (unreadFilter != null) {
+            deleteDialogFilterInternal(unreadFilter);
+            unreadFilter = null;
+            anythingChanged = true;
+            favoritesToggled = true;
+        }
 
         if (remoteOrderChangedFromLastSync) {
             for (int a = 0, N = dialogFilters.size(); a < N; a++) {
                 MessagesController.DialogFilter filter = dialogFilters.get(a);
-                if (filter.isLocalFavorites()) {
+                if (filter.isLocalVirtual()) {
                     continue;
                 }
                 if (filter.isDefault()) {
@@ -4068,8 +4119,8 @@ public class MessagesStorage extends BaseController {
                 }
             }
             Collections.sort(dialogFilters, (o1, o2) -> {
-                if (o1.isLocalFavorites() != o2.isLocalFavorites()) {
-                    return o1.isLocalFavorites() ? 1 : -1;
+                if (o1.isLocalVirtual() != o2.isLocalVirtual()) {
+                    return o1.isLocalVirtual() ? 1 : -1;
                 }
                 if (o1.order > o2.order) {
                     return 1;
@@ -4085,6 +4136,12 @@ public class MessagesStorage extends BaseController {
                 dialogFilters.remove(favoritesFilter);
                 int targetIndex = prevFavoritesIndex >= 0 ? Math.min(prevFavoritesIndex, dialogFilters.size()) : Math.min(1, dialogFilters.size());
                 dialogFilters.add(targetIndex, favoritesFilter);
+            }
+            if (unreadFilter != null) {
+                dialogFilters.remove(unreadFilter);
+                int fallbackIdx = favoritesFilter != null ? 2 : 1;
+                int targetIndex = prevUnreadIndex >= 0 ? Math.min(prevUnreadIndex, dialogFilters.size()) : Math.min(fallbackIdx, dialogFilters.size());
+                dialogFilters.add(targetIndex, unreadFilter);
             }
             ArrayList<Integer> normalizedIds = new ArrayList<>(dialogFilters.size());
             for (int i = 0; i < dialogFilters.size(); i++) {
@@ -4120,7 +4177,7 @@ public class MessagesStorage extends BaseController {
             }
             for (int i = 0; i < dialogFilters.size(); i++) {
                 MessagesController.DialogFilter f = dialogFilters.get(i);
-                if (!f.isLocalFavorites() && !expectedRemoteOrder.contains(f.id)) {
+                if (!f.isLocalVirtual() && !expectedRemoteOrder.contains(f.id)) {
                     expectedRemoteOrder.add(f.id);
                 }
             }
@@ -4128,15 +4185,15 @@ public class MessagesStorage extends BaseController {
             if (relativeRemoteOrderMismatch || favoritesToggled || !ordersContiguous || !filtersToSave.isEmpty() || filtersToDelete.size() > 0) {
                 for (int a = 0, N = dialogFilters.size(); a < N; a++) {
                     MessagesController.DialogFilter filter = dialogFilters.get(a);
-                    if (filter.isLocalFavorites()) {
+                    if (filter.isLocalVirtual()) {
                         continue;
                     }
                     int idx = expectedRemoteOrder.indexOf(filter.id);
                     filter.order = idx >= 0 ? idx : (dialogFilters.size() + 1);
                 }
                 Collections.sort(dialogFilters, (o1, o2) -> {
-                    if (o1.isLocalFavorites() != o2.isLocalFavorites()) {
-                        return o1.isLocalFavorites() ? 1 : -1;
+                    if (o1.isLocalVirtual() != o2.isLocalVirtual()) {
+                        return o1.isLocalVirtual() ? 1 : -1;
                     }
                     if (o1.order > o2.order) {
                         return 1;

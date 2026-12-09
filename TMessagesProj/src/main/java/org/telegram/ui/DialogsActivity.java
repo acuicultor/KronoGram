@@ -3546,6 +3546,23 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         }
                         return;
                     }
+                    if (dialogFilter.isLocalUnread()) {
+                        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+                        builder.setTitle(LocaleController.getString(R.string.KronoHideUnreadFolderTitle));
+                        builder.setMessage(LocaleController.getString(R.string.KronoHideUnreadFolderMessage));
+                        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+                        builder.setPositiveButton(LocaleController.getString(R.string.KronoHideAction), (dialog2, which2) -> {
+                            org.telegram.messenger.KronoConfig.toggleShowUnreadFolder();
+                            getMessagesController().syncLocalUnreadFilter(true);
+                        });
+                        AlertDialog alertDialog = builder.create();
+                        showDialog(alertDialog);
+                        TextView button = (TextView) alertDialog.getButton(DialogInterface.BUTTON_POSITIVE);
+                        if (button != null) {
+                            ThemeBind.textColor(button, Theme.key_text_RedBold, DialogsActivity.this.getResourceProvider());
+                        }
+                        return;
+                    }
                     if (dialogFilter.isChatlist()) {
                         FolderBottomSheet.showForDeletion(DialogsActivity.this, dialogFilter.id, null);
                     } else {
@@ -3762,6 +3779,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     }
 
                     final boolean isFavoritesTab = dialogFilter != null && dialogFilter.isLocalFavorites();
+                    final boolean isUnreadTab = dialogFilter != null && dialogFilter.isLocalUnread();
+                    final boolean isVirtualTab = isFavoritesTab || isUnreadTab;
                     filterOptions = ItemOptions.makeOptions(DialogsActivity.this, tabView)
                             .setScrimViewBackground(new Drawable() {
                                 private Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -3798,7 +3817,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                 filterTabsView.setIsEditing(true);
                                 showDoneItem(true);
                             })
-                            .addIf(!isFavoritesTab, R.drawable.msg_edit, defaultTab ? LocaleController.getString(R.string.FilterEditAll) : LocaleController.getString(R.string.FilterEdit), () -> {
+                            .addIf(!isVirtualTab, R.drawable.msg_edit, defaultTab ? LocaleController.getString(R.string.FilterEditAll) : LocaleController.getString(R.string.FilterEdit), () -> {
                                 presentFragment(defaultTab ? new FiltersSetupActivity() : new FilterCreateActivity(dialogFilter));
                             })
                             .addIf(dialogFilter != null && !dialogs.isEmpty(), muteAll ? R.drawable.msg_mute : R.drawable.msg_unmute, muteAll ? LocaleController.getString(R.string.FilterMuteAll) : LocaleController.getString(R.string.FilterUnmuteAll), () -> {
@@ -3815,14 +3834,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             .addIf(hasUnread, R.drawable.msg_markread, LocaleController.getString(R.string.MarkAllAsRead), () -> {
                                 markDialogsAsRead(dialogs);
                             })
-                            .addIf(hasShare && !isFavoritesTab, R.drawable.msg_share, FilterCreateActivity.withNew(filter != null && filter.isMyChatlist() ? -1 : 0, LocaleController.getString(R.string.LinkActionShare), true), () -> {
+                            .addIf(hasShare && !isVirtualTab, R.drawable.msg_share, FilterCreateActivity.withNew(filter != null && filter.isMyChatlist() ? -1 : 0, LocaleController.getString(R.string.LinkActionShare), true), () -> {
                                 if (shareEmpty[0]) {
                                     presentFragment(new FilterChatlistActivity(finalFilter, null));
                                 } else {
                                     FilterCreateActivity.FilterInvitesBottomSheet.show(DialogsActivity.this, finalFilter, null);
                                 }
                             })
-                            .addIf(!defaultTab && !isFavoritesTab && !org.telegram.messenger.KronoConfig.isFilterHidden(currentAccount, dialogFilter.id), R.drawable.msg_archive_hide, LocaleController.getString(R.string.KronoHideFolder), () -> {
+                            .addIf(!defaultTab && !isVirtualTab && !org.telegram.messenger.KronoConfig.isFilterHidden(currentAccount, dialogFilter.id), R.drawable.msg_archive_hide, LocaleController.getString(R.string.KronoHideFolder), () -> {
                                 KronoHiddenLockHelper.ensureProtectionConfigured(DialogsActivity.this, () -> {
                                     org.telegram.messenger.KronoConfig.setFilterHidden(currentAccount, dialogFilter.id, true);
                                     updateFilterTabs(true, true);
@@ -3833,7 +3852,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                     ).show();
                                 });
                             })
-                            .addIf(!defaultTab, R.drawable.msg_delete, isFavoritesTab ? LocaleController.getString(R.string.KronoHideFavoritesFolderTitle) : LocaleController.getString(R.string.FilterDeleteItem), true, () -> {
+                            .addIf(!defaultTab, R.drawable.msg_delete, isFavoritesTab ? LocaleController.getString(R.string.KronoHideFavoritesFolderTitle) : (isUnreadTab ? LocaleController.getString(R.string.KronoHideUnreadFolderTitle) : LocaleController.getString(R.string.FilterDeleteItem)), true, () -> {
                                 showDeleteAlert(dialogFilter);
                             })
                             .setDimAlpha(0x60)
@@ -4019,6 +4038,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         return;
                     }
                     MessagesController.DialogFilter filter = filters.get(viewPages[0].selectedType);
+                    if (filter.isLocalUnread()) {
+                        hideActionMode(false);
+                        return;
+                    }
                     if (filter.isLocalFavorites()) {
                         for (int a = 0; a < selectedDialogs.size(); a++) {
                             long did = selectedDialogs.get(a);
@@ -8103,7 +8126,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
             }
         }
-        boolean isRuleBasedFolder = filter != null && !filter.isLocalFavorites()
+        boolean isRuleBasedFolder = filter != null && !filter.isLocalVirtual()
                 && (filter.flags & MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS) != 0;
         boolean needsMoreServerFolderDialogs = isFolderPage && (
                 currentDialogsCount < 50
@@ -8117,7 +8140,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 if (filter.isLocalFavorites() || !filter.alwaysShow.isEmpty() || filter.pinnedDialogs.size() > 0) {
                     getMessagesController().ensureFilterPeersLoaded(filter);
                 }
-                if (!filter.isLocalFavorites() && (filter.flags & MessagesController.DIALOG_FILTER_FLAG_EXCLUDE_ARCHIVED) == 0) {
+                if (!filter.isLocalVirtual() && (filter.flags & MessagesController.DIALOG_FILTER_FLAG_EXCLUDE_ARCHIVED) == 0) {
                     loadArchivedFromCache = !getMessagesController().isDialogsEndReached(1);
                     if (loadArchivedFromCache || ((needsMoreServerFolderDialogs || (isRuleBasedFolder && getUserConfig().getTotalDialogsCount(1) < 5000)) && !getMessagesController().isServerDialogsEndReached(1))) {
                         loadArchived = true;
@@ -8828,7 +8851,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             ActionBarMenuSubItem lastItem = null;
             for (int i = 0; i < foldersCount; ++i) {
                 MessagesController.DialogFilter folder = getMessagesController().dialogFilters.get(i);
-                if (folder.isDefault()) {
+                if (folder.isDefault() || folder.isLocalUnread()) {
                     continue;
                 }
                 final boolean contains = folder.includesDialog(AccountInstance.getInstance(currentAccount), dialogId);
@@ -9930,24 +9953,64 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void markDialogsAsRead(ArrayList<TLRPC.Dialog> dialogs) {
-        debugLastUpdateAction = 2;
-        int selectedDialogIndex = -1;
-
-        setDialogsListFrozen(true);
-        checkAnimationFinished();
-        for (int i = 0; i < dialogs.size(); i++) {
-            long did = dialogs.get(i).id;
-            TLRPC.Dialog dialog = dialogs.get(i);
-            if (getMessagesController().isForum(did) || getMessagesController().isMonoForumWithManageRights(did)) {
-                getMessagesController().markAllTopicsAsRead(did);
-            }
-            getMessagesController().markMentionsAsRead(did, 0);
-            getMessagesController().markDialogAsRead(did, dialog.top_message, dialog.top_message, dialog.last_message_date, false, 0, 0, true, 0);
+        if (dialogs == null || dialogs.isEmpty()) {
+            return;
         }
-        if (selectedDialogIndex >= 0) {
-            frozenDialogsList.remove(selectedDialogIndex);
-            viewPages[0].dialogsItemAnimator.prepareForRemove();
-            viewPages[0].updateList(true);
+        final ArrayList<TLRPC.Dialog> unreadTargets = new ArrayList<>();
+        for (int i = 0; i < dialogs.size(); i++) {
+            TLRPC.Dialog dialog = dialogs.get(i);
+            if (dialog == null || dialog instanceof TLRPC.TL_dialogFolder) {
+                continue;
+            }
+            if (org.telegram.messenger.KronoConfig.isDialogOrFolderHidden(currentAccount, dialog.id)) {
+                continue;
+            }
+            if (dialog.unread_count > 0 || dialog.unread_mark || dialog.unread_mentions_count > 0 || dialog.unread_reactions_count > 0) {
+                unreadTargets.add(dialog);
+            }
+        }
+        if (unreadTargets.isEmpty()) {
+            BulletinFactory.of(this).createSimpleBulletin(
+                    R.drawable.msg_markread,
+                    LocaleController.getString(R.string.KronoMarkFolderReadEmpty)
+            ).show();
+            return;
+        }
+        Runnable performMark = () -> {
+            debugLastUpdateAction = 2;
+            setDialogsListFrozen(true);
+            checkAnimationFinished();
+            try {
+                for (int i = 0; i < unreadTargets.size(); i++) {
+                    TLRPC.Dialog dialog = unreadTargets.get(i);
+                    long did = dialog.id;
+                    if (getMessagesController().isForum(did) || getMessagesController().isMonoForumWithManageRights(did)) {
+                        getMessagesController().markAllTopicsAsRead(did);
+                    }
+                    getMessagesController().markMentionsAsRead(did, 0);
+                    getMessagesController().markDialogAsRead(did, dialog.top_message, dialog.top_message, dialog.last_message_date, false, 0, 0, true, 0);
+                    if (dialog.unread_mark) {
+                        getMessagesController().markDialogAsUnread(did, null, 0);
+                    }
+                }
+            } finally {
+                setDialogsListFrozen(false, true);
+                updateCounters(true);
+            }
+            BulletinFactory.of(this).createSimpleBulletin(
+                    R.drawable.msg_markread,
+                    LocaleController.formatString(R.string.KronoMarkFolderReadDone, unreadTargets.size())
+            ).show();
+        };
+        if (unreadTargets.size() > 5 && getParentActivity() != null) {
+            AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+            builder.setTitle(LocaleController.getString(R.string.MarkAllAsRead));
+            builder.setMessage(LocaleController.formatString(R.string.KronoMarkFolderReadConfirm, unreadTargets.size()));
+            builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+            builder.setPositiveButton(LocaleController.getString(R.string.MarkAllAsRead), (d, w) -> performMark.run());
+            showDialog(builder.create());
+        } else {
+            performMark.run();
         }
     }
 

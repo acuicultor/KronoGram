@@ -101,10 +101,14 @@ public class KronoConfig {
     public static boolean showTimeWithSeconds = false;
     public static volatile boolean spoilerWordsEnabled = false;
     public static volatile String spoilerWordsRaw = "";
+    public static volatile int contentFilterMode = KronoContentFilterManager.MODE_SPOILER;
+    public static volatile int contentFilterScope = KronoContentFilterManager.SCOPE_ALL;
+    public static volatile boolean forwardNoAuthorByDefault = false;
     private static volatile String cachedSpoilerPatternSource = null;
     private static volatile Pattern cachedSpoilerPattern = null;
     public static boolean hideAllChatsTab = false;
     public static boolean showFavoritesFolder = true;
+    public static boolean showUnreadFolder = false;
     public static boolean unlimitedPinnedChats = false;
     public static boolean quickGoToMessageInSearch = true;
     public static boolean longClickMediaShowsMenu = true;
@@ -317,8 +321,18 @@ public class KronoConfig {
         showTimeWithSeconds = preferences.getBoolean("showTimeWithSeconds", false);
         spoilerWordsEnabled = preferences.getBoolean("spoilerWordsEnabled", false);
         spoilerWordsRaw = preferences.getString("spoilerWordsRaw", "");
+        contentFilterMode = preferences.getInt("contentFilterMode", KronoContentFilterManager.MODE_SPOILER);
+        if (contentFilterMode < KronoContentFilterManager.MODE_SPOILER || contentFilterMode > KronoContentFilterManager.MODE_HIDE) {
+            contentFilterMode = KronoContentFilterManager.MODE_SPOILER;
+        }
+        contentFilterScope = preferences.getInt("contentFilterScope", KronoContentFilterManager.SCOPE_ALL);
+        if (contentFilterScope < KronoContentFilterManager.SCOPE_ALL || contentFilterScope > KronoContentFilterManager.SCOPE_CHANNELS) {
+            contentFilterScope = KronoContentFilterManager.SCOPE_ALL;
+        }
+        forwardNoAuthorByDefault = preferences.getBoolean("forwardNoAuthorByDefault", false);
         hideAllChatsTab = preferences.getBoolean("hideAllChatsTab", false);
         showFavoritesFolder = preferences.getBoolean("showFavoritesFolder", true);
+        showUnreadFolder = preferences.getBoolean("showUnreadFolder", false);
         unlimitedPinnedChats = preferences.getBoolean("unlimitedPinnedChats", false);
         quickGoToMessageInSearch = preferences.getBoolean("quickGoToMessageInSearch", true);
         longClickMediaShowsMenu = preferences.getBoolean("longClickMediaShowsMenu", true);
@@ -456,6 +470,7 @@ public class KronoConfig {
         cloudAutoIncludeVault = preferences.getBoolean("cloudAutoIncludeVault", false);
         cachedSpoilerPatternSource = null;
         cachedSpoilerPattern = null;
+        KronoContentFilterManager.invalidateCache();
         loaded = true;
     }
 
@@ -706,8 +721,12 @@ public class KronoConfig {
                 .putBoolean("showTimeWithSeconds", showTimeWithSeconds)
                 .putBoolean("spoilerWordsEnabled", spoilerWordsEnabled)
                 .putString("spoilerWordsRaw", spoilerWordsRaw)
+                .putInt("contentFilterMode", contentFilterMode)
+                .putInt("contentFilterScope", contentFilterScope)
+                .putBoolean("forwardNoAuthorByDefault", forwardNoAuthorByDefault)
                 .putBoolean("hideAllChatsTab", hideAllChatsTab)
                 .putBoolean("showFavoritesFolder", showFavoritesFolder)
+                .putBoolean("showUnreadFolder", showUnreadFolder)
                 .putBoolean("unlimitedPinnedChats", unlimitedPinnedChats)
                 .putBoolean("quickGoToMessageInSearch", quickGoToMessageInSearch)
                 .putBoolean("longClickMediaShowsMenu", longClickMediaShowsMenu)
@@ -812,8 +831,12 @@ public class KronoConfig {
         map.put("showTimeWithSeconds", showTimeWithSeconds);
         map.put("spoilerWordsEnabled", spoilerWordsEnabled);
         map.put("spoilerWordsRaw", spoilerWordsRaw != null ? spoilerWordsRaw : "");
+        map.put("contentFilterMode", contentFilterMode);
+        map.put("contentFilterScope", contentFilterScope);
+        map.put("forwardNoAuthorByDefault", forwardNoAuthorByDefault);
         map.put("hideAllChatsTab", hideAllChatsTab);
         map.put("showFavoritesFolder", showFavoritesFolder);
+        map.put("showUnreadFolder", showUnreadFolder);
         map.put("unlimitedPinnedChats", unlimitedPinnedChats);
         map.put("quickGoToMessageInSearch", quickGoToMessageInSearch);
         map.put("longClickMediaShowsMenu", longClickMediaShowsMenu);
@@ -923,6 +946,55 @@ public class KronoConfig {
         loadConfig();
         showFavoritesFolder = !showFavoritesFolder;
         saveConfig();
+    }
+
+    public static synchronized void toggleShowUnreadFolder() {
+        loadConfig();
+        showUnreadFolder = !showUnreadFolder;
+        saveConfig();
+    }
+
+    public static synchronized void setForwardNoAuthorByDefault(boolean value) {
+        loadConfig();
+        forwardNoAuthorByDefault = value;
+        saveConfig();
+    }
+
+    public static synchronized void setContentFilterMode(int mode) {
+        loadConfig();
+        if (mode < KronoContentFilterManager.MODE_SPOILER || mode > KronoContentFilterManager.MODE_HIDE) {
+            mode = KronoContentFilterManager.MODE_SPOILER;
+        }
+        contentFilterMode = mode;
+        KronoContentFilterManager.clearRevealedMessages();
+        saveConfig();
+    }
+
+    public static String getContentFilterModeName() {
+        loadConfig();
+        if (contentFilterMode == KronoContentFilterManager.MODE_COLLAPSE) {
+            return LocaleController.getString(R.string.KronoFilterModeCollapse);
+        } else if (contentFilterMode == KronoContentFilterManager.MODE_HIDE) {
+            return LocaleController.getString(R.string.KronoFilterModeHide);
+        }
+        return LocaleController.getString(R.string.KronoFilterModeSpoiler);
+    }
+
+    public static synchronized void setContentFilterScope(int scope) {
+        loadConfig();
+        if (scope < KronoContentFilterManager.SCOPE_ALL || scope > KronoContentFilterManager.SCOPE_CHANNELS) {
+            scope = KronoContentFilterManager.SCOPE_ALL;
+        }
+        contentFilterScope = scope;
+        saveConfig();
+    }
+
+    public static String getContentFilterScopeName() {
+        loadConfig();
+        if (contentFilterScope == KronoContentFilterManager.SCOPE_CHANNELS) {
+            return LocaleController.getString(R.string.KronoFilterScopeChannels);
+        }
+        return LocaleController.getString(R.string.KronoFilterScopeAll);
     }
 
     public static synchronized void setAutoSendFolderSyncLogs(boolean value) {
@@ -1420,6 +1492,7 @@ public class KronoConfig {
         spoilerWordsRaw = raw != null ? raw : "";
         cachedSpoilerPatternSource = null;
         cachedSpoilerPattern = null;
+        KronoContentFilterManager.invalidateCache();
         saveConfig();
     }
 
@@ -2467,60 +2540,7 @@ public class KronoConfig {
     }
 
     public static void applySpoilerFilterIfNeeded(CharSequence text, ArrayList<TLRPC.MessageEntity> entities) {
-        loadConfig();
-        if (!spoilerWordsEnabled || TextUtils.isEmpty(text)) {
-            return;
-        }
-        Pattern pattern = getCompiledSpoilerPattern();
-        if (pattern == null) {
-            return;
-        }
-        Matcher matcher = pattern.matcher(text);
-        while (matcher.find()) {
-            int index = matcher.start();
-            int len = matcher.end() - index;
-            if (len <= 0) {
-                continue;
-            }
-            if (entities != null) {
-                boolean alreadyEntity = false;
-                for (int i = 0; i < entities.size(); i++) {
-                    TLRPC.MessageEntity existing = entities.get(i);
-                    if (existing instanceof TLRPC.TL_messageEntitySpoiler
-                            && existing.offset <= index
-                            && existing.offset + existing.length >= index + len) {
-                        alreadyEntity = true;
-                        break;
-                    }
-                }
-                if (!alreadyEntity) {
-                    TLRPC.TL_messageEntitySpoiler spoiler = new TLRPC.TL_messageEntitySpoiler();
-                    spoiler.offset = index;
-                    spoiler.length = len;
-                    entities.add(spoiler);
-                }
-            }
-            if (text instanceof Spannable) {
-                Spannable spannable = (Spannable) text;
-                TextStyleSpan[] existingSpans = spannable.getSpans(index, index + len, TextStyleSpan.class);
-                boolean alreadySpanned = false;
-                if (existingSpans != null) {
-                    for (TextStyleSpan span : existingSpans) {
-                        if (span != null && span.isSpoiler()
-                                && spannable.getSpanStart(span) <= index
-                                && spannable.getSpanEnd(span) >= index + len) {
-                            alreadySpanned = true;
-                            break;
-                        }
-                    }
-                }
-                if (!alreadySpanned) {
-                    TextStyleSpan.TextStyleRun run = new TextStyleSpan.TextStyleRun();
-                    run.flags |= TextStyleSpan.FLAG_STYLE_SPOILER;
-                    spannable.setSpan(new TextStyleSpan(run), index, index + len, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-                }
-            }
-        }
+        KronoContentFilterManager.applySpoilerFilterIfNeeded(text, entities, 0L, false);
     }
 
     public static String getTabModeName() {

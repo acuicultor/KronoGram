@@ -184,6 +184,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int disableTabsSwipeRow = -1;
     private int infiniteFolderScrollRow = -1;
     private int showFavoritesFolderRow = -1;
+    private int showUnreadFolderRow = -1;
     private int hideAllChatsTabRow = -1;
     private int sortUnreadFirstModeRow = -1;
     private int sortUnreadFirstScopeRow = -1;
@@ -201,12 +202,15 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int disableProximitySensorRow = -1;
     private int pauseVideoOnBackgroundRow = -1;
     private int deleteForAllDefaultRow = -1;
+    private int forwardNoAuthorByDefaultRow = -1;
     private int showTimeWithSecondsRow = -1;
     private int unlimitedPinnedChatsRow = -1;
     private int quickGoToMessageRow = -1;
     private int longClickMediaMenuRow = -1;
     private int disablePullToNextChannelRow = -1;
     private int spoilerWordsToggleRow = -1;
+    private int contentFilterModeRow = -1;
+    private int contentFilterScopeRow = -1;
     private int spoilerWordsEditRow = -1;
     private int chatsDividerRow = -1;
     private int storageHeaderRow = -1;
@@ -441,6 +445,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "disableTabsSwipeRow": return disableTabsSwipeRow;
             case "infiniteFolderScrollRow": return infiniteFolderScrollRow;
             case "showFavoritesFolderRow": return showFavoritesFolderRow;
+            case "showUnreadFolderRow": return showUnreadFolderRow;
             case "hideAllChatsTabRow": return hideAllChatsTabRow;
             case "sortUnreadFirstModeRow": return sortUnreadFirstModeRow;
             case "sortUnreadFirstScopeRow": return sortUnreadFirstScopeRow;
@@ -456,12 +461,15 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "disableProximitySensorRow": return disableProximitySensorRow;
             case "pauseVideoOnBackgroundRow": return pauseVideoOnBackgroundRow;
             case "deleteForAllDefaultRow": return deleteForAllDefaultRow;
+            case "forwardNoAuthorByDefaultRow": return forwardNoAuthorByDefaultRow;
             case "showTimeWithSecondsRow": return showTimeWithSecondsRow;
             case "unlimitedPinnedChatsRow": return unlimitedPinnedChatsRow;
             case "quickGoToMessageRow": return quickGoToMessageRow;
             case "longClickMediaMenuRow": return longClickMediaMenuRow;
             case "disablePullToNextChannelRow": return disablePullToNextChannelRow;
             case "spoilerWordsToggleRow": return spoilerWordsToggleRow;
+            case "contentFilterModeRow": return contentFilterModeRow;
+            case "contentFilterScopeRow": return contentFilterScopeRow;
             case "spoilerWordsEditRow": return spoilerWordsEditRow;
             case "downloadSpeedBoostRow": return downloadSpeedBoostRow;
             case "uploadSpeedBoostRow": return uploadSpeedBoostRow;
@@ -669,6 +677,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         disableTabsSwipeRow = -1;
         infiniteFolderScrollRow = -1;
         showFavoritesFolderRow = -1;
+        showUnreadFolderRow = -1;
         hideAllChatsTabRow = -1;
         sortUnreadFirstModeRow = -1;
         sortUnreadFirstScopeRow = -1;
@@ -686,12 +695,15 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         disableProximitySensorRow = -1;
         pauseVideoOnBackgroundRow = -1;
         deleteForAllDefaultRow = -1;
+        forwardNoAuthorByDefaultRow = -1;
         showTimeWithSecondsRow = -1;
         unlimitedPinnedChatsRow = -1;
         quickGoToMessageRow = -1;
         longClickMediaMenuRow = -1;
         disablePullToNextChannelRow = -1;
         spoilerWordsToggleRow = -1;
+        contentFilterModeRow = -1;
+        contentFilterScopeRow = -1;
         spoilerWordsEditRow = -1;
         chatsDividerRow = -1;
         storageHeaderRow = -1;
@@ -833,6 +845,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             disableTabsSwipeRow = rowCount++;
             infiniteFolderScrollRow = rowCount++;
             showFavoritesFolderRow = rowCount++;
+            showUnreadFolderRow = rowCount++;
             hideAllChatsTabRow = rowCount++;
             sortUnreadFirstModeRow = rowCount++;
             sortUnreadFirstScopeRow = rowCount++;
@@ -850,12 +863,15 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             disableProximitySensorRow = rowCount++;
             pauseVideoOnBackgroundRow = rowCount++;
             deleteForAllDefaultRow = rowCount++;
+            forwardNoAuthorByDefaultRow = rowCount++;
             showTimeWithSecondsRow = rowCount++;
             unlimitedPinnedChatsRow = rowCount++;
             quickGoToMessageRow = rowCount++;
             longClickMediaMenuRow = rowCount++;
             disablePullToNextChannelRow = rowCount++;
             spoilerWordsToggleRow = rowCount++;
+            contentFilterModeRow = rowCount++;
+            contentFilterScopeRow = rowCount++;
             spoilerWordsEditRow = rowCount++;
             chatsDividerRow = rowCount++;
             storageHeaderRow = rowCount++;
@@ -1478,6 +1494,12 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     ((TextCheckCell) view).setChecked(KronoConfig.showFavoritesFolder);
                 }
                 getMessagesController().syncLocalFavoritesFilter(true);
+            } else if (position == showUnreadFolderRow) {
+                KronoConfig.toggleShowUnreadFolder();
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.showUnreadFolder);
+                }
+                getMessagesController().syncLocalUnreadFilter(true);
             } else if (position == hideAllChatsTabRow) {
                 KronoConfig.toggleHideAllChatsTab();
                 if (view instanceof TextCheckCell) {
@@ -1520,11 +1542,20 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                                 err
                         ).show()
                 );
+            } else if (position == forwardNoAuthorByDefaultRow) {
+                KronoConfig.setForwardNoAuthorByDefault(!KronoConfig.forwardNoAuthorByDefault);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.forwardNoAuthorByDefault);
+                }
             } else if (position == spoilerWordsToggleRow) {
                 KronoConfig.setSpoilerWordsEnabled(!KronoConfig.spoilerWordsEnabled);
                 if (view instanceof TextCheckCell) {
                     ((TextCheckCell) view).setChecked(KronoConfig.spoilerWordsEnabled);
                 }
+            } else if (position == contentFilterModeRow) {
+                showContentFilterModeDialog();
+            } else if (position == contentFilterScopeRow) {
+                showContentFilterScopeDialog();
             } else if (position == spoilerWordsEditRow) {
                 showSpoilerWordsDialog();
             } else if (position == downloadSpeedBoostRow) {
@@ -2820,6 +2851,47 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         showDialog(dialogRef[0]);
     }
 
+    private void showContentFilterModeDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        String[] options = new String[]{
+                LocaleController.getString(R.string.KronoFilterModeSpoiler),
+                LocaleController.getString(R.string.KronoFilterModeCollapse),
+                LocaleController.getString(R.string.KronoFilterModeHide)
+        };
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoContentFilterMode));
+        builder.setItems(options, (dialog, which) -> {
+            KronoConfig.setContentFilterMode(which);
+            if (listAdapter != null && contentFilterModeRow >= 0) {
+                listAdapter.notifyItemChanged(contentFilterModeRow);
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showContentFilterScopeDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        String[] options = new String[]{
+                LocaleController.getString(R.string.KronoFilterScopeAll),
+                LocaleController.getString(R.string.KronoFilterScopeChannels)
+        };
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoContentFilterScope));
+        builder.setItems(options, (dialog, which) -> {
+            KronoConfig.setContentFilterScope(which);
+            if (listAdapter != null && contentFilterScopeRow >= 0) {
+                listAdapter.notifyItemChanged(contentFilterScopeRow);
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
     private void showSpoilerWordsDialog() {
         if (getParentActivity() == null) {
             return;
@@ -2831,35 +2903,91 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
         int pad = AndroidUtilities.dp(24);
-        layout.setPadding(pad, AndroidUtilities.dp(12), pad, AndroidUtilities.dp(4));
+        layout.setPadding(pad, AndroidUtilities.dp(10), pad, AndroidUtilities.dp(4));
+
+        TextView syntaxHint = new TextView(context);
+        syntaxHint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        syntaxHint.setTextColor(Theme.getColor(Theme.key_dialogTextGray3));
+        syntaxHint.setText(LocaleController.getString(R.string.KronoContentFilterSyntaxHint));
+        layout.addView(syntaxHint, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
 
         final EditTextBoldCursor editText = new EditTextBoldCursor(context);
-        editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         editText.setHintColor(Theme.getColor(Theme.key_dialogTextHint));
         editText.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
         editText.setBackground(Theme.createEditTextDrawable(context, true));
         editText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        editText.setMinLines(2);
+        editText.setMaxLines(6);
         editText.setHint(LocaleController.getString(R.string.KronoSpoilerWordsHint));
         editText.setText(KronoConfig.spoilerWordsRaw);
         editText.setSelection(editText.getText().length());
         editText.setCursorColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
         editText.setCursorSize(AndroidUtilities.dp(20));
         editText.setCursorWidth(1.5f);
-        layout.addView(editText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        layout.addView(editText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+
+        final EditTextBoldCursor testInput = new EditTextBoldCursor(context);
+        testInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        testInput.setHintColor(Theme.getColor(Theme.key_dialogTextHint));
+        testInput.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        testInput.setBackground(Theme.createEditTextDrawable(context, true));
+        testInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        testInput.setHint(LocaleController.getString(R.string.KronoContentFilterTestHint));
+        testInput.setCursorColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        testInput.setCursorSize(AndroidUtilities.dp(18));
+        testInput.setCursorWidth(1.5f);
+        layout.addView(testInput, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 6));
+
+        final TextView testResultView = new TextView(context);
+        testResultView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        testResultView.setTextColor(Theme.getColor(Theme.key_dialogTextGray3));
+        layout.addView(testResultView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 2));
 
         builder.setView(layout);
-        builder.setPositiveButton(LocaleController.getString(R.string.Save), (dialog, which) -> {
-            String raw = editText.getText().toString().trim();
-            KronoConfig.setSpoilerWordsRaw(raw);
-            if (listAdapter != null) {
-                listAdapter.notifyDataSetChanged();
+        builder.setNeutralButton(LocaleController.getString(R.string.KronoContentFilterTestButton), null);
+        builder.setPositiveButton(LocaleController.getString(R.string.Save), null);
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        AlertDialog alertDialog = builder.create();
+        alertDialog.setOnShowListener(d -> {
+            View neutralBtn = alertDialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+            if (neutralBtn != null) {
+                neutralBtn.setOnClickListener(v -> {
+                    String rulesRaw = editText.getText().toString().trim();
+                    org.telegram.messenger.KronoContentFilterManager.ValidationResult vr = org.telegram.messenger.KronoContentFilterManager.validateRules(rulesRaw);
+                    if (vr != null && vr.errors != null && !vr.errors.isEmpty()) {
+                        testResultView.setTextColor(Theme.getColor(Theme.key_text_RedRegular));
+                        testResultView.setText(LocaleController.formatString(R.string.KronoContentFilterInvalidRegex, vr.errors.get(0)));
+                        return;
+                    }
+                    String sample = testInput.getText().toString();
+                    boolean matched = org.telegram.messenger.KronoContentFilterManager.testSampleText(rulesRaw, sample);
+                    testResultView.setTextColor(Theme.getColor(matched ? Theme.key_windowBackgroundWhiteBlueText : Theme.key_dialogTextGray3));
+                    testResultView.setText(LocaleController.getString(matched ? R.string.KronoContentFilterTestMatch : R.string.KronoContentFilterTestNoMatch));
+                });
             }
-            if (!raw.isEmpty() && !KronoConfig.spoilerWordsEnabled) {
-                BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_info, LocaleController.getString(R.string.KronoSpoilerWordsSaved)).show();
+            View posBtn = alertDialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            if (posBtn != null) {
+                posBtn.setOnClickListener(v -> {
+                    String raw = editText.getText().toString().trim();
+                    org.telegram.messenger.KronoContentFilterManager.ValidationResult vr = org.telegram.messenger.KronoContentFilterManager.validateRules(raw);
+                    if (vr != null && vr.errors != null && !vr.errors.isEmpty()) {
+                        testResultView.setTextColor(Theme.getColor(Theme.key_text_RedRegular));
+                        testResultView.setText(LocaleController.formatString(R.string.KronoContentFilterInvalidRegex, vr.errors.get(0)));
+                        return;
+                    }
+                    KronoConfig.setSpoilerWordsRaw(raw);
+                    alertDialog.dismiss();
+                    if (listAdapter != null) {
+                        listAdapter.notifyDataSetChanged();
+                    }
+                    if (!raw.isEmpty() && !KronoConfig.spoilerWordsEnabled) {
+                        BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_info, LocaleController.getString(R.string.KronoSpoilerWordsSaved)).show();
+                    }
+                });
             }
         });
-        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
-        showDialog(builder.create());
+        showDialog(alertDialog);
     }
 
     private void clearCacheWithConfirmation() {
@@ -3208,10 +3336,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == confirmSendStickersGifsRow || position == confirmSendVoiceRow ||
                        position == disableNextVoiceAutoplayRow || position == disableProximitySensorRow ||
                        position == pauseVideoOnBackgroundRow ||
-                       position == deleteForAllDefaultRow || position == showTimeWithSecondsRow ||
+                       position == deleteForAllDefaultRow || position == forwardNoAuthorByDefaultRow || position == showTimeWithSecondsRow ||
                        position == unlimitedPinnedChatsRow || position == quickGoToMessageRow ||
                        position == longClickMediaMenuRow || disablePullToNextChannelRow == position ||
-                       position == showFavoritesFolderRow || position == hideAllChatsTabRow || position == autoSendFolderLogsRow || position == spoilerWordsToggleRow ||
+                       position == showFavoritesFolderRow || position == showUnreadFolderRow || position == hideAllChatsTabRow || position == autoSendFolderLogsRow || position == spoilerWordsToggleRow ||
                        position == keepOriginalFilenameRow || position == freeVoiceTranscriptionRow || position == freeChatTranslationRow ||
                        position == aiAssistantEnabledRow || position == aiBlockPrivateChatsRow || position == aiAnonymizeSendersRow ||
                        position == persistentForegroundServiceRow || position == backgroundPushConnectionRow ||
@@ -3231,6 +3359,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == sortUnreadFirstModeRow || position == sortUnreadFirstScopeRow ||
                        position == sendFolderLogsNowRow ||
                        position == messageSwipeActionRow || position == messageDoubleTapActionRow ||
+                       position == contentFilterModeRow || position == contentFilterScopeRow ||
                        position == spoilerWordsEditRow || position == downloadSpeedBoostRow || position == uploadSpeedBoostRow || position == clearCacheNowRow ||
                        position == openStorageUsageRow || position == voiceTranscriptionModeRow ||
                        position == voiceTranscriptionLanguageRow || position == voiceTranscriptionModelsRow ||
@@ -3423,6 +3552,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoPauseVideoOnBackground), LocaleController.getString(R.string.KronoPauseVideoOnBackgroundDesc), KronoConfig.pauseVideoOnBackground, true, true);
                 } else if (position == deleteForAllDefaultRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoDeleteForAll), LocaleController.getString(R.string.KronoDeleteForAllDesc), KronoConfig.deleteForAllByDefault, true, true);
+                } else if (position == forwardNoAuthorByDefaultRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoForwardNoAuthorDefault), LocaleController.getString(R.string.KronoForwardNoAuthorDefaultDesc), KronoConfig.forwardNoAuthorByDefault, true, true);
                 } else if (position == showTimeWithSecondsRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoTimeWithSeconds), LocaleController.getString(R.string.KronoTimeWithSecondsDesc), KronoConfig.showTimeWithSeconds, true, true);
                 } else if (position == unlimitedPinnedChatsRow) {
@@ -3435,6 +3566,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoDisableNextChannel), LocaleController.getString(R.string.KronoDisableNextChannelDesc), KronoConfig.disablePullToNextChannel, true, true);
                 } else if (position == showFavoritesFolderRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoShowFavorites), LocaleController.getString(R.string.KronoShowFavoritesDesc), KronoConfig.showFavoritesFolder, true, true);
+                } else if (position == showUnreadFolderRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoShowUnreadFolder), LocaleController.getString(R.string.KronoShowUnreadFolderDesc), KronoConfig.showUnreadFolder, true, true);
                 } else if (position == hideAllChatsTabRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoHideAllChatsTab), LocaleController.getString(R.string.KronoHideAllChatsTabDesc), KronoConfig.hideAllChatsTab, true, true);
                 } else if (position == autoSendFolderLogsRow) {
@@ -3566,6 +3699,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoMsgSwipeAction), KronoConfig.getMessageSwipeActionName(), true);
                 } else if (position == messageDoubleTapActionRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoDoubleTapAction), KronoConfig.getMessageDoubleTapActionName(), true);
+                } else if (position == contentFilterModeRow) {
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoContentFilterMode), KronoConfig.getContentFilterModeName(), true);
+                } else if (position == contentFilterScopeRow) {
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoContentFilterScope), KronoConfig.getContentFilterScopeName(), true);
                 } else if (position == spoilerWordsEditRow) {
                     int count = KronoConfig.getSpoilerWordsList().size();
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoSpoilerWordsEdit), count == 0 ? LocaleController.getString(R.string.KronoSpoilerWordsNone) : LocaleController.formatString(R.string.KronoSpoilerWordsCount, count), false);

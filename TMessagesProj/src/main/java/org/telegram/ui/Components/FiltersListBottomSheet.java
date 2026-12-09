@@ -96,7 +96,7 @@ public class FiltersListBottomSheet extends BottomSheet implements NotificationC
 //        dialogFilters = getCanAddDialogFilters(baseFragment, selectedDialogs);
         dialogFilters = new ArrayList<>(baseFragment.getMessagesController().dialogFilters);
         for (int i = 0; i < dialogFilters.size(); ++i) {
-            if (dialogFilters.get(i).isDefault()) {
+            if (dialogFilters.get(i).isDefault() || dialogFilters.get(i).isLocalUnread()) {
                 dialogFilters.remove(i);
                 i--;
             }
@@ -414,7 +414,7 @@ public class FiltersListBottomSheet extends BottomSheet implements NotificationC
             int count = dialogFilters.size();
             int nonFavoritesCount = 0;
             for (int i = 0; i < dialogFilters.size(); ++i) {
-                if (!dialogFilters.get(i).isLocalFavorites()) {
+                if (!dialogFilters.get(i).isLocalVirtual()) {
                     nonFavoritesCount++;
                 }
             }
@@ -452,6 +452,8 @@ public class FiltersListBottomSheet extends BottomSheet implements NotificationC
                 int icon;
                 if (filter.isLocalFavorites()) {
                     icon = R.drawable.msg_fave;
+                } else if (filter.isLocalUnread()) {
+                    icon = R.drawable.msg_markunread;
                 } else if ((filter.flags & MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS) == (MessagesController.DIALOG_FILTER_FLAG_CONTACTS | MessagesController.DIALOG_FILTER_FLAG_NON_CONTACTS)) {
                     icon = R.drawable.msg_openprofile;
                 } else if ((filter.flags & MessagesController.DIALOG_FILTER_FLAG_EXCLUDE_READ) != 0 && (filter.flags & MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS) == MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS) {

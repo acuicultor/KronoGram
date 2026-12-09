@@ -1296,6 +1296,7 @@ public class MessagesController extends BaseController implements NotificationCe
     public static int DIALOG_FILTER_FLAG_CHATLIST = 0x00000200;
     public static int DIALOG_FILTER_FLAG_CHATLIST_ADMIN = 0x00000400;
     public static final int DIALOG_FILTER_FAVORITES_ID = -100;
+    public static final int DIALOG_FILTER_UNREAD_ID = -101;
 
     public static class DialogFilter {
         public int id;
@@ -1333,6 +1334,17 @@ public class MessagesController extends BaseController implements NotificationCe
             if (isLocalFavorites()) {
                 int account = accountInstance.getCurrentAccount();
                 return KronoConfig.isFavoriteDialog(account, dialogId) || (d != null && KronoConfig.isFavoriteDialog(account, d.id));
+            }
+            if (isLocalUnread()) {
+                if (d == null || d instanceof TLRPC.TL_dialogFolder || d.folder_id != 0) {
+                    return false;
+                }
+                int account = accountInstance.getCurrentAccount();
+                if (KronoConfig.isDialogOrFolderHidden(account, d.id)) {
+                    return false;
+                }
+                MessagesController mc = accountInstance.getMessagesController();
+                return mc.getDialogUnreadCount(d) > 0 || d.unread_mark || d.unread_mentions_count > 0;
             }
             if (neverShow.contains(dialogId)) {
                 return false;
@@ -1425,12 +1437,23 @@ public class MessagesController extends BaseController implements NotificationCe
             return id == DIALOG_FILTER_FAVORITES_ID;
         }
 
+        public boolean isLocalUnread() {
+            return id == DIALOG_FILTER_UNREAD_ID;
+        }
+
+        public boolean isLocalVirtual() {
+            return id == DIALOG_FILTER_FAVORITES_ID || id == DIALOG_FILTER_UNREAD_ID;
+        }
+
         public String getDisplayName() {
             if (isDefault()) {
                 return LocaleController.getString(R.string.FilterAllChats);
             }
             if (isLocalFavorites()) {
                 return LocaleController.getString(R.string.KronoFavoritesFolderName);
+            }
+            if (isLocalUnread()) {
+                return LocaleController.getString(R.string.KronoUnreadFolderName);
             }
             return name;
         }
@@ -2956,6 +2979,7 @@ public class MessagesController extends BaseController implements NotificationCe
                         }
                     }
                     syncLocalFavoritesFilter(false);
+                    syncLocalUnreadFilter(false);
                     Collections.sort(dialogFilters, (o1, o2) -> {
                         if (o1.order > o2.order) {
                             return 1;
@@ -2967,6 +2991,9 @@ public class MessagesController extends BaseController implements NotificationCe
                         }
                         if (o1.isLocalFavorites() != o2.isLocalFavorites()) {
                             return o1.isLocalFavorites() ? -1 : 1;
+                        }
+                        if (o1.isLocalUnread() != o2.isLocalUnread()) {
+                            return o1.isLocalUnread() ? -1 : 1;
                         }
                         return 0;
                     });
@@ -3056,7 +3083,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     if (!checkedMissingFilterPeers && getUserConfig().filtersLoaded) {
                         for (int a = 0, N = dialogFilters.size(); a < N; a++) {
                             DialogFilter filter = dialogFilters.get(a);
-                            if (filter.isDefault() || filter.isLocalFavorites()) {
+                            if (filter.isDefault() || filter.isLocalVirtual()) {
                                 continue;
                             }
                             for (int b = 0, N2 = filter.alwaysShow.size(); b < N2; b++) {
@@ -3453,7 +3480,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     sortDialogs(null);
                     getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
                 }
-                if (filter != null && !filter.isLocalFavorites()) {
+                if (filter != null && !filter.isLocalVirtual()) {
                     boolean stillMissing = false;
                     for (int i = 0, N = filter.alwaysShow.size(); i < N; i++) {
                         if (isFilterPeerMissingInRam(filter.alwaysShow.get(i))) {
@@ -3509,6 +3536,9 @@ public class MessagesController extends BaseController implements NotificationCe
             }
         }
         lastEnsureFilterPeersCheckTime.put(filter.id, now);
+        if (filter.isLocalUnread()) {
+            return;
+        }
         if (filter.isLocalFavorites()) {
             java.util.Set<Long> favs = KronoConfig.getFavoriteDialogs(currentAccount);
             if (favs.isEmpty()) {
@@ -3772,6 +3802,69 @@ public class MessagesController extends BaseController implements NotificationCe
         if (notify) {
             if (fav != null) {
                 onFilterUpdate(fav);
+            } else {
+                sortDialogs(null);
+            }
+            getNotificationCenter().postNotificationName(NotificationCenter.dialogFiltersUpdated);
+            getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
+        }
+    }
+
+    public DialogFilter createLocalUnreadFilter() {
+        DialogFilter filter = new DialogFilter();
+        filter.id = DIALOG_FILTER_UNREAD_ID;
+        filter.order = 2;
+        filter.color = -1;
+        filter.name = LocaleController.getString(R.string.KronoUnreadFolderName);
+        filter.emoticon = "\uD83D\uDCE9";
+        filter.flags = DIALOG_FILTER_FLAG_ALL_CHATS | DIALOG_FILTER_FLAG_EXCLUDE_READ | DIALOG_FILTER_FLAG_EXCLUDE_ARCHIVED;
+        filter.pendingUnreadCount = -1;
+        return filter;
+    }
+
+    public void syncLocalUnreadFilter(boolean notify) {
+        KronoConfig.loadConfig();
+        DialogFilter unread = dialogFiltersById.get(DIALOG_FILTER_UNREAD_ID);
+        if (KronoConfig.showUnreadFolder) {
+            boolean newlyAdded = false;
+            if (unread == null) {
+                unread = createLocalUnreadFilter();
+                int insertIndex = 0;
+                if (!dialogFilters.isEmpty() && dialogFilters.get(0).isDefault()) {
+                    insertIndex = 1;
+                }
+                if (insertIndex < dialogFilters.size() && dialogFilters.get(insertIndex).isLocalFavorites()) {
+                    insertIndex++;
+                }
+                dialogFilters.add(insertIndex, unread);
+                dialogFiltersById.put(unread.id, unread);
+                newlyAdded = true;
+            }
+            unread.name = LocaleController.getString(R.string.KronoUnreadFolderName);
+            unread.emoticon = "\uD83D\uDCE9";
+            unread.locked = false;
+            unread.flags = DIALOG_FILTER_FLAG_ALL_CHATS | DIALOG_FILTER_FLAG_EXCLUDE_READ | DIALOG_FILTER_FLAG_EXCLUDE_ARCHIVED;
+            unread.pendingUnreadCount = -1;
+            if (notify || newlyAdded) {
+                getMessagesStorage().saveDialogFilter(unread, false, true);
+            }
+        } else {
+            if (unread != null) {
+                dialogFilters.remove(unread);
+                dialogFiltersById.remove(DIALOG_FILTER_UNREAD_ID);
+                for (int a = 0; a < selectedDialogFilter.length; a++) {
+                    if (selectedDialogFilter[a] == unread) {
+                        selectedDialogFilter[a] = null;
+                    }
+                }
+                if (notify) {
+                    getMessagesStorage().deleteDialogFilter(unread);
+                }
+            }
+        }
+        if (notify) {
+            if (unread != null) {
+                onFilterUpdate(unread);
             } else {
                 sortDialogs(null);
             }

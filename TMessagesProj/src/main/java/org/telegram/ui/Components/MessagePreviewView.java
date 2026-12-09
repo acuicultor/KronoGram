@@ -1037,6 +1037,15 @@ public class MessagePreviewView extends FrameLayout {
                     captionButton = null;
                 }
 
+                final ToggleButton stripLinksButton = new ToggleButton(
+                    context,
+                    R.raw.linkbroken, LocaleController.getString(R.string.KronoForwardKeepLinks),
+                    R.raw.linkbroken, LocaleController.getString(R.string.KronoForwardStripLinks),
+                    resourcesProvider
+                );
+                stripLinksButton.setState(messagePreviewParams.stripLinks, false);
+                menu.addView(stripLinksButton, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+
                 ActionBarMenuSubItem changeRecipientView = new ActionBarMenuSubItem(context, true, false, resourcesProvider);
                 changeRecipientView.setOnClickListener(view -> selectAnotherChat(true));
                 changeRecipientView.setTextAndIcon(LocaleController.getString(R.string.ChangeRecipient), R.drawable.msg_forward_replace);
@@ -1077,9 +1086,11 @@ public class MessagePreviewView extends FrameLayout {
                     returnSendersNames = false;
                     if (!messagePreviewParams.hideForwardSendersName) {
                         messagePreviewParams.hideCaption = false;
+                        messagePreviewParams.stripLinks = false;
                         if (captionButton != null) {
                             captionButton.setState(messagePreviewParams.hideCaption, true);
                         }
+                        stripLinksButton.setState(false, true);
                     }
                     sendersNameButton.setState(messagePreviewParams.hideForwardSendersName, true);
                     updateMessages();
@@ -1095,7 +1106,7 @@ public class MessagePreviewView extends FrameLayout {
                                 returnSendersNames = true;
                             }
                         } else {
-                            if (returnSendersNames) {
+                            if (returnSendersNames && !messagePreviewParams.stripLinks) {
                                 messagePreviewParams.hideForwardSendersName = false;
                             }
                             returnSendersNames = false;
@@ -1106,6 +1117,21 @@ public class MessagePreviewView extends FrameLayout {
                         updateSubtitle(true);
                     });
                 }
+
+                stripLinksButton.setOnClickListener(view -> {
+                    messagePreviewParams.stripLinks = !messagePreviewParams.stripLinks;
+                    if (messagePreviewParams.stripLinks && !messagePreviewParams.hideForwardSendersName) {
+                        messagePreviewParams.hideForwardSendersName = true;
+                        returnSendersNames = true;
+                    } else if (!messagePreviewParams.stripLinks && returnSendersNames && !messagePreviewParams.hideCaption) {
+                        messagePreviewParams.hideForwardSendersName = false;
+                        returnSendersNames = false;
+                    }
+                    stripLinksButton.setState(messagePreviewParams.stripLinks, true);
+                    sendersNameButton.setState(messagePreviewParams.hideForwardSendersName, true);
+                    updateMessages();
+                    updateSubtitle(true);
+                });
 
             } else if (tab == TAB_LINK && messagePreviewParams.linkMessage != null) {
 

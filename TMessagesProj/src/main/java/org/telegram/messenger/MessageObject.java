@@ -201,6 +201,7 @@ public class MessageObject {
     private boolean emojiAnimatedStickerLoading;
     public String emojiAnimatedStickerColor;
     public CharSequence messageText;
+    public boolean kronoCollapsedByFilter;
     public CharSequence messageTextShort;
     public CharSequence messageTextForReply;
     public CharSequence linkDescription;
@@ -7897,6 +7898,11 @@ public class MessageObject {
             captionTranslated = false;
         }
         if (!isMediaEmpty() && !(getMedia(messageOwner) instanceof TLRPC.TL_messageMediaGame) && !TextUtils.isEmpty(text)) {
+            if (KronoContentFilterManager.shouldCollapseMessage(this, isChannelPostForFilter())) {
+                kronoCollapsedByFilter = true;
+                caption = KronoContentFilterManager.createCollapsedPlaceholder();
+                return;
+            }
             caption = Emoji.replaceEmoji(text, Theme.chat_msgTextPaint.getFontMetricsInt(), false);
             caption = replaceAnimatedEmoji(caption, entities, Theme.chat_msgTextPaint.getFontMetricsInt(), false);
 
@@ -8181,6 +8187,18 @@ public class MessageObject {
         return addEntitiesToText(text, false, useManualParse);
     }
 
+    private boolean isChannelPostForFilter() {
+        if (messageOwner != null && messageOwner.post) {
+            return true;
+        }
+        long did = getDialogId();
+        if (did < 0) {
+            TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-did);
+            return ChatObject.isChannelAndNotMegaGroup(chat);
+        }
+        return false;
+    }
+
     public boolean addEntitiesToText(CharSequence text, boolean photoViewer, boolean useManualParse) {
         if (text == null) {
             return false;
@@ -8193,7 +8211,9 @@ public class MessageObject {
             entities.add(entityItalic);
             return addEntitiesToText(text, entities, isOutOwner(), true, photoViewer, useManualParse);
         } else {
-            return addEntitiesToText(text, getEntities(), isOutOwner(), true, photoViewer, useManualParse);
+            ArrayList<TLRPC.MessageEntity> targetEntities = getEntities();
+            KronoContentFilterManager.applySpoilerFilterIfNeeded(text, targetEntities, getDialogId(), isChannelPostForFilter());
+            return addEntitiesToText(text, targetEntities, isOutOwner(), true, photoViewer, useManualParse);
         }
     }
 
@@ -8322,7 +8342,6 @@ public class MessageObject {
             return false;
         }
         text = FormattedDateSpan.restoreFormatedDateEntities(text);
-        KronoConfig.applySpoilerFilterIfNeeded(text, entities);
         Spannable spannable = (Spannable) text;
         URLSpan[] spans = spannable.getSpans(0, text.length(), URLSpan.class);
         boolean hasUrls = spans != null && spans.length > 0;
@@ -8871,6 +8890,13 @@ public class MessageObject {
             applyTimestampsHighlightForReplyMsg();
         }
 
+        if (KronoContentFilterManager.shouldCollapseMessage(this, isChannelPostForFilter())) {
+            kronoCollapsedByFilter = true;
+            messageText = KronoContentFilterManager.createCollapsedPlaceholder();
+            textLinksHidden = false;
+            return false;
+        }
+        kronoCollapsedByFilter = false;
         if (!(messageText instanceof Spannable)) {
             messageText = new SpannableStringBuilder(messageText);
         }

@@ -1991,6 +1991,26 @@ public class ChatActivity extends BaseFragment implements
             }
             if (view instanceof ChatMessageCell) {
                 MessageObject msg = ((ChatMessageCell) view).getMessageObject();
+                if (msg != null && msg.kronoCollapsedByFilter) {
+                    org.telegram.messenger.KronoContentFilterManager.setMessageRevealed(msg.getDialogId(), msg.getId(), true);
+                    msg.kronoCollapsedByFilter = false;
+                    if (!TextUtils.isEmpty(msg.messageOwner.message)) {
+                        if (msg.caption != null) {
+                            msg.caption = null;
+                            msg.generateCaption();
+                        } else {
+                            msg.applyNewText();
+                        }
+                    }
+                    msg.forceUpdate = true;
+                    msg.resetLayout();
+                    ((ChatMessageCell) view).forceResetMessageObject();
+                    view.requestLayout();
+                    if (position >= 0 && chatAdapter != null) {
+                        chatAdapter.notifyItemChanged(position);
+                    }
+                    return;
+                }
                 if (msg != null && msg.type == MessageObject.TYPE_JOINED_CHANNEL) {
                     msg.toggleChannelRecommendations();
                     msg.forceUpdate = true;
@@ -15562,6 +15582,10 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void forwardMessages(ArrayList<MessageObject> arrayList, boolean fromMyName, boolean hideCaption, boolean notify, int scheduleDate, long payStars) {
+        forwardMessages(arrayList, fromMyName, hideCaption, false, notify, scheduleDate, payStars);
+    }
+
+    private void forwardMessages(ArrayList<MessageObject> arrayList, boolean fromMyName, boolean hideCaption, boolean stripLinks, boolean notify, int scheduleDate, long payStars) {
         if (arrayList == null || arrayList.isEmpty()) {
             return;
         }
@@ -15574,7 +15598,7 @@ public class ChatActivity extends BaseFragment implements
                 chatAdapter.checkRemoveBotForumRowsStartThreadRow(true);
             }
         }
-        int result = getSendMessagesHelper().sendMessage(arrayList, dialog_id, fromMyName, hideCaption, notify, scheduleDate, 0, getThreadMessage(), -1, payStars, getSendMonoForumPeerId(), getSendMessageSuggestionParams());
+        int result = org.telegram.messenger.KronoForwardHelper.sendForward(currentAccount, arrayList, dialog_id, fromMyName, hideCaption, stripLinks, notify, scheduleDate, 0, getThreadMessage(), -1, payStars, getSendMonoForumPeerId(), getSendMessageSuggestionParams());
         AlertsCreator.showSendMediaAlert(result, this, themeDelegate);
         if (result != 0) {
             AndroidUtilities.runOnUIThread(() -> {
@@ -16417,6 +16441,8 @@ public class ChatActivity extends BaseFragment implements
                 if (pendingForwardHideSendersName != null) {
                     messagePreviewParams.hideForwardSendersName = pendingForwardHideSendersName;
                     pendingForwardHideSendersName = null;
+                } else if (org.telegram.messenger.KronoConfig.forwardNoAuthorByDefault) {
+                    messagePreviewParams.hideForwardSendersName = true;
                 }
                 messagePreviewParams.updateForward(messageObjectsToForward, dialog_id);
                 if (messagePreviewParams.isEmpty() && editingMessageObject == null) {
@@ -16778,7 +16804,7 @@ public class ChatActivity extends BaseFragment implements
                     if (messagePreviewParams.forwardMessages != null) {
                         messagePreviewParams.forwardMessages.getSelectedMessages(messagesToForward);
                     }
-                    forwardMessages(messagesToForward, messagePreviewParams.hideForwardSendersName, messagePreviewParams.hideCaption, notify, scheduleDate != 0 && scheduleDate != 0x7ffffffe ? scheduleDate + 1 : scheduleDate, payStars);
+                    forwardMessages(messagesToForward, messagePreviewParams.hideForwardSendersName, messagePreviewParams.hideCaption, messagePreviewParams.stripLinks, notify, scheduleDate != 0 && scheduleDate != 0x7ffffffe ? scheduleDate + 1 : scheduleDate, payStars);
 //                }
             }
             if (forwardingPreviewView == null) {
@@ -22507,6 +22533,9 @@ public class ChatActivity extends BaseFragment implements
             if (obj.messageOwner instanceof TLRPC.TL_messageEmpty) {
                 continue;
             }
+            if (org.telegram.messenger.KronoContentFilterManager.shouldHideMessage(obj, ChatObject.isChannelAndNotMegaGroup(currentChat))) {
+                continue;
+            }
             if (getTopicId() != 0 && obj.messageOwner.action instanceof TLRPC.TL_messageActionTopicCreate) {
                 if (obj.isUnread()) {
                     obj.setIsRead();
@@ -26903,6 +26932,9 @@ public class ChatActivity extends BaseFragment implements
         for (int a = 0, N = arr.size(); a < N; a++) {
             FileLog.d("processNewMessages " + a + " our of " + N);
             MessageObject messageObject = arr.get(a);
+            if (org.telegram.messenger.KronoContentFilterManager.shouldHideMessage(messageObject, ChatObject.isChannelAndNotMegaGroup(currentChat))) {
+                continue;
+            }
             if (!isAd) {
                 isAd = messageObject.isSponsored();
             }

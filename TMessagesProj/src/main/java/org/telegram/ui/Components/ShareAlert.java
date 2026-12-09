@@ -1685,8 +1685,18 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
 //        commentTextView.setBackgroundColor(backgroundColor);
         commentTextView.setHint(LocaleController.getString(R.string.ShareComment));
         commentTextView.onResume();
-        commentTextView.setPadding(0, 0, dp(84), 0);
+        commentTextView.setPadding(0, 0, dp(sendingMessageObjects != null ? 128 : 84), 0);
         frameLayout2.addView(commentTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT));
+        if (sendingMessageObjects != null) {
+            ImageView forwardOptionsBtn = new ImageView(context);
+            forwardOptionsBtn.setScaleType(ImageView.ScaleType.CENTER);
+            forwardOptionsBtn.setImageResource(R.drawable.msg_customize);
+            forwardOptionsBtn.setColorFilter(new PorterDuffColorFilter(getThemedColor(darkTheme ? Theme.key_voipgroup_nameText : Theme.key_dialogIcon), PorterDuff.Mode.MULTIPLY));
+            forwardOptionsBtn.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_dialogButtonSelector)));
+            forwardOptionsBtn.setContentDescription(LocaleController.getString(R.string.KronoForwardOptions));
+            forwardOptionsBtn.setOnClickListener(v -> onSendLongClick(v));
+            frameLayout2.addView(forwardOptionsBtn, LayoutHelper.createFrame(44, 44, Gravity.RIGHT | Gravity.BOTTOM, 0, 0, 86, 4));
+        }
         frameLayout2.setClipChildren(false);
         frameLayout2.setClipToPadding(false);
         commentTextView.setClipChildren(false);
@@ -2247,7 +2257,9 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         return containerView.getMeasuredHeight() - containerViewTop;
     }
 
-    private boolean showSendersName = true;
+    private boolean showSendersName = !org.telegram.messenger.KronoConfig.forwardNoAuthorByDefault;
+    private boolean hideCaption = false;
+    private boolean stripLinks = false;
     private ActionBarPopupWindow sendPopupWindow;
     private boolean onSendLongClick(View view) {
         if (parentActivity == null) {
@@ -2289,23 +2301,64 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 showSendersNameView.setTextColor(getThemedColor(Theme.key_voipgroup_nameText));
             }
             sendPopupLayout1.addView(showSendersNameView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
-            showSendersNameView.setTextAndIcon(false ? LocaleController.getString(R.string.ShowSenderNames) : LocaleController.getString(R.string.ShowSendersName), 0);
-            showSendersNameView.setChecked(showSendersName = true);
+            showSendersNameView.setTextAndIcon(LocaleController.getString(R.string.ShowSendersName), 0);
+            showSendersNameView.setChecked(showSendersName);
 
-            ActionBarMenuSubItem hideSendersNameView = new ActionBarMenuSubItem(getContext(), true, false, true, resourcesProvider);
+            ActionBarMenuSubItem hideSendersNameView = new ActionBarMenuSubItem(getContext(), true, false, false, resourcesProvider);
             if (darkTheme) {
                 hideSendersNameView.setTextColor(getThemedColor(Theme.key_voipgroup_nameText));
             }
             sendPopupLayout1.addView(hideSendersNameView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
-            hideSendersNameView.setTextAndIcon(false ? LocaleController.getString(R.string.HideSenderNames) : LocaleController.getString(R.string.HideSendersName), 0);
+            hideSendersNameView.setTextAndIcon(LocaleController.getString(R.string.HideSendersName), 0);
             hideSendersNameView.setChecked(!showSendersName);
+
+            ActionBarMenuSubItem hideCaptionView = new ActionBarMenuSubItem(getContext(), true, false, false, resourcesProvider);
+            if (darkTheme) {
+                hideCaptionView.setTextColor(getThemedColor(Theme.key_voipgroup_nameText));
+            }
+            sendPopupLayout1.addView(hideCaptionView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+            hideCaptionView.setTextAndIcon(LocaleController.getString(R.string.HideCaption), 0);
+            hideCaptionView.setChecked(hideCaption);
+
+            ActionBarMenuSubItem stripLinksView = new ActionBarMenuSubItem(getContext(), true, false, true, resourcesProvider);
+            if (darkTheme) {
+                stripLinksView.setTextColor(getThemedColor(Theme.key_voipgroup_nameText));
+            }
+            sendPopupLayout1.addView(stripLinksView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+            stripLinksView.setTextAndIcon(LocaleController.getString(R.string.KronoForwardStripLinks), 0);
+            stripLinksView.setChecked(stripLinks);
+
             showSendersNameView.setOnClickListener(e -> {
-                showSendersNameView.setChecked(showSendersName = true);
-                hideSendersNameView.setChecked(!showSendersName);
+                showSendersName = true;
+                hideCaption = false;
+                stripLinks = false;
+                showSendersNameView.setChecked(true);
+                hideSendersNameView.setChecked(false);
+                hideCaptionView.setChecked(false);
+                stripLinksView.setChecked(false);
             });
             hideSendersNameView.setOnClickListener(e -> {
-                showSendersNameView.setChecked(showSendersName = false);
-                hideSendersNameView.setChecked(!showSendersName);
+                showSendersName = false;
+                showSendersNameView.setChecked(false);
+                hideSendersNameView.setChecked(true);
+            });
+            hideCaptionView.setOnClickListener(e -> {
+                hideCaption = !hideCaption;
+                if (hideCaption) {
+                    showSendersName = false;
+                    showSendersNameView.setChecked(false);
+                    hideSendersNameView.setChecked(true);
+                }
+                hideCaptionView.setChecked(hideCaption);
+            });
+            stripLinksView.setOnClickListener(e -> {
+                stripLinks = !stripLinks;
+                if (stripLinks) {
+                    showSendersName = false;
+                    showSendersNameView.setChecked(false);
+                    hideSendersNameView.setChecked(true);
+                }
+                stripLinksView.setChecked(stripLinks);
             });
             setupThemedRadialSelectors(sendPopupLayout1, Theme.key_dialogButtonSelector, resourcesProvider);
 
@@ -2507,7 +2560,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                         params.monoForumPeer = monoForumPeerId;
                         SendMessagesHelper.getInstance(currentAccount).sendMessage(params);
                     }
-                    result = SendMessagesHelper.getInstance(currentAccount).sendMessage(sendingMessageObjects, key, !showSendersName,false, withSound, 0, 0, replyTopMsg, video_timestamp, price == null ? 0 : price, monoForumPeerId, null);
+                    result = org.telegram.messenger.KronoForwardHelper.sendForward(currentAccount, sendingMessageObjects, key, !showSendersName, hideCaption, stripLinks, withSound, 0, 0, replyTopMsg, video_timestamp, price == null ? 0 : price, monoForumPeerId, null);
                     if (result != 0) {
                         removeKeys.add(key);
                     }
