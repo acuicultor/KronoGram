@@ -1451,7 +1451,6 @@
     <string name="KronoBypassRestrictedDesc">Erlaubt Screenshots, Bildschirmaufnahme, Kopieren, Speichern und Weiterleiten überall</string>
     <string name="KronoPrivacyExtraInfo">Sensible Infos ausblenden, gelöschte Nachrichten behalten und Einmal-Medien unbegrenzt ansehen. Ist «Nicht als gelesen markieren» im Geistermodus aktiv, wird auch keine Öffnungsbestätigung gesendet.</string>
     <string name="KronoZeroTelemetry">Keine Telemetrie / Keine Tracker</string>
-    <string name="KronoZeroTelemetryDesc">Vollsperre: deaktiviert interne Logs, Firebase Analytics, Werbung &amp; URL-Tracker</string>
     <string name="KronoBlockTgTelemetry">Interne Telegram-Telemetrie blockieren</string>
     <string name="KronoBlockTgTelemetryDesc">Verhindert Senden von appLog-Ereignissen, Gerätestatistiken &amp; Install-Referrer</string>
     <string name="KronoDisableFirebaseAnalytics">Firebase Analytics deaktivieren</string>
@@ -1465,7 +1464,6 @@
     <string name="KronoFcmDisabledToast">Google Push (FCM) deaktiviert: Hintergrunddienst aktiv</string>
     <string name="KronoFcmEnabledToast">Google Push (FCM) wieder aktiviert</string>
     <string name="KronoTelemetryInfo">Alle Telemetrie-Optionen sind standardmäßig deaktiviert. Hinweis: Wenn Google Push (FCM) deaktiviert wird, nutzen Benachrichtigungen den Telegram-Hintergrunddienst (evtl. leichte Verzögerung oder höherer Akkuverbrauch).</string>
-    <string name="KronoOpenThemesDesc">Designs durchsuchen</string>
     <string name="KronoMonetTheme">Monet-Theme (Material You)</string>
     <string name="KronoMonetLight">Monet Light (Dynamisch hell)</string>
     <string name="KronoMonetDark">Monet Dark (Dynamisch dunkel)</string>
@@ -1888,7 +1886,6 @@
     <string name="KronoThemeEditorPreviewTitle">KronoGram-Vorschau</string>
     <string name="KronoThemeEditorPreviewIncoming">Beispiel eingehende Nachricht</string>
     <string name="KronoThemeEditorPreviewOutgoing">Beispiel ausgehende Nachricht</string>
-    <string name="KronoThemeEditorPreviewSubtitle">%1$d Farbschlüssel</string>
     <string name="KronoThemeEditorBefore">Vorher</string>
     <string name="KronoThemeEditorAfter">Nachher</string>
     <string name="KronoThemeEditorContrast">Kontrast</string>

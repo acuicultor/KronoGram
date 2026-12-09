@@ -11756,7 +11756,6 @@
     <string name="KronoBypassRestrictedDesc">Allows screenshots, screen recording, copying, saving and forwarding everywhere</string>
     <string name="KronoPrivacyExtraInfo">Hide sensitive info, keep deleted messages and view ephemeral media without limits. If \"Don\'t mark messages as read\" is enabled in Ghost Mode, opening view-once media won\'t send an opened receipt either.</string>
     <string name="KronoZeroTelemetry">Zero telemetry / No trackers</string>
-    <string name="KronoZeroTelemetryDesc">Full block: disables internal logs, Firebase Analytics, ads &amp; URL trackers</string>
     <string name="KronoZeroTelemetryEnableAll">Enable all</string>
     <string name="KronoZeroTelemetryDisableAll">Disable all</string>
     <string name="KronoBlockTgTelemetry">Block internal Telegram telemetry</string>
@@ -11772,7 +11771,6 @@
     <string name="KronoFcmDisabledToast">Google Push (FCM) disabled: using background service</string>
     <string name="KronoFcmEnabledToast">Google Push (FCM) re-enabled</string>
     <string name="KronoTelemetryInfo">All telemetry options are off by default so you can choose freely. Note: if you disable Google Push (FCM), notifications will rely on Telegram\'s background service and may arrive slightly later or use more battery.</string>
-    <string name="KronoOpenThemesDesc">Browse Themes</string>
     <string name="KronoMonetTheme">Monet Theme (Material You)</string>
     <string name="KronoMonetLight">Monet Light (Dynamic light)</string>
     <string name="KronoMonetDark">Monet Dark (Dynamic dark)</string>
@@ -12204,7 +12202,6 @@
     <string name="KronoThemeEditorPreviewTitle">KronoGram Preview</string>
     <string name="KronoThemeEditorPreviewIncoming">Incoming bubble sample</string>
     <string name="KronoThemeEditorPreviewOutgoing">Outgoing bubble sample</string>
-    <string name="KronoThemeEditorPreviewSubtitle">%1$d color keys</string>
     <string name="KronoThemeEditorBefore">Before</string>
     <string name="KronoThemeEditorAfter">After</string>
     <string name="KronoThemeEditorContrast">Contrast</string>

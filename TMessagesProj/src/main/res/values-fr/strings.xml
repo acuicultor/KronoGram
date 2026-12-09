@@ -75,7 +75,6 @@
     <string name="KronoBypassRestrictedDesc">Autorise captures, enregistrement d\'écran, copie, sauvegarde et transfert partout</string>
     <string name="KronoPrivacyExtraInfo">Masquez vos infos sensibles, gardez les messages supprimés et consultez les médias éphémères sans limite. Avec « Ne pas marquer comme lus » en Mode Fantôme, aucune confirmation d\'ouverture n\'est envoyée.</string>
     <string name="KronoZeroTelemetry">Zéro télémétrie / Sans traceurs</string>
-    <string name="KronoZeroTelemetryDesc">Blocage complet : désactive journaux internes, Firebase Analytics, pubs et traceurs d\'URL</string>
     <string name="KronoBlockTgTelemetry">Bloquer la télémétrie interne Telegram</string>
     <string name="KronoBlockTgTelemetryDesc">Empêche l\'envoi d\'événements appLog, stats d\'appareil et install referrer</string>
     <string name="KronoDisableFirebaseAnalytics">Désactiver Firebase Analytics</string>
@@ -89,7 +88,6 @@
     <string name="KronoFcmDisabledToast">Google Push (FCM) désactivé : utilisation du service d\'arrière-plan</string>
     <string name="KronoFcmEnabledToast">Google Push (FCM) réactivé</string>
     <string name="KronoTelemetryInfo">Toutes les options de télémétrie sont désactivées par défaut. Remarque : si vous désactivez Google Push (FCM), les notifications dépendront du service en arrière-plan de Telegram et pourraient être légèrement retardées ou consommer plus de batterie.</string>
-    <string name="KronoOpenThemesDesc">Parcourir les thèmes</string>
     <string name="KronoMonetTheme">Thème Monet (Material You)</string>
     <string name="KronoMonetLight">Monet Light (Clair dynamique)</string>
     <string name="KronoMonetDark">Monet Dark (Sombre dynamique)</string>
@@ -512,7 +510,6 @@
     <string name="KronoThemeEditorPreviewTitle">Aperçu KronoGram</string>
     <string name="KronoThemeEditorPreviewIncoming">Exemple de message reçu</string>
     <string name="KronoThemeEditorPreviewOutgoing">Exemple de message envoyé</string>
-    <string name="KronoThemeEditorPreviewSubtitle">%1$d clés de couleur</string>
     <string name="KronoThemeEditorBefore">Avant</string>
     <string name="KronoThemeEditorAfter">Après</string>
     <string name="KronoThemeEditorContrast">Contraste</string>

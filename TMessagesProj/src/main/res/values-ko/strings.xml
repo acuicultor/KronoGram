@@ -1212,7 +1212,6 @@
     <string name="KronoBypassRestrictedDesc">보호된 채널, 채팅, 스토리에서 스크린샷, 녹화, 복사, 저장 및 전달을 허용합니다</string>
     <string name="KronoPrivacyExtraInfo">민감한 정보를 숨기고 삭제된 메시지를 보존하며 임시 미디어를 무제한으로 볼 수 있습니다. 고스트 모드에서 «읽음 표시 안 함»을 켜면 1회 보기 열람 확인도 전송되지 않습니다.</string>
     <string name="KronoZeroTelemetry">제로 텔레메트리 / 추적기 차단</string>
-    <string name="KronoZeroTelemetryDesc">전체 차단: 내부 로그, Firebase 애널리틱스, 광고 및 URL 추적기 비활성화</string>
     <string name="KronoBlockTgTelemetry">Telegram 내부 텔레메트리 차단</string>
     <string name="KronoBlockTgTelemetryDesc">appLog 이벤트, 기기 통계 및 설치 리퍼러 전송 차단</string>
     <string name="KronoDisableFirebaseAnalytics">Firebase 애널리틱스 비활성화</string>
@@ -1226,7 +1225,6 @@
     <string name="KronoFcmDisabledToast">Google 푸시(FCM) 비활성화됨: 백그라운드 서비스 사용 중</string>
     <string name="KronoFcmEnabledToast">Google 푸시(FCM) 다시 활성화됨</string>
     <string name="KronoTelemetryInfo">모든 텔레메트리 옵션은 기본적으로 꺼져 있습니다. 참고: Google 푸시(FCM)를 비활성화하면 알림이 Telegram 백그라운드 서비스에 의존하며 약간 지연되거나 배터리를 더 소모할 수 있습니다.</string>
-    <string name="KronoOpenThemesDesc">테마 둘러보기</string>
     <string name="KronoMonetTheme">Monet 테마 (Material You)</string>
     <string name="KronoMonetLight">Monet Light (동적 라이트)</string>
     <string name="KronoMonetDark">Monet Dark (동적 다크)</string>
@@ -1649,7 +1647,6 @@
     <string name="KronoThemeEditorPreviewTitle">KronoGram 미리보기</string>
     <string name="KronoThemeEditorPreviewIncoming">받은 메시지 말풍선 예시</string>
     <string name="KronoThemeEditorPreviewOutgoing">보낸 메시지 말풍선 예시</string>
-    <string name="KronoThemeEditorPreviewSubtitle">%1$d개 색상 키</string>
     <string name="KronoThemeEditorBefore">이전</string>
     <string name="KronoThemeEditorAfter">이후</string>
     <string name="KronoThemeEditorContrast">대비</string>

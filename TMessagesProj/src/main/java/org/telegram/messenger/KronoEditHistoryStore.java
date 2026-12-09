@@ -199,11 +199,21 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
                     );
 
                     // Enforce global row cap to prevent unbounded disk growth
-                    db.execSQL(
-                            "DELETE FROM " + TABLE_EDITS +
-                                    " WHERE id NOT IN (SELECT id FROM " + TABLE_EDITS +
-                                    " ORDER BY id DESC LIMIT " + MAX_TOTAL_ROWS + ")"
+                    int pruned = db.delete(
+                            TABLE_EDITS,
+                            "id NOT IN (SELECT id FROM " + TABLE_EDITS + " ORDER BY id DESC LIMIT " + MAX_TOTAL_ROWS + ")",
+                            null
                     );
+                    if (pruned > 0) {
+                        java.util.HashSet<String> freshKeys = new java.util.HashSet<>();
+                        try (Cursor kc = db.rawQuery("SELECT DISTINCT account, dialog_id, msg_id FROM " + TABLE_EDITS, null)) {
+                            while (kc != null && kc.moveToNext()) {
+                                freshKeys.add(makeKey(kc.getInt(0), kc.getLong(1), kc.getInt(2)));
+                            }
+                        }
+                        knownKeysWithHistory.retainAll(freshKeys);
+                        knownKeysWithHistory.addAll(freshKeys);
+                    }
                 } catch (Throwable e) {
                     FileLog.e(e);
                 } finally {
@@ -354,23 +364,6 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
                         } catch (Throwable ignore) {
                         }
                     }
-                }
-            }
-        });
-    }
-
-    public static void clearAll() {
-        knownKeysWithHistory.clear();
-        Utilities.globalQueue.postRunnable(() -> {
-            KronoEditHistoryStore store = getInstance();
-            if (store == null) {
-                return;
-            }
-            synchronized (store) {
-                try {
-                    store.getWritableDatabase().delete(TABLE_EDITS, null, null);
-                } catch (Throwable e) {
-                    FileLog.e(e);
                 }
             }
         });

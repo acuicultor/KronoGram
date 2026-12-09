@@ -75,7 +75,6 @@
     <string name="KronoBypassRestrictedDesc">Permite capturas, gravação de tela, cópia, salvamento e encaminhamento em qualquer lugar</string>
     <string name="KronoPrivacyExtraInfo">Oculte informações sensíveis, guarde mensagens apagadas e veja mídias efêmeras sem limite. Com «Não marcar como lidas» no Modo Fantasma, abrir mídias de 1 vista também não envia confirmação.</string>
     <string name="KronoZeroTelemetry">Zero telemetria / Sem rastreadores</string>
-    <string name="KronoZeroTelemetryDesc">Bloqueio total: desativa logs internos, Firebase Analytics, anúncios e rastreadores de URL</string>
     <string name="KronoBlockTgTelemetry">Bloquear telemetria interna do Telegram</string>
     <string name="KronoBlockTgTelemetryDesc">Impede envio de eventos appLog, estatísticas do dispositivo e install referrer</string>
     <string name="KronoDisableFirebaseAnalytics">Desativar Firebase Analytics</string>
@@ -89,7 +88,6 @@
     <string name="KronoFcmDisabledToast">Google Push (FCM) desativado: usando serviço em segundo plano</string>
     <string name="KronoFcmEnabledToast">Google Push (FCM) reativado</string>
     <string name="KronoTelemetryInfo">Todas as opções de telemetria vêm desativadas por padrão. Nota: se desativar o Google Push (FCM), as notificações dependerão do serviço em segundo plano do Telegram e podem atrasar um pouco ou consumir mais bateria.</string>
-    <string name="KronoOpenThemesDesc">Explorar temas</string>
     <string name="KronoMonetTheme">Tema Monet (Material You)</string>
     <string name="KronoMonetLight">Monet Light (Claro dinâmico)</string>
     <string name="KronoMonetDark">Monet Dark (Escuro dinâmico)</string>
@@ -512,7 +510,6 @@
     <string name="KronoThemeEditorPreviewTitle">Prévia do KronoGram</string>
     <string name="KronoThemeEditorPreviewIncoming">Exemplo de mensagem recebida</string>
     <string name="KronoThemeEditorPreviewOutgoing">Exemplo de mensagem enviada</string>
-    <string name="KronoThemeEditorPreviewSubtitle">%1$d chaves de cor</string>
     <string name="KronoThemeEditorBefore">Antes</string>
     <string name="KronoThemeEditorAfter">Depois</string>
     <string name="KronoThemeEditorContrast">Contraste</string>

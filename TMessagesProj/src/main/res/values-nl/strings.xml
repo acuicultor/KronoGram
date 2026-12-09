@@ -1160,7 +1160,6 @@
     <string name="KronoBypassRestrictedDesc">Staat overal schermafbeeldingen, opname, kopiëren, opslaan en doorsturen toe</string>
     <string name="KronoPrivacyExtraInfo">Verberg gevoelige gegevens, bewaar verwijderde berichten en bekijk eenmalige media onbeperkt. Als «Niet als gelezen markeren» in Spookmodus aan staat, wordt ook geen openingsbewijs verstuurd.</string>
     <string name="KronoZeroTelemetry">Geen telemetrie / Geen trackers</string>
-    <string name="KronoZeroTelemetryDesc">Volledige blokkade: schakelt interne logs, Firebase Analytics, advertenties en URL-trackers uit</string>
     <string name="KronoBlockTgTelemetry">Interne Telegram-telemetrie blokkeren</string>
     <string name="KronoBlockTgTelemetryDesc">Voorkomt verzenden van appLog-gebeurtenissen, apparaatstatistieken en install referrer</string>
     <string name="KronoDisableFirebaseAnalytics">Firebase Analytics uitschakelen</string>
@@ -1174,7 +1173,6 @@
     <string name="KronoFcmDisabledToast">Google Push (FCM) uitgeschakeld: achtergrondservice actief</string>
     <string name="KronoFcmEnabledToast">Google Push (FCM) opnieuw ingeschakeld</string>
     <string name="KronoTelemetryInfo">Alle telemetrie-opties staan standaard uit. Let op: als je Google Push (FCM) uitschakelt, lopen meldingen via de achtergrondservice van Telegram met mogelijk lichte vertraging of hoger batterijverbruik.</string>
-    <string name="KronoOpenThemesDesc">Thema\'s bekijken</string>
     <string name="KronoMonetTheme">Monet-thema (Material You)</string>
     <string name="KronoMonetLight">Monet Light (Dynamisch licht)</string>
     <string name="KronoMonetDark">Monet Dark (Dynamisch donker)</string>
@@ -1597,7 +1595,6 @@
     <string name="KronoThemeEditorPreviewTitle">KronoGram-voorbeeld</string>
     <string name="KronoThemeEditorPreviewIncoming">Voorbeeld inkomend bericht</string>
     <string name="KronoThemeEditorPreviewOutgoing">Voorbeeld uitgaand bericht</string>
-    <string name="KronoThemeEditorPreviewSubtitle">%1$d kleursleutels</string>
     <string name="KronoThemeEditorBefore">Voor</string>
     <string name="KronoThemeEditorAfter">Na</string>
     <string name="KronoThemeEditorContrast">Contrast</string>

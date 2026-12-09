@@ -1613,7 +1613,6 @@
     <string name="KronoBypassRestrictedDesc">Consente screenshot, registrazione schermo, copia, salvataggio e inoltro ovunque</string>
     <string name="KronoPrivacyExtraInfo">Nascondi info sensibili, conserva messaggi eliminati e guarda media effimeri senza limiti. Se «Non segnare come letti» è attivo in Modalità Fantasma, non verrà inviata conferma di apertura.</string>
     <string name="KronoZeroTelemetry">Zero telemetria / Nessun tracker</string>
-    <string name="KronoZeroTelemetryDesc">Blocco totale: disattiva log interni, Firebase Analytics, annunci e tracker URL</string>
     <string name="KronoBlockTgTelemetry">Blocca telemetria interna di Telegram</string>
     <string name="KronoBlockTgTelemetryDesc">Impedisce l\'invio di eventi appLog, statistiche dispositivo e install referrer</string>
     <string name="KronoDisableFirebaseAnalytics">Disattiva Firebase Analytics</string>
@@ -1627,7 +1626,6 @@
     <string name="KronoFcmDisabledToast">Google Push (FCM) disattivato: uso del servizio in background</string>
     <string name="KronoFcmEnabledToast">Google Push (FCM) riattivato</string>
     <string name="KronoTelemetryInfo">Tutte le opzioni di telemetria sono disattivate per impostazione predefinita. Nota: disattivando Google Push (FCM), le notifiche dipenderanno dal servizio in background di Telegram e potrebbero subire lievi ritardi o consumare più batteria.</string>
-    <string name="KronoOpenThemesDesc">Sfoglia temi</string>
     <string name="KronoMonetTheme">Tema Monet (Material You)</string>
     <string name="KronoMonetLight">Monet Light (Chiaro dinamico)</string>
     <string name="KronoMonetDark">Monet Dark (Scuro dinamico)</string>
@@ -2050,7 +2048,6 @@
     <string name="KronoThemeEditorPreviewTitle">Anteprima KronoGram</string>
     <string name="KronoThemeEditorPreviewIncoming">Esempio messaggio in arrivo</string>
     <string name="KronoThemeEditorPreviewOutgoing">Esempio messaggio inviato</string>
-    <string name="KronoThemeEditorPreviewSubtitle">%1$d chiavi colore</string>
     <string name="KronoThemeEditorBefore">Prima</string>
     <string name="KronoThemeEditorAfter">Dopo</string>
     <string name="KronoThemeEditorContrast">Contrasto</string>

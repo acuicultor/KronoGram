@@ -1319,7 +1319,6 @@
     <string name="KronoBypassRestrictedDesc">يسمح بلقطات الشاشة والتسجيل والنسخ والحفظ وإعادة التوجيه في كل مكان</string>
     <string name="KronoPrivacyExtraInfo">أخفِ المعلومات الحساسة واحتفظ بالرسائل المحذوفة واعرض الوسائط المؤقتة بلا حدود. عند تفعيل «عدم تعليم الرسائل كمقروءة» في وضع الشبح، لن يُرسل تأكيد الفتح أيضاً.</string>
     <string name="KronoZeroTelemetry">صفر تتبع / بدون متتبعات</string>
-    <string name="KronoZeroTelemetryDesc">حظر شامل: يعطّل السجلات الداخلية وFirebase Analytics والإعلانات ومتتبعات الروابط</string>
     <string name="KronoBlockTgTelemetry">حظر القياسات الداخلية لتيليجرام</string>
     <string name="KronoBlockTgTelemetryDesc">يمنع إرسال أحداث appLog وإحصائيات الجهاز ومصدر التثبيت</string>
     <string name="KronoDisableFirebaseAnalytics">تعطيل Firebase Analytics</string>
@@ -1333,7 +1332,6 @@
     <string name="KronoFcmDisabledToast">تم تعطيل Google Push (FCM): يتم استخدام خدمة الخلفية</string>
     <string name="KronoFcmEnabledToast">تم إعادة تفعيل Google Push (FCM)</string>
     <string name="KronoTelemetryInfo">جميع خيارات القياسات معطلة افتراضياً لتختار بحرية. ملاحظة: عند تعطيل Google Push (FCM)، ستعتمد الإشعارات على خدمة تيليجرام في الخلفية وقد تتأخر قليلاً أو تستهلك بطارية أكثر.</string>
-    <string name="KronoOpenThemesDesc">تصفح السمات</string>
     <string name="KronoMonetTheme">سمة Monet (Material You)</string>
     <string name="KronoMonetLight">Monet Light (فاتح ديناميكي)</string>
     <string name="KronoMonetDark">Monet Dark (داكن ديناميكي)</string>
@@ -1756,7 +1754,6 @@
     <string name="KronoThemeEditorPreviewTitle">معاينة KronoGram</string>
     <string name="KronoThemeEditorPreviewIncoming">مثال على رسالة واردة</string>
     <string name="KronoThemeEditorPreviewOutgoing">مثال على رسالة صادرة</string>
-    <string name="KronoThemeEditorPreviewSubtitle">%1$d مفتاح لون</string>
     <string name="KronoThemeEditorBefore">قبل</string>
     <string name="KronoThemeEditorAfter">بعد</string>
     <string name="KronoThemeEditorContrast">التباين</string>

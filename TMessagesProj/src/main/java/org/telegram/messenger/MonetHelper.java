@@ -190,10 +190,6 @@ public class MonetHelper {
     private static volatile long lastAppliedPaletteFingerprint = 0L;
     private static volatile boolean hasAppliedPaletteFingerprint = false;
 
-    public static boolean isSystemMonetSupported() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S;
-    }
-
     public static void updateLiveContext(Context context) {
         if (context == null) {
             return;

@@ -1958,14 +1958,6 @@ public class KronoConfig {
         }
     }
 
-    public static synchronized void clearCustomFilterOrder(int account) {
-        loadConfig();
-        customFilterOrderByAccount.put(account, new ArrayList<>());
-        if (preferences != null) {
-            preferences.edit().remove("customFilterOrder_" + account).apply();
-        }
-    }
-
     private static ArrayList<Integer> getOrLoadLastRemoteFilterOrderLocked(int account) {
         loadConfig();
         ArrayList<Integer> list = lastRemoteFilterOrderByAccount.get(account);
@@ -2659,11 +2651,6 @@ public class KronoConfig {
         return glassMode == GLASS_MODE_LIQUID;
     }
 
-    public static boolean isFrostedGlassSelected() {
-        loadConfig();
-        return glassMode == GLASS_MODE_FROSTED;
-    }
-
     public static boolean isGlassOff() {
         loadConfig();
         return glassMode == GLASS_MODE_OFF;
@@ -3241,11 +3228,18 @@ public class KronoConfig {
         return sb.toString();
     }
 
+    private static final java.util.concurrent.ExecutorService TRANSLATION_EXECUTOR =
+            java.util.concurrent.Executors.newFixedThreadPool(2, r -> {
+                Thread t = new Thread(r, "KronoTranslate");
+                t.setDaemon(true);
+                return t;
+            });
+
     public static void translateWithSelectedEngine(String text, boolean isUrlEncoded, String fromLng, String toLng, Utilities.Callback2<String, Boolean> done) {
         if (done == null) {
             return;
         }
-        Utilities.globalQueue.postRunnable(() -> {
+        TRANSLATION_EXECUTOR.execute(() -> {
             String rawText = text;
             if (isUrlEncoded && rawText != null) {
                 try {

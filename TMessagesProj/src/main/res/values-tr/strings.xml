@@ -75,7 +75,6 @@
     <string name="KronoBypassRestrictedDesc">Korunan kanallarda ve sohbetlerde ekran görüntüsü, kopyalama, kaydetme ve iletmeye izin verir</string>
     <string name="KronoPrivacyExtraInfo">Hassas bilgileri gizleyin, silinen mesajları koruyun ve süreli medyayı sınırsız izleyin. Hayalet Modunda «Okundu işaretleme» açıksa tek görüntüleme açıldığında da bildirim gitmez.</string>
     <string name="KronoZeroTelemetry">Sıfır telemetri / İzleyici yok</string>
-    <string name="KronoZeroTelemetryDesc">Tam engel: dahili günlükleri, Firebase Analytics\'i, reklamları ve URL izleyicilerini kapatır</string>
     <string name="KronoBlockTgTelemetry">Dahili Telegram telemetrisini engelle</string>
     <string name="KronoBlockTgTelemetryDesc">appLog olaylarını, cihaz istatistiklerini ve kurulum yönlendiricisini engeller</string>
     <string name="KronoDisableFirebaseAnalytics">Firebase Analytics\'i devre dışı bırak</string>
@@ -89,7 +88,6 @@
     <string name="KronoFcmDisabledToast">Google Push (FCM) kapatıldı: arka plan servisi kullanılıyor</string>
     <string name="KronoFcmEnabledToast">Google Push (FCM) yeniden etkinleştirildi</string>
     <string name="KronoTelemetryInfo">Tüm telemetri seçenekleri varsayılan olarak kapalıdır. Not: Google Push (FCM) kapatılırsa bildirimler Telegram arka plan servisine dayanır ve biraz gecikebilir veya daha fazla pil tüketebilir.</string>
-    <string name="KronoOpenThemesDesc">Temalara göz at</string>
     <string name="KronoMonetTheme">Monet Teması (Material You)</string>
     <string name="KronoMonetLight">Monet Light (Dinamik açık)</string>
     <string name="KronoMonetDark">Monet Dark (Dinamik koyu)</string>
@@ -512,7 +510,6 @@
     <string name="KronoThemeEditorPreviewTitle">KronoGram Önizleme</string>
     <string name="KronoThemeEditorPreviewIncoming">Gelen mesaj balonu örneği</string>
     <string name="KronoThemeEditorPreviewOutgoing">Giden mesaj balonu örneği</string>
-    <string name="KronoThemeEditorPreviewSubtitle">%1$d renk anahtarı</string>
     <string name="KronoThemeEditorBefore">Önce</string>
     <string name="KronoThemeEditorAfter">Sonra</string>
     <string name="KronoThemeEditorContrast">Kontrast</string>

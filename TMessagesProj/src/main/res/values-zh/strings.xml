@@ -75,7 +75,6 @@
     <string name="KronoBypassRestrictedDesc">允许在受保护的频道、聊天、动态和私密聊天中截图、录屏、复制、保存和转发</string>
     <string name="KronoPrivacyExtraInfo">隐藏敏感信息、保留已撤回消息并无限制查看阅后即焚媒体。如果在幽灵模式中开启「不标记已读」，打开阅后即焚媒体也不会发送已查看回执。</string>
     <string name="KronoZeroTelemetry">零遥测 / 无追踪器</string>
-    <string name="KronoZeroTelemetryDesc">全面拦截：禁用内部日志、Firebase 分析、广告和链接追踪参数</string>
     <string name="KronoBlockTgTelemetry">拦截 Telegram 内部遥测</string>
     <string name="KronoBlockTgTelemetryDesc">阻止发送 appLog 事件、设备统计和安装来源</string>
     <string name="KronoDisableFirebaseAnalytics">禁用 Firebase Analytics</string>
@@ -89,7 +88,6 @@
     <string name="KronoFcmDisabledToast">已禁用 Google 推送（FCM）：使用后台服务</string>
     <string name="KronoFcmEnabledToast">已重新启用 Google 推送（FCM）</string>
     <string name="KronoTelemetryInfo">所有遥测拦截选项默认关闭，供你自由选择。注意：如果禁用 Google 推送（FCM），通知将依赖 Telegram 后台服务，可能会略有延迟或增加耗电。</string>
-    <string name="KronoOpenThemesDesc">浏览主题</string>
     <string name="KronoMonetTheme">Monet 主题（Material You）</string>
     <string name="KronoMonetLight">Monet Light（动态浅色）</string>
     <string name="KronoMonetDark">Monet Dark（动态深色）</string>
@@ -512,7 +510,6 @@
     <string name="KronoThemeEditorPreviewTitle">KronoGram 预览</string>
     <string name="KronoThemeEditorPreviewIncoming">接收消息气泡示例</string>
     <string name="KronoThemeEditorPreviewOutgoing">发送消息气泡示例</string>
-    <string name="KronoThemeEditorPreviewSubtitle">%1$d 个颜色键</string>
     <string name="KronoThemeEditorBefore">修改前</string>
     <string name="KronoThemeEditorAfter">修改后</string>
     <string name="KronoThemeEditorContrast">对比度</string>

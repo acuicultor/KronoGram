@@ -339,7 +339,6 @@
     <string name="KronoBypassRestrictedDesc">Разрешает скриншоты, запись экрана, копирование, сохранение и пересылку везде</string>
     <string name="KronoPrivacyExtraInfo">Скрывайте личные данные, сохраняйте удалённые сообщения и смотрите одноразовые медиа без ограничений. Если в режиме призрака отключены отметки прочтения, открытие одноразовых медиа также не отправит уведомление.</string>
     <string name="KronoZeroTelemetry">Ноль телеметрии / Без трекеров</string>
-    <string name="KronoZeroTelemetryDesc">Полная блокировка: отключает внутренние логи, Firebase Analytics, рекламу и URL-трекеры</string>
     <string name="KronoBlockTgTelemetry">Блокировать телеметрию Telegram</string>
     <string name="KronoBlockTgTelemetryDesc">Блокирует отправку appLog, статистики устройства и install referrer</string>
     <string name="KronoDisableFirebaseAnalytics">Отключить Firebase Analytics</string>
@@ -353,7 +352,6 @@
     <string name="KronoFcmDisabledToast">Google Push (FCM) отключён: используется фоновый сервис</string>
     <string name="KronoFcmEnabledToast">Google Push (FCM) снова включён</string>
     <string name="KronoTelemetryInfo">Все опции телеметрии отключены по умолчанию. Примечание: если отключить Google Push (FCM), уведомления будут работать через фоновый сервис Telegram, что может немного увеличить задержку или расход батареи.</string>
-    <string name="KronoOpenThemesDesc">Обзор тем</string>
     <string name="KronoMonetTheme">Тема Monet (Material You)</string>
     <string name="KronoMonetLight">Monet Light (Динамическая светлая)</string>
     <string name="KronoMonetDark">Monet Dark (Динамическая тёмная)</string>
@@ -776,7 +774,6 @@
     <string name="KronoThemeEditorPreviewTitle">Предпросмотр KronoGram</string>
     <string name="KronoThemeEditorPreviewIncoming">Пример входящего сообщения</string>
     <string name="KronoThemeEditorPreviewOutgoing">Пример исходящего сообщения</string>
-    <string name="KronoThemeEditorPreviewSubtitle">%1$d цветовых ключей</string>
     <string name="KronoThemeEditorBefore">Было</string>
     <string name="KronoThemeEditorAfter">Стало</string>
     <string name="KronoThemeEditorContrast">Контраст</string>

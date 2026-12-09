@@ -25,7 +25,6 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.Components.BulletinFactory;
 
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -39,6 +38,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -63,6 +64,11 @@ public final class KronoUpdater {
     private static final AtomicBoolean checking = new AtomicBoolean(false);
     private static final AtomicBoolean downloading = new AtomicBoolean(false);
     private static volatile long lastAutoCheckMs = 0L;
+    private static final ExecutorService DOWNLOAD_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "KronoUpdaterDownload");
+        t.setDaemon(true);
+        return t;
+    });
 
     private KronoUpdater() {
     }
@@ -381,6 +387,15 @@ public final class KronoUpdater {
                 return false;
             }
             if (!appContext.getPackageName().equals(archiveInfo.packageName)) {
+                return false;
+            }
+            long installedVersionCode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? installedInfo.getLongVersionCode()
+                    : installedInfo.versionCode;
+            long archiveVersionCode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? archiveInfo.getLongVersionCode()
+                    : archiveInfo.versionCode;
+            if (archiveVersionCode < installedVersionCode) {
                 return false;
             }
             Set<String> installedDigests = extractSigningDigests(installedInfo, true);
@@ -731,7 +746,7 @@ public final class KronoUpdater {
         progressDialog.setProgress(0);
         fragment.showDialog(progressDialog);
 
-        Utilities.globalQueue.postRunnable(() -> {
+        DOWNLOAD_EXECUTOR.execute(() -> {
             HttpURLConnection conn = null;
             File outFile = null;
             try {

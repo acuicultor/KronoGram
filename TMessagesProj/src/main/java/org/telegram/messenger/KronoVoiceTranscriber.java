@@ -520,6 +520,18 @@ public final class KronoVoiceTranscriber {
         }
     }
 
+    private static boolean isAllowedModelDownloadHost(@Nullable String host) {
+        if (TextUtils.isEmpty(host)) {
+            return false;
+        }
+        String h = host.toLowerCase(Locale.US);
+        return "alphacephei.com".equals(h)
+                || h.endsWith(".alphacephei.com")
+                || "github.com".equals(h)
+                || "githubusercontent.com".equals(h)
+                || h.endsWith(".githubusercontent.com");
+    }
+
     @NonNull
     private static File ensureModelDownloaded(@NonNull LanguageModelSpec spec, @Nullable ProgressListener progressListener) throws IOException {
         File modelDir = getModelDir(spec);
@@ -546,8 +558,8 @@ public final class KronoVoiceTranscriber {
             String currentUrl = spec.downloadUrl;
             for (int hop = 0; hop <= MAX_MODEL_REDIRECTS; hop++) {
                 URL url = new URL(currentUrl);
-                if (!"https".equalsIgnoreCase(url.getProtocol())) {
-                    throw new IOException("Only HTTPS URLs are permitted for voice model downloads");
+                if (!"https".equalsIgnoreCase(url.getProtocol()) || !isAllowedModelDownloadHost(url.getHost())) {
+                    throw new IOException("Blocked untrusted URL for voice model download");
                 }
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setConnectTimeout(15000);
@@ -567,8 +579,8 @@ public final class KronoVoiceTranscriber {
                         throw new IOException("Redirect without Location header");
                     }
                     URL nextUrl = new URL(url, location);
-                    if (!"https".equalsIgnoreCase(nextUrl.getProtocol())) {
-                        throw new IOException("Blocked non-HTTPS redirect during voice model download");
+                    if (!"https".equalsIgnoreCase(nextUrl.getProtocol()) || !isAllowedModelDownloadHost(nextUrl.getHost())) {
+                        throw new IOException("Blocked untrusted redirect during voice model download");
                     }
                     currentUrl = nextUrl.toString();
                     if (hop == MAX_MODEL_REDIRECTS) {
@@ -1102,14 +1114,6 @@ public final class KronoVoiceTranscriber {
             this.recognizer = recognizer;
             this.transcript = transcript;
             this.outChunk = outChunk;
-        }
-
-        void resetState() {
-            outPos = 0;
-            hasPrevSample = false;
-            prevSample = 0;
-            phase = 0.0;
-            wroteAny = false;
         }
 
         boolean hasWrittenSamples() {

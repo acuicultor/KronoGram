@@ -2131,7 +2131,7 @@ public class KronoBackupManager {
                 || lower.equals("selectedaccount")
                 || lower.equals("hasemaillogin")
                 || lower.equals("directsharehash2")
-                || lower.equals("proxy_dialog")
+                || lower.startsWith("proxy_")
                 || lower.equals("proxydialogaddress")
                 || lower.equals("promo_psa_message")
                 || lower.equals("promo_psa_type")
@@ -2504,6 +2504,48 @@ public class KronoBackupManager {
         return restored;
     }
 
+    private static boolean isSafeLocalCustomThemeFile(File filesDir, File candidate) {
+        if (filesDir == null || candidate == null) {
+            return false;
+        }
+        String safeName = sanitizeCustomThemeFileName(candidate.getName());
+        if (safeName == null || !safeName.equals(candidate.getName())) {
+            return false;
+        }
+        if (!candidate.exists() || !candidate.isFile()) {
+            return false;
+        }
+        try {
+            String baseCanonical = filesDir.getCanonicalPath();
+            String prefix = baseCanonical.endsWith(File.separator) ? baseCanonical : (baseCanonical + File.separator);
+            String candidateCanonical = candidate.getCanonicalPath();
+            return candidateCanonical.startsWith(prefix);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private static boolean isSafeLocalWallpaperFile(File filesDir, String name) {
+        if (filesDir == null || TextUtils.isEmpty(name)) {
+            return false;
+        }
+        if (name.indexOf('/') >= 0 || name.indexOf('\\') >= 0 || name.indexOf('\0') >= 0 || name.contains("..")) {
+            return false;
+        }
+        try {
+            File f = new File(filesDir, name);
+            String baseCanonical = filesDir.getCanonicalPath();
+            String prefix = baseCanonical.endsWith(File.separator) ? baseCanonical : (baseCanonical + File.separator);
+            String targetCanonical = f.getCanonicalPath();
+            if (!targetCanonical.startsWith(prefix)) {
+                return false;
+            }
+            return f.exists() && f.isFile() && f.length() > 0;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
     private static JSONObject remapThemesJsonPathsToLocalFilesDir(JSONObject themeObj) {
         if (themeObj == null || !themeObj.has("themes2")) {
             return themeObj;
@@ -2525,17 +2567,21 @@ public class KronoBackupManager {
                 String path = item.optString("path", "");
                 if (TextUtils.isEmpty(path)) continue;
                 File current = new File(path);
-                if (current.exists() && current.isFile()) {
+                if (isSafeLocalCustomThemeFile(filesDir, current)) {
                     continue;
                 }
                 String safeName = sanitizeCustomThemeFileName(current.getName());
                 if (safeName != null) {
                     File remapped = new File(filesDir, safeName);
-                    if (remapped.exists() && remapped.isFile()) {
+                    if (isSafeLocalCustomThemeFile(filesDir, remapped)) {
                         item.put("path", remapped.getAbsolutePath());
                         modified = true;
+                        continue;
                     }
                 }
+                // Strip untrusted or out-of-container paths so they are never persisted
+                item.remove("path");
+                modified = true;
             }
             if (!modified) {
                 return themeObj;
@@ -2573,19 +2619,14 @@ public class KronoBackupManager {
             if (Theme.DEFAULT_BACKGROUND_SLUG.equals(slug) || Theme.COLOR_BACKGROUND_SLUG.equals(slug)) {
                 return false;
             }
+            File filesDir = ApplicationLoader.getFilesDirFixed();
             String wall = owp.optString("wall", "");
             String owall = owp.optString("owall", "");
-            if (!TextUtils.isEmpty(wall)) {
-                File f = new File(ApplicationLoader.getFilesDirFixed(), wall);
-                if (!f.exists() || f.length() == 0) {
-                    return true;
-                }
+            if (!TextUtils.isEmpty(wall) && !isSafeLocalWallpaperFile(filesDir, wall)) {
+                return true;
             }
-            if (!TextUtils.isEmpty(owall) && !owall.equals(wall)) {
-                File of = new File(ApplicationLoader.getFilesDirFixed(), owall);
-                if (!of.exists() || of.length() == 0) {
-                    return true;
-                }
+            if (!TextUtils.isEmpty(owall) && !owall.equals(wall) && !isSafeLocalWallpaperFile(filesDir, owall)) {
+                return true;
             }
             return false;
         } catch (Throwable e) {
@@ -2597,6 +2638,7 @@ public class KronoBackupManager {
         if (themeObj == null || !themeObj.has("themes2")) {
             return themeObj;
         }
+        File filesDir = ApplicationLoader.getFilesDirFixed();
         try {
             JSONObject themes2Entry = themeObj.optJSONObject("themes2");
             if (themes2Entry == null || !"s".equals(themes2Entry.optString("t"))) {
@@ -2609,7 +2651,10 @@ public class KronoBackupManager {
                 if (item == null) continue;
                 boolean hasRemoteInfo = item.has("info") && !TextUtils.isEmpty(item.optString("info"));
                 String path = item.optString("path", "");
-                boolean hasLocalFile = !TextUtils.isEmpty(path) && new File(path).exists();
+                boolean hasLocalFile = !TextUtils.isEmpty(path) && isSafeLocalCustomThemeFile(filesDir, new File(path));
+                if (!hasLocalFile && !TextUtils.isEmpty(path)) {
+                    item.remove("path");
+                }
                 if (hasRemoteInfo || hasLocalFile) {
                     filtered.put(item);
                 }

@@ -293,12 +293,6 @@ public class KronoAiManager {
 
     // ==================== Message & Transcript Helpers ====================
 
-    public static boolean hasVoiceTranscription(MessageObject msg) {
-        return msg != null
-                && msg.messageOwner != null
-                && !TextUtils.isEmpty(msg.messageOwner.voiceTranscription);
-    }
-
     public static String extractMessageText(MessageObject msg) {
         if (msg == null) {
             return "";
@@ -404,14 +398,6 @@ public class KronoAiManager {
             chunks.add(tail);
         }
         return new ConversationChunks(chunks, includedCount);
-    }
-
-    public static String buildConversationTranscript(int account, List<MessageObject> sourceMessages, boolean anonymize, int maxMessages) {
-        ConversationChunks result = buildConversationChunks(account, sourceMessages, anonymize, maxMessages);
-        if (result.isEmpty()) {
-            return "";
-        }
-        return result.chunks.get(0);
     }
 
     private static String resolveSenderLabel(MessagesController mc, MessageObject msg, long selfId, boolean anonymize, Map<Long, String> anonMap, int nextIndex) {

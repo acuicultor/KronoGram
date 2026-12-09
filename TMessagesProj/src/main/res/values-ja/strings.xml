@@ -75,7 +75,6 @@
     <string name="KronoBypassRestrictedDesc">保護されたチャンネル・チャット・ストーリーでもスクショ・コピー・保存・転送を許可します</string>
     <string name="KronoPrivacyExtraInfo">機密情報の非表示、削除メッセージの保持、一時メディアの無制限閲覧が可能です。ゴーストモードで既読を送らない設定の場合、1回表示メディアの開封通知も送信されません。</string>
     <string name="KronoZeroTelemetry">ゼロテレメトリ / トラッカーなし</string>
-    <string name="KronoZeroTelemetryDesc">完全遮断：内部ログ・Firebase Analytics・広告・URLトラッカーを無効化</string>
     <string name="KronoBlockTgTelemetry">Telegram内部テレメトリをブロック</string>
     <string name="KronoBlockTgTelemetryDesc">appLogイベント・端末統計・インストールリファラーの送信を防止</string>
     <string name="KronoDisableFirebaseAnalytics">Firebase Analyticsを無効化</string>
@@ -89,7 +88,6 @@
     <string name="KronoFcmDisabledToast">Google Push (FCM) を無効化：バックグラウンドサービスを使用</string>
     <string name="KronoFcmEnabledToast">Google Push (FCM) を再有効化しました</string>
     <string name="KronoTelemetryInfo">テレメトリ項目は既定でオフです。Google Push (FCM) を無効にすると通知はTelegramのバックグラウンドサービス依存となり、わずかな遅延や電池消費増加が生じる場合があります。</string>
-    <string name="KronoOpenThemesDesc">テーマを探す</string>
     <string name="KronoMonetTheme">Monetテーマ (Material You)</string>
     <string name="KronoMonetLight">Monet Light（ダイナミックライト）</string>
     <string name="KronoMonetDark">Monet Dark（ダイナミックダーク）</string>
@@ -512,7 +510,6 @@
     <string name="KronoThemeEditorPreviewTitle">KronoGram プレビュー</string>
     <string name="KronoThemeEditorPreviewIncoming">受信メッセージのサンプル</string>
     <string name="KronoThemeEditorPreviewOutgoing">送信メッセージのサンプル</string>
-    <string name="KronoThemeEditorPreviewSubtitle">%1$d 個のカラーキー</string>
     <string name="KronoThemeEditorBefore">変更前</string>
     <string name="KronoThemeEditorAfter">変更後</string>
     <string name="KronoThemeEditorContrast">コントラスト</string>

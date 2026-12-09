@@ -35,7 +35,9 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.core.util.Consumer;
 
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
@@ -59,8 +61,13 @@ public class OsmMapsProvider implements IMapsProvider {
             return 1;
         }
     };
+    private static final int MAX_TILE_BYTES = 2 * 1024 * 1024;
     private static final Set<String> inFlightTiles = Collections.synchronizedSet(new HashSet<>());
-    private static final ExecutorService tileExecutor = Executors.newFixedThreadPool(4);
+    private static final ExecutorService tileExecutor = Executors.newFixedThreadPool(4, r -> {
+        Thread t = new Thread(r, "KronoOsmTile");
+        t.setDaemon(true);
+        return t;
+    });
 
     @Override
     public void initializeMaps(Context context) {
@@ -584,7 +591,7 @@ public class OsmMapsProvider implements IMapsProvider {
         private int strokeColor;
         private int fillColor;
         private final int strokeWidth;
-        private final List<PatternItem> patternItems;
+        private final DashPathEffect cachedPathEffect;
 
         OsmCircle(OsmMapView view, OsmCircleOptions opts) {
             this.view = view;
@@ -593,7 +600,28 @@ public class OsmMapsProvider implements IMapsProvider {
             this.strokeColor = opts.strokeColor;
             this.fillColor = opts.fillColor;
             this.strokeWidth = opts.strokeWidth;
-            this.patternItems = opts.patternItems;
+            this.cachedPathEffect = buildDashPathEffect(opts.patternItems);
+        }
+
+        private static DashPathEffect buildDashPathEffect(List<PatternItem> patternItems) {
+            if (patternItems == null || patternItems.size() < 2) {
+                return null;
+            }
+            float[] intervals = new float[patternItems.size()];
+            boolean nonZero = false;
+            for (int j = 0; j < patternItems.size(); j++) {
+                PatternItem item = patternItems.get(j);
+                if (item instanceof PatternItem.Dash) {
+                    intervals[j] = Math.max(1f, ((PatternItem.Dash) item).length);
+                    nonZero = true;
+                } else if (item instanceof PatternItem.Gap) {
+                    intervals[j] = Math.max(1f, ((PatternItem.Gap) item).length);
+                    nonZero = true;
+                } else {
+                    intervals[j] = 8f;
+                }
+            }
+            return nonZero ? new DashPathEffect(intervals, 0f) : null;
         }
 
         @Override
@@ -1084,8 +1112,10 @@ public class OsmMapsProvider implements IMapsProvider {
             if (destroyed || !inFlightTiles.add(key)) {
                 return;
             }
+            final WeakReference<OsmMapView> viewRef = new WeakReference<>(this);
             tileExecutor.execute(() -> {
-                if (destroyed || (activeTileZ >= 0 && Math.abs(z - activeTileZ) > 1)) {
+                OsmMapView view = viewRef.get();
+                if (view == null || view.destroyed || (view.activeTileZ >= 0 && Math.abs(z - view.activeTileZ) > 1)) {
                     inFlightTiles.remove(key);
                     return;
                 }
@@ -1094,12 +1124,19 @@ public class OsmMapsProvider implements IMapsProvider {
                 try {
                     String urlStr = String.format(Locale.US, "https://tile.openstreetmap.org/%d/%d/%d.png", z, x, y);
                     conn = (HttpURLConnection) new URL(urlStr).openConnection();
+                    conn.setInstanceFollowRedirects(false);
                     conn.setConnectTimeout(6000);
                     conn.setReadTimeout(8000);
-                    conn.setRequestProperty("User-Agent", "KronoGram-Android/13.1.1 (org.telegram.messenger)");
+                    conn.setRequestProperty("User-Agent", "KronoGram-Android/" + BuildConfig.BUILD_VERSION_STRING_KRONO + " (Telegram/" + BuildConfig.BUILD_VERSION_STRING + ")");
                     if (conn.getResponseCode() == HttpURLConnection.HTTP_OK) {
-                        try (InputStream is = conn.getInputStream()) {
-                            decoded = BitmapFactory.decodeStream(is);
+                        long contentLength = conn.getContentLengthLong();
+                        if (contentLength <= MAX_TILE_BYTES) {
+                            try (InputStream is = conn.getInputStream()) {
+                                byte[] bytes = readBoundedBytes(is, MAX_TILE_BYTES);
+                                if (bytes != null && bytes.length > 0) {
+                                    decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                                }
+                            }
                         }
                     }
                 } catch (Throwable ignored) {
@@ -1109,11 +1146,31 @@ public class OsmMapsProvider implements IMapsProvider {
                     }
                     inFlightTiles.remove(key);
                 }
-                if (decoded != null && !destroyed) {
-                    tileCache.put(key, decoded);
-                    mainHandler.post(this::invalidate);
+                if (decoded != null) {
+                    OsmMapView target = viewRef.get();
+                    if (target != null && !target.destroyed) {
+                        tileCache.put(key, decoded);
+                        target.mainHandler.post(target::invalidate);
+                    } else {
+                        decoded.recycle();
+                    }
                 }
             });
+        }
+
+        private static byte[] readBoundedBytes(InputStream is, int maxBytes) throws java.io.IOException {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream(16384);
+            byte[] buf = new byte[8192];
+            int total = 0;
+            int read;
+            while ((read = is.read(buf)) != -1) {
+                total += read;
+                if (total > maxBytes) {
+                    return null;
+                }
+                baos.write(buf, 0, read);
+            }
+            return baos.toByteArray();
         }
 
         @Override
@@ -1179,29 +1236,7 @@ public class OsmMapsProvider implements IMapsProvider {
                     canvas.drawCircle(centerPx[0], centerPx[1], radiusPx, circleFillPaint);
                     circleStrokePaint.setColor(circle.strokeColor);
                     circleStrokePaint.setStrokeWidth(Math.max(1f, circle.strokeWidth));
-                    if (circle.patternItems != null && !circle.patternItems.isEmpty()) {
-                        float[] intervals = new float[circle.patternItems.size()];
-                        boolean nonZero = false;
-                        for (int j = 0; j < circle.patternItems.size(); j++) {
-                            PatternItem item = circle.patternItems.get(j);
-                            if (item instanceof PatternItem.Dash) {
-                                intervals[j] = Math.max(1f, ((PatternItem.Dash) item).length);
-                                nonZero = true;
-                            } else if (item instanceof PatternItem.Gap) {
-                                intervals[j] = Math.max(1f, ((PatternItem.Gap) item).length);
-                                nonZero = true;
-                            } else {
-                                intervals[j] = 8f;
-                            }
-                        }
-                        if (nonZero && intervals.length >= 2) {
-                            circleStrokePaint.setPathEffect(new DashPathEffect(intervals, 0f));
-                        } else {
-                            circleStrokePaint.setPathEffect(null);
-                        }
-                    } else {
-                        circleStrokePaint.setPathEffect(null);
-                    }
+                    circleStrokePaint.setPathEffect(circle.cachedPathEffect);
                     canvas.drawCircle(centerPx[0], centerPx[1], radiusPx, circleStrokePaint);
                 }
             }

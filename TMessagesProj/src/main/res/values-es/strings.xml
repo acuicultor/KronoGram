@@ -1396,7 +1396,6 @@
     <string name="KronoBypassRestrictedDesc">Permite capturas, grabación de pantalla, copia, guardado y reenvío en canales, chats, historias y chats secretos</string>
     <string name="KronoPrivacyExtraInfo">Oculta información sensible, conserva mensajes eliminados por otros usuarios y visualiza multimedia efímera sin límite. Si activas «No marcar mensajes como leídos» en Modo Fantasma, tampoco se enviará confirmación de apertura al ver multimedia de 1 sola vista.</string>
     <string name="KronoZeroTelemetry">Cero telemetría / Sin rastreadores</string>
-    <string name="KronoZeroTelemetryDesc">Bloqueo integral: desactiva registros internos, Firebase Analytics, anuncios y rastreadores de URL</string>
     <string name="KronoZeroTelemetryEnableAll">Activar todo</string>
     <string name="KronoZeroTelemetryDisableAll">Desactivar todo</string>
     <string name="KronoBlockTgTelemetry">Bloquear telemetría interna de Telegram</string>
@@ -1412,7 +1411,6 @@
     <string name="KronoFcmDisabledToast">Push de Google (FCM) desactivado: usando servicio en segundo plano</string>
     <string name="KronoFcmEnabledToast">Push de Google (FCM) reactivado</string>
     <string name="KronoTelemetryInfo">Todas las opciones de telemetría vienen desactivadas por defecto para que elijas libremente. Nota: si activas «Desactivar Push de Google (FCM)», las notificaciones dependerán del servicio en segundo plano de Telegram y podrían llegar con ligero retraso o consumir más batería.</string>
-    <string name="KronoOpenThemesDesc">Explorar temas</string>
     <string name="KronoMonetTheme">Tema Monet (Material You)</string>
     <string name="KronoMonetLight">Monet Light (Claro dinámico)</string>
     <string name="KronoMonetDark">Monet Dark (Oscuro dinámico)</string>
@@ -1844,7 +1842,6 @@
     <string name="KronoThemeEditorPreviewTitle">Vista previa de KronoGram</string>
     <string name="KronoThemeEditorPreviewIncoming">Ejemplo de mensaje entrante</string>
     <string name="KronoThemeEditorPreviewOutgoing">Ejemplo de mensaje saliente</string>
-    <string name="KronoThemeEditorPreviewSubtitle">%1$d claves de color</string>
     <string name="KronoThemeEditorBefore">Antes</string>
     <string name="KronoThemeEditorAfter">Después</string>
     <string name="KronoThemeEditorContrast">Contraste</string>

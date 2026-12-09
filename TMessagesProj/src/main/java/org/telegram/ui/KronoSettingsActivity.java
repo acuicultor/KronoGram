@@ -3017,7 +3017,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         @Override
         public int getItemViewType(int position) {
             if (position == categoriesHeaderRow || position == updatesHeaderRow || position == ghostHeaderRow || position == hiddenVaultHeaderRow || position == privacyExtraHeaderRow || position == telemetryHeaderRow ||
-                position == themeHeaderRow || position == tabsHeaderRow || position == chatsHeaderRow || position == storageHeaderRow || position == aiHeaderRow ||
+                position == themeHeaderRow || position == tabsHeaderRow || position == chatsHeaderRow || position == storageHeaderRow || position == aiHeaderRow || position == aiAssistantHeaderRow ||
                 position == notifServiceHeaderRow || position == diagHeaderRow) {
                 return 0; // HeaderCell
             } else if (position == privacyCategoryRow || position == appearanceCategoryRow ||
