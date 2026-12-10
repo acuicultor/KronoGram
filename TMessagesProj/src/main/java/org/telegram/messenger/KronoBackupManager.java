@@ -991,6 +991,10 @@ public class KronoBackupManager {
         final boolean prevDisableFirebasePush = KronoConfig.disableFirebasePush;
         final boolean prevPersistentForegroundService = KronoConfig.persistentForegroundService;
         final boolean prevMonetCustomThemesAccent = KronoConfig.monetCustomThemesAccent;
+        final int prevPerfClass = KronoConfig.devicePerformanceClassOverride;
+        final int prevEmojiPackStyle = KronoConfig.emojiPackStyle;
+        final int prevStickerSizeScale = KronoConfig.stickerSizeScale;
+        final boolean prevHideStories = KronoConfig.hideStories;
 
         RollbackSession rollback = new RollbackSession();
         setSuppressObserver(true);
@@ -1011,6 +1015,9 @@ public class KronoBackupManager {
                 JSONObject kronoObj = sections.optJSONObject("krono");
                 if (kronoObj != null) {
                     result.appliedKeysCount += deserializeKronoPreferences(kronoPrefs, primaryKronoAccount, sourceAccount, kronoObj, rollback);
+                    if (!kronoObj.has("devicePerformanceClassOverride")) {
+                        SharedConfig.overrideDevicePerformanceClass(KronoConfig.PERF_CLASS_AUTO);
+                    }
                 }
                 JSONObject folderIconsObj = sections.optJSONObject("krono_folder_icons");
                 if (folderIconsObj != null) {
@@ -1533,8 +1540,17 @@ public class KronoBackupManager {
                         || KronoConfig.tabStyle != prevTabStyle
                         || KronoConfig.hideAllChatsTab != prevHideAllChatsTab
                         || KronoConfig.disableFirebasePush != prevDisableFirebasePush
-                        || KronoConfig.persistentForegroundService != prevPersistentForegroundService) {
+                        || KronoConfig.persistentForegroundService != prevPersistentForegroundService
+                        || KronoConfig.devicePerformanceClassOverride != prevPerfClass) {
                     result.requiresRestart = true;
+                }
+                if (KronoConfig.emojiPackStyle != prevEmojiPackStyle) {
+                    KronoEmojiManager.clearTypefaceCache();
+                    restoredEmoji = true;
+                }
+                if (KronoConfig.stickerSizeScale != prevStickerSizeScale
+                        || KronoConfig.hideStories != prevHideStories) {
+                    restoredEmoji = true;
                 }
                 if (KronoConfig.disableFirebasePush != prevDisableFirebasePush) {
                     try {
@@ -2035,6 +2051,7 @@ public class KronoBackupManager {
                 || key.equals("hiddenLockType")
                 || key.equals("hiddenLockFailCount")
                 || key.equals("hiddenLockUntilMs")
+                || key.equals("hiddenLockUntilElapsedMs")
                 || key.equals("hiddenBiometricConfirmed")
                 || key.equals("aiApiKey")
                 || key.startsWith("aiApiKey_")

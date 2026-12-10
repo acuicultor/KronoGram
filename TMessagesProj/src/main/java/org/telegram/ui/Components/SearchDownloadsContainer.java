@@ -500,14 +500,16 @@ public class SearchDownloadsContainer extends FrameLayout implements Notificatio
     private void updateRows(ArrayList<MessageObject> currentLoadingFilesTmp, ArrayList<MessageObject> recentLoadingFilesTmp) {
         currentLoadingFiles.clear();
         for (MessageObject object : currentLoadingFilesTmp) {
-            if (!object.isRoundVideo() && !object.isVoice()) {
+            if (!object.isRoundVideo() && !object.isVoice()
+                    && !org.telegram.messenger.KronoConfig.isDialogOrFolderHidden(currentAccount, object.getDialogId())) {
                 currentLoadingFiles.add(object);
             }
         }
 
         recentLoadingFiles.clear();
         for (MessageObject object : recentLoadingFilesTmp) {
-            if (!object.isRoundVideo() && !object.isVoice()) {
+            if (!object.isRoundVideo() && !object.isVoice()
+                    && !org.telegram.messenger.KronoConfig.isDialogOrFolderHidden(currentAccount, object.getDialogId())) {
                 recentLoadingFiles.add(object);
             }
         }

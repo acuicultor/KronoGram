@@ -232,6 +232,10 @@ public final class KronoEmojiManager {
         }
     }
 
+    public static void clearTypefaceCache() {
+        typefaceCache.clear();
+    }
+
     public static void notifyEmojiStyleChanged() {
         AndroidUtilities.runOnUIThread(() -> {
             NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.emojiLoaded);

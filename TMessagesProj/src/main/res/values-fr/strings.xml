@@ -372,7 +372,7 @@
     <string name="KronoBackupModeApplied">Mode de sauvegarde : %1$s</string>
     <string name="KronoBackupAutoScope">Portée de la sauvegarde auto</string>
     <string name="KronoBackupAutoScopeTitle">Catégories de sauvegarde auto</string>
-    <string name="KronoBackupAutoScopeDesc">Par défaut toutes les catégories sont incluses (paramètres KronoGram et Telegram, notifications et chats masqués sans PIN). Décochez celles à ignorer.</string>
+    <string name="KronoBackupAutoScopeDesc">Par défaut, les paramètres KronoGram et Telegram, les thèmes et les notifications sont inclus. Les discussions et dossiers masqués (sans PIN) sont exclus par confidentialité, mais activables ici.</string>
     <string name="KronoSaveSelection">Enregistrer la sélection</string>
     <string name="KronoBackupScopeUpdated">Portée de sauvegarde mise à jour</string>
     <string name="KronoBackupSentSaved">Sauvegarde envoyée aux Messages enregistrés</string>

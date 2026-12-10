@@ -1509,7 +1509,7 @@
     <string name="KronoBackupModeApplied">백업 모드: %1$s</string>
     <string name="KronoBackupAutoScope">자동 백업 범위</string>
     <string name="KronoBackupAutoScopeTitle">자동 백업 항목</string>
-    <string name="KronoBackupAutoScopeDesc">기본적으로 모든 항목이 포함됩니다(KronoGram 및 Telegram 설정, 알림, PIN 없는 숨김 항목). 제외할 항목을 해제할 수 있습니다.</string>
+    <string name="KronoBackupAutoScopeDesc">기본적으로 KronoGram 및 Telegram 설정, 테마, 알림이 포함됩니다. 숨겨진 채팅/폴더(PIN 제외)는 개인정보 보호를 위해 기본적으로 제외되지만 여기서 활성화할 수 있습니다.</string>
     <string name="KronoSaveSelection">선택 저장</string>
     <string name="KronoBackupScopeUpdated">자동 백업 범위가 업데이트되었습니다</string>
     <string name="KronoBackupSentSaved">백업이 저장한 메시지로 전송되었습니다</string>

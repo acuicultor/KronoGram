@@ -714,6 +714,9 @@ public class FilteredSearchView extends FrameLayout implements Theme.Colorable, 
                     int n = res.messages.size();
                     for (int i = 0; i < n; i++) {
                         MessageObject messageObject = new MessageObject(currentAccount, res.messages.get(i), false, true);
+                        if (org.telegram.messenger.KronoConfig.isDialogOrFolderHidden(currentAccount, messageObject.getDialogId())) {
+                            continue;
+                        }
                         messageObject.setQuery(finalQuery);
                         messageObjects.add(messageObject);
                     }

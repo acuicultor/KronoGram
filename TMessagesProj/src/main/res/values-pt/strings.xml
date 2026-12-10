@@ -372,7 +372,7 @@
     <string name="KronoBackupModeApplied">Modo de backup: %1$s</string>
     <string name="KronoBackupAutoScope">Escopo do backup automático</string>
     <string name="KronoBackupAutoScopeTitle">Categorias para backup automático</string>
-    <string name="KronoBackupAutoScopeDesc">Por padrão todas as categorias são incluídas (configurações do KronoGram e Telegram, notificações e ocultos sem PIN). Desmarque o que preferir omitir.</string>
+    <string name="KronoBackupAutoScopeDesc">Por padrão são incluídas as definições do KronoGram e Telegram, temas e notificações. Os chats e pastas ocultos (sem PIN) ficam excluídos por privacidade, mas podem ser ativados aqui.</string>
     <string name="KronoSaveSelection">Salvar seleção</string>
     <string name="KronoBackupScopeUpdated">Escopo do backup automático atualizado</string>
     <string name="KronoBackupSentSaved">Backup enviado para Mensagens Salvas</string>
@@ -928,7 +928,7 @@
     <string name="KronoEmojiDownloadingPct">A transferir pacote de emojis (%1$d%%)...</string>
     <string name="KronoEmojiDownloadFailed">Falha ao transferir pacote de emojis</string>
     <string name="KronoStickerSizeTitle">Tamanho dos stickers</string>
-    <string name="KronoStickerSizeDesc" formatted="false">Ajusta o tamanho de apresentação dos stickers nos chats (50% a 100%).</string>
+    <string name="KronoStickerSizeDesc" formatted="false">Ajusta o tamanho de apresentação dos stickers nos chats (entre 50% e 100%).</string>
     <string name="KronoCameraDefaultTitle">Câmara padrão em videomensagens</string>
     <string name="KronoCameraDefaultFront">Câmara frontal</string>
     <string name="KronoCameraDefaultRear">Câmara traseira</string>

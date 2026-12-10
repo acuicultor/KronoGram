@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
+import android.os.SystemClock;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.text.Spannable;
@@ -104,8 +105,6 @@ public class KronoConfig {
     public static volatile int contentFilterMode = KronoContentFilterManager.MODE_SPOILER;
     public static volatile int contentFilterScope = KronoContentFilterManager.SCOPE_ALL;
     public static volatile boolean forwardNoAuthorByDefault = false;
-    private static volatile String cachedSpoilerPatternSource = null;
-    private static volatile Pattern cachedSpoilerPattern = null;
     public static boolean hideAllChatsTab = false;
     public static boolean showFavoritesFolder = true;
     public static boolean showUnreadFolder = false;
@@ -530,8 +529,6 @@ public class KronoConfig {
         cloudAutoIncludeTheme = preferences.getBoolean("cloudAutoIncludeTheme", true);
         cloudAutoIncludeNotifications = preferences.getBoolean("cloudAutoIncludeNotifications", true);
         cloudAutoIncludeVault = preferences.getBoolean("cloudAutoIncludeVault", false);
-        cachedSpoilerPatternSource = null;
-        cachedSpoilerPattern = null;
         KronoContentFilterManager.invalidateCache();
         loaded = true;
     }
@@ -550,10 +547,8 @@ public class KronoConfig {
             if (preferences != null && preferences.contains("glassMode")) {
                 LiteMode.setGlassFlagsFromKrono(glassMode != GLASS_MODE_OFF, glassMode == GLASS_MODE_LIQUID);
             }
-            if (preferences != null && preferences.contains("devicePerformanceClassOverride")) {
-                if (SharedConfig.getOverrideDevicePerformanceClass() != devicePerformanceClassOverride) {
-                    SharedConfig.overrideDevicePerformanceClass(devicePerformanceClassOverride);
-                }
+            if (SharedConfig.getOverrideDevicePerformanceClass() != devicePerformanceClassOverride) {
+                SharedConfig.overrideDevicePerformanceClass(devicePerformanceClassOverride);
             }
             LiteMode.onSmartBatterySettingChanged();
             org.telegram.utils.glass.GlassEngine.refreshFromSettings();
@@ -579,11 +574,14 @@ public class KronoConfig {
             boolean savedAutoLock = hiddenAutoLockOnBackground;
             int savedFailCount = prefs.getInt("hiddenLockFailCount", 0);
             long savedLockUntilMs = prefs.getLong("hiddenLockUntilMs", 0L);
+            long savedLockUntilElapsedMs = prefs.getLong(PREF_HIDDEN_LOCK_UNTIL_ELAPSED_MS, 0L);
             final boolean hadMonetCustomAccent = monetCustomThemesAccent;
+            final boolean hadCustomEmojiPack = emojiPackStyle != KronoEmojiManager.PACK_DEFAULT;
             java.util.Map<String, ?> all = prefs.getAll();
             SharedPreferences.Editor editor = prefs.edit();
             editor.clear();
             editor.putInt("glassMode", GLASS_MODE_LIQUID);
+            editor.putInt("devicePerformanceClassOverride", PERF_CLASS_AUTO);
             if (preserveVault) {
                 editor.putInt("hiddenLockType", savedLockType);
                 editor.putString("hiddenLockHash", savedLockHash != null ? savedLockHash : "");
@@ -598,6 +596,9 @@ public class KronoConfig {
                 if (savedLockUntilMs > 0L) {
                     editor.putLong("hiddenLockUntilMs", savedLockUntilMs);
                 }
+                if (savedLockUntilElapsedMs > 0L) {
+                    editor.putLong(PREF_HIDDEN_LOCK_UNTIL_ELAPSED_MS, savedLockUntilElapsedMs);
+                }
                 if (all != null) {
                     for (java.util.Map.Entry<String, ?> entry : all.entrySet()) {
                         String k = entry.getKey();
@@ -607,11 +608,17 @@ public class KronoConfig {
                     }
                 }
             }
-            editor.commit();
+            editor.apply();
             try {
-                context.getSharedPreferences("krono_theme_editor", Context.MODE_PRIVATE).edit().clear().commit();
+                context.getSharedPreferences("krono_theme_editor", Context.MODE_PRIVATE).edit().clear().apply();
             } catch (Throwable ignore) {
             }
+            try {
+                SharedConfig.overrideDevicePerformanceClass(PERF_CLASS_AUTO);
+            } catch (Throwable ignore) {
+            }
+            KronoEmojiManager.clearTypefaceCache();
+            KronoContentFilterManager.clearRevealedMessages();
             setHiddenVaultUnlocked(false);
             reloadConfigFromDisk();
             applyFirebaseAnalyticsPreference(context);
@@ -626,6 +633,9 @@ public class KronoConfig {
                         org.telegram.ui.ActionBar.Theme.refreshMonetThemeIfChanged(org.telegram.ui.LaunchActivity.instance, true);
                     } catch (Throwable ignore) {
                     }
+                }
+                if (hadCustomEmojiPack) {
+                    KronoEmojiManager.notifyEmojiStyleChanged();
                 }
                 for (int acc = 0; acc < UserConfig.MAX_ACCOUNT_COUNT; acc++) {
                     if (UserConfig.getInstance(acc).isClientActivated()) {
@@ -1586,8 +1596,6 @@ public class KronoConfig {
     public static synchronized void setSpoilerWordsRaw(String raw) {
         loadConfig();
         spoilerWordsRaw = raw != null ? raw : "";
-        cachedSpoilerPatternSource = null;
-        cachedSpoilerPattern = null;
         KronoContentFilterManager.invalidateCache();
         saveConfig();
     }
@@ -1821,6 +1829,7 @@ public class KronoConfig {
     private static final int PBKDF2_KEY_BITS = 256;
     private static final String PREF_HIDDEN_LOCK_FAIL_COUNT = "hiddenLockFailCount";
     private static final String PREF_HIDDEN_LOCK_UNTIL_MS = "hiddenLockUntilMs";
+    private static final String PREF_HIDDEN_LOCK_UNTIL_ELAPSED_MS = "hiddenLockUntilElapsedMs";
     private static final long MAX_VAULT_LOCKOUT_MS = 60_000L;
 
     public static synchronized long getHiddenVaultLockoutRemainingMs() {
@@ -1828,16 +1837,35 @@ public class KronoConfig {
         if (preferences == null) {
             return 0L;
         }
-        long until = preferences.getLong(PREF_HIDDEN_LOCK_UNTIL_MS, 0L);
-        long now = System.currentTimeMillis();
-        if (until <= now) {
+        long untilWall = preferences.getLong(PREF_HIDDEN_LOCK_UNTIL_MS, 0L);
+        long untilElapsed = preferences.getLong(PREF_HIDDEN_LOCK_UNTIL_ELAPSED_MS, 0L);
+        long nowWall = System.currentTimeMillis();
+        long nowElapsed = SystemClock.elapsedRealtime();
+
+        long remWall = untilWall > nowWall ? (untilWall - nowWall) : 0L;
+        // Elapsed monotonic clock prevents bypassing lockout by advancing the device clock.
+        // If the device rebooted (untilElapsed > nowElapsed + MAX_VAULT_LOCKOUT_MS * 2), ignore stale elapsed timestamp.
+        long remElapsed = 0L;
+        if (untilElapsed > nowElapsed) {
+            long diff = untilElapsed - nowElapsed;
+            if (diff <= MAX_VAULT_LOCKOUT_MS * 2L) {
+                remElapsed = diff;
+            } else {
+                preferences.edit().remove(PREF_HIDDEN_LOCK_UNTIL_ELAPSED_MS).apply();
+            }
+        }
+        long remaining = Math.max(remWall, remElapsed);
+        if (remaining <= 0L) {
             return 0L;
         }
-        long remaining = until - now;
         // Clamp against backwards system clock jumps so the user is never permanently locked out.
         if (remaining > MAX_VAULT_LOCKOUT_MS * 2L) {
-            long clampedUntil = now + MAX_VAULT_LOCKOUT_MS;
-            preferences.edit().putLong(PREF_HIDDEN_LOCK_UNTIL_MS, clampedUntil).apply();
+            long clampedWall = nowWall + MAX_VAULT_LOCKOUT_MS;
+            long clampedElapsed = nowElapsed + MAX_VAULT_LOCKOUT_MS;
+            preferences.edit()
+                    .putLong(PREF_HIDDEN_LOCK_UNTIL_MS, clampedWall)
+                    .putLong(PREF_HIDDEN_LOCK_UNTIL_ELAPSED_MS, clampedElapsed)
+                    .apply();
             return MAX_VAULT_LOCKOUT_MS;
         }
         return remaining;
@@ -1862,6 +1890,7 @@ public class KronoConfig {
         SharedPreferences.Editor editor = preferences.edit().putInt(PREF_HIDDEN_LOCK_FAIL_COUNT, failCount);
         if (cooldownMs > 0L) {
             editor.putLong(PREF_HIDDEN_LOCK_UNTIL_MS, System.currentTimeMillis() + cooldownMs);
+            editor.putLong(PREF_HIDDEN_LOCK_UNTIL_ELAPSED_MS, SystemClock.elapsedRealtime() + cooldownMs);
         }
         editor.apply();
         return cooldownMs;
@@ -1873,6 +1902,7 @@ public class KronoConfig {
             preferences.edit()
                     .remove(PREF_HIDDEN_LOCK_FAIL_COUNT)
                     .remove(PREF_HIDDEN_LOCK_UNTIL_MS)
+                    .remove(PREF_HIDDEN_LOCK_UNTIL_ELAPSED_MS)
                     .apply();
         }
     }
@@ -2600,39 +2630,6 @@ public class KronoConfig {
             }
         }
         return list;
-    }
-
-    private static Pattern getCompiledSpoilerPattern() {
-        String raw = spoilerWordsRaw;
-        if (TextUtils.isEmpty(raw)) {
-            return null;
-        }
-        if (raw.equals(cachedSpoilerPatternSource) && cachedSpoilerPattern != null) {
-            return cachedSpoilerPattern;
-        }
-        ArrayList<String> words = getSpoilerWordsList();
-        if (words.isEmpty()) {
-            cachedSpoilerPatternSource = raw;
-            cachedSpoilerPattern = null;
-            return null;
-        }
-        StringBuilder regex = new StringBuilder();
-        for (String word : words) {
-            if (TextUtils.isEmpty(word)) {
-                continue;
-            }
-            if (regex.length() > 0) {
-                regex.append('|');
-            }
-            regex.append(Pattern.quote(word));
-        }
-        if (regex.length() == 0) {
-            return null;
-        }
-        Pattern compiled = Pattern.compile(regex.toString(), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-        cachedSpoilerPatternSource = raw;
-        cachedSpoilerPattern = compiled;
-        return compiled;
     }
 
     public static void applySpoilerFilterIfNeeded(CharSequence text, ArrayList<TLRPC.MessageEntity> entities) {
@@ -3639,9 +3636,11 @@ public class KronoConfig {
 
     private static final String AI_KEYSTORE_PROVIDER = "AndroidKeyStore";
     private static final String AI_KEYSTORE_ALIAS = "krono_ai_api_key_v1";
+    private static final String AI_KEYSTORE_ALIAS_V2_PREFIX = "krono_ai_api_key_v2_";
     private static final String AI_KEY_ENC_PREFIX = "enc_v1$";
+    private static final String AI_KEY_ENC_V2_PREFIX = "enc_v2$";
 
-    private static SecretKey getOrCreateAiSecretKey(boolean forceRegenerate) throws Exception {
+    private static SecretKey getOrCreateAiSecretKey(String alias, boolean forceRegenerate) throws Exception {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
             return null;
         }
@@ -3649,13 +3648,13 @@ public class KronoConfig {
         ks.load(null);
         if (forceRegenerate) {
             try {
-                if (ks.containsAlias(AI_KEYSTORE_ALIAS)) {
-                    ks.deleteEntry(AI_KEYSTORE_ALIAS);
+                if (ks.containsAlias(alias)) {
+                    ks.deleteEntry(alias);
                 }
             } catch (Throwable ignore) {
             }
         } else {
-            KeyStore.Entry existing = ks.getEntry(AI_KEYSTORE_ALIAS, null);
+            KeyStore.Entry existing = ks.getEntry(alias, null);
             if (existing instanceof KeyStore.SecretKeyEntry) {
                 SecretKey key = ((KeyStore.SecretKeyEntry) existing).getSecretKey();
                 if (key != null) {
@@ -3665,7 +3664,7 @@ public class KronoConfig {
         }
         KeyGenerator keyGen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, AI_KEYSTORE_PROVIDER);
         KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(
-                AI_KEYSTORE_ALIAS,
+                alias,
                 KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT
         )
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
@@ -3676,8 +3675,9 @@ public class KronoConfig {
         return keyGen.generateKey();
     }
 
-    private static String encryptAiApiKeyOnce(String plaintext, boolean forceRegenerate) throws Exception {
-        SecretKey secretKey = getOrCreateAiSecretKey(forceRegenerate);
+    private static String encryptAiApiKeyOnce(int preset, String plaintext, boolean forceRegenerate) throws Exception {
+        String alias = AI_KEYSTORE_ALIAS_V2_PREFIX + preset;
+        SecretKey secretKey = getOrCreateAiSecretKey(alias, forceRegenerate);
         if (secretKey == null) {
             return null;
         }
@@ -3692,10 +3692,10 @@ public class KronoConfig {
         combined[0] = (byte) iv.length;
         System.arraycopy(iv, 0, combined, 1, iv.length);
         System.arraycopy(cipherBytes, 0, combined, 1 + iv.length, cipherBytes.length);
-        return AI_KEY_ENC_PREFIX + Base64.encodeToString(combined, Base64.NO_WRAP);
+        return AI_KEY_ENC_V2_PREFIX + Base64.encodeToString(combined, Base64.NO_WRAP);
     }
 
-    private static String encryptAiApiKey(String plaintext) {
+    private static String encryptAiApiKey(int preset, String plaintext) {
         if (TextUtils.isEmpty(plaintext)) {
             return "";
         }
@@ -3703,16 +3703,16 @@ public class KronoConfig {
             return plaintext;
         }
         try {
-            String encrypted = encryptAiApiKeyOnce(plaintext, false);
+            String encrypted = encryptAiApiKeyOnce(preset, plaintext, false);
             if (!TextUtils.isEmpty(encrypted)) {
                 return encrypted;
             }
         } catch (Throwable e) {
             FileLog.e(e);
         }
-        // Retry once by regenerating a fresh Android Keystore AES-256-GCM key.
+        // Retry once by regenerating ONLY this provider's isolated Keystore alias.
         try {
-            String encrypted = encryptAiApiKeyOnce(plaintext, true);
+            String encrypted = encryptAiApiKeyOnce(preset, plaintext, true);
             if (!TextUtils.isEmpty(encrypted)) {
                 return encrypted;
             }
@@ -3723,18 +3723,26 @@ public class KronoConfig {
         return null;
     }
 
-    private static String decryptAiApiKey(String stored) {
+    private static String decryptAiApiKey(int preset, String stored) {
         if (TextUtils.isEmpty(stored)) {
             return "";
         }
-        if (!stored.startsWith(AI_KEY_ENC_PREFIX)) {
+        final String prefix;
+        final String alias;
+        if (stored.startsWith(AI_KEY_ENC_V2_PREFIX)) {
+            prefix = AI_KEY_ENC_V2_PREFIX;
+            alias = AI_KEYSTORE_ALIAS_V2_PREFIX + preset;
+        } else if (stored.startsWith(AI_KEY_ENC_PREFIX)) {
+            prefix = AI_KEY_ENC_PREFIX;
+            alias = AI_KEYSTORE_ALIAS;
+        } else {
             return stored.trim();
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
             return "";
         }
         try {
-            byte[] combined = Base64.decode(stored.substring(AI_KEY_ENC_PREFIX.length()), Base64.NO_WRAP);
+            byte[] combined = Base64.decode(stored.substring(prefix.length()), Base64.NO_WRAP);
             if (combined == null || combined.length < 14) {
                 return "";
             }
@@ -3750,7 +3758,7 @@ public class KronoConfig {
 
             KeyStore ks = KeyStore.getInstance(AI_KEYSTORE_PROVIDER);
             ks.load(null);
-            KeyStore.Entry entry = ks.getEntry(AI_KEYSTORE_ALIAS, null);
+            KeyStore.Entry entry = ks.getEntry(alias, null);
             if (!(entry instanceof KeyStore.SecretKeyEntry)) {
                 return "";
             }
@@ -3768,6 +3776,18 @@ public class KronoConfig {
         }
     }
 
+    private static boolean hasAnyPerPresetAiApiKeyLocked() {
+        if (preferences == null) {
+            return false;
+        }
+        for (int p = AI_PROVIDER_GROQ; p <= AI_PROVIDER_CUSTOM; p++) {
+            if (!TextUtils.isEmpty(preferences.getString("aiApiKey_" + p, ""))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static synchronized String getAiApiKey() {
         return getAiApiKey(aiProviderPreset);
     }
@@ -3779,20 +3799,22 @@ public class KronoConfig {
         }
         boolean fromLegacyKey = false;
         String stored = preferences.getString("aiApiKey_" + preset, "");
-        if (TextUtils.isEmpty(stored)) {
+        // Only migrate legacy unscoped "aiApiKey" if no provider-scoped key has been stored yet
+        // and the caller is requesting the currently active preset (prevents leaking keys across providers).
+        if (TextUtils.isEmpty(stored) && preset == aiProviderPreset && !hasAnyPerPresetAiApiKeyLocked()) {
             stored = preferences.getString("aiApiKey", "");
             fromLegacyKey = !TextUtils.isEmpty(stored);
         }
         if (TextUtils.isEmpty(stored)) {
             return "";
         }
-        if (stored.startsWith(AI_KEY_ENC_PREFIX)) {
-            return decryptAiApiKey(stored);
+        if (stored.startsWith(AI_KEY_ENC_V2_PREFIX) || stored.startsWith(AI_KEY_ENC_PREFIX)) {
+            return decryptAiApiKey(preset, stored);
         }
         String plain = stored.trim();
         if (!TextUtils.isEmpty(plain) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            String encrypted = encryptAiApiKey(plain);
-            if (!TextUtils.isEmpty(encrypted) && encrypted.startsWith(AI_KEY_ENC_PREFIX)) {
+            String encrypted = encryptAiApiKey(preset, plain);
+            if (!TextUtils.isEmpty(encrypted) && encrypted.startsWith(AI_KEY_ENC_V2_PREFIX)) {
                 SharedPreferences.Editor editor = preferences.edit().putString("aiApiKey_" + preset, encrypted);
                 if (fromLegacyKey) {
                     editor.remove("aiApiKey");
@@ -3814,7 +3836,7 @@ public class KronoConfig {
                 editor.apply();
                 return true;
             } else {
-                String encrypted = encryptAiApiKey(trimmed);
+                String encrypted = encryptAiApiKey(aiProviderPreset, trimmed);
                 if (TextUtils.isEmpty(encrypted)) {
                     return false;
                 }

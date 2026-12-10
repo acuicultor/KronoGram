@@ -168,6 +168,11 @@ public class BubbleActivity extends BasePermissionsActivity implements INavigati
                 dialogId = -chatId;
                 args.putLong("chat_id", chatId);
             }
+            if (org.telegram.messenger.KronoConfig.isDialogOrFolderHidden(currentAccount, dialogId)
+                    && !org.telegram.messenger.KronoConfig.isHiddenVaultUnlocked()) {
+                finish();
+                return false;
+            }
             chatActivity = new ChatActivity(args);
             chatActivity.setInBubbleMode(true);
             chatActivity.setCurrentAccount(currentAccount);

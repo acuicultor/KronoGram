@@ -372,7 +372,7 @@
     <string name="KronoBackupModeApplied">备份模式：%1$s</string>
     <string name="KronoBackupAutoScope">自动备份范围</string>
     <string name="KronoBackupAutoScopeTitle">自动备份分类</string>
-    <string name="KronoBackupAutoScopeDesc">默认包含所有分类（KronoGram 和 Telegram 的全部设置、通知及不含 PIN 的隐藏聊天/文件夹）。可取消勾选不需要的项目。</string>
+    <string name="KronoBackupAutoScopeDesc">默认包含 KronoGram 和 Telegram 设置、主题及通知。出于隐私保护，隐藏的聊天和文件夹（不含 PIN）默认排除，但可在此处启用。</string>
     <string name="KronoSaveSelection">保存选择</string>
     <string name="KronoBackupScopeUpdated">自动备份范围已更新</string>
     <string name="KronoBackupSentSaved">备份已发送至收藏夹</string>

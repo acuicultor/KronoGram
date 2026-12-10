@@ -372,7 +372,7 @@
     <string name="KronoBackupModeApplied">バックアップモード：%1$s</string>
     <string name="KronoBackupAutoScope">自動バックアップの対象</string>
     <string name="KronoBackupAutoScopeTitle">自動バックアップのカテゴリ</string>
-    <string name="KronoBackupAutoScopeDesc">既定ですべてのカテゴリが含まれます（KronoGram・Telegram設定、通知、PINなしの非表示項目）。不要な項目は外せます。</string>
+    <string name="KronoBackupAutoScopeDesc">デフォルトではKronoGramとTelegramの設定、テーマ、通知が含まれます。非表示のチャット/フォルダ（PINなし）はプライバシー保護のため除外されていますが、ここで有効にできます。</string>
     <string name="KronoSaveSelection">選択を保存</string>
     <string name="KronoBackupScopeUpdated">自動バックアップ対象を更新しました</string>
     <string name="KronoBackupSentSaved">バックアップを保存済みメッセージに送信しました</string>

@@ -1616,7 +1616,7 @@
     <string name="KronoBackupModeApplied">وضع النسخ: %1$s</string>
     <string name="KronoBackupAutoScope">نطاق النسخ التلقائي</string>
     <string name="KronoBackupAutoScopeTitle">فئات النسخ التلقائي</string>
-    <string name="KronoBackupAutoScopeDesc">تشمل افتراضياً جميع الفئات (إعدادات KronoGram وتيليجرام والإشعارات والمخفيات بدون PIN). يمكنك إلغاء تحديد ما لا ترغب بنسخه.</string>
+    <string name="KronoBackupAutoScopeDesc">افتراضياً يتم تضمين إعدادات KronoGram وTelegram والسمات والإشعارات. يتم استبعاد المحادثات والمجلدات المخفية (بدون رمز PIN) للخصوصية، ويمكنك تفعيلها هنا.</string>
     <string name="KronoSaveSelection">حفظ التحديد</string>
     <string name="KronoBackupScopeUpdated">تم تحديث نطاق النسخ التلقائي</string>
     <string name="KronoBackupSentSaved">تم إرسال النسخة إلى الرسائل المحفوظة</string>

@@ -649,7 +649,7 @@
     <string name="KronoBackupModeApplied">Режим копіювання: %1$s</string>
     <string name="KronoBackupAutoScope">Склад автокопії</string>
     <string name="KronoBackupAutoScopeTitle">Категорії для автокопії</string>
-    <string name="KronoBackupAutoScopeDesc">За замовчуванням включені всі категорії (налаштування KronoGram і Telegram, сповіщення та приховані чати без PIN). Зніміть зайві прапорці.</string>
+    <string name="KronoBackupAutoScopeDesc">За замовчуванням включено налаштування KronoGram і Telegram, теми та сповіщення. Приховані чати й папки (без PIN-коду) виключено заради приватності, але їх можна увімкнути тут.</string>
     <string name="KronoSaveSelection">Зберегти вибір</string>
     <string name="KronoBackupScopeUpdated">Склад автокопії оновлено</string>
     <string name="KronoBackupSentSaved">Копію надіслано у Збережені</string>

@@ -1748,7 +1748,7 @@
     <string name="KronoBackupModeApplied">Backup-Modus: %1$s</string>
     <string name="KronoBackupAutoScope">Umfang des automatischen Backups</string>
     <string name="KronoBackupAutoScopeTitle">Kategorien für automatisches Backup</string>
-    <string name="KronoBackupAutoScopeDesc">Standardmäßig sind alle Kategorien enthalten (KronoGram- &amp; Telegram-Einstellungen, Benachrichtigungen und versteckte Chats ohne PIN). Nicht Gewünschtes abwählen.</string>
+    <string name="KronoBackupAutoScopeDesc">Standardmäßig sind KronoGram- und Telegram-Einstellungen, Themes und Benachrichtigungen enthalten. Versteckte Chats/Ordner (ohne PIN) sind aus Datenschutzgründen deaktiviert, können aber hier aktiviert werden.</string>
     <string name="KronoSaveSelection">Auswahl speichern</string>
     <string name="KronoBackupScopeUpdated">Backup-Umfang aktualisiert</string>
     <string name="KronoBackupSentSaved">Backup an Gespeicherte Nachrichten gesendet</string>

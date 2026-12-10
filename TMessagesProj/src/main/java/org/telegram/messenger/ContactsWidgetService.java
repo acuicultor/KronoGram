@@ -237,6 +237,14 @@ class ContactsRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactor
         ArrayList<TLRPC.Chat> chats = new ArrayList<>();
         LongSparseArray<TLRPC.Message> messages = new LongSparseArray<>();
         accountInstance.getMessagesStorage().getWidgetDialogs(appWidgetId, 1, dids, dialogs, messages, users, chats);
+        int acc = accountInstance.getCurrentAccount();
+        for (int a = dids.size() - 1; a >= 0; a--) {
+            long did = dids.get(a);
+            if (KronoConfig.isDialogOrFolderHidden(acc, did)) {
+                dids.remove(a);
+                dialogs.remove(did);
+            }
+        }
         accountInstance.getMessagesController().putUsers(users, true);
         accountInstance.getMessagesController().putChats(chats, true);
     }

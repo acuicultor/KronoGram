@@ -1457,7 +1457,7 @@
     <string name="KronoBackupModeApplied">Back-upmodus: %1$s</string>
     <string name="KronoBackupAutoScope">Bereik van automatische back-up</string>
     <string name="KronoBackupAutoScopeTitle">Categorieën voor automatische back-up</string>
-    <string name="KronoBackupAutoScopeDesc">Standaard zijn alle categorieën inbegrepen (KronoGram- en Telegram-instellingen, meldingen en verborgen items zonder PIN). Vink uit wat je wilt overslaan.</string>
+    <string name="KronoBackupAutoScopeDesc">Standaard worden KronoGram- en Telegram-instellingen, thema\'s en meldingen meegenomen. Verborgen chats/mappen (zonder pincode) zijn standaard uitgesloten voor privacy, maar hier in te schakelen.</string>
     <string name="KronoSaveSelection">Selectie opslaan</string>
     <string name="KronoBackupScopeUpdated">Bereik van automatische back-up bijgewerkt</string>
     <string name="KronoBackupSentSaved">Back-up verzonden naar Opgeslagen berichten</string>

@@ -372,7 +372,7 @@
     <string name="KronoBackupModeApplied">Yedekleme modu: %1$s</string>
     <string name="KronoBackupAutoScope">Otomatik yedekleme kapsamı</string>
     <string name="KronoBackupAutoScopeTitle">Otomatik yedekleme kategorileri</string>
-    <string name="KronoBackupAutoScopeDesc">Varsayılan olarak tüm kategoriler dahildir (KronoGram ve Telegram ayarları, bildirimler ve PIN olmadan gizliler). İstediklerinizi çıkarabilirsiniz.</string>
+    <string name="KronoBackupAutoScopeDesc">Varsayılan olarak KronoGram ve Telegram ayarları, temalar ve bildirimler dahil edilir. Gizli sohbetler/klasörler (PIN hariç) gizlilik için hariç tutulur, ancak buradan etkinleştirilebilir.</string>
     <string name="KronoSaveSelection">Seçimi kaydet</string>
     <string name="KronoBackupScopeUpdated">Otomatik yedekleme kapsamı güncellendi</string>
     <string name="KronoBackupSentSaved">Yedek Kayıtlı Mesajlara gönderildi</string>
