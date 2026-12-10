@@ -68,9 +68,16 @@ public final class KronoContentFilterManager {
         }
     }
 
+    private static final int MAX_REVEALED_CACHE = 512;
     private static volatile String cachedRawSource = null;
     private static volatile List<Rule> cachedRules = Collections.emptyList();
-    private static final Set<String> revealedCollapsedMessages = ConcurrentHashMap.newKeySet();
+    private static final java.util.LinkedHashMap<String, Boolean> revealedCollapsedMessages =
+            new java.util.LinkedHashMap<String, Boolean>(64, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(java.util.Map.Entry<String, Boolean> eldest) {
+                    return size() > MAX_REVEALED_CACHE;
+                }
+            };
 
     private KronoContentFilterManager() {
     }
@@ -81,7 +88,9 @@ public final class KronoContentFilterManager {
     }
 
     public static void clearRevealedMessages() {
-        revealedCollapsedMessages.clear();
+        synchronized (revealedCollapsedMessages) {
+            revealedCollapsedMessages.clear();
+        }
     }
 
     private static String makeMessageKey(long dialogId, int messageId) {
@@ -89,15 +98,19 @@ public final class KronoContentFilterManager {
     }
 
     public static boolean isMessageRevealed(long dialogId, int messageId) {
-        return revealedCollapsedMessages.contains(makeMessageKey(dialogId, messageId));
+        synchronized (revealedCollapsedMessages) {
+            return Boolean.TRUE.equals(revealedCollapsedMessages.get(makeMessageKey(dialogId, messageId)));
+        }
     }
 
     public static void setMessageRevealed(long dialogId, int messageId, boolean revealed) {
         String key = makeMessageKey(dialogId, messageId);
-        if (revealed) {
-            revealedCollapsedMessages.add(key);
-        } else {
-            revealedCollapsedMessages.remove(key);
+        synchronized (revealedCollapsedMessages) {
+            if (revealed) {
+                revealedCollapsedMessages.put(key, Boolean.TRUE);
+            } else {
+                revealedCollapsedMessages.remove(key);
+            }
         }
     }
 

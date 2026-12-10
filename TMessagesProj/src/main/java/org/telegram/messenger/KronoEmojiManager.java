@@ -32,6 +32,7 @@ public final class KronoEmojiManager {
     private static final int READ_TIMEOUT_MS = 30000;
 
     private static final ConcurrentHashMap<Integer, Typeface> typefaceCache = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, Boolean> loadingPacks = new ConcurrentHashMap<>();
     private static final AtomicBoolean downloading = new AtomicBoolean(false);
     private static volatile int downloadingPackId = -1;
 
@@ -41,6 +42,35 @@ public final class KronoEmojiManager {
     }
 
     private KronoEmojiManager() {
+    }
+
+    public static void preloadActiveTypefaceAsync() {
+        final int style = KronoConfig.emojiPackStyle;
+        if (!isDownloadablePack(style) || typefaceCache.containsKey(style)) {
+            return;
+        }
+        if (loadingPacks.putIfAbsent(style, Boolean.TRUE) != null) {
+            return;
+        }
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                File file = getPackFile(style);
+                if (file == null || !file.isFile() || file.length() < 1024) {
+                    return;
+                }
+                Typeface tf = Typeface.createFromFile(file);
+                if (tf != null) {
+                    typefaceCache.put(style, tf);
+                    if (KronoConfig.emojiPackStyle == style) {
+                        notifyEmojiStyleChanged();
+                    }
+                }
+            } catch (Throwable e) {
+                FileLog.e("KronoEmojiManager failed async load for pack " + style, e);
+            } finally {
+                loadingPacks.remove(style);
+            }
+        });
     }
 
     public static boolean isCustomRenderingActive() {
@@ -65,6 +95,11 @@ public final class KronoEmojiManager {
         Typeface cached = typefaceCache.get(style);
         if (cached != null) {
             return cached;
+        }
+        // Never block the main UI thread loading a 10–25 MB TTF font synchronously from disk.
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            preloadActiveTypefaceAsync();
+            return null;
         }
         File file = getPackFile(style);
         if (file == null || !file.isFile() || file.length() < 1024) {
@@ -226,7 +261,7 @@ public final class KronoEmojiManager {
         if (packId == PACK_DEFAULT || packId == PACK_SYSTEM || isPackInstalled(packId)) {
             KronoConfig.setEmojiPackStyle(packId);
             if (isDownloadablePack(packId)) {
-                getActiveTypeface();
+                preloadActiveTypefaceAsync();
             }
             notifyEmojiStyleChanged();
         }

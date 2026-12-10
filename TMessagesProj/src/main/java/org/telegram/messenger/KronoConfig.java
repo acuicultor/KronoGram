@@ -29,10 +29,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -52,10 +54,13 @@ public class KronoConfig {
     }
 
     private static final String PREFS_NAME = "kronoconfig";
-    private static SharedPreferences preferences;
+    private static volatile SharedPreferences preferences;
     private static volatile boolean loaded = false;
     private static volatile boolean pendingGlassModeMigrationFromLiteMode = false;
     private static volatile boolean postInitCompleted = false;
+    private static final Object VAULT_CRYPTO_LOCK = new Object();
+    private static final Object AI_KEY_LOCK = new Object();
+    private static final Object DIALOG_SETS_LOCK = new Object();
 
     // 1. Ghost Mode & Privacy
     public static volatile boolean ghostMode = false;
@@ -63,15 +68,15 @@ public class KronoConfig {
     public static volatile boolean dontReadStories = false;
     public static volatile boolean dontSendTyping = false;
     public static volatile boolean dontSendOnline = false;
-    public static boolean hidePhoneNumber = false;
-    public static boolean hideChatListNamesAvatars = false;
-    public static boolean blockSecretChats = false;
-    public static boolean antiDeleteMessages = false;
-    public static boolean antiDeleteExcludeChannels = true;
+    public static volatile boolean hidePhoneNumber = false;
+    public static volatile boolean hideChatListNamesAvatars = false;
+    public static volatile boolean blockSecretChats = false;
+    public static volatile boolean antiDeleteMessages = false;
+    public static volatile boolean antiDeleteExcludeChannels = true;
     public static volatile boolean saveEditHistory = false;
-    public static boolean unlimitedViewOnce = false;
-    public static boolean viewOnceAllowSaveAndScreenshots = false;
-    public static boolean allowRestrictedContentBypass = !BuildConfig.IS_PLAY_BUILD;
+    public static volatile boolean unlimitedViewOnce = false;
+    public static volatile boolean viewOnceAllowSaveAndScreenshots = false;
+    public static volatile boolean allowRestrictedContentBypass = !BuildConfig.IS_PLAY_BUILD;
     public static volatile boolean zeroTelemetry = false;
     public static volatile boolean blockTelegramTelemetry = false;
     public static volatile boolean disableFirebaseAnalytics = false;
@@ -84,10 +89,10 @@ public class KronoConfig {
     public static volatile boolean confirmSendStickersGifs = false;
     public static volatile boolean confirmSendVoice = false;
     public static volatile boolean autoCheckUpdates = false;
-    private static final java.util.concurrent.ConcurrentHashMap<Long, Long> manualMarkAsReadUntilByDialog = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Long, Long> manualMarkAsReadUntilByDialog = new ConcurrentHashMap<>();
 
     // 2. Chats, Folders & Files
-    public static boolean keepOriginalFilename = false;
+    public static volatile boolean keepOriginalFilename = false;
     public static final int DOWNLOAD_SPEED_BOOST_OFF = 0;
     public static final int DOWNLOAD_SPEED_BOOST_FAST = 1;
     public static final int DOWNLOAD_SPEED_BOOST_EXTREME = 2;
@@ -98,36 +103,36 @@ public class KronoConfig {
     public static volatile int uploadSpeedBoost = UPLOAD_SPEED_BOOST_OFF;
     public static final int PERF_CLASS_AUTO = -1;
     public static volatile int devicePerformanceClassOverride = PERF_CLASS_AUTO;
-    public static boolean deleteForAllByDefault = false;
-    public static boolean showTimeWithSeconds = false;
+    public static volatile boolean deleteForAllByDefault = false;
+    public static volatile boolean showTimeWithSeconds = false;
     public static volatile boolean spoilerWordsEnabled = false;
     public static volatile String spoilerWordsRaw = "";
     public static volatile int contentFilterMode = KronoContentFilterManager.MODE_SPOILER;
     public static volatile int contentFilterScope = KronoContentFilterManager.SCOPE_ALL;
     public static volatile boolean forwardNoAuthorByDefault = false;
-    public static boolean hideAllChatsTab = false;
-    public static boolean showFavoritesFolder = true;
-    public static boolean showUnreadFolder = false;
-    public static boolean unlimitedPinnedChats = false;
-    public static boolean quickGoToMessageInSearch = true;
-    public static boolean longClickMediaShowsMenu = true;
-    public static boolean disablePullToNextChannel = false;
-    private static final SparseArray<Set<Long>> localPinnedDialogsByAccount = new SparseArray<>();
-    private static final SparseArray<Set<Long>> favoriteDialogsByAccount = new SparseArray<>();
+    public static volatile boolean hideAllChatsTab = false;
+    public static volatile boolean showFavoritesFolder = true;
+    public static volatile boolean showUnreadFolder = false;
+    public static volatile boolean unlimitedPinnedChats = false;
+    public static volatile boolean quickGoToMessageInSearch = true;
+    public static volatile boolean longClickMediaShowsMenu = true;
+    public static volatile boolean disablePullToNextChannel = false;
+    private static final ConcurrentHashMap<Integer, Set<Long>> localPinnedDialogsByAccount = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, Set<Long>> favoriteDialogsByAccount = new ConcurrentHashMap<>();
 
     // Hidden Chats & Folders Vault
     public static final int HIDDEN_LOCK_NONE = 0;
     public static final int HIDDEN_LOCK_PIN = 1;
     public static final int HIDDEN_LOCK_PASSWORD = 2;
-    public static int hiddenLockType = HIDDEN_LOCK_NONE;
-    public static String hiddenLockHash = "";
-    public static boolean hiddenUseBiometric = true;
-    public static boolean hiddenBiometricConfirmed = false;
-    public static boolean hiddenMuteNotifications = true;
-    public static boolean hiddenHideFolderChatsEverywhere = true;
-    public static boolean hiddenAutoLockOnBackground = true;
-    private static final SparseArray<Set<Long>> hiddenDialogsByAccount = new SparseArray<>();
-    private static final SparseArray<Set<Integer>> hiddenFiltersByAccount = new SparseArray<>();
+    public static volatile int hiddenLockType = HIDDEN_LOCK_NONE;
+    public static volatile String hiddenLockHash = "";
+    public static volatile boolean hiddenUseBiometric = true;
+    public static volatile boolean hiddenBiometricConfirmed = false;
+    public static volatile boolean hiddenMuteNotifications = true;
+    public static volatile boolean hiddenHideFolderChatsEverywhere = true;
+    public static volatile boolean hiddenAutoLockOnBackground = true;
+    private static final ConcurrentHashMap<Integer, Set<Long>> hiddenDialogsByAccount = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, Set<Integer>> hiddenFiltersByAccount = new ConcurrentHashMap<>();
     private static final SparseArray<ArrayList<Integer>> customFilterOrderByAccount = new SparseArray<>();
     private static final SparseArray<ArrayList<Integer>> lastRemoteFilterOrderByAccount = new SparseArray<>();
     private static volatile boolean hiddenVaultUnlocked = false;
@@ -136,21 +141,21 @@ public class KronoConfig {
     public static final int TAB_MODE_TEXT = 0;
     public static final int TAB_MODE_ICON_TEXT = 1;
     public static final int TAB_MODE_ICON = 2;
-    public static int tabMode = TAB_MODE_TEXT;
+    public static volatile int tabMode = TAB_MODE_TEXT;
 
     public static final int TAB_STYLE_DEFAULT = 0;
     public static final int TAB_STYLE_ROUNDED = 1;
     public static final int TAB_STYLE_PILL = 2;
     public static final int TAB_STYLE_VKUI = 3;
     public static final int TAB_STYLE_TEXT_ONLY = 4;
-    public static int tabStyle = TAB_STYLE_DEFAULT;
+    public static volatile int tabStyle = TAB_STYLE_DEFAULT;
 
-    public static boolean tabStyleStroke = false;
-    public static boolean hideTabsCounters = false;
-    public static boolean folderNameInHeader = false;
-    public static boolean disableTabsSwipe = false;
-    public static boolean infiniteFolderScroll = true;
-    public static boolean autoSendFolderSyncLogs = false;
+    public static volatile boolean tabStyleStroke = false;
+    public static volatile boolean hideTabsCounters = false;
+    public static volatile boolean folderNameInHeader = false;
+    public static volatile boolean disableTabsSwipe = false;
+    public static volatile boolean infiniteFolderScroll = true;
+    public static volatile boolean autoSendFolderSyncLogs = false;
     public static final int UNREAD_FIRST_OFF = 0;
     public static final int UNREAD_FIRST_ALL = 1;
     public static final int UNREAD_FIRST_UNMUTED = 2;
@@ -167,8 +172,8 @@ public class KronoConfig {
     public static final int SWIPE_ACTION_FORWARD = 4;
     public static final int SWIPE_ACTION_COPY = 5;
     public static final int SWIPE_ACTION_DISABLED = 6;
-    public static int messageSwipeAction = SWIPE_ACTION_REPLY;
-    public static boolean swipeToEditOwnMessage = true;
+    public static volatile int messageSwipeAction = SWIPE_ACTION_REPLY;
+    public static volatile boolean swipeToEditOwnMessage = true;
 
     // Double-tap gesture actions on messages
     public static final int DOUBLE_TAP_ACTION_REACTION = 0;
@@ -180,7 +185,7 @@ public class KronoConfig {
     public static final int DOUBLE_TAP_ACTION_COPY = 6;
     public static final int DOUBLE_TAP_ACTION_DISABLED = 7;
     public static final int DOUBLE_TAP_ACTION_NONE = DOUBLE_TAP_ACTION_DISABLED;
-    public static int messageDoubleTapAction = DOUBLE_TAP_ACTION_REACTION;
+    public static volatile int messageDoubleTapAction = DOUBLE_TAP_ACTION_REACTION;
 
     // Media & Playback controls
     public static volatile boolean disableNextVoiceAutoplay = false;
@@ -191,12 +196,12 @@ public class KronoConfig {
     public static final int UI_STYLE_MATERIAL_YOU = 0;
     public static final int UI_STYLE_IOS = 1;
     public static final int UI_STYLE_TELEGRAM_X = 2;
-    public static int uiStyle = UI_STYLE_MATERIAL_YOU;
-    public static boolean disableTitleMarquee = false;
-    public static boolean smoothSplashAnimation = true;
-    public static boolean hideContactsTab = false;
-    public static boolean hideStories = false;
-    public static boolean showIdAndDc = false;
+    public static volatile int uiStyle = UI_STYLE_MATERIAL_YOU;
+    public static volatile boolean disableTitleMarquee = false;
+    public static volatile boolean smoothSplashAnimation = true;
+    public static volatile boolean hideContactsTab = false;
+    public static volatile boolean hideStories = false;
+    public static volatile boolean showIdAndDc = false;
     public static volatile boolean monetCustomThemesAccent = false;
 
     // 3a. Quick Navigation Shortcuts, Chat Input Bar, Emojis, Stickers & Camera2
@@ -232,24 +237,24 @@ public class KronoConfig {
     public static final int GLASS_MODE_LIQUID = 0;
     public static final int GLASS_MODE_FROSTED = 1;
     public static final int GLASS_MODE_OFF = 2;
-    public static int glassMode = GLASS_MODE_LIQUID;
-    public static boolean glassOnSettingsBar = true;
-    public static boolean glassOnSearchBars = true;
-    public static boolean glassOnBottomBar = true;
-    public static boolean glassOnChatBars = true;
+    public static volatile int glassMode = GLASS_MODE_LIQUID;
+    public static volatile boolean glassOnSettingsBar = true;
+    public static volatile boolean glassOnSearchBars = true;
+    public static volatile boolean glassOnBottomBar = true;
+    public static volatile boolean glassOnChatBars = true;
 
     // 4. AI, Voice & Translation
-    public static boolean freeVoiceTranscription = true;
-    public static boolean freeChatTranslation = true;
+    public static volatile boolean freeVoiceTranscription = true;
+    public static volatile boolean freeChatTranslation = true;
     public static final int VOICE_TRANSCRIBE_MODE_AUTO = 0;
     public static final int VOICE_TRANSCRIBE_MODE_LOCAL_ONLY = 1;
-    public static int voiceTranscriptionMode = VOICE_TRANSCRIBE_MODE_AUTO;
-    public static String voiceTranscriptionLanguage = "auto";
+    public static volatile int voiceTranscriptionMode = VOICE_TRANSCRIBE_MODE_AUTO;
+    public static volatile String voiceTranscriptionLanguage = "auto";
     public static final int TRANSLATE_PROVIDER_TELEGRAM = 0;
     public static final int TRANSLATE_PROVIDER_GOOGLE = 1;
     public static final int TRANSLATE_PROVIDER_YANDEX = 3;
     public static final int TRANSLATE_PROVIDER_LINGVA = 4;
-    public static int translationProvider = TRANSLATE_PROVIDER_GOOGLE;
+    public static volatile int translationProvider = TRANSLATE_PROVIDER_GOOGLE;
 
     // 4b. AI Assistant (Phase 1: OpenAI-compatible Free & Local Providers)
     public static final int AI_PROVIDER_GROQ = 0;
@@ -281,11 +286,11 @@ public class KronoConfig {
     public static final int CLOUD_BACKUP_DAILY = 1;
     public static final int CLOUD_BACKUP_WEEKLY = 2;
     public static final int CLOUD_BACKUP_ON_CHANGE = 3;
-    public static int cloudBackupMode = CLOUD_BACKUP_ON_CHANGE;
-    public static boolean cloudAutoIncludeTelegram = true;
-    public static boolean cloudAutoIncludeTheme = true;
-    public static boolean cloudAutoIncludeNotifications = true;
-    public static boolean cloudAutoIncludeVault = false;
+    public static volatile int cloudBackupMode = CLOUD_BACKUP_ON_CHANGE;
+    public static volatile boolean cloudAutoIncludeTelegram = true;
+    public static volatile boolean cloudAutoIncludeTheme = true;
+    public static volatile boolean cloudAutoIncludeNotifications = true;
+    public static volatile boolean cloudAutoIncludeVault = false;
 
     static {
         loadConfig();
@@ -511,10 +516,12 @@ public class KronoConfig {
         hiddenMuteNotifications = preferences.getBoolean("hiddenMuteNotifications", true);
         hiddenHideFolderChatsEverywhere = preferences.getBoolean("hiddenHideFolderChatsEverywhere", true);
         hiddenAutoLockOnBackground = preferences.getBoolean("hiddenAutoLockOnBackground", true);
-        hiddenDialogsByAccount.clear();
-        hiddenFiltersByAccount.clear();
-        favoriteDialogsByAccount.clear();
-        localPinnedDialogsByAccount.clear();
+        synchronized (DIALOG_SETS_LOCK) {
+            hiddenDialogsByAccount.clear();
+            hiddenFiltersByAccount.clear();
+            favoriteDialogsByAccount.clear();
+            localPinnedDialogsByAccount.clear();
+        }
         customFilterOrderByAccount.clear();
         lastRemoteFilterOrderByAccount.clear();
 
@@ -741,8 +748,42 @@ public class KronoConfig {
                     .putLong("cloudLastBackupTime_" + account, timestampMs)
                     .putString("cloudLastBackupHash_" + account, safeHash)
                     .putBoolean("cloudBackupPending_" + account, false)
-                    .commit();
+                    .apply();
         }
+    }
+
+    private static boolean putBoolIfChanged(SharedPreferences prefs, SharedPreferences.Editor editor, String key, boolean value) {
+        try {
+            if (prefs.contains(key) && prefs.getBoolean(key, !value) == value) {
+                return false;
+            }
+        } catch (ClassCastException ignore) {
+        }
+        editor.putBoolean(key, value);
+        return true;
+    }
+
+    private static boolean putIntIfChanged(SharedPreferences prefs, SharedPreferences.Editor editor, String key, int value) {
+        try {
+            if (prefs.contains(key) && prefs.getInt(key, value ^ 1) == value) {
+                return false;
+            }
+        } catch (ClassCastException ignore) {
+        }
+        editor.putInt(key, value);
+        return true;
+    }
+
+    private static boolean putStringIfChanged(SharedPreferences prefs, SharedPreferences.Editor editor, String key, String value) {
+        String safe = value != null ? value : "";
+        try {
+            if (prefs.contains(key) && safe.equals(prefs.getString(key, null))) {
+                return false;
+            }
+        } catch (ClassCastException ignore) {
+        }
+        editor.putString(key, safe);
+        return true;
     }
 
     public static synchronized void saveConfig() {
@@ -752,130 +793,135 @@ public class KronoConfig {
                 return;
             }
         }
-        if (preferences == null && ApplicationLoader.applicationContext != null) {
-            preferences = ApplicationLoader.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        SharedPreferences prefs = preferences;
+        if (prefs == null && ApplicationLoader.applicationContext != null) {
+            prefs = ApplicationLoader.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            preferences = prefs;
         }
-        if (preferences == null) {
+        if (prefs == null) {
             return;
         }
-        preferences.edit()
-                .putBoolean("ghostMode", ghostMode)
-                .putBoolean("dontReadMessages", dontReadMessages)
-                .putBoolean("dontReadStories", dontReadStories)
-                .putBoolean("dontSendTyping", dontSendTyping)
-                .putBoolean("dontSendOnline", dontSendOnline)
-                .putBoolean("hidePhoneNumber", hidePhoneNumber)
-                .putBoolean("hideChatListNamesAvatars", hideChatListNamesAvatars)
-                .putBoolean("blockSecretChats", blockSecretChats)
-                .putBoolean("antiDeleteMessages", antiDeleteMessages)
-                .putBoolean("antiDeleteExcludeChannels", antiDeleteExcludeChannels)
-                .putBoolean("saveEditHistory", saveEditHistory)
-                .putBoolean("unlimitedViewOnce", unlimitedViewOnce)
-                .putBoolean("viewOnceAllowSaveAndScreenshots", viewOnceAllowSaveAndScreenshots)
-                .putBoolean("allowRestrictedContentBypass", allowRestrictedContentBypass)
-                .putBoolean("zeroTelemetry", zeroTelemetry)
-                .putBoolean("blockTelegramTelemetry", blockTelegramTelemetry)
-                .putBoolean("disableFirebaseAnalytics", disableFirebaseAnalytics)
-                .putBoolean("blockSponsoredMessages", blockSponsoredMessages)
-                .putBoolean("stripUrlTrackers", stripUrlTrackers)
-                .putBoolean("disableFirebasePush", disableFirebasePush)
-                .putBoolean("persistentForegroundService", persistentForegroundService)
-                .putBoolean("smartBatteryOptimization", smartBatteryOptimization)
-                .putBoolean("confirmBeforeCall", confirmBeforeCall)
-                .putBoolean("confirmSendStickersGifs", confirmSendStickersGifs)
-                .putBoolean("confirmSendVoice", confirmSendVoice)
-                .putBoolean("autoCheckUpdates", autoCheckUpdates)
-                .putBoolean("keepOriginalFilename", keepOriginalFilename)
-                .putInt("downloadSpeedBoost", downloadSpeedBoost)
-                .putInt("uploadSpeedBoost", uploadSpeedBoost)
-                .putInt("devicePerformanceClassOverride", devicePerformanceClassOverride)
-                .putBoolean("deleteForAllByDefault", deleteForAllByDefault)
-                .putBoolean("showTimeWithSeconds", showTimeWithSeconds)
-                .putBoolean("spoilerWordsEnabled", spoilerWordsEnabled)
-                .putString("spoilerWordsRaw", spoilerWordsRaw)
-                .putInt("contentFilterMode", contentFilterMode)
-                .putInt("contentFilterScope", contentFilterScope)
-                .putBoolean("forwardNoAuthorByDefault", forwardNoAuthorByDefault)
-                .putBoolean("hideAllChatsTab", hideAllChatsTab)
-                .putBoolean("showFavoritesFolder", showFavoritesFolder)
-                .putBoolean("showUnreadFolder", showUnreadFolder)
-                .putBoolean("unlimitedPinnedChats", unlimitedPinnedChats)
-                .putBoolean("quickGoToMessageInSearch", quickGoToMessageInSearch)
-                .putBoolean("longClickMediaShowsMenu", longClickMediaShowsMenu)
-                .putBoolean("disablePullToNextChannel", disablePullToNextChannel)
-                .putBoolean("disableNextVoiceAutoplay", disableNextVoiceAutoplay)
-                .putBoolean("disableProximitySensor", disableProximitySensor)
-                .putBoolean("pauseVideoOnBackground", pauseVideoOnBackground)
-                .putInt("tabMode", tabMode)
-                .putInt("tabStyle", tabStyle)
-                .putBoolean("tabStyleStroke", tabStyleStroke)
-                .putBoolean("hideTabsCounters", hideTabsCounters)
-                .putBoolean("folderNameInHeader", folderNameInHeader)
-                .putBoolean("disableTabsSwipe", disableTabsSwipe)
-                .putBoolean("infiniteFolderScroll", infiniteFolderScroll)
-                .putBoolean("autoSendFolderSyncLogs", autoSendFolderSyncLogs)
-                .putInt("sortUnreadFirstMode", sortUnreadFirstMode)
-                .putInt("sortUnreadFirstScope", sortUnreadFirstScope)
-                .putInt("uiStyle", uiStyle)
-                .putBoolean("disableTitleMarquee", disableTitleMarquee)
-                .putBoolean("smoothSplashAnimation", smoothSplashAnimation)
-                .putBoolean("hideContactsTab", hideContactsTab)
-                .putBoolean("hideStories", hideStories)
-                .putBoolean("showIdAndDc", showIdAndDc)
-                .putBoolean("monetCustomThemesAccent", monetCustomThemesAccent)
-                .putBoolean("quickShortcutGhost", quickShortcutGhost)
-                .putBoolean("quickShortcutVault", quickShortcutVault)
-                .putBoolean("quickShortcutDownloads", quickShortcutDownloads)
-                .putBoolean("quickShortcutProxy", quickShortcutProxy)
-                .putBoolean("quickShortcutSettings", quickShortcutSettings)
-                .putBoolean("hideChatGiftButton", hideChatGiftButton)
-                .putBoolean("hideChatBotButton", hideChatBotButton)
-                .putBoolean("hideChatEmojiButton", hideChatEmojiButton)
-                .putBoolean("hideChatAttachButton", hideChatAttachButton)
-                .putBoolean("hideChatVoiceVideoButton", hideChatVoiceVideoButton)
-                .putInt("emojiPackStyle", emojiPackStyle)
-                .putInt("stickerSizeScale", stickerSizeScale)
-                .putInt("roundVideoDefaultCamera", roundVideoDefaultCamera)
-                .putBoolean("roundVideoLastFront", roundVideoLastFront)
-                .putBoolean("cameraPreferWideAngle", cameraPreferWideAngle)
-                .putBoolean("cameraVideoStabilization", cameraVideoStabilization)
-                .putInt("photoCompressionPreset", photoCompressionPreset)
-                .putInt("glassMode", glassMode)
-                .putBoolean("glassOnSettingsBar", glassOnSettingsBar)
-                .putBoolean("glassOnSearchBars", glassOnSearchBars)
-                .putBoolean("glassOnBottomBar", glassOnBottomBar)
-                .putBoolean("glassOnChatBars", glassOnChatBars)
-                .putBoolean("freeVoiceTranscription", freeVoiceTranscription)
-                .putBoolean("freeChatTranslation", freeChatTranslation)
-                .putInt("voiceTranscriptionMode", voiceTranscriptionMode)
-                .putString("voiceTranscriptionLanguage", voiceTranscriptionLanguage)
-                .putInt("translationProvider", translationProvider)
-                .putBoolean("aiAssistantEnabled", aiAssistantEnabled)
-                .putInt("aiProviderPreset", aiProviderPreset)
-                .putString("aiBaseUrl", aiBaseUrl != null ? aiBaseUrl : "")
-                .putString("aiModel", aiModel != null ? aiModel : "")
-                .putString("aiResponseLanguage", !TextUtils.isEmpty(aiResponseLanguage) ? aiResponseLanguage : "auto")
-                .putInt("aiSummaryMaxMessages", aiSummaryMaxMessages)
-                .putInt("aiTemperatureMode", aiTemperatureMode)
-                .putBoolean("aiBlockInPrivateChats", aiBlockInPrivateChats)
-                .putBoolean("aiAnonymizeSenders", aiAnonymizeSenders)
-                .putString("aiCustomPromptsJson", aiCustomPromptsJson != null ? aiCustomPromptsJson : "")
-                .putInt("messageSwipeAction", messageSwipeAction)
-                .putBoolean("swipeToEditOwnMessage", swipeToEditOwnMessage)
-                .putInt("messageDoubleTapAction", messageDoubleTapAction)
-                .putInt("hiddenLockType", hiddenLockType)
-                .putString("hiddenLockHash", hiddenLockHash != null ? hiddenLockHash : "")
-                .putBoolean("hiddenUseBiometric", hiddenUseBiometric)
-                .putBoolean("hiddenBiometricConfirmed", hiddenBiometricConfirmed)
-                .putBoolean("hiddenMuteNotifications", hiddenMuteNotifications)
-                .putBoolean("hiddenHideFolderChatsEverywhere", hiddenHideFolderChatsEverywhere)
-                .putBoolean("hiddenAutoLockOnBackground", hiddenAutoLockOnBackground)
-                .putInt("cloudBackupMode", cloudBackupMode)
-                .putBoolean("cloudAutoIncludeTelegram", cloudAutoIncludeTelegram)
-                .putBoolean("cloudAutoIncludeTheme", cloudAutoIncludeTheme)
-                .putBoolean("cloudAutoIncludeNotifications", cloudAutoIncludeNotifications)
-                .putBoolean("cloudAutoIncludeVault", cloudAutoIncludeVault)
-                .apply();
+        SharedPreferences.Editor editor = prefs.edit();
+        boolean changed = false;
+        changed |= putBoolIfChanged(prefs, editor, "ghostMode", ghostMode);
+        changed |= putBoolIfChanged(prefs, editor, "dontReadMessages", dontReadMessages);
+        changed |= putBoolIfChanged(prefs, editor, "dontReadStories", dontReadStories);
+        changed |= putBoolIfChanged(prefs, editor, "dontSendTyping", dontSendTyping);
+        changed |= putBoolIfChanged(prefs, editor, "dontSendOnline", dontSendOnline);
+        changed |= putBoolIfChanged(prefs, editor, "hidePhoneNumber", hidePhoneNumber);
+        changed |= putBoolIfChanged(prefs, editor, "hideChatListNamesAvatars", hideChatListNamesAvatars);
+        changed |= putBoolIfChanged(prefs, editor, "blockSecretChats", blockSecretChats);
+        changed |= putBoolIfChanged(prefs, editor, "antiDeleteMessages", antiDeleteMessages);
+        changed |= putBoolIfChanged(prefs, editor, "antiDeleteExcludeChannels", antiDeleteExcludeChannels);
+        changed |= putBoolIfChanged(prefs, editor, "saveEditHistory", saveEditHistory);
+        changed |= putBoolIfChanged(prefs, editor, "unlimitedViewOnce", unlimitedViewOnce);
+        changed |= putBoolIfChanged(prefs, editor, "viewOnceAllowSaveAndScreenshots", viewOnceAllowSaveAndScreenshots);
+        changed |= putBoolIfChanged(prefs, editor, "allowRestrictedContentBypass", allowRestrictedContentBypass);
+        changed |= putBoolIfChanged(prefs, editor, "zeroTelemetry", zeroTelemetry);
+        changed |= putBoolIfChanged(prefs, editor, "blockTelegramTelemetry", blockTelegramTelemetry);
+        changed |= putBoolIfChanged(prefs, editor, "disableFirebaseAnalytics", disableFirebaseAnalytics);
+        changed |= putBoolIfChanged(prefs, editor, "blockSponsoredMessages", blockSponsoredMessages);
+        changed |= putBoolIfChanged(prefs, editor, "stripUrlTrackers", stripUrlTrackers);
+        changed |= putBoolIfChanged(prefs, editor, "disableFirebasePush", disableFirebasePush);
+        changed |= putBoolIfChanged(prefs, editor, "persistentForegroundService", persistentForegroundService);
+        changed |= putBoolIfChanged(prefs, editor, "smartBatteryOptimization", smartBatteryOptimization);
+        changed |= putBoolIfChanged(prefs, editor, "confirmBeforeCall", confirmBeforeCall);
+        changed |= putBoolIfChanged(prefs, editor, "confirmSendStickersGifs", confirmSendStickersGifs);
+        changed |= putBoolIfChanged(prefs, editor, "confirmSendVoice", confirmSendVoice);
+        changed |= putBoolIfChanged(prefs, editor, "autoCheckUpdates", autoCheckUpdates);
+        changed |= putBoolIfChanged(prefs, editor, "keepOriginalFilename", keepOriginalFilename);
+        changed |= putIntIfChanged(prefs, editor, "downloadSpeedBoost", downloadSpeedBoost);
+        changed |= putIntIfChanged(prefs, editor, "uploadSpeedBoost", uploadSpeedBoost);
+        changed |= putIntIfChanged(prefs, editor, "devicePerformanceClassOverride", devicePerformanceClassOverride);
+        changed |= putBoolIfChanged(prefs, editor, "deleteForAllByDefault", deleteForAllByDefault);
+        changed |= putBoolIfChanged(prefs, editor, "showTimeWithSeconds", showTimeWithSeconds);
+        changed |= putBoolIfChanged(prefs, editor, "spoilerWordsEnabled", spoilerWordsEnabled);
+        changed |= putStringIfChanged(prefs, editor, "spoilerWordsRaw", spoilerWordsRaw);
+        changed |= putIntIfChanged(prefs, editor, "contentFilterMode", contentFilterMode);
+        changed |= putIntIfChanged(prefs, editor, "contentFilterScope", contentFilterScope);
+        changed |= putBoolIfChanged(prefs, editor, "forwardNoAuthorByDefault", forwardNoAuthorByDefault);
+        changed |= putBoolIfChanged(prefs, editor, "hideAllChatsTab", hideAllChatsTab);
+        changed |= putBoolIfChanged(prefs, editor, "showFavoritesFolder", showFavoritesFolder);
+        changed |= putBoolIfChanged(prefs, editor, "showUnreadFolder", showUnreadFolder);
+        changed |= putBoolIfChanged(prefs, editor, "unlimitedPinnedChats", unlimitedPinnedChats);
+        changed |= putBoolIfChanged(prefs, editor, "quickGoToMessageInSearch", quickGoToMessageInSearch);
+        changed |= putBoolIfChanged(prefs, editor, "longClickMediaShowsMenu", longClickMediaShowsMenu);
+        changed |= putBoolIfChanged(prefs, editor, "disablePullToNextChannel", disablePullToNextChannel);
+        changed |= putBoolIfChanged(prefs, editor, "disableNextVoiceAutoplay", disableNextVoiceAutoplay);
+        changed |= putBoolIfChanged(prefs, editor, "disableProximitySensor", disableProximitySensor);
+        changed |= putBoolIfChanged(prefs, editor, "pauseVideoOnBackground", pauseVideoOnBackground);
+        changed |= putIntIfChanged(prefs, editor, "tabMode", tabMode);
+        changed |= putIntIfChanged(prefs, editor, "tabStyle", tabStyle);
+        changed |= putBoolIfChanged(prefs, editor, "tabStyleStroke", tabStyleStroke);
+        changed |= putBoolIfChanged(prefs, editor, "hideTabsCounters", hideTabsCounters);
+        changed |= putBoolIfChanged(prefs, editor, "folderNameInHeader", folderNameInHeader);
+        changed |= putBoolIfChanged(prefs, editor, "disableTabsSwipe", disableTabsSwipe);
+        changed |= putBoolIfChanged(prefs, editor, "infiniteFolderScroll", infiniteFolderScroll);
+        changed |= putBoolIfChanged(prefs, editor, "autoSendFolderSyncLogs", autoSendFolderSyncLogs);
+        changed |= putIntIfChanged(prefs, editor, "sortUnreadFirstMode", sortUnreadFirstMode);
+        changed |= putIntIfChanged(prefs, editor, "sortUnreadFirstScope", sortUnreadFirstScope);
+        changed |= putIntIfChanged(prefs, editor, "uiStyle", uiStyle);
+        changed |= putBoolIfChanged(prefs, editor, "disableTitleMarquee", disableTitleMarquee);
+        changed |= putBoolIfChanged(prefs, editor, "smoothSplashAnimation", smoothSplashAnimation);
+        changed |= putBoolIfChanged(prefs, editor, "hideContactsTab", hideContactsTab);
+        changed |= putBoolIfChanged(prefs, editor, "hideStories", hideStories);
+        changed |= putBoolIfChanged(prefs, editor, "showIdAndDc", showIdAndDc);
+        changed |= putBoolIfChanged(prefs, editor, "monetCustomThemesAccent", monetCustomThemesAccent);
+        changed |= putBoolIfChanged(prefs, editor, "quickShortcutGhost", quickShortcutGhost);
+        changed |= putBoolIfChanged(prefs, editor, "quickShortcutVault", quickShortcutVault);
+        changed |= putBoolIfChanged(prefs, editor, "quickShortcutDownloads", quickShortcutDownloads);
+        changed |= putBoolIfChanged(prefs, editor, "quickShortcutProxy", quickShortcutProxy);
+        changed |= putBoolIfChanged(prefs, editor, "quickShortcutSettings", quickShortcutSettings);
+        changed |= putBoolIfChanged(prefs, editor, "hideChatGiftButton", hideChatGiftButton);
+        changed |= putBoolIfChanged(prefs, editor, "hideChatBotButton", hideChatBotButton);
+        changed |= putBoolIfChanged(prefs, editor, "hideChatEmojiButton", hideChatEmojiButton);
+        changed |= putBoolIfChanged(prefs, editor, "hideChatAttachButton", hideChatAttachButton);
+        changed |= putBoolIfChanged(prefs, editor, "hideChatVoiceVideoButton", hideChatVoiceVideoButton);
+        changed |= putIntIfChanged(prefs, editor, "emojiPackStyle", emojiPackStyle);
+        changed |= putIntIfChanged(prefs, editor, "stickerSizeScale", stickerSizeScale);
+        changed |= putIntIfChanged(prefs, editor, "roundVideoDefaultCamera", roundVideoDefaultCamera);
+        changed |= putBoolIfChanged(prefs, editor, "roundVideoLastFront", roundVideoLastFront);
+        changed |= putBoolIfChanged(prefs, editor, "cameraPreferWideAngle", cameraPreferWideAngle);
+        changed |= putBoolIfChanged(prefs, editor, "cameraVideoStabilization", cameraVideoStabilization);
+        changed |= putIntIfChanged(prefs, editor, "photoCompressionPreset", photoCompressionPreset);
+        changed |= putIntIfChanged(prefs, editor, "glassMode", glassMode);
+        changed |= putBoolIfChanged(prefs, editor, "glassOnSettingsBar", glassOnSettingsBar);
+        changed |= putBoolIfChanged(prefs, editor, "glassOnSearchBars", glassOnSearchBars);
+        changed |= putBoolIfChanged(prefs, editor, "glassOnBottomBar", glassOnBottomBar);
+        changed |= putBoolIfChanged(prefs, editor, "glassOnChatBars", glassOnChatBars);
+        changed |= putBoolIfChanged(prefs, editor, "freeVoiceTranscription", freeVoiceTranscription);
+        changed |= putBoolIfChanged(prefs, editor, "freeChatTranslation", freeChatTranslation);
+        changed |= putIntIfChanged(prefs, editor, "voiceTranscriptionMode", voiceTranscriptionMode);
+        changed |= putStringIfChanged(prefs, editor, "voiceTranscriptionLanguage", voiceTranscriptionLanguage);
+        changed |= putIntIfChanged(prefs, editor, "translationProvider", translationProvider);
+        changed |= putBoolIfChanged(prefs, editor, "aiAssistantEnabled", aiAssistantEnabled);
+        changed |= putIntIfChanged(prefs, editor, "aiProviderPreset", aiProviderPreset);
+        changed |= putStringIfChanged(prefs, editor, "aiBaseUrl", aiBaseUrl);
+        changed |= putStringIfChanged(prefs, editor, "aiModel", aiModel);
+        changed |= putStringIfChanged(prefs, editor, "aiResponseLanguage", !TextUtils.isEmpty(aiResponseLanguage) ? aiResponseLanguage : "auto");
+        changed |= putIntIfChanged(prefs, editor, "aiSummaryMaxMessages", aiSummaryMaxMessages);
+        changed |= putIntIfChanged(prefs, editor, "aiTemperatureMode", aiTemperatureMode);
+        changed |= putBoolIfChanged(prefs, editor, "aiBlockInPrivateChats", aiBlockInPrivateChats);
+        changed |= putBoolIfChanged(prefs, editor, "aiAnonymizeSenders", aiAnonymizeSenders);
+        changed |= putStringIfChanged(prefs, editor, "aiCustomPromptsJson", aiCustomPromptsJson);
+        changed |= putIntIfChanged(prefs, editor, "messageSwipeAction", messageSwipeAction);
+        changed |= putBoolIfChanged(prefs, editor, "swipeToEditOwnMessage", swipeToEditOwnMessage);
+        changed |= putIntIfChanged(prefs, editor, "messageDoubleTapAction", messageDoubleTapAction);
+        changed |= putIntIfChanged(prefs, editor, "hiddenLockType", hiddenLockType);
+        changed |= putStringIfChanged(prefs, editor, "hiddenLockHash", hiddenLockHash);
+        changed |= putBoolIfChanged(prefs, editor, "hiddenUseBiometric", hiddenUseBiometric);
+        changed |= putBoolIfChanged(prefs, editor, "hiddenBiometricConfirmed", hiddenBiometricConfirmed);
+        changed |= putBoolIfChanged(prefs, editor, "hiddenMuteNotifications", hiddenMuteNotifications);
+        changed |= putBoolIfChanged(prefs, editor, "hiddenHideFolderChatsEverywhere", hiddenHideFolderChatsEverywhere);
+        changed |= putBoolIfChanged(prefs, editor, "hiddenAutoLockOnBackground", hiddenAutoLockOnBackground);
+        changed |= putIntIfChanged(prefs, editor, "cloudBackupMode", cloudBackupMode);
+        changed |= putBoolIfChanged(prefs, editor, "cloudAutoIncludeTelegram", cloudAutoIncludeTelegram);
+        changed |= putBoolIfChanged(prefs, editor, "cloudAutoIncludeTheme", cloudAutoIncludeTheme);
+        changed |= putBoolIfChanged(prefs, editor, "cloudAutoIncludeNotifications", cloudAutoIncludeNotifications);
+        changed |= putBoolIfChanged(prefs, editor, "cloudAutoIncludeVault", cloudAutoIncludeVault);
+        if (changed) {
+            editor.apply();
+        }
     }
 
     /**
@@ -1150,18 +1196,22 @@ public class KronoConfig {
         }
     }
 
-    public static synchronized boolean hasAnyHiddenContent() {
-        loadConfig();
+    public static boolean hasAnyHiddenContent() {
+        if (!loaded) {
+            loadConfig();
+        }
         for (int acc = 0; acc < UserConfig.MAX_ACCOUNT_COUNT; acc++) {
-            if (!getOrLoadHiddenDialogsLocked(acc).isEmpty() || !getOrLoadHiddenFiltersLocked(acc).isEmpty()) {
+            if (!getOrLoadHiddenDialogs(acc).isEmpty() || !getOrLoadHiddenFilters(acc).isEmpty()) {
                 return true;
             }
         }
         return false;
     }
 
-    public static synchronized boolean isBiometricVaultProtectionActive() {
-        loadConfig();
+    public static boolean isBiometricVaultProtectionActive() {
+        if (!loaded) {
+            loadConfig();
+        }
         return hiddenUseBiometric && (hiddenBiometricConfirmed || hasAnyHiddenContent());
     }
 
@@ -1416,7 +1466,7 @@ public class KronoConfig {
         if (glassMode < GLASS_MODE_LIQUID || glassMode > GLASS_MODE_OFF) {
             glassMode = GLASS_MODE_LIQUID;
         }
-        preferences.edit().putInt("glassMode", glassMode).commit();
+        preferences.edit().putInt("glassMode", glassMode).apply();
         if (glassMode != oldMode) {
             org.telegram.utils.glass.GlassEngine.refreshFromSettings();
         }
@@ -1721,38 +1771,51 @@ public class KronoConfig {
         saveConfig();
     }
 
-    private static Set<Long> getOrLoadFavoriteDialogsLocked(int account) {
-        loadConfig();
-        Set<Long> set = favoriteDialogsByAccount.get(account);
-        if (set != null) {
-            return set;
-        }
-        set = new HashSet<>();
-        if (preferences != null) {
-            String key = "favoriteDialogs_" + account;
-            String raw;
-            if (preferences.contains(key)) {
-                raw = preferences.getString(key, "");
-            } else if (account == 0) {
-                raw = preferences.getString("favoriteDialogs", "");
-            } else {
-                raw = "";
+    private static Set<Long> getOrLoadFavoriteDialogs(int account) {
+        if (loaded) {
+            Set<Long> cached = favoriteDialogsByAccount.get(account);
+            if (cached != null) {
+                return cached;
             }
-            if (!TextUtils.isEmpty(raw)) {
-                String[] parts = raw.split(",");
-                for (String p : parts) {
-                    try {
-                        set.add(Long.parseLong(p.trim()));
-                    } catch (Exception ignore) {}
+        }
+        if (!loaded) {
+            loadConfig();
+        }
+        synchronized (DIALOG_SETS_LOCK) {
+            Set<Long> set = favoriteDialogsByAccount.get(account);
+            if (set != null) {
+                return set;
+            }
+            Set<Long> parsed = new HashSet<>();
+            SharedPreferences prefs = preferences;
+            if (prefs != null) {
+                String key = "favoriteDialogs_" + account;
+                String raw;
+                if (prefs.contains(key)) {
+                    raw = prefs.getString(key, "");
+                } else if (account == 0) {
+                    raw = prefs.getString("favoriteDialogs", "");
+                } else {
+                    raw = "";
+                }
+                if (!TextUtils.isEmpty(raw)) {
+                    String[] parts = raw.split(",");
+                    for (String p : parts) {
+                        try {
+                            parsed.add(Long.parseLong(p.trim()));
+                        } catch (Exception ignore) {}
+                    }
                 }
             }
+            Set<Long> snapshot = Collections.unmodifiableSet(parsed);
+            favoriteDialogsByAccount.put(account, snapshot);
+            return snapshot;
         }
-        favoriteDialogsByAccount.put(account, set);
-        return set;
     }
 
     private static void saveFavoriteDialogsLocked(int account, Set<Long> set) {
-        if (preferences == null) {
+        SharedPreferences prefs = preferences;
+        if (prefs == null) {
             return;
         }
         StringBuilder sb = new StringBuilder();
@@ -1762,49 +1825,75 @@ public class KronoConfig {
             }
             sb.append(did);
         }
-        SharedPreferences.Editor editor = preferences.edit().putString("favoriteDialogs_" + account, sb.toString());
+        SharedPreferences.Editor editor = prefs.edit().putString("favoriteDialogs_" + account, sb.toString());
         if (account == 0) {
             editor.putString("favoriteDialogs", sb.toString());
         }
         editor.apply();
     }
 
-    public static synchronized boolean isFavoriteDialog(int account, long dialogId) {
-        return getOrLoadFavoriteDialogsLocked(account).contains(dialogId);
+    public static boolean isFavoriteDialog(int account, long dialogId) {
+        return getOrLoadFavoriteDialogs(account).contains(dialogId);
     }
 
-    public static synchronized boolean isFavoriteDialog(long dialogId) {
+    public static boolean isFavoriteDialog(long dialogId) {
         return isFavoriteDialog(UserConfig.selectedAccount, dialogId);
     }
 
-    public static synchronized void setFavoriteDialog(int account, long dialogId, boolean favorite) {
-        Set<Long> set = getOrLoadFavoriteDialogsLocked(account);
-        boolean changed = favorite ? set.add(dialogId) : set.remove(dialogId);
-        if (changed) {
-            saveFavoriteDialogsLocked(account, set);
+    public static void setFavoriteDialog(int account, long dialogId, boolean favorite) {
+        if (!loaded) {
+            loadConfig();
+        }
+        synchronized (DIALOG_SETS_LOCK) {
+            Set<Long> current = getOrLoadFavoriteDialogs(account);
+            if (current.contains(dialogId) == favorite) {
+                return;
+            }
+            HashSet<Long> updated = new HashSet<>(current);
+            if (favorite) {
+                updated.add(dialogId);
+            } else {
+                updated.remove(dialogId);
+            }
+            Set<Long> snapshot = Collections.unmodifiableSet(updated);
+            favoriteDialogsByAccount.put(account, snapshot);
+            saveFavoriteDialogsLocked(account, snapshot);
         }
     }
 
-    public static synchronized void setFavoriteDialog(long dialogId, boolean favorite) {
+    public static void setFavoriteDialog(long dialogId, boolean favorite) {
         setFavoriteDialog(UserConfig.selectedAccount, dialogId, favorite);
     }
 
-    public static synchronized boolean toggleFavoriteDialog(int account, long dialogId) {
-        Set<Long> set = getOrLoadFavoriteDialogsLocked(account);
-        boolean nowFavorite = !set.contains(dialogId);
-        setFavoriteDialog(account, dialogId, nowFavorite);
-        return nowFavorite;
+    public static boolean toggleFavoriteDialog(int account, long dialogId) {
+        if (!loaded) {
+            loadConfig();
+        }
+        synchronized (DIALOG_SETS_LOCK) {
+            Set<Long> current = getOrLoadFavoriteDialogs(account);
+            boolean nowFavorite = !current.contains(dialogId);
+            HashSet<Long> updated = new HashSet<>(current);
+            if (nowFavorite) {
+                updated.add(dialogId);
+            } else {
+                updated.remove(dialogId);
+            }
+            Set<Long> snapshot = Collections.unmodifiableSet(updated);
+            favoriteDialogsByAccount.put(account, snapshot);
+            saveFavoriteDialogsLocked(account, snapshot);
+            return nowFavorite;
+        }
     }
 
-    public static synchronized boolean toggleFavoriteDialog(long dialogId) {
+    public static boolean toggleFavoriteDialog(long dialogId) {
         return toggleFavoriteDialog(UserConfig.selectedAccount, dialogId);
     }
 
-    public static synchronized Set<Long> getFavoriteDialogs(int account) {
-        return new HashSet<>(getOrLoadFavoriteDialogsLocked(account));
+    public static Set<Long> getFavoriteDialogs(int account) {
+        return new HashSet<>(getOrLoadFavoriteDialogs(account));
     }
 
-    public static synchronized Set<Long> getFavoriteDialogs() {
+    public static Set<Long> getFavoriteDialogs() {
         return getFavoriteDialogs(UserConfig.selectedAccount);
     }
 
@@ -1819,7 +1908,9 @@ public class KronoConfig {
     }
 
     public static boolean hasHiddenPasscode() {
-        loadConfig();
+        if (!loaded) {
+            loadConfig();
+        }
         return hiddenLockType != HIDDEN_LOCK_NONE && !TextUtils.isEmpty(hiddenLockHash);
     }
 
@@ -1832,173 +1923,201 @@ public class KronoConfig {
     private static final String PREF_HIDDEN_LOCK_UNTIL_ELAPSED_MS = "hiddenLockUntilElapsedMs";
     private static final long MAX_VAULT_LOCKOUT_MS = 60_000L;
 
-    public static synchronized long getHiddenVaultLockoutRemainingMs() {
-        loadConfig();
-        if (preferences == null) {
-            return 0L;
+    public static long getHiddenVaultLockoutRemainingMs() {
+        if (!loaded) {
+            loadConfig();
         }
-        long untilWall = preferences.getLong(PREF_HIDDEN_LOCK_UNTIL_MS, 0L);
-        long untilElapsed = preferences.getLong(PREF_HIDDEN_LOCK_UNTIL_ELAPSED_MS, 0L);
-        long nowWall = System.currentTimeMillis();
-        long nowElapsed = SystemClock.elapsedRealtime();
+        synchronized (VAULT_CRYPTO_LOCK) {
+            SharedPreferences prefs = preferences;
+            if (prefs == null) {
+                return 0L;
+            }
+            long untilWall = prefs.getLong(PREF_HIDDEN_LOCK_UNTIL_MS, 0L);
+            long untilElapsed = prefs.getLong(PREF_HIDDEN_LOCK_UNTIL_ELAPSED_MS, 0L);
+            long nowWall = System.currentTimeMillis();
+            long nowElapsed = SystemClock.elapsedRealtime();
 
-        long remWall = untilWall > nowWall ? (untilWall - nowWall) : 0L;
-        // Elapsed monotonic clock prevents bypassing lockout by advancing the device clock.
-        // If the device rebooted (untilElapsed > nowElapsed + MAX_VAULT_LOCKOUT_MS * 2), ignore stale elapsed timestamp.
-        long remElapsed = 0L;
-        if (untilElapsed > nowElapsed) {
-            long diff = untilElapsed - nowElapsed;
-            if (diff <= MAX_VAULT_LOCKOUT_MS * 2L) {
-                remElapsed = diff;
-            } else {
-                preferences.edit().remove(PREF_HIDDEN_LOCK_UNTIL_ELAPSED_MS).apply();
+            long remWall = untilWall > nowWall ? (untilWall - nowWall) : 0L;
+            // Elapsed monotonic clock prevents bypassing lockout by advancing the device clock.
+            // If the device rebooted (untilElapsed > nowElapsed + MAX_VAULT_LOCKOUT_MS * 2), ignore stale elapsed timestamp.
+            long remElapsed = 0L;
+            if (untilElapsed > nowElapsed) {
+                long diff = untilElapsed - nowElapsed;
+                if (diff <= MAX_VAULT_LOCKOUT_MS * 2L) {
+                    remElapsed = diff;
+                } else {
+                    prefs.edit().remove(PREF_HIDDEN_LOCK_UNTIL_ELAPSED_MS).apply();
+                }
+            }
+            long remaining = Math.max(remWall, remElapsed);
+            if (remaining <= 0L) {
+                return 0L;
+            }
+            // Clamp against backwards system clock jumps so the user is never permanently locked out.
+            if (remaining > MAX_VAULT_LOCKOUT_MS * 2L) {
+                long clampedWall = nowWall + MAX_VAULT_LOCKOUT_MS;
+                long clampedElapsed = nowElapsed + MAX_VAULT_LOCKOUT_MS;
+                prefs.edit()
+                        .putLong(PREF_HIDDEN_LOCK_UNTIL_MS, clampedWall)
+                        .putLong(PREF_HIDDEN_LOCK_UNTIL_ELAPSED_MS, clampedElapsed)
+                        .apply();
+                return MAX_VAULT_LOCKOUT_MS;
+            }
+            return remaining;
+        }
+    }
+
+    public static long recordHiddenVaultFailedAttempt() {
+        if (!loaded) {
+            loadConfig();
+        }
+        synchronized (VAULT_CRYPTO_LOCK) {
+            SharedPreferences prefs = preferences;
+            if (prefs == null) {
+                return 0L;
+            }
+            int failCount = prefs.getInt(PREF_HIDDEN_LOCK_FAIL_COUNT, 0) + 1;
+            long cooldownMs = 0L;
+            if (failCount == 5) {
+                cooldownMs = 5_000L;
+            } else if (failCount == 6) {
+                cooldownMs = 15_000L;
+            } else if (failCount == 7) {
+                cooldownMs = 30_000L;
+            } else if (failCount >= 8) {
+                cooldownMs = MAX_VAULT_LOCKOUT_MS;
+            }
+            SharedPreferences.Editor editor = prefs.edit().putInt(PREF_HIDDEN_LOCK_FAIL_COUNT, failCount);
+            if (cooldownMs > 0L) {
+                editor.putLong(PREF_HIDDEN_LOCK_UNTIL_MS, System.currentTimeMillis() + cooldownMs);
+                editor.putLong(PREF_HIDDEN_LOCK_UNTIL_ELAPSED_MS, SystemClock.elapsedRealtime() + cooldownMs);
+            }
+            editor.apply();
+            return cooldownMs;
+        }
+    }
+
+    public static void resetHiddenVaultFailedAttempts() {
+        if (!loaded) {
+            loadConfig();
+        }
+        synchronized (VAULT_CRYPTO_LOCK) {
+            SharedPreferences prefs = preferences;
+            if (prefs != null) {
+                prefs.edit()
+                        .remove(PREF_HIDDEN_LOCK_FAIL_COUNT)
+                        .remove(PREF_HIDDEN_LOCK_UNTIL_MS)
+                        .remove(PREF_HIDDEN_LOCK_UNTIL_ELAPSED_MS)
+                        .apply();
             }
         }
-        long remaining = Math.max(remWall, remElapsed);
-        if (remaining <= 0L) {
-            return 0L;
-        }
-        // Clamp against backwards system clock jumps so the user is never permanently locked out.
-        if (remaining > MAX_VAULT_LOCKOUT_MS * 2L) {
-            long clampedWall = nowWall + MAX_VAULT_LOCKOUT_MS;
-            long clampedElapsed = nowElapsed + MAX_VAULT_LOCKOUT_MS;
-            preferences.edit()
-                    .putLong(PREF_HIDDEN_LOCK_UNTIL_MS, clampedWall)
-                    .putLong(PREF_HIDDEN_LOCK_UNTIL_ELAPSED_MS, clampedElapsed)
-                    .apply();
-            return MAX_VAULT_LOCKOUT_MS;
-        }
-        return remaining;
     }
 
-    public static synchronized long recordHiddenVaultFailedAttempt() {
-        loadConfig();
-        if (preferences == null) {
-            return 0L;
+    public static void setHiddenPasscode(int type, String rawSecret) {
+        if (!loaded) {
+            loadConfig();
         }
-        int failCount = preferences.getInt(PREF_HIDDEN_LOCK_FAIL_COUNT, 0) + 1;
-        long cooldownMs = 0L;
-        if (failCount == 5) {
-            cooldownMs = 5_000L;
-        } else if (failCount == 6) {
-            cooldownMs = 15_000L;
-        } else if (failCount == 7) {
-            cooldownMs = 30_000L;
-        } else if (failCount >= 8) {
-            cooldownMs = MAX_VAULT_LOCKOUT_MS;
-        }
-        SharedPreferences.Editor editor = preferences.edit().putInt(PREF_HIDDEN_LOCK_FAIL_COUNT, failCount);
-        if (cooldownMs > 0L) {
-            editor.putLong(PREF_HIDDEN_LOCK_UNTIL_MS, System.currentTimeMillis() + cooldownMs);
-            editor.putLong(PREF_HIDDEN_LOCK_UNTIL_ELAPSED_MS, SystemClock.elapsedRealtime() + cooldownMs);
-        }
-        editor.apply();
-        return cooldownMs;
-    }
-
-    public static synchronized void resetHiddenVaultFailedAttempts() {
-        loadConfig();
-        if (preferences != null) {
-            preferences.edit()
-                    .remove(PREF_HIDDEN_LOCK_FAIL_COUNT)
-                    .remove(PREF_HIDDEN_LOCK_UNTIL_MS)
-                    .remove(PREF_HIDDEN_LOCK_UNTIL_ELAPSED_MS)
-                    .apply();
+        synchronized (VAULT_CRYPTO_LOCK) {
+            if (type == HIDDEN_LOCK_NONE || TextUtils.isEmpty(rawSecret)) {
+                hiddenLockType = HIDDEN_LOCK_NONE;
+                hiddenLockHash = "";
+                resetHiddenVaultFailedAttempts();
+                saveConfig();
+                return;
+            }
+            byte[] salt = new byte[16];
+            Utilities.random.nextBytes(salt);
+            String saltHex = Utilities.bytesToHex(salt);
+            String pbkdf2Hex = pbkdf2Hex(rawSecret, salt, PBKDF2_ITERATIONS, "PBKDF2WithHmacSHA256");
+            if (!TextUtils.isEmpty(pbkdf2Hex)) {
+                hiddenLockType = type;
+                hiddenLockHash = PBKDF2_PREFIX + PBKDF2_ITERATIONS + "$" + saltHex + "$" + pbkdf2Hex;
+                resetHiddenVaultFailedAttempts();
+                saveConfig();
+                return;
+            }
+            String pbkdf2Sha1Hex = pbkdf2Hex(rawSecret, salt, PBKDF2_ITERATIONS, "PBKDF2WithHmacSHA1");
+            if (!TextUtils.isEmpty(pbkdf2Sha1Hex)) {
+                hiddenLockType = type;
+                hiddenLockHash = PBKDF2_SHA1_PREFIX + PBKDF2_ITERATIONS + "$" + saltHex + "$" + pbkdf2Sha1Hex;
+                resetHiddenVaultFailedAttempts();
+                saveConfig();
+                return;
+            }
+            String digestHex = sha256Hex(saltHex + ":" + rawSecret);
+            if (!TextUtils.isEmpty(digestHex)) {
+                hiddenLockType = type;
+                hiddenLockHash = saltHex + ":" + digestHex;
+                resetHiddenVaultFailedAttempts();
+                saveConfig();
+            }
         }
     }
 
-    public static synchronized void setHiddenPasscode(int type, String rawSecret) {
-        loadConfig();
-        if (type == HIDDEN_LOCK_NONE || TextUtils.isEmpty(rawSecret)) {
+    public static void clearHiddenPasscode() {
+        if (!loaded) {
+            loadConfig();
+        }
+        synchronized (VAULT_CRYPTO_LOCK) {
             hiddenLockType = HIDDEN_LOCK_NONE;
             hiddenLockHash = "";
             resetHiddenVaultFailedAttempts();
             saveConfig();
-            return;
-        }
-        byte[] salt = new byte[16];
-        Utilities.random.nextBytes(salt);
-        String saltHex = Utilities.bytesToHex(salt);
-        String pbkdf2Hex = pbkdf2Hex(rawSecret, salt, PBKDF2_ITERATIONS, "PBKDF2WithHmacSHA256");
-        if (!TextUtils.isEmpty(pbkdf2Hex)) {
-            hiddenLockType = type;
-            hiddenLockHash = PBKDF2_PREFIX + PBKDF2_ITERATIONS + "$" + saltHex + "$" + pbkdf2Hex;
-            resetHiddenVaultFailedAttempts();
-            saveConfig();
-            return;
-        }
-        String pbkdf2Sha1Hex = pbkdf2Hex(rawSecret, salt, PBKDF2_ITERATIONS, "PBKDF2WithHmacSHA1");
-        if (!TextUtils.isEmpty(pbkdf2Sha1Hex)) {
-            hiddenLockType = type;
-            hiddenLockHash = PBKDF2_SHA1_PREFIX + PBKDF2_ITERATIONS + "$" + saltHex + "$" + pbkdf2Sha1Hex;
-            resetHiddenVaultFailedAttempts();
-            saveConfig();
-            return;
-        }
-        String digestHex = sha256Hex(saltHex + ":" + rawSecret);
-        if (!TextUtils.isEmpty(digestHex)) {
-            hiddenLockType = type;
-            hiddenLockHash = saltHex + ":" + digestHex;
-            resetHiddenVaultFailedAttempts();
-            saveConfig();
         }
     }
 
-    public static synchronized void clearHiddenPasscode() {
-        loadConfig();
-        hiddenLockType = HIDDEN_LOCK_NONE;
-        hiddenLockHash = "";
-        resetHiddenVaultFailedAttempts();
-        saveConfig();
-    }
-
-    public static synchronized boolean verifyHiddenPasscode(String input) {
-        loadConfig();
-        if (!hasHiddenPasscode() || TextUtils.isEmpty(input)) {
-            return false;
+    public static boolean verifyHiddenPasscode(String input) {
+        if (!loaded) {
+            loadConfig();
         }
-        boolean isSha256Pbkdf2 = hiddenLockHash.startsWith(PBKDF2_PREFIX);
-        boolean isSha1Pbkdf2 = !isSha256Pbkdf2 && hiddenLockHash.startsWith(PBKDF2_SHA1_PREFIX);
-        if (isSha256Pbkdf2 || isSha1Pbkdf2) {
-            String[] parts = hiddenLockHash.split("\\$");
-            if (parts.length != 4) {
+        synchronized (VAULT_CRYPTO_LOCK) {
+            if (!hasHiddenPasscode() || TextUtils.isEmpty(input)) {
                 return false;
             }
-            int iterations;
-            try {
-                iterations = Integer.parseInt(parts[1]);
-            } catch (Exception e) {
+            String storedHash = hiddenLockHash;
+            boolean isSha256Pbkdf2 = storedHash.startsWith(PBKDF2_PREFIX);
+            boolean isSha1Pbkdf2 = !isSha256Pbkdf2 && storedHash.startsWith(PBKDF2_SHA1_PREFIX);
+            if (isSha256Pbkdf2 || isSha1Pbkdf2) {
+                String[] parts = storedHash.split("\\$");
+                if (parts.length != 4) {
+                    return false;
+                }
+                int iterations;
+                try {
+                    iterations = Integer.parseInt(parts[1]);
+                } catch (Exception e) {
+                    return false;
+                }
+                if (iterations < 1000 || iterations > 500000) {
+                    return false;
+                }
+                byte[] salt = Utilities.hexToBytes(parts[2]);
+                if (salt == null || salt.length == 0) {
+                    return false;
+                }
+                String algo = isSha256Pbkdf2 ? "PBKDF2WithHmacSHA256" : "PBKDF2WithHmacSHA1";
+                String actualHex = pbkdf2Hex(input, salt, iterations, algo);
+                boolean matched = constantTimeEquals(actualHex, parts[3]);
+                if (matched && isSha1Pbkdf2 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    // Upgrade PBKDF2-SHA1 hash to PBKDF2-SHA256 on API 26+.
+                    setHiddenPasscode(hiddenLockType, input);
+                }
+                return matched;
+            }
+            // Legacy SHA-256 format (saltHex:digestHex) — migrate silently on success
+            int sep = storedHash.indexOf(':');
+            if (sep <= 0 || sep >= storedHash.length() - 1) {
                 return false;
             }
-            if (iterations < 1000 || iterations > 500000) {
-                return false;
-            }
-            byte[] salt = Utilities.hexToBytes(parts[2]);
-            if (salt == null || salt.length == 0) {
-                return false;
-            }
-            String algo = isSha256Pbkdf2 ? "PBKDF2WithHmacSHA256" : "PBKDF2WithHmacSHA1";
-            String actualHex = pbkdf2Hex(input, salt, iterations, algo);
-            boolean matched = constantTimeEquals(actualHex, parts[3]);
-            if (matched && isSha1Pbkdf2 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                // Upgrade PBKDF2-SHA1 hash to PBKDF2-SHA256 on API 26+.
+            String saltHex = storedHash.substring(0, sep);
+            String expectedHex = storedHash.substring(sep + 1);
+            String actualHex = sha256Hex(saltHex + ":" + input);
+            if (constantTimeEquals(actualHex, expectedHex)) {
                 setHiddenPasscode(hiddenLockType, input);
+                return true;
             }
-            return matched;
-        }
-        // Legacy SHA-256 format (saltHex:digestHex) — migrate silently on success
-        int sep = hiddenLockHash.indexOf(':');
-        if (sep <= 0 || sep >= hiddenLockHash.length() - 1) {
             return false;
         }
-        String saltHex = hiddenLockHash.substring(0, sep);
-        String expectedHex = hiddenLockHash.substring(sep + 1);
-        String actualHex = sha256Hex(saltHex + ":" + input);
-        if (constantTimeEquals(actualHex, expectedHex)) {
-            setHiddenPasscode(hiddenLockType, input);
-            return true;
-        }
-        return false;
     }
 
     private static boolean constantTimeEquals(String a, String b) {
@@ -2040,7 +2159,9 @@ public class KronoConfig {
     }
 
     public static String getHiddenLockSummary(boolean deviceHasBiometrics) {
-        loadConfig();
+        if (!loaded) {
+            loadConfig();
+        }
         boolean bio = hiddenUseBiometric && deviceHasBiometrics;
         if (hiddenLockType == HIDDEN_LOCK_PIN) {
             return LocaleController.getString(bio ? R.string.KronoLockPinBio : R.string.KronoLockPin);
@@ -2052,30 +2173,43 @@ public class KronoConfig {
         return LocaleController.getString(R.string.KronoNotConfigured);
     }
 
-    private static Set<Long> getOrLoadHiddenDialogsLocked(int account) {
-        loadConfig();
-        Set<Long> set = hiddenDialogsByAccount.get(account);
-        if (set != null) {
-            return set;
-        }
-        set = new HashSet<>();
-        if (preferences != null) {
-            String raw = preferences.getString("hiddenDialogs_" + account, "");
-            if (!TextUtils.isEmpty(raw)) {
-                String[] parts = raw.split(",");
-                for (String p : parts) {
-                    try {
-                        set.add(Long.parseLong(p.trim()));
-                    } catch (Exception ignore) {}
-                }
+    private static Set<Long> getOrLoadHiddenDialogs(int account) {
+        if (loaded) {
+            Set<Long> cached = hiddenDialogsByAccount.get(account);
+            if (cached != null) {
+                return cached;
             }
         }
-        hiddenDialogsByAccount.put(account, set);
-        return set;
+        if (!loaded) {
+            loadConfig();
+        }
+        synchronized (DIALOG_SETS_LOCK) {
+            Set<Long> set = hiddenDialogsByAccount.get(account);
+            if (set != null) {
+                return set;
+            }
+            Set<Long> parsed = new HashSet<>();
+            SharedPreferences prefs = preferences;
+            if (prefs != null) {
+                String raw = prefs.getString("hiddenDialogs_" + account, "");
+                if (!TextUtils.isEmpty(raw)) {
+                    String[] parts = raw.split(",");
+                    for (String p : parts) {
+                        try {
+                            parsed.add(Long.parseLong(p.trim()));
+                        } catch (Exception ignore) {}
+                    }
+                }
+            }
+            Set<Long> snapshot = Collections.unmodifiableSet(parsed);
+            hiddenDialogsByAccount.put(account, snapshot);
+            return snapshot;
+        }
     }
 
     private static void saveHiddenDialogsLocked(int account, Set<Long> set) {
-        if (preferences == null) {
+        SharedPreferences prefs = preferences;
+        if (prefs == null) {
             return;
         }
         StringBuilder sb = new StringBuilder();
@@ -2085,33 +2219,46 @@ public class KronoConfig {
             }
             sb.append(did);
         }
-        preferences.edit().putString("hiddenDialogs_" + account, sb.toString()).apply();
+        prefs.edit().putString("hiddenDialogs_" + account, sb.toString()).apply();
     }
 
-    private static Set<Integer> getOrLoadHiddenFiltersLocked(int account) {
-        loadConfig();
-        Set<Integer> set = hiddenFiltersByAccount.get(account);
-        if (set != null) {
-            return set;
-        }
-        set = new HashSet<>();
-        if (preferences != null) {
-            String raw = preferences.getString("hiddenFilters_" + account, "");
-            if (!TextUtils.isEmpty(raw)) {
-                String[] parts = raw.split(",");
-                for (String p : parts) {
-                    try {
-                        set.add(Integer.parseInt(p.trim()));
-                    } catch (Exception ignore) {}
-                }
+    private static Set<Integer> getOrLoadHiddenFilters(int account) {
+        if (loaded) {
+            Set<Integer> cached = hiddenFiltersByAccount.get(account);
+            if (cached != null) {
+                return cached;
             }
         }
-        hiddenFiltersByAccount.put(account, set);
-        return set;
+        if (!loaded) {
+            loadConfig();
+        }
+        synchronized (DIALOG_SETS_LOCK) {
+            Set<Integer> set = hiddenFiltersByAccount.get(account);
+            if (set != null) {
+                return set;
+            }
+            Set<Integer> parsed = new HashSet<>();
+            SharedPreferences prefs = preferences;
+            if (prefs != null) {
+                String raw = prefs.getString("hiddenFilters_" + account, "");
+                if (!TextUtils.isEmpty(raw)) {
+                    String[] parts = raw.split(",");
+                    for (String p : parts) {
+                        try {
+                            parsed.add(Integer.parseInt(p.trim()));
+                        } catch (Exception ignore) {}
+                    }
+                }
+            }
+            Set<Integer> snapshot = Collections.unmodifiableSet(parsed);
+            hiddenFiltersByAccount.put(account, snapshot);
+            return snapshot;
+        }
     }
 
     private static void saveHiddenFiltersLocked(int account, Set<Integer> set) {
-        if (preferences == null) {
+        SharedPreferences prefs = preferences;
+        if (prefs == null) {
             return;
         }
         StringBuilder sb = new StringBuilder();
@@ -2121,14 +2268,14 @@ public class KronoConfig {
             }
             sb.append(fid);
         }
-        preferences.edit().putString("hiddenFilters_" + account, sb.toString()).apply();
+        prefs.edit().putString("hiddenFilters_" + account, sb.toString()).apply();
     }
 
-    public static synchronized boolean isDialogHiddenDirectly(int account, long dialogId) {
+    public static boolean isDialogHiddenDirectly(int account, long dialogId) {
         if (dialogId == 0) {
             return false;
         }
-        return getOrLoadHiddenDialogsLocked(account).contains(dialogId);
+        return getOrLoadHiddenDialogs(account).contains(dialogId);
     }
 
     private static void refreshShortcutsAsync(int account) {
@@ -2140,14 +2287,28 @@ public class KronoConfig {
         });
     }
 
-    public static synchronized void setDialogHidden(int account, long dialogId, boolean hidden) {
+    public static void setDialogHidden(int account, long dialogId, boolean hidden) {
         if (dialogId == 0) {
             return;
         }
-        Set<Long> set = getOrLoadHiddenDialogsLocked(account);
-        boolean changed = hidden ? set.add(dialogId) : set.remove(dialogId);
+        if (!loaded) {
+            loadConfig();
+        }
+        boolean changed;
+        synchronized (DIALOG_SETS_LOCK) {
+            Set<Long> current = getOrLoadHiddenDialogs(account);
+            if (current.contains(dialogId) == hidden) {
+                return;
+            }
+            HashSet<Long> updated = new HashSet<>(current);
+            changed = hidden ? updated.add(dialogId) : updated.remove(dialogId);
+            if (changed) {
+                Set<Long> snapshot = Collections.unmodifiableSet(updated);
+                hiddenDialogsByAccount.put(account, snapshot);
+                saveHiddenDialogsLocked(account, snapshot);
+            }
+        }
         if (changed) {
-            saveHiddenDialogsLocked(account, set);
             if (hidden) {
                 KronoEditHistoryStore.deleteDialogHistory(account, dialogId);
             }
@@ -2155,19 +2316,33 @@ public class KronoConfig {
         }
     }
 
-    public static synchronized List<Long> getHiddenDialogs(int account) {
-        return new ArrayList<>(getOrLoadHiddenDialogsLocked(account));
+    public static List<Long> getHiddenDialogs(int account) {
+        return new ArrayList<>(getOrLoadHiddenDialogs(account));
     }
 
-    public static synchronized boolean isFilterHidden(int account, int filterId) {
-        return getOrLoadHiddenFiltersLocked(account).contains(filterId);
+    public static boolean isFilterHidden(int account, int filterId) {
+        return getOrLoadHiddenFilters(account).contains(filterId);
     }
 
-    public static synchronized void setFilterHidden(int account, int filterId, boolean hidden) {
-        Set<Integer> set = getOrLoadHiddenFiltersLocked(account);
-        boolean changed = hidden ? set.add(filterId) : set.remove(filterId);
+    public static void setFilterHidden(int account, int filterId, boolean hidden) {
+        if (!loaded) {
+            loadConfig();
+        }
+        boolean changed;
+        synchronized (DIALOG_SETS_LOCK) {
+            Set<Integer> current = getOrLoadHiddenFilters(account);
+            if (current.contains(filterId) == hidden) {
+                return;
+            }
+            HashSet<Integer> updated = new HashSet<>(current);
+            changed = hidden ? updated.add(filterId) : updated.remove(filterId);
+            if (changed) {
+                Set<Integer> snapshot = Collections.unmodifiableSet(updated);
+                hiddenFiltersByAccount.put(account, snapshot);
+                saveHiddenFiltersLocked(account, snapshot);
+            }
+        }
         if (changed) {
-            saveHiddenFiltersLocked(account, set);
             if (hidden) {
                 KronoEditHistoryStore.deleteHiddenChatsHistoryForAccount(account);
             }
@@ -2175,12 +2350,12 @@ public class KronoConfig {
         }
     }
 
-    public static synchronized List<Integer> getHiddenFilterIds(int account) {
-        return new ArrayList<>(getOrLoadHiddenFiltersLocked(account));
+    public static List<Integer> getHiddenFilterIds(int account) {
+        return new ArrayList<>(getOrLoadHiddenFilters(account));
     }
 
-    public static synchronized boolean hasAnyHiddenItems(int account) {
-        return !getOrLoadHiddenDialogsLocked(account).isEmpty() || !getOrLoadHiddenFiltersLocked(account).isEmpty();
+    public static boolean hasAnyHiddenItems(int account) {
+        return !getOrLoadHiddenDialogs(account).isEmpty() || !getOrLoadHiddenFilters(account).isEmpty();
     }
 
     private static ArrayList<Integer> getOrLoadCustomFilterOrderLocked(int account) {
@@ -2295,13 +2470,9 @@ public class KronoConfig {
         if (dialogId == 0 || !hiddenHideFolderChatsEverywhere) {
             return false;
         }
-        final Set<Integer> hiddenFiltersSnapshot;
-        synchronized (KronoConfig.class) {
-            Set<Integer> hiddenFilters = getOrLoadHiddenFiltersLocked(account);
-            if (hiddenFilters.isEmpty()) {
-                return false;
-            }
-            hiddenFiltersSnapshot = new HashSet<>(hiddenFilters);
+        final Set<Integer> hiddenFiltersSnapshot = getOrLoadHiddenFilters(account);
+        if (hiddenFiltersSnapshot.isEmpty()) {
+            return false;
         }
         MessagesController mc = MessagesController.getInstance(account);
         AccountInstance ai = AccountInstance.getInstance(account);
@@ -2547,38 +2718,51 @@ public class KronoConfig {
         }
     }
 
-    private static Set<Long> getOrLoadLocalPinnedLocked(int account) {
-        loadConfig();
-        Set<Long> set = localPinnedDialogsByAccount.get(account);
-        if (set != null) {
-            return set;
-        }
-        set = new HashSet<>();
-        if (preferences != null) {
-            String key = "localPinnedDialogs_" + account;
-            String raw;
-            if (preferences.contains(key)) {
-                raw = preferences.getString(key, "");
-            } else if (account == 0) {
-                raw = preferences.getString("localPinnedDialogs", "");
-            } else {
-                raw = "";
+    private static Set<Long> getOrLoadLocalPinned(int account) {
+        if (loaded) {
+            Set<Long> cached = localPinnedDialogsByAccount.get(account);
+            if (cached != null) {
+                return cached;
             }
-            if (!TextUtils.isEmpty(raw)) {
-                String[] parts = raw.split(",");
-                for (String p : parts) {
-                    try {
-                        set.add(Long.parseLong(p.trim()));
-                    } catch (Exception ignore) {}
+        }
+        if (!loaded) {
+            loadConfig();
+        }
+        synchronized (DIALOG_SETS_LOCK) {
+            Set<Long> set = localPinnedDialogsByAccount.get(account);
+            if (set != null) {
+                return set;
+            }
+            Set<Long> parsed = new HashSet<>();
+            SharedPreferences prefs = preferences;
+            if (prefs != null) {
+                String key = "localPinnedDialogs_" + account;
+                String raw;
+                if (prefs.contains(key)) {
+                    raw = prefs.getString(key, "");
+                } else if (account == 0) {
+                    raw = prefs.getString("localPinnedDialogs", "");
+                } else {
+                    raw = "";
+                }
+                if (!TextUtils.isEmpty(raw)) {
+                    String[] parts = raw.split(",");
+                    for (String p : parts) {
+                        try {
+                            parsed.add(Long.parseLong(p.trim()));
+                        } catch (Exception ignore) {}
+                    }
                 }
             }
+            Set<Long> snapshot = Collections.unmodifiableSet(parsed);
+            localPinnedDialogsByAccount.put(account, snapshot);
+            return snapshot;
         }
-        localPinnedDialogsByAccount.put(account, set);
-        return set;
     }
 
     private static void saveLocalPinnedLocked(int account, Set<Long> set) {
-        if (preferences == null) {
+        SharedPreferences prefs = preferences;
+        if (prefs == null) {
             return;
         }
         StringBuilder sb = new StringBuilder();
@@ -2588,31 +2772,46 @@ public class KronoConfig {
             }
             sb.append(did);
         }
-        SharedPreferences.Editor editor = preferences.edit().putString("localPinnedDialogs_" + account, sb.toString());
+        SharedPreferences.Editor editor = prefs.edit().putString("localPinnedDialogs_" + account, sb.toString());
         if (account == 0) {
             editor.putString("localPinnedDialogs", sb.toString());
         }
         editor.apply();
     }
 
-    public static synchronized boolean isLocallyPinned(int account, long dialogId) {
-        loadConfig();
-        return unlimitedPinnedChats && getOrLoadLocalPinnedLocked(account).contains(dialogId);
+    public static boolean isLocallyPinned(int account, long dialogId) {
+        if (!loaded) {
+            loadConfig();
+        }
+        return unlimitedPinnedChats && getOrLoadLocalPinned(account).contains(dialogId);
     }
 
-    public static synchronized boolean isLocallyPinned(long dialogId) {
+    public static boolean isLocallyPinned(long dialogId) {
         return isLocallyPinned(UserConfig.selectedAccount, dialogId);
     }
 
-    public static synchronized void setLocallyPinned(int account, long dialogId, boolean pinned) {
-        Set<Long> set = getOrLoadLocalPinnedLocked(account);
-        boolean changed = pinned ? set.add(dialogId) : set.remove(dialogId);
-        if (changed) {
-            saveLocalPinnedLocked(account, set);
+    public static void setLocallyPinned(int account, long dialogId, boolean pinned) {
+        if (!loaded) {
+            loadConfig();
+        }
+        synchronized (DIALOG_SETS_LOCK) {
+            Set<Long> current = getOrLoadLocalPinned(account);
+            if (current.contains(dialogId) == pinned) {
+                return;
+            }
+            HashSet<Long> updated = new HashSet<>(current);
+            if (pinned) {
+                updated.add(dialogId);
+            } else {
+                updated.remove(dialogId);
+            }
+            Set<Long> snapshot = Collections.unmodifiableSet(updated);
+            localPinnedDialogsByAccount.put(account, snapshot);
+            saveLocalPinnedLocked(account, snapshot);
         }
     }
 
-    public static synchronized void setLocallyPinned(long dialogId, boolean pinned) {
+    public static void setLocallyPinned(long dialogId, boolean pinned) {
         setLocallyPinned(UserConfig.selectedAccount, dialogId, pinned);
     }
 
@@ -3788,65 +3987,76 @@ public class KronoConfig {
         return false;
     }
 
-    public static synchronized String getAiApiKey() {
+    public static String getAiApiKey() {
         return getAiApiKey(aiProviderPreset);
     }
 
-    public static synchronized String getAiApiKey(int preset) {
-        loadConfig();
-        if (preferences == null) {
-            return "";
+    public static String getAiApiKey(int preset) {
+        if (!loaded) {
+            loadConfig();
         }
-        boolean fromLegacyKey = false;
-        String stored = preferences.getString("aiApiKey_" + preset, "");
-        // Only migrate legacy unscoped "aiApiKey" if no provider-scoped key has been stored yet
-        // and the caller is requesting the currently active preset (prevents leaking keys across providers).
-        if (TextUtils.isEmpty(stored) && preset == aiProviderPreset && !hasAnyPerPresetAiApiKeyLocked()) {
-            stored = preferences.getString("aiApiKey", "");
-            fromLegacyKey = !TextUtils.isEmpty(stored);
-        }
-        if (TextUtils.isEmpty(stored)) {
-            return "";
-        }
-        if (stored.startsWith(AI_KEY_ENC_V2_PREFIX) || stored.startsWith(AI_KEY_ENC_PREFIX)) {
-            return decryptAiApiKey(preset, stored);
-        }
-        String plain = stored.trim();
-        if (!TextUtils.isEmpty(plain) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            String encrypted = encryptAiApiKey(preset, plain);
-            if (!TextUtils.isEmpty(encrypted) && encrypted.startsWith(AI_KEY_ENC_V2_PREFIX)) {
-                SharedPreferences.Editor editor = preferences.edit().putString("aiApiKey_" + preset, encrypted);
-                if (fromLegacyKey) {
-                    editor.remove("aiApiKey");
-                }
-                editor.apply();
+        synchronized (AI_KEY_LOCK) {
+            SharedPreferences prefs = preferences;
+            if (prefs == null) {
+                return "";
             }
+            boolean fromLegacyKey = false;
+            String stored = prefs.getString("aiApiKey_" + preset, "");
+            // Only migrate legacy unscoped "aiApiKey" if no provider-scoped key has been stored yet
+            // and the caller is requesting the currently active preset (prevents leaking keys across providers).
+            if (TextUtils.isEmpty(stored) && preset == aiProviderPreset && !hasAnyPerPresetAiApiKeyLocked()) {
+                stored = prefs.getString("aiApiKey", "");
+                fromLegacyKey = !TextUtils.isEmpty(stored);
+            }
+            if (TextUtils.isEmpty(stored)) {
+                return "";
+            }
+            if (stored.startsWith(AI_KEY_ENC_V2_PREFIX) || stored.startsWith(AI_KEY_ENC_PREFIX)) {
+                return decryptAiApiKey(preset, stored);
+            }
+            String plain = stored.trim();
+            if (!TextUtils.isEmpty(plain) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                String encrypted = encryptAiApiKey(preset, plain);
+                if (!TextUtils.isEmpty(encrypted) && encrypted.startsWith(AI_KEY_ENC_V2_PREFIX)) {
+                    SharedPreferences.Editor editor = prefs.edit().putString("aiApiKey_" + preset, encrypted);
+                    if (fromLegacyKey) {
+                        editor.remove("aiApiKey");
+                    }
+                    editor.apply();
+                }
+            }
+            return plain;
         }
-        return plain;
     }
 
-    public static synchronized boolean setAiApiKey(String apiKey) {
-        loadConfig();
-        String trimmed = apiKey != null ? apiKey.trim() : "";
-        if (preferences != null) {
-            SharedPreferences.Editor editor = preferences.edit();
-            if (TextUtils.isEmpty(trimmed)) {
-                editor.remove("aiApiKey_" + aiProviderPreset);
-                editor.remove("aiApiKey");
-                editor.apply();
-                return true;
-            } else {
-                String encrypted = encryptAiApiKey(aiProviderPreset, trimmed);
-                if (TextUtils.isEmpty(encrypted)) {
-                    return false;
-                }
-                editor.putString("aiApiKey_" + aiProviderPreset, encrypted);
-                editor.remove("aiApiKey");
-                editor.apply();
-                return true;
-            }
+    public static boolean setAiApiKey(String apiKey) {
+        if (!loaded) {
+            loadConfig();
         }
-        return false;
+        synchronized (AI_KEY_LOCK) {
+            String trimmed = apiKey != null ? apiKey.trim() : "";
+            SharedPreferences prefs = preferences;
+            if (prefs != null) {
+                int activePreset = aiProviderPreset;
+                SharedPreferences.Editor editor = prefs.edit();
+                if (TextUtils.isEmpty(trimmed)) {
+                    editor.remove("aiApiKey_" + activePreset);
+                    editor.remove("aiApiKey");
+                    editor.apply();
+                    return true;
+                } else {
+                    String encrypted = encryptAiApiKey(activePreset, trimmed);
+                    if (TextUtils.isEmpty(encrypted)) {
+                        return false;
+                    }
+                    editor.putString("aiApiKey_" + activePreset, encrypted);
+                    editor.remove("aiApiKey");
+                    editor.apply();
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 
     public static String getMaskedAiApiKey() {

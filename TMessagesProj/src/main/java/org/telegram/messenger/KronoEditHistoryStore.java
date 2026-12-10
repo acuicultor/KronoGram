@@ -42,6 +42,7 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
     private static volatile KronoEditHistoryStore instance;
     private static final Set<String> knownKeysWithHistory = ConcurrentHashMap.newKeySet();
     private static volatile boolean cacheWarmed = false;
+    private static final java.util.concurrent.atomic.AtomicInteger editInsertCounter = new java.util.concurrent.atomic.AtomicInteger(0);
 
     public static final class EditEntry {
         public final int editDate;
@@ -198,21 +199,23 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
                             new Object[]{account, dialogId, msgId, account, dialogId, msgId}
                     );
 
-                    // Enforce global row cap to prevent unbounded disk growth
-                    int pruned = db.delete(
-                            TABLE_EDITS,
-                            "id NOT IN (SELECT id FROM " + TABLE_EDITS + " ORDER BY id DESC LIMIT " + MAX_TOTAL_ROWS + ")",
-                            null
-                    );
-                    if (pruned > 0) {
-                        java.util.HashSet<String> freshKeys = new java.util.HashSet<>();
-                        try (Cursor kc = db.rawQuery("SELECT DISTINCT account, dialog_id, msg_id FROM " + TABLE_EDITS, null)) {
-                            while (kc != null && kc.moveToNext()) {
-                                freshKeys.add(makeKey(kc.getInt(0), kc.getLong(1), kc.getInt(2)));
+                    // Enforce global row cap periodically (every 25 inserts) to prevent full-table scans on every edit
+                    if (editInsertCounter.incrementAndGet() % 25 == 0) {
+                        int pruned = db.delete(
+                                TABLE_EDITS,
+                                "id NOT IN (SELECT id FROM " + TABLE_EDITS + " ORDER BY id DESC LIMIT " + MAX_TOTAL_ROWS + ")",
+                                null
+                        );
+                        if (pruned > 0) {
+                            java.util.HashSet<String> freshKeys = new java.util.HashSet<>();
+                            try (Cursor kc = db.rawQuery("SELECT DISTINCT account, dialog_id, msg_id FROM " + TABLE_EDITS, null)) {
+                                while (kc != null && kc.moveToNext()) {
+                                    freshKeys.add(makeKey(kc.getInt(0), kc.getLong(1), kc.getInt(2)));
+                                }
                             }
+                            knownKeysWithHistory.retainAll(freshKeys);
+                            knownKeysWithHistory.addAll(freshKeys);
                         }
-                        knownKeysWithHistory.retainAll(freshKeys);
-                        knownKeysWithHistory.addAll(freshKeys);
                     }
                 } catch (Throwable e) {
                     FileLog.e(e);
