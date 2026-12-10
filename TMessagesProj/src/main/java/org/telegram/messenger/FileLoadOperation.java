@@ -302,7 +302,8 @@ public class FileLoadOperation {
         int speedBoost = KronoConfig.getDownloadSpeedBoost();
         if (!forceSmallChunk && speedBoost != KronoConfig.DOWNLOAD_SPEED_BOOST_OFF) {
             downloadChunkSizeBig = 1024 * 512;
-            int boostedRequests = speedBoost == KronoConfig.DOWNLOAD_SPEED_BOOST_EXTREME ? 16 : 8;
+            boolean lowPerf = SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_LOW;
+            int boostedRequests = (speedBoost == KronoConfig.DOWNLOAD_SPEED_BOOST_EXTREME && !lowPerf) ? 16 : 8;
             maxDownloadRequests = boostedRequests;
             maxDownloadRequestsBig = boostedRequests;
         } else if ((preloadPrefixSize > 0 || MessagesController.getInstance(currentAccount).getfileExperimentalParams) && !forceSmallChunk) {
@@ -868,13 +869,24 @@ public class FileLoadOperation {
             int perfClass = SharedConfig.getDevicePerformanceClass();
             if (speedBoost == KronoConfig.DOWNLOAD_SPEED_BOOST_EXTREME) {
                 downloadConnectionsCount = ConnectionsManager.DownloadConnectionsCount;
-                int byteBudget = (perfClass >= SharedConfig.PERFORMANCE_CLASS_HIGH ? 24 : 16) * 1024 * 1024;
-                int maxReqs = perfClass >= SharedConfig.PERFORMANCE_CLASS_HIGH ? 48 : 32;
+                int byteBudget;
+                int maxReqs;
+                if (perfClass >= SharedConfig.PERFORMANCE_CLASS_HIGH) {
+                    byteBudget = 24 * 1024 * 1024;
+                    maxReqs = 48;
+                } else if (perfClass == SharedConfig.PERFORMANCE_CLASS_LOW) {
+                    byteBudget = 8 * 1024 * 1024;
+                    maxReqs = 16;
+                } else {
+                    byteBudget = 16 * 1024 * 1024;
+                    maxReqs = 32;
+                }
                 currentMaxDownloadRequests = Math.min(maxReqs, Math.max(1, byteBudget / currentDownloadChunkSize));
             } else if (speedBoost == KronoConfig.DOWNLOAD_SPEED_BOOST_FAST || premium) {
                 downloadConnectionsCount = ConnectionsManager.DownloadConnectionsCount;
-                int byteBudget = 16 * 1024 * 1024;
-                currentMaxDownloadRequests = Math.min(32, Math.max(1, byteBudget / currentDownloadChunkSize));
+                int byteBudget = (perfClass == SharedConfig.PERFORMANCE_CLASS_LOW ? 8 : 16) * 1024 * 1024;
+                int maxReqs = perfClass == SharedConfig.PERFORMANCE_CLASS_LOW ? 16 : 32;
+                currentMaxDownloadRequests = Math.min(maxReqs, Math.max(1, byteBudget / currentDownloadChunkSize));
             } else {
                 downloadConnectionsCount = 2;
                 int byteBudget = 2 * 1024 * 1024;

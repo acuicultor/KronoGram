@@ -476,6 +476,8 @@ public class ApplicationLoader extends Application {
     public void onLowMemory() {
         super.onLowMemory();
         KronoVoiceTranscriber.releaseCachedModelAsync();
+        OsmMapsProvider.trimMemory(true);
+        KronoTranslateManager.clearCache();
     }
 
     @Override
@@ -483,6 +485,7 @@ public class ApplicationLoader extends Application {
         super.onTrimMemory(level);
         if (level >= TRIM_MEMORY_RUNNING_LOW || level == TRIM_MEMORY_UI_HIDDEN) {
             KronoVoiceTranscriber.releaseCachedModelAsync();
+            OsmMapsProvider.trimMemory(level == TRIM_MEMORY_UI_HIDDEN || level >= TRIM_MEMORY_RUNNING_CRITICAL);
         }
     }
 

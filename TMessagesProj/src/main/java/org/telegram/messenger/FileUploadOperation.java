@@ -330,11 +330,12 @@ public class FileUploadOperation {
                 }
                 int uploadBoost = KronoConfig.getUploadSpeedBoost();
                 boolean useUploadBoost = !slowNetwork && !caughtPremiumFloodWait && uploadBoost != KronoConfig.UPLOAD_SPEED_BOOST_OFF;
+                boolean lowPerf = SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_LOW;
                 int effectiveMinChunk;
                 if (slowNetwork) {
                     effectiveMinChunk = minUploadChunkSlowNetworkSize;
                 } else if (useUploadBoost && uploadBoost == KronoConfig.UPLOAD_SPEED_BOOST_EXTREME) {
-                    effectiveMinChunk = minUploadChunkSizeBig;
+                    effectiveMinChunk = (!lowPerf || isBigFile) ? minUploadChunkSizeBig : 256;
                 } else if (useUploadBoost && uploadBoost == KronoConfig.UPLOAD_SPEED_BOOST_FAST) {
                     effectiveMinChunk = isBigFile ? minUploadChunkSizeBig : 256;
                 } else {
@@ -352,9 +353,9 @@ public class FileUploadOperation {
                 if (slowNetwork) {
                     effectiveMaxUploadingKBytes = maxUploadingSlowNetworkKBytes;
                 } else if (useUploadBoost && uploadBoost == KronoConfig.UPLOAD_SPEED_BOOST_EXTREME) {
-                    effectiveMaxUploadingKBytes = 1024 * 32;
+                    effectiveMaxUploadingKBytes = lowPerf ? (1024 * 16) : (1024 * 32);
                 } else if (useUploadBoost && uploadBoost == KronoConfig.UPLOAD_SPEED_BOOST_FAST) {
-                    effectiveMaxUploadingKBytes = 1024 * 16;
+                    effectiveMaxUploadingKBytes = lowPerf ? (1024 * 8) : (1024 * 16);
                 } else {
                     effectiveMaxUploadingKBytes = maxUploadingKBytes;
                 }

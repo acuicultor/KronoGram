@@ -36,11 +36,13 @@ import androidx.core.content.ContextCompat;
 import androidx.core.util.Consumer;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -48,6 +50,8 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class OsmMapsProvider implements IMapsProvider {
 
@@ -62,12 +66,150 @@ public class OsmMapsProvider implements IMapsProvider {
         }
     };
     private static final int MAX_TILE_BYTES = 2 * 1024 * 1024;
+    private static final long MAX_DISK_CACHE_BYTES = 32L * 1024L * 1024L;
+    private static final long DISK_TILE_TTL_MS = 7L * 24L * 60L * 60L * 1000L;
+    private static final int DISK_PRUNE_INTERVAL = 40;
     private static final Set<String> inFlightTiles = Collections.synchronizedSet(new HashSet<>());
+    private static final AtomicInteger activeMapViews = new AtomicInteger(0);
+    private static final AtomicInteger diskWriteCounter = new AtomicInteger(0);
+    private static volatile File tileDiskCacheDir;
     private static final ExecutorService tileExecutor = Executors.newFixedThreadPool(4, r -> {
         Thread t = new Thread(r, "KronoOsmTile");
         t.setDaemon(true);
         return t;
     });
+
+    public static void trimMemory(boolean aggressive) {
+        if (aggressive || activeMapViews.get() <= 0) {
+            tileCache.evictAll();
+        } else {
+            tileCache.trimToSize(32);
+        }
+    }
+
+    private static File getTileDiskCacheDir() {
+        File dir = tileDiskCacheDir;
+        if (dir != null && dir.isDirectory()) {
+            return dir;
+        }
+        Context ctx = ApplicationLoader.applicationContext;
+        if (ctx == null) {
+            return null;
+        }
+        File cacheRoot = ctx.getCacheDir();
+        if (cacheRoot == null) {
+            return null;
+        }
+        dir = new File(cacheRoot, "osm_tiles");
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        tileDiskCacheDir = dir;
+        return dir;
+    }
+
+    private static File getDiskTileFile(int z, int x, int y) {
+        if (z < 0 || x < 0 || y < 0) {
+            return null;
+        }
+        File dir = getTileDiskCacheDir();
+        if (dir == null) {
+            return null;
+        }
+        return new File(dir, z + "_" + x + "_" + y + ".png");
+    }
+
+    private static Bitmap readTileFromDisk(int z, int x, int y) {
+        try {
+            File file = getDiskTileFile(z, x, y);
+            if (file == null || !file.isFile()) {
+                return null;
+            }
+            long len = file.length();
+            if (len <= 0 || len > MAX_TILE_BYTES) {
+                file.delete();
+                return null;
+            }
+            long now = System.currentTimeMillis();
+            if (now - file.lastModified() > DISK_TILE_TTL_MS) {
+                file.delete();
+                return null;
+            }
+            Bitmap bmp = BitmapFactory.decodeFile(file.getAbsolutePath());
+            if (bmp != null) {
+                file.setLastModified(now);
+            } else {
+                file.delete();
+            }
+            return bmp;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static void writeTileToDisk(int z, int x, int y, byte[] bytes) {
+        if (bytes == null || bytes.length == 0 || bytes.length > MAX_TILE_BYTES) {
+            return;
+        }
+        File target = getDiskTileFile(z, x, y);
+        if (target == null) {
+            return;
+        }
+        File temp = new File(target.getParentFile(), target.getName() + "." + Thread.currentThread().getId() + ".tmp");
+        try {
+            try (FileOutputStream fos = new FileOutputStream(temp)) {
+                fos.write(bytes);
+            }
+            if (!temp.renameTo(target)) {
+                temp.delete();
+            } else if (diskWriteCounter.incrementAndGet() % DISK_PRUNE_INTERVAL == 0) {
+                pruneDiskCache();
+            }
+        } catch (Throwable ignored) {
+            temp.delete();
+        }
+    }
+
+    private static void pruneDiskCache() {
+        File dir = getTileDiskCacheDir();
+        if (dir == null || !dir.isDirectory()) {
+            return;
+        }
+        File[] files = dir.listFiles();
+        if (files == null || files.length == 0) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        long totalBytes = 0L;
+        ArrayList<File> valid = new ArrayList<>(files.length);
+        for (File f : files) {
+            if (f == null || !f.isFile()) {
+                continue;
+            }
+            String name = f.getName();
+            if (name.endsWith(".tmp") || now - f.lastModified() > DISK_TILE_TTL_MS) {
+                f.delete();
+                continue;
+            }
+            totalBytes += f.length();
+            valid.add(f);
+        }
+        if (totalBytes <= MAX_DISK_CACHE_BYTES) {
+            return;
+        }
+        File[] sorted = valid.toArray(new File[0]);
+        Arrays.sort(sorted, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
+        long targetBytes = (MAX_DISK_CACHE_BYTES * 3L) / 4L;
+        for (File f : sorted) {
+            if (totalBytes <= targetBytes) {
+                break;
+            }
+            long len = f.length();
+            if (f.delete()) {
+                totalBytes -= len;
+            }
+        }
+    }
 
     @Override
     public void initializeMaps(Context context) {
@@ -691,6 +833,7 @@ public class OsmMapsProvider implements IMapsProvider {
         private int padBottom;
         private boolean darkStyle;
         private volatile boolean destroyed;
+        private final AtomicBoolean countedActive = new AtomicBoolean(true);
         private volatile int activeTileZ = -1;
         private boolean myLocationEnabled;
         private Location lastKnownLocation;
@@ -723,6 +866,7 @@ public class OsmMapsProvider implements IMapsProvider {
 
         OsmMapView(Context context) {
             super(context);
+            activeMapViews.incrementAndGet();
             setWillNotDraw(false);
             float density = context.getResources().getDisplayMetrics().density;
             tilePx = Math.round(256f * Math.max(1f, Math.min(2f, density * 0.65f)));
@@ -1122,19 +1266,25 @@ public class OsmMapsProvider implements IMapsProvider {
                 Bitmap decoded = null;
                 HttpURLConnection conn = null;
                 try {
-                    String urlStr = String.format(Locale.US, "https://tile.openstreetmap.org/%d/%d/%d.png", z, x, y);
-                    conn = (HttpURLConnection) new URL(urlStr).openConnection();
-                    conn.setInstanceFollowRedirects(false);
-                    conn.setConnectTimeout(6000);
-                    conn.setReadTimeout(8000);
-                    conn.setRequestProperty("User-Agent", "KronoGram-Android/" + BuildConfig.BUILD_VERSION_STRING_KRONO + " (Telegram/" + BuildConfig.BUILD_VERSION_STRING + ")");
-                    if (conn.getResponseCode() == HttpURLConnection.HTTP_OK) {
-                        long contentLength = conn.getContentLengthLong();
-                        if (contentLength <= MAX_TILE_BYTES) {
-                            try (InputStream is = conn.getInputStream()) {
-                                byte[] bytes = readBoundedBytes(is, MAX_TILE_BYTES);
-                                if (bytes != null && bytes.length > 0) {
-                                    decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                    decoded = readTileFromDisk(z, x, y);
+                    if (decoded == null) {
+                        String urlStr = String.format(Locale.US, "https://tile.openstreetmap.org/%d/%d/%d.png", z, x, y);
+                        conn = KronoTranslateManager.openProxiedConnection(urlStr);
+                        conn.setInstanceFollowRedirects(false);
+                        conn.setConnectTimeout(6000);
+                        conn.setReadTimeout(8000);
+                        conn.setRequestProperty("User-Agent", "KronoGram-Android/" + BuildConfig.BUILD_VERSION_STRING_KRONO + " (Telegram/" + BuildConfig.BUILD_VERSION_STRING + ")");
+                        if (conn.getResponseCode() == HttpURLConnection.HTTP_OK) {
+                            long contentLength = conn.getContentLengthLong();
+                            if (contentLength <= MAX_TILE_BYTES) {
+                                try (InputStream is = conn.getInputStream()) {
+                                    byte[] bytes = readBoundedBytes(is, MAX_TILE_BYTES);
+                                    if (bytes != null && bytes.length > 0) {
+                                        decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                                        if (decoded != null) {
+                                            writeTileToDisk(z, x, y, bytes);
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1426,6 +1576,9 @@ public class OsmMapsProvider implements IMapsProvider {
         @Override
         public void onDestroy() {
             destroyed = true;
+            if (countedActive.compareAndSet(true, false) && activeMapViews.decrementAndGet() <= 0) {
+                tileCache.trimToSize(24);
+            }
             mainHandler.removeCallbacksAndMessages(null);
             Runnable cleanup = () -> {
                 cancelAnimation();
@@ -1442,7 +1595,7 @@ public class OsmMapsProvider implements IMapsProvider {
 
         @Override
         public void onLowMemory() {
-            tileCache.evictAll();
+            trimMemory(activeMapViews.get() <= 0);
         }
 
         @Override
