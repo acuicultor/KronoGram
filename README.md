@@ -20,7 +20,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Plataforma-Android%207.0%2B-00E5FF?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Versi%C3%B3n-1.0.5%20%C2%B7%20TG%2013.2.2-0284C7?style=for-the-badge" alt="Versión 1.0.5 · TG 13.2.2" />
+  <img src="https://img.shields.io/badge/Versi%C3%B3n-1.0.6%20%C2%B7%20TG%2013.2.2-0284C7?style=for-the-badge" alt="Versión 1.0.6 · TG 13.2.2" />
   <a href="https://t.me/KronoGramSupport">
     <img src="https://img.shields.io/badge/Soporte%20Telegram-%40KronoGramSupport-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Grupo de soporte en Telegram" />
   </a>
@@ -95,26 +95,26 @@
 
 ### Cero Telemetría y Mapas Privados
 - **Cero Telemetría en un toque:** Bloquea telemetría interna de Telegram, Firebase Analytics, mensajes/vídeos patrocinados, parámetros de rastreo en enlaces (`utm_*`, `fbclid`, `gclid`, etc.) y permite desactivar Google Push (FCM).
-- **Mapas con OpenStreetMap:** Visualiza y comparte ubicaciones con mosaicos de OpenStreetMap y modo oscuro, sin depender de Google Maps.
+- **Mapas con OpenStreetMap:** Visualiza y comparte ubicaciones con mosaicos de OpenStreetMap, caché local en disco, soporte de proxy SOCKS5 y modo oscuro, sin depender de Google Maps.
 
 ### Apariencia y Temas
 - **Liquid Glass y Frosted Glass:** Efectos de cristal translúcido o refracción configurables por barra (Ajustes, Búsqueda, Barra inferior y Chats) o desactivables para ahorrar batería.
 - **Estudio de Temas y Editor Flotante:** Crea o clona temas `.attheme` con vista previa en vivo, selector HSV/HEX/RGBA, contraste WCAG, deshacer/rehacer y burbuja flotante sobre cualquier pantalla.
 - **Temas Monet y Acento dinámico:** Temas *Monet Light*, *Dark* y *AMOLED* con actualización en vivo en Android 12+, más interruptor de **Acento Monet** aplicable sobre cualquier tema.
-- **Estilos, emojis e iconos:** Cambia entre **Material You**, **iOS** y **Clásico**, elige entre 6 iconos adaptativos, instala packs de **emojis intercambiables** (Apple, Sistema, Noto Color, Twemoji, OpenMoji), ajusta el tamaño de stickers (`50%–100%`), personaliza los botones de la barra del chat y los accesos rápidos, oculta Contactos o Historias, muestra ID/DC en perfiles y disfruta de traducción nativa en **16 idiomas**.
+- **Estilos, emojis e iconos:** Cambia entre **Material You**, **iOS** y **Clásico**, elige entre 6 iconos adaptativos, instala packs de **emojis intercambiables** (Apple, Sistema, Blobmoji, Twemoji, OpenMoji), ajusta el tamaño de stickers (`50%–100%`), personaliza los botones de la barra del chat y los accesos rápidos, oculta Contactos o Historias, muestra ID/DC en perfiles y disfruta de traducción nativa en **16 idiomas**.
 
 ### Chats, Carpetas y Multimedia
 - **Carpetas personalizables:** Iconos propios, 5 estilos de indicador, scroll infinito, carpetas locales *Favoritos* y *No leídos*, «Marcar carpeta como leída», ocultar pestaña «Todos», ordenar no leídos primero y orden persistente frente a sincronizaciones.
 - **Gestos, filtros y productividad:** Personaliza deslizamiento y doble toque, **filtros Regex de contenido** (ocultar o cubrir con spoiler), **reenvío avanzado en un paso** (sin cita o sin pie de foto), detalles extendidos del mensaje con fecha estimada de creación de cuenta, confirmaciones anti-accidentes, anclados ilimitados, «Borrar para todos» por defecto, hora con segundos e «Ir al primer mensaje».
-- **Velocidad, rendimiento, cámara y caché:** Acelerador de **descargas y subidas** sin Premium (*Rápido / Extremo*), selector manual de clase de rendimiento del dispositivo, controles **Camera2** (cámara por defecto para videomensajes, lente gran angular, estabilización OIS/EIS y calidad de subida de fotos), botón rápido de velocidad de vídeo (`0.5x–2x`), nombres originales de archivo, limpiador de caché global o por mensaje/álbum y **actualizador integrado** vía GitHub Releases con verificación SHA-256.
+- **Velocidad, rendimiento, cámara y caché:** Acelerador de **descargas y subidas** sin Premium (*Rápido / Extremo*) con ajuste adaptativo para dispositivos de bajos recursos, selector manual de clase de rendimiento, controles **Camera2** (cámara por defecto para videomensajes, lente gran angular, estabilización OIS/EIS y calidad de subida de fotos), botón rápido de velocidad de vídeo (`0.5x–2x`), nombres originales de archivo, limpiador de caché global o por mensaje/álbum y **actualizador integrado** vía GitHub Releases con verificación SHA-256.
 
 ### Asistente IA, Voz Offline y Traducción
 - **Asistente IA multimodal (con tu propia clave API):** Compatible con **Groq**, **Google Gemini**, **OpenRouter**, **Mistral** o cualquier endpoint OpenAI para resumir chats/no leídos, redactar, explicar, traducir, **analizar imágenes** (describir, OCR + traducción o preguntas libres) y **analizar documentos de texto plano**. Claves cifradas localmente y bloqueo estricto en Chats Secretos y Bóveda Oculta.
 - **Transcripción offline y resumen en un toque:** Convierte notas de voz y videomensajes a texto 100 % offline mediante **Vosk** (8 idiomas) o usa **Transcribir y resumir (IA)** en un solo toque para obtener el resumen inmediato.
-- **Traducción gratuita:** Traduce mensajes y conversaciones completas sin Premium usando **Google**, **Yandex**, **Lingva** o **Telegram**.
+- **Traducción gratuita:** Traduce mensajes y conversaciones completas sin Premium usando **Google**, **Yandex**, **Lingva** o **Telegram**, con caché local en memoria y enrutamiento por proxy SOCKS5.
 
 ### Copias de Seguridad y Notificaciones
-- **Copia de seguridad granular:** Guarda y restaura ajustes, carpetas, temas `.attheme`, notificaciones y (opcionalmente) la Bóveda en la nube de Telegram (`@KronoGramCloudBot`), en *Mensajes Guardados* o en archivos `.kronogram` locales. Nunca exporta sesiones, claves API ni PIN.
+- **Copia de seguridad granular y cifrada:** Guarda y restaura ajustes, carpetas, temas `.attheme`, notificaciones y (opcionalmente) la Bóveda en la nube de Telegram (`@KronoGramCloudBot`), en *Mensajes Guardados* o en archivos `.kronogram` locales con **cifrado opcional AES-256-GCM con contraseña**. Nunca exporta sesiones, claves API ni PIN, y excluye datos sensibles de Android Auto Backup.
 - **Notificaciones fiables y Android Auto:** Servicio anti-cierre para capas OEM agresivas, conexión push MTProto en segundo plano, centro de diagnóstico Push integrado y soporte nativo para **Android Auto**.
 
 ---

@@ -20,7 +20,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Android%207.0%2B-00E5FF?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Version-1.0.5%20%C2%B7%20TG%2013.2.2-0284C7?style=for-the-badge" alt="Version 1.0.5 · TG 13.2.2" />
+  <img src="https://img.shields.io/badge/Version-1.0.6%20%C2%B7%20TG%2013.2.2-0284C7?style=for-the-badge" alt="Version 1.0.6 · TG 13.2.2" />
   <a href="https://t.me/KronoGramSupport">
     <img src="https://img.shields.io/badge/Telegram%20Support-%40KronoGramSupport-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram Support Group" />
   </a>
@@ -95,26 +95,26 @@
 
 ### Zero Telemetry & Private Maps
 - **One-Tap Zero Telemetry:** Blocks internal Telegram telemetry, Firebase Analytics, sponsored messages/videos, URL tracking parameters (`utm_*`, `fbclid`, `gclid`, etc.), and lets you disable Google Push (FCM).
-- **OpenStreetMap Maps:** Browse and share locations using OpenStreetMap tiles with dark mode support, without relying on Google Maps.
+- **OpenStreetMap Maps:** Browse and share locations using OpenStreetMap tiles with local disk tile caching, SOCKS5 proxy support, and dark mode, without relying on Google Maps.
 
 ### Appearance & Themes
 - **Liquid Glass & Frosted Glass:** Translucent blur or real-time glass refraction configurable per bar (Settings, Search, Bottom Bar, and Chats), or turned off to save battery.
 - **Theme Studio & Floating Editor:** Create or clone `.attheme` themes with live preview, HSV/HEX/RGBA picker, WCAG contrast badge, undo/redo, and a floating live bubble over any screen.
 - **Monet Themes & Dynamic Accent:** Live-refreshing *Monet Light*, *Dark*, and *AMOLED* themes on Android 12+, plus a **Dynamic Monet Accent** toggle that works on top of any theme.
-- **UI Styles, Emojis & Icons:** Switch between **Material You**, **iOS**, and **Classic** styles, pick from 6 adaptive app icons, install **interchangeable emoji packs** (Apple, System, Noto Color, Twemoji, OpenMoji), adjust sticker display size (`50%–100%`), customize chat input buttons and quick navigation shortcuts, hide Contacts or Stories, show ID/DC on profiles, and use native localization across **16 languages**.
+- **UI Styles, Emojis & Icons:** Switch between **Material You**, **iOS**, and **Classic** styles, pick from 6 adaptive app icons, install **interchangeable emoji packs** (Apple, System, Blobmoji, Twemoji, OpenMoji), adjust sticker display size (`50%–100%`), customize chat input buttons and quick navigation shortcuts, hide Contacts or Stories, show ID/DC on profiles, and use native localization across **16 languages**.
 
 ### Chats, Folders & Media
 - **Customizable Folders:** Custom icons, 5 indicator styles, infinite swipe scroll, local *Favorites* and *Unread* folders, "Mark folder as read", hide the "All Chats" tab, sort unread chats first, and persistent folder ordering across server syncs.
 - **Gestures, Filters & Productivity:** Customizable message swipe and double-tap actions, **Regex content filters** (hide or wrap in spoiler), **one-step advanced forwarding** (no quote or no captions), extended message details with estimated account creation date, send confirmations, unlimited local pinned chats, "Delete for everyone" checked by default, timestamps with seconds, and "Go to first message".
-- **Speed, Performance, Camera & Cache:** Non-Premium **download and upload speed boost** (*Fast / Extreme*), manual device performance class override, enhanced **Camera2** controls (round-video default camera, wide-angle lens preference, OIS/EIS video stabilization, and photo upload quality presets), quick video speed controls (`0.5x–2x`), keep original filenames, global or per-message/album cache cleaner, and a **built-in GitHub Releases updater** with SHA-256 verification.
+- **Speed, Performance, Camera & Cache:** Non-Premium **download and upload speed boost** (*Fast / Extreme*) with adaptive scaling on low-memory devices, manual device performance class override, enhanced **Camera2** controls (round-video default camera, wide-angle lens preference, OIS/EIS video stabilization, and photo upload quality presets), quick video speed controls (`0.5x–2x`), keep original filenames, global or per-message/album cache cleaner, and a **built-in GitHub Releases updater** with SHA-256 verification.
 
 ### AI Assistant, Offline Voice & Translation
 - **Multimodal AI Assistant (Bring Your Own API Key):** Works with **Groq**, **Google Gemini**, **OpenRouter**, **Mistral**, or any OpenAI-compatible endpoint to summarize chats/unreads, draft, explain, translate, **analyze photos** (describe, OCR + translate, or custom Q&A), and **analyze plain-text documents**. Keys are encrypted on-device, with strict blocking in Secret Chats and the Hidden Vault.
 - **100% Offline Voice Transcription & One-Tap Summary:** Transcribe voice and video messages offline via **Vosk** (8 languages) or use one-tap **Transcribe & summarize (AI)** for an instant summary.
-- **Free Translation:** Translate messages and full chats without Premium using **Google**, **Yandex**, **Lingva**, or **Telegram**.
+- **Free Translation:** Translate messages and full chats without Premium using **Google**, **Yandex**, **Lingva**, or **Telegram**, with local in-memory caching and SOCKS5 proxy routing.
 
 ### Backup & Notifications
-- **Granular Backups:** Back up and restore settings, folders, `.attheme` themes, notifications, and (optionally) the Hidden Vault to Telegram Cloud (`@KronoGramCloudBot`), *Saved Messages*, or local `.kronogram` files. Never exports login sessions, API keys, or PINs.
+- **Granular & Encrypted Backups:** Back up and restore settings, folders, `.attheme` themes, notifications, and (optionally) the Hidden Vault to Telegram Cloud (`@KronoGramCloudBot`), *Saved Messages*, or local `.kronogram` files with **optional AES-256-GCM passphrase encryption**. Never exports login sessions, API keys, or PINs, and excludes sensitive local data from Android Auto Backup.
 - **Reliable Notifications & Android Auto:** OEM anti-kill foreground service, background MTProto push connection, built-in Push Diagnostics Center, and native **Android Auto** support.
 
 ---
