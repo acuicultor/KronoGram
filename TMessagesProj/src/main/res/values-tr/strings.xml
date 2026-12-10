@@ -25,7 +25,7 @@
     <string name="KronoSectionBackupTitle">Yedekleme</string>
     <string name="KronoSectionBackupSubtitle">Telegram Bulut, yerel dosya ve Kayıtlı Mesajlar</string>
     <string name="KronoHeaderSettings">Ayarlar</string>
-    <string name="KronoHeaderGhost">Hayalet Modu (Ghost Mode)</string>
+    <string name="KronoHeaderGhost">Hayalet Modu</string>
     <string name="KronoHeaderHiddenVault">Gizli sohbetler ve klasörler</string>
     <string name="KronoHeaderPrivacyExtra">Gelişmiş gizlilik</string>
     <string name="KronoHeaderTelemetry">Sıfır telemetri ve izleyici</string>
@@ -900,47 +900,47 @@
     <string name="KronoContentFilterInvalidRegex">Geçersiz kural: %1$s</string>
 
     <!-- KronoGram Phase 3 -->
-    <string name="KronoQuickGhostOn">Enable Ghost Mode</string>
-    <string name="KronoQuickGhostOff">Disable Ghost Mode</string>
-    <string name="KronoQuickGhostEnabledToast">Ghost Mode enabled</string>
-    <string name="KronoQuickGhostDisabledToast">Ghost Mode disabled</string>
-    <string name="KronoQuickShortcutsTitle">Quick menu shortcuts</string>
-    <string name="KronoChatBarButtonsTitle">Hide chat input bar buttons</string>
-    <string name="KronoAllVisible">All visible</string>
-    <string name="KronoHiddenCountValue">%1$d hidden</string>
-    <string name="KronoHideChatGiftBtn">Hide Gifts / Stars button</string>
-    <string name="KronoHideChatBotBtn">Hide Bot commands / Mini App button</string>
-    <string name="KronoHideChatEmojiBtn">Hide Emoji / Stickers button</string>
-    <string name="KronoHideChatAttachBtn">Hide Attach button</string>
-    <string name="KronoHideChatVoiceBtn">Hide Voice / Video message button</string>
-    <string name="KronoEmojiPackTitle">Emoji pack</string>
-    <string name="KronoEmojiPackDefault">Default (Apple)</string>
-    <string name="KronoEmojiPackSystem">Android System</string>
+    <string name="KronoQuickGhostOn">Hayalet Modunu etkinleştir</string>
+    <string name="KronoQuickGhostOff">Hayalet Modunu kapat</string>
+    <string name="KronoQuickGhostEnabledToast">Hayalet Modu etkinleştirildi</string>
+    <string name="KronoQuickGhostDisabledToast">Hayalet Modu kapatıldı</string>
+    <string name="KronoQuickShortcutsTitle">Hızlı menü kısayolları</string>
+    <string name="KronoChatBarButtonsTitle">Sohbet çubuğu düğmelerini gizle</string>
+    <string name="KronoAllVisible">Tümü görünür</string>
+    <string name="KronoHiddenCountValue">%1$d gizli</string>
+    <string name="KronoHideChatGiftBtn">Hediyeler / Yıldızlar</string>
+    <string name="KronoHideChatBotBtn">Bot komutları / Mini Uygulamalar</string>
+    <string name="KronoHideChatEmojiBtn">Emoji / Çıkartmalar</string>
+    <string name="KronoHideChatAttachBtn">Ekle</string>
+    <string name="KronoHideChatVoiceBtn">Sesli / Görüntülü mesaj</string>
+    <string name="KronoEmojiPackTitle">Emoji paketi</string>
+    <string name="KronoEmojiPackDefault">Varsayılan (Apple)</string>
+    <string name="KronoEmojiPackSystem">Android Sistemi</string>
     <string name="KronoEmojiPackNoto">Google Noto Color</string>
     <string name="KronoEmojiPackTwemoji">Twemoji</string>
     <string name="KronoEmojiPackOpenMoji">OpenMoji Color</string>
-    <string name="KronoInstalled">Installed</string>
-    <string name="KronoDownloadPack">Download</string>
-    <string name="KronoEmojiPackApplied">Emoji pack applied: %1$s</string>
-    <string name="KronoEmojiDeletePacks">Delete downloaded packs</string>
-    <string name="KronoEmojiPacksDeleted">Downloaded emoji packs deleted</string>
-    <string name="KronoEmojiDownloadInProgress">An emoji pack download is already in progress</string>
-    <string name="KronoEmojiDownloadingPct">Downloading emoji pack (%1$d%%)...</string>
-    <string name="KronoEmojiDownloadFailed">Failed to download emoji pack</string>
-    <string name="KronoStickerSizeTitle">Sticker size</string>
-    <string name="KronoStickerSizeDesc" formatted="false">Adjust the display size of stickers in chats (50% to 100%).</string>
-    <string name="KronoCameraDefaultTitle">Round video default camera</string>
-    <string name="KronoCameraDefaultFront">Front camera</string>
-    <string name="KronoCameraDefaultRear">Rear camera</string>
-    <string name="KronoCameraDefaultRemember">Remember last used</string>
-    <string name="KronoCameraWideAngle">Prefer wide-angle lens (Camera2)</string>
-    <string name="KronoCameraWideAngleDesc">Select the widest focal length available on the active camera side.</string>
-    <string name="KronoCameraStabilization">Video stabilization (OIS/EIS)</string>
-    <string name="KronoCameraStabilizationDesc">Enable optical and electronic stabilization when recording with Camera2.</string>
-    <string name="KronoPhotoQualityTitle">Photo upload quality</string>
-    <string name="KronoPhotoQualityStandard" formatted="false">Standard (1280px · 80%)</string>
-    <string name="KronoPhotoQualityHigh" formatted="false">High (2048px · 88%)</string>
-    <string name="KronoPhotoQualityMax" formatted="false">Maximum (2560px · 95%)</string>
+    <string name="KronoInstalled">Yüklü</string>
+    <string name="KronoDownloadPack">İndir</string>
+    <string name="KronoEmojiPackApplied">Emoji paketi uygulandı: %1$s</string>
+    <string name="KronoEmojiDeletePacks">İndirilen paketleri sil</string>
+    <string name="KronoEmojiPacksDeleted">İndirilen emoji paketleri silindi</string>
+    <string name="KronoEmojiDownloadInProgress">Bir emoji paketi zaten indiriliyor</string>
+    <string name="KronoEmojiDownloadingPct">Emoji paketi indiriliyor (%1$d%%)...</string>
+    <string name="KronoEmojiDownloadFailed">Emoji paketi indirilemedi</string>
+    <string name="KronoStickerSizeTitle">Çıkartma boyutu</string>
+    <string name="KronoStickerSizeDesc" formatted="false">Sohbetlerde çıkartmaların görünüm boyutunu ayarlayın (%50 - %100).</string>
+    <string name="KronoCameraDefaultTitle">Video mesaj varsayılan kamerası</string>
+    <string name="KronoCameraDefaultFront">Ön kamera</string>
+    <string name="KronoCameraDefaultRear">Arka kamera</string>
+    <string name="KronoCameraDefaultRemember">Son kullanılanı hatırla</string>
+    <string name="KronoCameraWideAngle">Geniş açılı lensi tercih et (Camera2)</string>
+    <string name="KronoCameraWideAngleDesc">Aktif kamerada kullanılabilir en geniş odak uzaklığını seçer.</string>
+    <string name="KronoCameraStabilization">Video sabitleme (OIS/EIS)</string>
+    <string name="KronoCameraStabilizationDesc">Camera2 ile kayıt yaparken optik ve elektronik sabitlemeyi açar.</string>
+    <string name="KronoPhotoQualityTitle">Fotoğraf yükleme kalitesi</string>
+    <string name="KronoPhotoQualityStandard" formatted="false">Standart (1280px · 80%)</string>
+    <string name="KronoPhotoQualityHigh" formatted="false">Yüksek (2048px · 88%)</string>
+    <string name="KronoPhotoQualityMax" formatted="false">Maksimum (2560px · 95%)</string>
     <string name="KronoAiTranscribeAndSummarize">Metne dök ve özetle (YZ)</string>
     <string name="KronoAiVoiceTranscribing">Ses yerel olarak metne dökülüyor…</string>
     <string name="KronoAiVoiceEmptyTranscript">Bu sesli mesajda konuşma algılanmadı.</string>

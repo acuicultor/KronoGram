@@ -1275,7 +1275,7 @@
     <string name="KronoSectionBackupTitle">Backup</string>
     <string name="KronoSectionBackupSubtitle">Nuvem do Telegram, arquivo local e Mensagens Salvas</string>
     <string name="KronoHeaderSettings">Configurações</string>
-    <string name="KronoHeaderGhost">Modo Fantasma (Ghost Mode)</string>
+    <string name="KronoHeaderGhost">Modo Fantasma</string>
     <string name="KronoHeaderHiddenVault">Chats e pastas ocultos</string>
     <string name="KronoHeaderPrivacyExtra">Privacidade avançada</string>
     <string name="KronoHeaderTelemetry">Zero telemetria e rastreadores</string>
@@ -2158,11 +2158,11 @@
     <string name="KronoChatBarButtonsTitle">Ocultar botões da barra de chat</string>
     <string name="KronoAllVisible">Todos visíveis</string>
     <string name="KronoHiddenCountValue">%1$d ocultos</string>
-    <string name="KronoHideChatGiftBtn">Hide Gifts / Stars button</string>
-    <string name="KronoHideChatBotBtn">Hide Bot commands / Mini App button</string>
-    <string name="KronoHideChatEmojiBtn">Hide Emoji / Stickers button</string>
-    <string name="KronoHideChatAttachBtn">Hide Attach button</string>
-    <string name="KronoHideChatVoiceBtn">Hide Voice / Video message button</string>
+    <string name="KronoHideChatGiftBtn">Presentes / Estrelas</string>
+    <string name="KronoHideChatBotBtn">Comandos de bot / Mini Apps</string>
+    <string name="KronoHideChatEmojiBtn">Emojis / Figurinhas</string>
+    <string name="KronoHideChatAttachBtn">Anexar</string>
+    <string name="KronoHideChatVoiceBtn">Mensagem de voz / vídeo</string>
     <string name="KronoEmojiPackTitle">Pacote de emojis</string>
     <string name="KronoEmojiPackDefault">Padrão (Apple)</string>
     <string name="KronoEmojiPackSystem">Sistema Android</string>
@@ -2171,26 +2171,26 @@
     <string name="KronoEmojiPackOpenMoji">OpenMoji Color</string>
     <string name="KronoInstalled">Instalado</string>
     <string name="KronoDownloadPack">Baixar</string>
-    <string name="KronoEmojiPackApplied">Emoji pack applied: %1$s</string>
-    <string name="KronoEmojiDeletePacks">Delete downloaded packs</string>
-    <string name="KronoEmojiPacksDeleted">Downloaded emoji packs deleted</string>
-    <string name="KronoEmojiDownloadInProgress">An emoji pack download is already in progress</string>
-    <string name="KronoEmojiDownloadingPct">Downloading emoji pack (%1$d%%)...</string>
-    <string name="KronoEmojiDownloadFailed">Failed to download emoji pack</string>
+    <string name="KronoEmojiPackApplied">Pacote de emojis aplicado: %1$s</string>
+    <string name="KronoEmojiDeletePacks">Excluir pacotes baixados</string>
+    <string name="KronoEmojiPacksDeleted">Pacotes de emojis baixados excluídos</string>
+    <string name="KronoEmojiDownloadInProgress">Já há um download de pacote de emojis em andamento</string>
+    <string name="KronoEmojiDownloadingPct">Baixando pacote de emojis (%1$d%%)...</string>
+    <string name="KronoEmojiDownloadFailed">Falha ao baixar pacote de emojis</string>
     <string name="KronoStickerSizeTitle">Tamanho das figurinhas</string>
-    <string name="KronoStickerSizeDesc" formatted="false">Adjust the display size of stickers in chats (50% to 100%).</string>
+    <string name="KronoStickerSizeDesc" formatted="false">Ajusta o tamanho de exibição das figurinhas nos chats (50% a 100%).</string>
     <string name="KronoCameraDefaultTitle">Câmera padrão em mensagens de vídeo</string>
     <string name="KronoCameraDefaultFront">Câmera frontal</string>
     <string name="KronoCameraDefaultRear">Câmera traseira</string>
     <string name="KronoCameraDefaultRemember">Lembrar última usada</string>
     <string name="KronoCameraWideAngle">Preferir lente grande-angular (Camera2)</string>
-    <string name="KronoCameraWideAngleDesc">Select the widest focal length available on the active camera side.</string>
+    <string name="KronoCameraWideAngleDesc">Seleciona a distância focal mais ampla disponível na câmera ativa.</string>
     <string name="KronoCameraStabilization">Estabilização de vídeo (OIS/EIS)</string>
-    <string name="KronoCameraStabilizationDesc">Enable optical and electronic stabilization when recording with Camera2.</string>
+    <string name="KronoCameraStabilizationDesc">Ativa a estabilização óptica e eletrônica ao gravar com Camera2.</string>
     <string name="KronoPhotoQualityTitle">Qualidade de envio de fotos</string>
-    <string name="KronoPhotoQualityStandard" formatted="false">Standard (1280px · 80%)</string>
-    <string name="KronoPhotoQualityHigh" formatted="false">High (2048px · 88%)</string>
-    <string name="KronoPhotoQualityMax" formatted="false">Maximum (2560px · 95%)</string>
+    <string name="KronoPhotoQualityStandard" formatted="false">Padrão (1280px · 80%)</string>
+    <string name="KronoPhotoQualityHigh" formatted="false">Alta (2048px · 88%)</string>
+    <string name="KronoPhotoQualityMax" formatted="false">Máxima (2560px · 95%)</string>
     <string name="KronoAiTranscribeAndSummarize">Transcrever e resumir (IA)</string>
     <string name="KronoAiVoiceTranscribing">Transcrevendo áudio localmente…</string>
     <string name="KronoAiVoiceEmptyTranscript">Nenhuma fala foi detectada nesta mensagem de áudio.</string>

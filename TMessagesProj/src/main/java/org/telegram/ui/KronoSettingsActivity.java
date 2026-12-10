@@ -4131,7 +4131,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 KronoConfig.quickShortcutSettings
         };
         final String[] names = new String[] {
-                LocaleController.getString(R.string.KronoGhostMaster),
+                LocaleController.getString(R.string.KronoHeaderGhost),
                 LocaleController.getString(R.string.KronoVaultTitle),
                 LocaleController.getString(R.string.DownloadsTabs),
                 LocaleController.getString(R.string.ProxySettings),
@@ -4143,12 +4143,15 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             final int idx = i;
             org.telegram.ui.Cells.CheckBoxCell cell = new org.telegram.ui.Cells.CheckBoxCell(getParentActivity(), 1);
             cell.setBackgroundDrawable(Theme.getSelectorDrawable(false));
+            cell.setMultiline(true);
+            cell.setMinimumHeight(AndroidUtilities.dp(48));
+            cell.setPadding(cell.getPaddingLeft(), AndroidUtilities.dp(8), cell.getPaddingRight(), AndroidUtilities.dp(8));
             cell.setText(names[i], "", states[i], i < names.length - 1);
             cell.setOnClickListener(v -> {
                 states[idx] = !states[idx];
                 cell.setChecked(states[idx], true);
             });
-            container.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+            container.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         }
 
         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
@@ -4188,12 +4191,15 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             final int idx = i;
             org.telegram.ui.Cells.CheckBoxCell cell = new org.telegram.ui.Cells.CheckBoxCell(getParentActivity(), 1);
             cell.setBackgroundDrawable(Theme.getSelectorDrawable(false));
+            cell.setMultiline(true);
+            cell.setMinimumHeight(AndroidUtilities.dp(48));
+            cell.setPadding(cell.getPaddingLeft(), AndroidUtilities.dp(8), cell.getPaddingRight(), AndroidUtilities.dp(8));
             cell.setText(names[i], "", states[i], i < names.length - 1);
             cell.setOnClickListener(v -> {
                 states[idx] = !states[idx];
                 cell.setChecked(states[idx], true);
             });
-            container.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+            container.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         }
 
         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());

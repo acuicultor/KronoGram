@@ -1269,7 +1269,7 @@
     <string name="KronoSectionBackupTitle">النسخ الاحتياطي</string>
     <string name="KronoSectionBackupSubtitle">سحابة تيليجرام، ملف محلي والرسائل المحفوظة</string>
     <string name="KronoHeaderSettings">الإعدادات</string>
-    <string name="KronoHeaderGhost">وضع الشبح (Ghost Mode)</string>
+    <string name="KronoHeaderGhost">وضع الشبح</string>
     <string name="KronoHeaderHiddenVault">المحادثات والمجلدات المخفية</string>
     <string name="KronoHeaderPrivacyExtra">خصوصية متقدمة</string>
     <string name="KronoHeaderTelemetry">صفر تتبع وقياسات</string>
@@ -2144,47 +2144,47 @@
     <string name="KronoContentFilterInvalidRegex">قاعدة غير صالحة: %1$s</string>
 
     <!-- KronoGram Phase 3 -->
-    <string name="KronoQuickGhostOn">Enable Ghost Mode</string>
-    <string name="KronoQuickGhostOff">Disable Ghost Mode</string>
-    <string name="KronoQuickGhostEnabledToast">Ghost Mode enabled</string>
-    <string name="KronoQuickGhostDisabledToast">Ghost Mode disabled</string>
-    <string name="KronoQuickShortcutsTitle">Quick menu shortcuts</string>
-    <string name="KronoChatBarButtonsTitle">Hide chat input bar buttons</string>
-    <string name="KronoAllVisible">All visible</string>
-    <string name="KronoHiddenCountValue">%1$d hidden</string>
-    <string name="KronoHideChatGiftBtn">Hide Gifts / Stars button</string>
-    <string name="KronoHideChatBotBtn">Hide Bot commands / Mini App button</string>
-    <string name="KronoHideChatEmojiBtn">Hide Emoji / Stickers button</string>
-    <string name="KronoHideChatAttachBtn">Hide Attach button</string>
-    <string name="KronoHideChatVoiceBtn">Hide Voice / Video message button</string>
-    <string name="KronoEmojiPackTitle">Emoji pack</string>
-    <string name="KronoEmojiPackDefault">Default (Apple)</string>
-    <string name="KronoEmojiPackSystem">Android System</string>
+    <string name="KronoQuickGhostOn">تفعيل وضع الشبح</string>
+    <string name="KronoQuickGhostOff">إيقاف وضع الشبح</string>
+    <string name="KronoQuickGhostEnabledToast">تم تفعيل وضع الشبح</string>
+    <string name="KronoQuickGhostDisabledToast">تم إيقاف وضع الشبح</string>
+    <string name="KronoQuickShortcutsTitle">اختصارات القائمة السريعة</string>
+    <string name="KronoChatBarButtonsTitle">إخفاء أزرار شريط المحادثة</string>
+    <string name="KronoAllVisible">الكل ظاهر</string>
+    <string name="KronoHiddenCountValue">%1$d مخفية</string>
+    <string name="KronoHideChatGiftBtn">الهدايا / النجوم</string>
+    <string name="KronoHideChatBotBtn">أوامر البوت / التطبيقات المصغرة</string>
+    <string name="KronoHideChatEmojiBtn">الرموز التعبيرية / الملصقات</string>
+    <string name="KronoHideChatAttachBtn">إرفاق ملف</string>
+    <string name="KronoHideChatVoiceBtn">رسالة صوتية / فيديو</string>
+    <string name="KronoEmojiPackTitle">حزمة الرموز التعبيرية</string>
+    <string name="KronoEmojiPackDefault">الافتراضي (Apple)</string>
+    <string name="KronoEmojiPackSystem">نظام Android</string>
     <string name="KronoEmojiPackNoto">Google Noto Color</string>
     <string name="KronoEmojiPackTwemoji">Twemoji</string>
     <string name="KronoEmojiPackOpenMoji">OpenMoji Color</string>
-    <string name="KronoInstalled">Installed</string>
-    <string name="KronoDownloadPack">Download</string>
-    <string name="KronoEmojiPackApplied">Emoji pack applied: %1$s</string>
-    <string name="KronoEmojiDeletePacks">Delete downloaded packs</string>
-    <string name="KronoEmojiPacksDeleted">Downloaded emoji packs deleted</string>
-    <string name="KronoEmojiDownloadInProgress">An emoji pack download is already in progress</string>
-    <string name="KronoEmojiDownloadingPct">Downloading emoji pack (%1$d%%)...</string>
-    <string name="KronoEmojiDownloadFailed">Failed to download emoji pack</string>
-    <string name="KronoStickerSizeTitle">Sticker size</string>
-    <string name="KronoStickerSizeDesc" formatted="false">Adjust the display size of stickers in chats (50% to 100%).</string>
-    <string name="KronoCameraDefaultTitle">Round video default camera</string>
-    <string name="KronoCameraDefaultFront">Front camera</string>
-    <string name="KronoCameraDefaultRear">Rear camera</string>
-    <string name="KronoCameraDefaultRemember">Remember last used</string>
-    <string name="KronoCameraWideAngle">Prefer wide-angle lens (Camera2)</string>
-    <string name="KronoCameraWideAngleDesc">Select the widest focal length available on the active camera side.</string>
-    <string name="KronoCameraStabilization">Video stabilization (OIS/EIS)</string>
-    <string name="KronoCameraStabilizationDesc">Enable optical and electronic stabilization when recording with Camera2.</string>
-    <string name="KronoPhotoQualityTitle">Photo upload quality</string>
-    <string name="KronoPhotoQualityStandard" formatted="false">Standard (1280px · 80%)</string>
-    <string name="KronoPhotoQualityHigh" formatted="false">High (2048px · 88%)</string>
-    <string name="KronoPhotoQualityMax" formatted="false">Maximum (2560px · 95%)</string>
+    <string name="KronoInstalled">مثبّتة</string>
+    <string name="KronoDownloadPack">تنزيل</string>
+    <string name="KronoEmojiPackApplied">تم تطبيق حزمة الرموز: %1$s</string>
+    <string name="KronoEmojiDeletePacks">حذف الحزم المنزّلة</string>
+    <string name="KronoEmojiPacksDeleted">تم حذف حزم الرموز المنزّلة</string>
+    <string name="KronoEmojiDownloadInProgress">يوجد تنزيل لحزمة رموز قيد التقدم بالفعل</string>
+    <string name="KronoEmojiDownloadingPct">جارٍ تنزيل حزمة الرموز (%1$d%%)...</string>
+    <string name="KronoEmojiDownloadFailed">فشل تنزيل حزمة الرموز التعبيرية</string>
+    <string name="KronoStickerSizeTitle">حجم الملصقات</string>
+    <string name="KronoStickerSizeDesc" formatted="false">اضبط حجم عرض الملصقات في المحادثات (من 50% إلى 100%).</string>
+    <string name="KronoCameraDefaultTitle">الكاميرا الافتراضية لفيديوهات الدائرة</string>
+    <string name="KronoCameraDefaultFront">الكاميرا الأمامية</string>
+    <string name="KronoCameraDefaultRear">الكاميرا الخلفية</string>
+    <string name="KronoCameraDefaultRemember">تذكّر آخر كاميرا</string>
+    <string name="KronoCameraWideAngle">تفضيل العدسة الواسعة (Camera2)</string>
+    <string name="KronoCameraWideAngleDesc">اختيار أوسع بُعد بؤري متاح في الكاميرا النشطة.</string>
+    <string name="KronoCameraStabilization">تثبيت الفيديو (OIS/EIS)</string>
+    <string name="KronoCameraStabilizationDesc">تفعيل التثبيت البصري والإلكتروني عند التسجيل بـ Camera2.</string>
+    <string name="KronoPhotoQualityTitle">جودة ضغط الصور</string>
+    <string name="KronoPhotoQualityStandard" formatted="false">قياسية (1280px · 80%)</string>
+    <string name="KronoPhotoQualityHigh" formatted="false">عالية (2048px · 88%)</string>
+    <string name="KronoPhotoQualityMax" formatted="false">قصوى (2560px · 95%)</string>
     <string name="KronoAiTranscribeAndSummarize">تفريغ وتلخيص (AI)</string>
     <string name="KronoAiVoiceTranscribing">جارٍ تفريغ الصوت محلياً…</string>
     <string name="KronoAiVoiceEmptyTranscript">لم يتم اكتشاف أي كلام في هذه الرسالة الصوتية.</string>

@@ -1346,7 +1346,7 @@
     <string name="KronoSectionBackupTitle">Copia de seguridad</string>
     <string name="KronoSectionBackupSubtitle">Nube de Telegram, archivo local y Mensajes Guardados</string>
     <string name="KronoHeaderSettings">Ajustes</string>
-    <string name="KronoHeaderGhost">Modo Fantasma (Ghost Mode)</string>
+    <string name="KronoHeaderGhost">Modo Fantasma</string>
     <string name="KronoHeaderHiddenVault">Chats y carpetas ocultos</string>
     <string name="KronoHeaderPrivacyExtra">Privacidad avanzada</string>
     <string name="KronoHeaderTelemetry">Cero telemetría y rastreadores</string>
@@ -2229,11 +2229,11 @@
     <string name="KronoChatBarButtonsTitle">Ocultar botones de la barra de chat</string>
     <string name="KronoAllVisible">Todos visibles</string>
     <string name="KronoHiddenCountValue">%1$d ocultos</string>
-    <string name="KronoHideChatGiftBtn">Ocultar botón de Regalos / Estrellas</string>
-    <string name="KronoHideChatBotBtn">Ocultar botón de comandos de bot / Mini App</string>
-    <string name="KronoHideChatEmojiBtn">Ocultar botón de Emojis / Stickers</string>
-    <string name="KronoHideChatAttachBtn">Ocultar botón de Adjuntar</string>
-    <string name="KronoHideChatVoiceBtn">Ocultar botón de nota de voz / vídeo</string>
+    <string name="KronoHideChatGiftBtn">Regalos / Estrellas</string>
+    <string name="KronoHideChatBotBtn">Comandos de bot / Mini Apps</string>
+    <string name="KronoHideChatEmojiBtn">Emojis / Stickers</string>
+    <string name="KronoHideChatAttachBtn">Adjuntar</string>
+    <string name="KronoHideChatVoiceBtn">Nota de voz / Videomensaje</string>
     <string name="KronoEmojiPackTitle">Pack de emojis</string>
     <string name="KronoEmojiPackDefault">Predeterminado (Apple)</string>
     <string name="KronoEmojiPackSystem">Sistema Android</string>

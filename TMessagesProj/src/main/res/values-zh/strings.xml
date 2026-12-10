@@ -25,7 +25,7 @@
     <string name="KronoSectionBackupTitle">备份与恢复</string>
     <string name="KronoSectionBackupSubtitle">Telegram 云端、本地文件与收藏夹</string>
     <string name="KronoHeaderSettings">设置</string>
-    <string name="KronoHeaderGhost">幽灵模式（Ghost Mode）</string>
+    <string name="KronoHeaderGhost">幽灵模式</string>
     <string name="KronoHeaderHiddenVault">隐藏聊天与文件夹</string>
     <string name="KronoHeaderPrivacyExtra">高级隐私</string>
     <string name="KronoHeaderTelemetry">零遥测与追踪拦截</string>
@@ -900,47 +900,47 @@
     <string name="KronoContentFilterInvalidRegex">规则无效：%1$s</string>
 
     <!-- KronoGram Phase 3 -->
-    <string name="KronoQuickGhostOn">Enable Ghost Mode</string>
-    <string name="KronoQuickGhostOff">Disable Ghost Mode</string>
-    <string name="KronoQuickGhostEnabledToast">Ghost Mode enabled</string>
-    <string name="KronoQuickGhostDisabledToast">Ghost Mode disabled</string>
-    <string name="KronoQuickShortcutsTitle">Quick menu shortcuts</string>
-    <string name="KronoChatBarButtonsTitle">Hide chat input bar buttons</string>
-    <string name="KronoAllVisible">All visible</string>
-    <string name="KronoHiddenCountValue">%1$d hidden</string>
-    <string name="KronoHideChatGiftBtn">Hide Gifts / Stars button</string>
-    <string name="KronoHideChatBotBtn">Hide Bot commands / Mini App button</string>
-    <string name="KronoHideChatEmojiBtn">Hide Emoji / Stickers button</string>
-    <string name="KronoHideChatAttachBtn">Hide Attach button</string>
-    <string name="KronoHideChatVoiceBtn">Hide Voice / Video message button</string>
-    <string name="KronoEmojiPackTitle">Emoji pack</string>
-    <string name="KronoEmojiPackDefault">Default (Apple)</string>
-    <string name="KronoEmojiPackSystem">Android System</string>
+    <string name="KronoQuickGhostOn">开启幽灵模式</string>
+    <string name="KronoQuickGhostOff">关闭幽灵模式</string>
+    <string name="KronoQuickGhostEnabledToast">已开启幽灵模式</string>
+    <string name="KronoQuickGhostDisabledToast">已关闭幽灵模式</string>
+    <string name="KronoQuickShortcutsTitle">快捷菜单选项</string>
+    <string name="KronoChatBarButtonsTitle">隐藏聊天输入栏按钮</string>
+    <string name="KronoAllVisible">全部显示</string>
+    <string name="KronoHiddenCountValue">已隐藏 %1$d 项</string>
+    <string name="KronoHideChatGiftBtn">礼物 / 星星</string>
+    <string name="KronoHideChatBotBtn">机器人命令 / 小程序</string>
+    <string name="KronoHideChatEmojiBtn">表情 / 贴纸</string>
+    <string name="KronoHideChatAttachBtn">附件</string>
+    <string name="KronoHideChatVoiceBtn">语音 / 视频消息</string>
+    <string name="KronoEmojiPackTitle">表情包</string>
+    <string name="KronoEmojiPackDefault">默认 (Apple)</string>
+    <string name="KronoEmojiPackSystem">Android 系统</string>
     <string name="KronoEmojiPackNoto">Google Noto Color</string>
     <string name="KronoEmojiPackTwemoji">Twemoji</string>
     <string name="KronoEmojiPackOpenMoji">OpenMoji Color</string>
-    <string name="KronoInstalled">Installed</string>
-    <string name="KronoDownloadPack">Download</string>
-    <string name="KronoEmojiPackApplied">Emoji pack applied: %1$s</string>
-    <string name="KronoEmojiDeletePacks">Delete downloaded packs</string>
-    <string name="KronoEmojiPacksDeleted">Downloaded emoji packs deleted</string>
-    <string name="KronoEmojiDownloadInProgress">An emoji pack download is already in progress</string>
-    <string name="KronoEmojiDownloadingPct">Downloading emoji pack (%1$d%%)...</string>
-    <string name="KronoEmojiDownloadFailed">Failed to download emoji pack</string>
-    <string name="KronoStickerSizeTitle">Sticker size</string>
-    <string name="KronoStickerSizeDesc" formatted="false">Adjust the display size of stickers in chats (50% to 100%).</string>
-    <string name="KronoCameraDefaultTitle">Round video default camera</string>
-    <string name="KronoCameraDefaultFront">Front camera</string>
-    <string name="KronoCameraDefaultRear">Rear camera</string>
-    <string name="KronoCameraDefaultRemember">Remember last used</string>
-    <string name="KronoCameraWideAngle">Prefer wide-angle lens (Camera2)</string>
-    <string name="KronoCameraWideAngleDesc">Select the widest focal length available on the active camera side.</string>
-    <string name="KronoCameraStabilization">Video stabilization (OIS/EIS)</string>
-    <string name="KronoCameraStabilizationDesc">Enable optical and electronic stabilization when recording with Camera2.</string>
-    <string name="KronoPhotoQualityTitle">Photo upload quality</string>
-    <string name="KronoPhotoQualityStandard" formatted="false">Standard (1280px · 80%)</string>
-    <string name="KronoPhotoQualityHigh" formatted="false">High (2048px · 88%)</string>
-    <string name="KronoPhotoQualityMax" formatted="false">Maximum (2560px · 95%)</string>
+    <string name="KronoInstalled">已安装</string>
+    <string name="KronoDownloadPack">下载</string>
+    <string name="KronoEmojiPackApplied">已应用表情包：%1$s</string>
+    <string name="KronoEmojiDeletePacks">删除已下载的表情包</string>
+    <string name="KronoEmojiPacksDeleted">已删除下载的表情包</string>
+    <string name="KronoEmojiDownloadInProgress">已有表情包正在下载中</string>
+    <string name="KronoEmojiDownloadingPct">正在下载表情包 (%1$d%%)...</string>
+    <string name="KronoEmojiDownloadFailed">表情包下载失败</string>
+    <string name="KronoStickerSizeTitle">贴纸大小</string>
+    <string name="KronoStickerSizeDesc" formatted="false">调整聊天中贴纸的显示大小（50% 至 100%）。</string>
+    <string name="KronoCameraDefaultTitle">圆形视频默认相机</string>
+    <string name="KronoCameraDefaultFront">前置相机</string>
+    <string name="KronoCameraDefaultRear">后置相机</string>
+    <string name="KronoCameraDefaultRemember">记住上次使用</string>
+    <string name="KronoCameraWideAngle">优先使用广角镜头 (Camera2)</string>
+    <string name="KronoCameraWideAngleDesc">自动选择当前相机可用的最广焦距。</string>
+    <string name="KronoCameraStabilization">视频防抖 (OIS/EIS)</string>
+    <string name="KronoCameraStabilizationDesc">使用 Camera2 录制时启用光学和电子防抖。</string>
+    <string name="KronoPhotoQualityTitle">照片上传画质</string>
+    <string name="KronoPhotoQualityStandard" formatted="false">标准 (1280px · 80%)</string>
+    <string name="KronoPhotoQualityHigh" formatted="false">高画质 (2048px · 88%)</string>
+    <string name="KronoPhotoQualityMax" formatted="false">最高画质 (2560px · 95%)</string>
     <string name="KronoAiTranscribeAndSummarize">转写并总结 (AI)</string>
     <string name="KronoAiVoiceTranscribing">正在本地转写音频…</string>
     <string name="KronoAiVoiceEmptyTranscript">未在此语音消息中检测到语音内容。</string>

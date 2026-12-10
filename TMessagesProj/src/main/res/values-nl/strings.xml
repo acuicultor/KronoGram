@@ -1110,7 +1110,7 @@
     <string name="KronoSectionBackupTitle">Back-up</string>
     <string name="KronoSectionBackupSubtitle">Telegram-cloud, lokaal bestand &amp; Opgeslagen berichten</string>
     <string name="KronoHeaderSettings">Instellingen</string>
-    <string name="KronoHeaderGhost">Spookmodus (Ghost Mode)</string>
+    <string name="KronoHeaderGhost">Spookmodus</string>
     <string name="KronoHeaderHiddenVault">Verborgen chats en mappen</string>
     <string name="KronoHeaderPrivacyExtra">Geavanceerde privacy</string>
     <string name="KronoHeaderTelemetry">Geen telemetrie en trackers</string>
@@ -1985,47 +1985,47 @@
     <string name="KronoContentFilterInvalidRegex">Ongeldige regel: %1$s</string>
 
     <!-- KronoGram Phase 3 -->
-    <string name="KronoQuickGhostOn">Enable Ghost Mode</string>
-    <string name="KronoQuickGhostOff">Disable Ghost Mode</string>
-    <string name="KronoQuickGhostEnabledToast">Ghost Mode enabled</string>
-    <string name="KronoQuickGhostDisabledToast">Ghost Mode disabled</string>
-    <string name="KronoQuickShortcutsTitle">Quick menu shortcuts</string>
-    <string name="KronoChatBarButtonsTitle">Hide chat input bar buttons</string>
-    <string name="KronoAllVisible">All visible</string>
-    <string name="KronoHiddenCountValue">%1$d hidden</string>
-    <string name="KronoHideChatGiftBtn">Hide Gifts / Stars button</string>
-    <string name="KronoHideChatBotBtn">Hide Bot commands / Mini App button</string>
-    <string name="KronoHideChatEmojiBtn">Hide Emoji / Stickers button</string>
-    <string name="KronoHideChatAttachBtn">Hide Attach button</string>
-    <string name="KronoHideChatVoiceBtn">Hide Voice / Video message button</string>
-    <string name="KronoEmojiPackTitle">Emoji pack</string>
-    <string name="KronoEmojiPackDefault">Default (Apple)</string>
-    <string name="KronoEmojiPackSystem">Android System</string>
+    <string name="KronoQuickGhostOn">Spookmodus inschakelen</string>
+    <string name="KronoQuickGhostOff">Spookmodus uitschakelen</string>
+    <string name="KronoQuickGhostEnabledToast">Spookmodus ingeschakeld</string>
+    <string name="KronoQuickGhostDisabledToast">Spookmodus uitgeschakeld</string>
+    <string name="KronoQuickShortcutsTitle">Snelkoppelingen in menu</string>
+    <string name="KronoChatBarButtonsTitle">Knoppen in chatbalk verbergen</string>
+    <string name="KronoAllVisible">Alles zichtbaar</string>
+    <string name="KronoHiddenCountValue">%1$d verborgen</string>
+    <string name="KronoHideChatGiftBtn">Cadeaus / Sterren</string>
+    <string name="KronoHideChatBotBtn">Bot-opdrachten / Mini-apps</string>
+    <string name="KronoHideChatEmojiBtn">Emoji\'s / Stickers</string>
+    <string name="KronoHideChatAttachBtn">Bijvoegen</string>
+    <string name="KronoHideChatVoiceBtn">Spraak- / Videobericht</string>
+    <string name="KronoEmojiPackTitle">Emoji-pakket</string>
+    <string name="KronoEmojiPackDefault">Standaard (Apple)</string>
+    <string name="KronoEmojiPackSystem">Android-systeem</string>
     <string name="KronoEmojiPackNoto">Google Noto Color</string>
     <string name="KronoEmojiPackTwemoji">Twemoji</string>
     <string name="KronoEmojiPackOpenMoji">OpenMoji Color</string>
-    <string name="KronoInstalled">Installed</string>
-    <string name="KronoDownloadPack">Download</string>
-    <string name="KronoEmojiPackApplied">Emoji pack applied: %1$s</string>
-    <string name="KronoEmojiDeletePacks">Delete downloaded packs</string>
-    <string name="KronoEmojiPacksDeleted">Downloaded emoji packs deleted</string>
-    <string name="KronoEmojiDownloadInProgress">An emoji pack download is already in progress</string>
-    <string name="KronoEmojiDownloadingPct">Downloading emoji pack (%1$d%%)...</string>
-    <string name="KronoEmojiDownloadFailed">Failed to download emoji pack</string>
-    <string name="KronoStickerSizeTitle">Sticker size</string>
-    <string name="KronoStickerSizeDesc" formatted="false">Adjust the display size of stickers in chats (50% to 100%).</string>
-    <string name="KronoCameraDefaultTitle">Round video default camera</string>
-    <string name="KronoCameraDefaultFront">Front camera</string>
-    <string name="KronoCameraDefaultRear">Rear camera</string>
-    <string name="KronoCameraDefaultRemember">Remember last used</string>
-    <string name="KronoCameraWideAngle">Prefer wide-angle lens (Camera2)</string>
-    <string name="KronoCameraWideAngleDesc">Select the widest focal length available on the active camera side.</string>
-    <string name="KronoCameraStabilization">Video stabilization (OIS/EIS)</string>
-    <string name="KronoCameraStabilizationDesc">Enable optical and electronic stabilization when recording with Camera2.</string>
-    <string name="KronoPhotoQualityTitle">Photo upload quality</string>
-    <string name="KronoPhotoQualityStandard" formatted="false">Standard (1280px · 80%)</string>
-    <string name="KronoPhotoQualityHigh" formatted="false">High (2048px · 88%)</string>
-    <string name="KronoPhotoQualityMax" formatted="false">Maximum (2560px · 95%)</string>
+    <string name="KronoInstalled">Geïnstalleerd</string>
+    <string name="KronoDownloadPack">Downloaden</string>
+    <string name="KronoEmojiPackApplied">Emoji-pakket toegepast: %1$s</string>
+    <string name="KronoEmojiDeletePacks">Gedownloade pakketten verwijderen</string>
+    <string name="KronoEmojiPacksDeleted">Gedownloade emoji-pakketten verwijderd</string>
+    <string name="KronoEmojiDownloadInProgress">Er wordt al een emoji-pakket gedownload</string>
+    <string name="KronoEmojiDownloadingPct">Emoji-pakket downloaden (%1$d%%)...</string>
+    <string name="KronoEmojiDownloadFailed">Kan emoji-pakket niet downloaden</string>
+    <string name="KronoStickerSizeTitle">Stickergrootte</string>
+    <string name="KronoStickerSizeDesc" formatted="false">Pas de weergavegrootte van stickers in chats aan (50% tot 100%).</string>
+    <string name="KronoCameraDefaultTitle">Standaardcamera voor videoberichten</string>
+    <string name="KronoCameraDefaultFront">Camera voorzijde</string>
+    <string name="KronoCameraDefaultRear">Camera achterzijde</string>
+    <string name="KronoCameraDefaultRemember">Laatst gebruikte onthouden</string>
+    <string name="KronoCameraWideAngle">Groothoeklens verkiezen (Camera2)</string>
+    <string name="KronoCameraWideAngleDesc">Selecteer de breedste brandpuntsafstand op de actieve camera.</string>
+    <string name="KronoCameraStabilization">Videostabilisatie (OIS/EIS)</string>
+    <string name="KronoCameraStabilizationDesc">Schakel optische en elektronische stabilisatie in bij opnemen met Camera2.</string>
+    <string name="KronoPhotoQualityTitle">Uploadkwaliteit van foto\'s</string>
+    <string name="KronoPhotoQualityStandard" formatted="false">Standaard (1280px · 80%)</string>
+    <string name="KronoPhotoQualityHigh" formatted="false">Hoog (2048px · 88%)</string>
+    <string name="KronoPhotoQualityMax" formatted="false">Maximaal (2560px · 95%)</string>
     <string name="KronoAiTranscribeAndSummarize">Transcriberen &amp; samenvatten (AI)</string>
     <string name="KronoAiVoiceTranscribing">Audio lokaal transcriberen…</string>
     <string name="KronoAiVoiceEmptyTranscript">Er is geen spraak gedetecteerd in dit spraakbericht.</string>

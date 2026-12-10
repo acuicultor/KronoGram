@@ -302,7 +302,7 @@
     <string name="KronoSectionBackupTitle">Резервне копіювання</string>
     <string name="KronoSectionBackupSubtitle">Хмара Telegram, локальний файл та Збережені</string>
     <string name="KronoHeaderSettings">Налаштування</string>
-    <string name="KronoHeaderGhost">Режим привида (Ghost Mode)</string>
+    <string name="KronoHeaderGhost">Режим привида</string>
     <string name="KronoHeaderHiddenVault">Приховані чати й папки</string>
     <string name="KronoHeaderPrivacyExtra">Розширена приватність</string>
     <string name="KronoHeaderTelemetry">Нуль телеметрії та трекерів</string>
@@ -1177,47 +1177,47 @@
     <string name="KronoContentFilterInvalidRegex">Помилка в правилі: %1$s</string>
 
     <!-- KronoGram Phase 3 -->
-    <string name="KronoQuickGhostOn">Enable Ghost Mode</string>
-    <string name="KronoQuickGhostOff">Disable Ghost Mode</string>
-    <string name="KronoQuickGhostEnabledToast">Ghost Mode enabled</string>
-    <string name="KronoQuickGhostDisabledToast">Ghost Mode disabled</string>
-    <string name="KronoQuickShortcutsTitle">Quick menu shortcuts</string>
-    <string name="KronoChatBarButtonsTitle">Hide chat input bar buttons</string>
-    <string name="KronoAllVisible">All visible</string>
-    <string name="KronoHiddenCountValue">%1$d hidden</string>
-    <string name="KronoHideChatGiftBtn">Hide Gifts / Stars button</string>
-    <string name="KronoHideChatBotBtn">Hide Bot commands / Mini App button</string>
-    <string name="KronoHideChatEmojiBtn">Hide Emoji / Stickers button</string>
-    <string name="KronoHideChatAttachBtn">Hide Attach button</string>
-    <string name="KronoHideChatVoiceBtn">Hide Voice / Video message button</string>
-    <string name="KronoEmojiPackTitle">Emoji pack</string>
-    <string name="KronoEmojiPackDefault">Default (Apple)</string>
-    <string name="KronoEmojiPackSystem">Android System</string>
+    <string name="KronoQuickGhostOn">Увімкнути Режим привида</string>
+    <string name="KronoQuickGhostOff">Вимкнути Режим привида</string>
+    <string name="KronoQuickGhostEnabledToast">Режим привида увімкнено</string>
+    <string name="KronoQuickGhostDisabledToast">Режим привида вимкнено</string>
+    <string name="KronoQuickShortcutsTitle">Швидкі ярлики меню</string>
+    <string name="KronoChatBarButtonsTitle">Приховати кнопки панелі чату</string>
+    <string name="KronoAllVisible">Усі видимі</string>
+    <string name="KronoHiddenCountValue">%1$d приховано</string>
+    <string name="KronoHideChatGiftBtn">Подарунки / Зірки</string>
+    <string name="KronoHideChatBotBtn">Команди ботів / Мінізастосунки</string>
+    <string name="KronoHideChatEmojiBtn">Емодзі / Стікери</string>
+    <string name="KronoHideChatAttachBtn">Прикріпити</string>
+    <string name="KronoHideChatVoiceBtn">Голосове / Відеоповідомлення</string>
+    <string name="KronoEmojiPackTitle">Набір емодзі</string>
+    <string name="KronoEmojiPackDefault">Типовий (Apple)</string>
+    <string name="KronoEmojiPackSystem">Система Android</string>
     <string name="KronoEmojiPackNoto">Google Noto Color</string>
     <string name="KronoEmojiPackTwemoji">Twemoji</string>
     <string name="KronoEmojiPackOpenMoji">OpenMoji Color</string>
-    <string name="KronoInstalled">Installed</string>
-    <string name="KronoDownloadPack">Download</string>
-    <string name="KronoEmojiPackApplied">Emoji pack applied: %1$s</string>
-    <string name="KronoEmojiDeletePacks">Delete downloaded packs</string>
-    <string name="KronoEmojiPacksDeleted">Downloaded emoji packs deleted</string>
-    <string name="KronoEmojiDownloadInProgress">An emoji pack download is already in progress</string>
-    <string name="KronoEmojiDownloadingPct">Downloading emoji pack (%1$d%%)...</string>
-    <string name="KronoEmojiDownloadFailed">Failed to download emoji pack</string>
-    <string name="KronoStickerSizeTitle">Sticker size</string>
-    <string name="KronoStickerSizeDesc" formatted="false">Adjust the display size of stickers in chats (50% to 100%).</string>
-    <string name="KronoCameraDefaultTitle">Round video default camera</string>
-    <string name="KronoCameraDefaultFront">Front camera</string>
-    <string name="KronoCameraDefaultRear">Rear camera</string>
-    <string name="KronoCameraDefaultRemember">Remember last used</string>
-    <string name="KronoCameraWideAngle">Prefer wide-angle lens (Camera2)</string>
-    <string name="KronoCameraWideAngleDesc">Select the widest focal length available on the active camera side.</string>
-    <string name="KronoCameraStabilization">Video stabilization (OIS/EIS)</string>
-    <string name="KronoCameraStabilizationDesc">Enable optical and electronic stabilization when recording with Camera2.</string>
-    <string name="KronoPhotoQualityTitle">Photo upload quality</string>
-    <string name="KronoPhotoQualityStandard" formatted="false">Standard (1280px · 80%)</string>
-    <string name="KronoPhotoQualityHigh" formatted="false">High (2048px · 88%)</string>
-    <string name="KronoPhotoQualityMax" formatted="false">Maximum (2560px · 95%)</string>
+    <string name="KronoInstalled">Встановлено</string>
+    <string name="KronoDownloadPack">Завантажити</string>
+    <string name="KronoEmojiPackApplied">Набір емодзі застосовано: %1$s</string>
+    <string name="KronoEmojiDeletePacks">Видалити завантажені набори</string>
+    <string name="KronoEmojiPacksDeleted">Завантажені набори емодзі видалено</string>
+    <string name="KronoEmojiDownloadInProgress">Завантаження набору емодзі вже триває</string>
+    <string name="KronoEmojiDownloadingPct">Завантаження набору емодзі (%1$d%%)...</string>
+    <string name="KronoEmojiDownloadFailed">Не вдалося завантажити набір емодзі</string>
+    <string name="KronoStickerSizeTitle">Розмір стікерів</string>
+    <string name="KronoStickerSizeDesc" formatted="false">Налаштуйте розмір відображення стікерів у чатах (від 50% до 100%).</string>
+    <string name="KronoCameraDefaultTitle">Камера для відеоповідомлень</string>
+    <string name="KronoCameraDefaultFront">Фронтальна камера</string>
+    <string name="KronoCameraDefaultRear">Основна камера</string>
+    <string name="KronoCameraDefaultRemember">Запам\'ятати останню</string>
+    <string name="KronoCameraWideAngle">Ширококутний об\'єктив (Camera2)</string>
+    <string name="KronoCameraWideAngleDesc">Обирає найширшу доступну фокусну відстань активної камери.</string>
+    <string name="KronoCameraStabilization">Стабілізація відео (OIS/EIS)</string>
+    <string name="KronoCameraStabilizationDesc">Вмикає оптичну та електронну стабілізацію під час запису через Camera2.</string>
+    <string name="KronoPhotoQualityTitle">Якість надсилання фото</string>
+    <string name="KronoPhotoQualityStandard" formatted="false">Стандартна (1280px · 80%)</string>
+    <string name="KronoPhotoQualityHigh" formatted="false">Висока (2048px · 88%)</string>
+    <string name="KronoPhotoQualityMax" formatted="false">Максимальна (2560px · 95%)</string>
     <string name="KronoAiTranscribeAndSummarize">Розшифрувати й підсумувати (ШІ)</string>
     <string name="KronoAiVoiceTranscribing">Локальна розшифровка аудіо…</string>
     <string name="KronoAiVoiceEmptyTranscript">У цьому голосовому повідомленні мовлення не виявлено.</string>

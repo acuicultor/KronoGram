@@ -1760,6 +1760,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int chat_menu_topics_panel = 75;
     private final static int forward_no_quote = 76;
     private final static int action_mode_other = 77;
+    private final static int ACTION_MODE_SINGLE_OPTION_BASE = 100000;
     private final static int krono_go_to_first_message = 78;
     private final static int krono_mark_as_read = 79;
     private final static int krono_ai_summarize_chat = 80;
@@ -1772,6 +1773,8 @@ public class ChatActivity extends BaseFragment implements
     private ActionBarMenuItem.Item kronoAiComposeItem;
     private ActionBarMenuItem kronoAiMenuItem;
     private ActionBarMenuItem.Item kronoAiMenuComposeSubItem;
+    private MessageObject kronoActionModeSingleTarget;
+    private MessageObject.GroupedMessages kronoActionModeSingleGroup;
     private boolean kronoVaultAuthInFlight = false;
     private boolean kronoAddedFlagSecure = false;
     private boolean kronoHadFlagSecureBefore = false;
@@ -3960,6 +3963,18 @@ public class ChatActivity extends BaseFragment implements
                     openForward(true, false);
                 } else if (id == forward_no_quote) {
                     openForward(true, true);
+                } else if (id >= ACTION_MODE_SINGLE_OPTION_BASE && id < ACTION_MODE_SINGLE_OPTION_BASE + 10000) {
+                    int option = id - ACTION_MODE_SINGLE_OPTION_BASE;
+                    MessageObject targetObj = kronoActionModeSingleTarget;
+                    MessageObject.GroupedMessages targetGrp = kronoActionModeSingleGroup;
+                    kronoActionModeSingleTarget = null;
+                    kronoActionModeSingleGroup = null;
+                    if (targetObj != null) {
+                        clearSelectionMode();
+                        selectedObject = targetObj;
+                        selectedObjectGroup = targetGrp;
+                        processSelectedOption(option);
+                    }
                 } else if (id == krono_ai_selection) {
                     kronoOpenAiSelectionMenu();
                 } else if (id == share) {
@@ -11367,9 +11382,6 @@ public class ChatActivity extends BaseFragment implements
             actionModeViews.add(actionMode.addItemWithWidth(krono_ai_selection, R.drawable.input_ai, dp(48), LocaleController.getString(R.string.KronoAiTitle)));
             if (!isSavedMessages && getDialogId() != UserObject.VERIFY) {
                 actionModeViews.add(actionMode.addItemWithWidth(forward, R.drawable.msg_forward, dp(48), LocaleController.getString(R.string.Forward)));
-                ActionBarMenuItem moreFwdItem = actionMode.addItemWithWidth(action_mode_other, R.drawable.ic_ab_other, dp(48), LocaleController.getString(R.string.AccDescrMoreOptions));
-                moreFwdItem.addSubItem(forward_no_quote, R.drawable.msg_forward, LocaleController.getString(R.string.KronoForwardNoQuote));
-                actionModeViews.add(moreFwdItem);
             }
             actionModeViews.add(actionMode.addItemWithWidth(share, R.drawable.msg_shareout, dp(48), LocaleController.getString(R.string.ShareFile)));
             actionModeViews.add(actionMode.addItemWithWidth(delete, R.drawable.msg_delete, dp(48), LocaleController.getString(R.string.Delete)));
@@ -11380,6 +11392,16 @@ public class ChatActivity extends BaseFragment implements
             actionModeViews.add(actionMode.addItemWithWidth(krono_ai_selection, R.drawable.input_ai, dp(48), LocaleController.getString(R.string.KronoAiTitle)));
             actionModeViews.add(actionMode.addItemWithWidth(delete, R.drawable.msg_delete, dp(48), LocaleController.getString(R.string.Delete)));
         }
+        ActionBarMenuItem actionModeMoreItem = actionMode.addItemWithWidth(action_mode_other, R.drawable.ic_ab_other, dp(48), LocaleController.getString(R.string.AccDescrMoreOptions));
+        actionModeMoreItem.setOnClickListener(view -> {
+            if (actionBar != null && actionBar.actionBarMenuOnItemClick != null && !actionBar.actionBarMenuOnItemClick.canOpenMenu()) {
+                return;
+            }
+            if (kronoPopulateActionModeMoreMenu(actionModeMoreItem)) {
+                actionModeMoreItem.toggleSubMenu();
+            }
+        });
+        actionModeViews.add(actionModeMoreItem);
         actionMode.setItemVisibility(edit, canEditMessagesCount == 1 && selectedMessagesIds[0].size() + selectedMessagesIds[1].size() == 1 ? View.VISIBLE : View.GONE);
         actionMode.setItemVisibility(copy, (org.telegram.messenger.KronoConfig.isAllowRestrictedContentBypass() || !isPeerNoForwards()) && selectedMessagesCanCopyIds[0].size() + selectedMessagesCanCopyIds[1].size() != 0 ? View.VISIBLE : View.GONE);
         actionMode.setItemVisibility(krono_ai_selection, org.telegram.messenger.KronoConfig.isAiAssistantEnabled() ? View.VISIBLE : View.GONE);
@@ -20634,10 +20656,6 @@ public class ChatActivity extends BaseFragment implements
                             ThemeBind.selectorBackground(forwardItem, Theme.createSelectorDrawable(getThemedColor(Theme.key_actionBarActionModeDefaultSelector), 5), null, ThemeBind.of(Theme.key_actionBarActionModeDefaultSelector), getResourceProvider());
                         }
                     }
-                    if (moreFwdItem != null) {
-                        moreFwdItem.setEnabled(cantForwardMessagesCount == 0 && !noforwards);
-                        animators.add(ObjectAnimator.ofFloat(moreFwdItem, View.ALPHA, (cantForwardMessagesCount == 0 && !noforwards) ? 1.0f : 0.5f));
-                    }
                     if (actionsButtonsLayout != null) {
                         actionsButtonsLayout.setForwardButtonEnabled(cantForwardMessagesCount == 0 || noforwards, true);
                     }
@@ -20658,10 +20676,6 @@ public class ChatActivity extends BaseFragment implements
                         } else if (forwardItem.getBackground() == null) {
                             ThemeBind.selectorBackground(forwardItem, Theme.createSelectorDrawable(getThemedColor(Theme.key_actionBarActionModeDefaultSelector), 3), null, ThemeBind.of(Theme.key_actionBarActionModeDefaultSelector), getResourceProvider());
                         }
-                    }
-                    if (moreFwdItem != null) {
-                        moreFwdItem.setEnabled(cantForwardMessagesCount == 0 && !noforwards);
-                        moreFwdItem.setAlpha((cantForwardMessagesCount == 0 && !noforwards) ? 1.0f : 0.5f);
                     }
                     if (actionsButtonsLayout != null) {
                         actionsButtonsLayout.setForwardButtonEnabled(cantForwardMessagesCount == 0 || noforwards, false);
@@ -20789,6 +20803,9 @@ public class ChatActivity extends BaseFragment implements
                         (starItem != null && starItem.getVisibility() == View.VISIBLE ? 1 : 0) +
                         (shareItem != null && shareItem.getVisibility() == View.VISIBLE ? 1 : 0)
                     ) < 4 ? View.VISIBLE : View.GONE);
+                }
+                if (moreFwdItem != null) {
+                    kronoPopulateActionModeMoreMenu(moreFwdItem);
                 }
             }
         }
@@ -49804,6 +49821,130 @@ public class ChatActivity extends BaseFragment implements
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         showDialog(builder.create());
+    }
+
+    private boolean kronoPopulateActionModeMoreMenu(ActionBarMenuItem moreItem) {
+        if (moreItem == null) {
+            return false;
+        }
+        moreItem.removeAllSubItems();
+        kronoActionModeSingleTarget = null;
+        kronoActionModeSingleGroup = null;
+
+        ArrayList<MessageObject> selected = new ArrayList<>();
+        for (int a = 0; a < 2; a++) {
+            for (int b = 0; b < selectedMessagesIds[a].size(); b++) {
+                MessageObject mo = selectedMessagesIds[a].valueAt(b);
+                if (mo != null) {
+                    selected.add(mo);
+                }
+            }
+        }
+        int selectedCount = selected.size();
+        if (selectedCount == 0) {
+            moreItem.setVisibility(View.GONE);
+            return false;
+        }
+
+        boolean isSingleTarget = selectedCount == 1;
+        MessageObject.GroupedMessages singleGroup = null;
+        if (!isSingleTarget) {
+            long firstGroupId = selected.get(0).getGroupId();
+            if (firstGroupId != 0) {
+                boolean allSameGroup = true;
+                for (int i = 1; i < selectedCount; i++) {
+                    if (selected.get(i).getGroupId() != firstGroupId) {
+                        allSameGroup = false;
+                        break;
+                    }
+                }
+                if (allSameGroup) {
+                    singleGroup = getValidGroupedMessage(selected.get(0));
+                    if (singleGroup != null) {
+                        isSingleTarget = true;
+                    }
+                }
+            }
+        } else if (selected.get(0).hasValidGroupId()) {
+            singleGroup = getValidGroupedMessage(selected.get(0));
+        }
+
+        int addedCount = 0;
+        int redColor = getThemedColor(Theme.key_text_RedRegular);
+        if (isSingleTarget) {
+            MessageObject targetMsg = selected.get(0);
+            MessageObject primaryMsg = singleGroup != null ? singleGroup.findPrimaryMessageObject() : targetMsg;
+            if (primaryMsg == null) {
+                primaryMsg = targetMsg;
+            }
+            ArrayList<Integer> icons = new ArrayList<>();
+            ArrayList<CharSequence> items = new ArrayList<>();
+            ArrayList<Integer> options = new ArrayList<>();
+
+            MessageObject prevSelectedObject = selectedObject;
+            MessageObject.GroupedMessages prevSelectedGroup = selectedObjectGroup;
+            try {
+                selectedObject = targetMsg;
+                selectedObjectGroup = singleGroup;
+                fillMessageMenu(primaryMsg, icons, items, options);
+            } catch (Exception e) {
+                FileLog.e(e);
+            } finally {
+                selectedObject = prevSelectedObject;
+                selectedObjectGroup = prevSelectedGroup;
+            }
+
+            kronoActionModeSingleTarget = targetMsg;
+            kronoActionModeSingleGroup = singleGroup;
+
+            int count = Math.min(items.size(), options.size());
+            for (int i = 0; i < count; i++) {
+                int icon = i < icons.size() ? icons.get(i) : 0;
+                CharSequence label = items.get(i);
+                int opt = options.get(i);
+                ActionBarMenuSubItem subItem = moreItem.addSubItem(ACTION_MODE_SINGLE_OPTION_BASE + opt, icon, label);
+                if (opt == OPTION_DELETE || opt == OPTION_DELETE_LOCALLY || opt == OPTION_REPORT_CHAT) {
+                    subItem.setColors(redColor, redColor);
+                }
+                addedCount++;
+            }
+        } else {
+            boolean noforwards = !org.telegram.messenger.KronoConfig.isAllowRestrictedContentBypass() && (isPeerNoForwards() || hasSelectedNoforwardsMessage());
+            boolean isSavedMessages = getDialogId() == getUserConfig().getClientUserId() && (chatMode == 0 || chatMode == MODE_SAVED);
+
+            if (currentEncryptedChat == null && !isSavedMessages && getDialogId() != UserObject.VERIFY && cantForwardMessagesCount == 0 && !noforwards) {
+                moreItem.addSubItem(forward, R.drawable.msg_forward, LocaleController.getString(R.string.Forward));
+                moreItem.addSubItem(forward_no_quote, R.drawable.msg_forward, LocaleController.getString(R.string.KronoForwardNoQuote));
+                addedCount += 2;
+            }
+            if (!noforwards && selectedMessagesCanCopyIds[0].size() + selectedMessagesCanCopyIds[1].size() != 0) {
+                moreItem.addSubItem(copy, R.drawable.msg_copy, LocaleController.getString(R.string.Copy));
+                addedCount++;
+            }
+            if (currentEncryptedChat == null && ((canSaveMusicCount > 0 && canSaveDocumentsCount == 0) || (canSaveMusicCount == 0 && canSaveDocumentsCount > 0)) && cantSaveMessagesCount == 0) {
+                moreItem.addSubItem(save_to, R.drawable.msg_download, LocaleController.getString(canSaveMusicCount > 0 ? R.string.SaveToMusic : R.string.SaveToDownloads));
+                addedCount++;
+            }
+            if (getMediaDataController().canAddStickerToFavorites() && (selectedMessagesCanStarIds[0].size() + selectedMessagesCanStarIds[1].size()) == selectedCount) {
+                moreItem.addSubItem(star, hasUnfavedSelected ? R.drawable.msg_fave : R.drawable.msg_unfave, LocaleController.getString(hasUnfavedSelected ? R.string.AddToFavorites : R.string.DeleteFromFavorites));
+                addedCount++;
+            }
+            if (org.telegram.messenger.KronoConfig.isAiAssistantEnabled() && !kronoIsSensitiveChat()) {
+                moreItem.addSubItem(krono_ai_selection, R.drawable.input_ai, LocaleController.getString(R.string.KronoAiTitle));
+                addedCount++;
+            }
+            if (cantDeleteMessagesCount == 0) {
+                ActionBarMenuSubItem delItem = moreItem.addSubItem(delete, R.drawable.msg_delete, LocaleController.getString(R.string.Delete));
+                delItem.setColors(redColor, redColor);
+                addedCount++;
+            }
+        }
+
+        boolean hasItems = addedCount > 0;
+        moreItem.setEnabled(hasItems);
+        moreItem.setAlpha(1.0f);
+        moreItem.setVisibility(hasItems ? View.VISIBLE : View.GONE);
+        return hasItems;
     }
 
     private void kronoOpenAiSelectionMenu() {

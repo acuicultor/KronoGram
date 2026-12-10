@@ -12589,11 +12589,11 @@
     <string name="KronoChatBarButtonsTitle">Hide chat input bar buttons</string>
     <string name="KronoAllVisible">All visible</string>
     <string name="KronoHiddenCountValue">%1$d hidden</string>
-    <string name="KronoHideChatGiftBtn">Hide Gifts / Stars button</string>
-    <string name="KronoHideChatBotBtn">Hide Bot commands / Mini App button</string>
-    <string name="KronoHideChatEmojiBtn">Hide Emoji / Stickers button</string>
-    <string name="KronoHideChatAttachBtn">Hide Attach button</string>
-    <string name="KronoHideChatVoiceBtn">Hide Voice / Video message button</string>
+    <string name="KronoHideChatGiftBtn">Gifts / Stars</string>
+    <string name="KronoHideChatBotBtn">Bot commands / Mini Apps</string>
+    <string name="KronoHideChatEmojiBtn">Emoji / Stickers</string>
+    <string name="KronoHideChatAttachBtn">Attach</string>
+    <string name="KronoHideChatVoiceBtn">Voice / Video message</string>
     <string name="KronoEmojiPackTitle">Emoji pack</string>
     <string name="KronoEmojiPackDefault">Default (Apple)</string>
     <string name="KronoEmojiPackSystem">Android System</string>

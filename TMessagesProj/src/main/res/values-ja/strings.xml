@@ -900,47 +900,47 @@
     <string name="KronoContentFilterInvalidRegex">無効なルール: %1$s</string>
 
     <!-- KronoGram Phase 3 -->
-    <string name="KronoQuickGhostOn">Enable Ghost Mode</string>
-    <string name="KronoQuickGhostOff">Disable Ghost Mode</string>
-    <string name="KronoQuickGhostEnabledToast">Ghost Mode enabled</string>
-    <string name="KronoQuickGhostDisabledToast">Ghost Mode disabled</string>
-    <string name="KronoQuickShortcutsTitle">Quick menu shortcuts</string>
-    <string name="KronoChatBarButtonsTitle">Hide chat input bar buttons</string>
-    <string name="KronoAllVisible">All visible</string>
-    <string name="KronoHiddenCountValue">%1$d hidden</string>
-    <string name="KronoHideChatGiftBtn">Hide Gifts / Stars button</string>
-    <string name="KronoHideChatBotBtn">Hide Bot commands / Mini App button</string>
-    <string name="KronoHideChatEmojiBtn">Hide Emoji / Stickers button</string>
-    <string name="KronoHideChatAttachBtn">Hide Attach button</string>
-    <string name="KronoHideChatVoiceBtn">Hide Voice / Video message button</string>
-    <string name="KronoEmojiPackTitle">Emoji pack</string>
-    <string name="KronoEmojiPackDefault">Default (Apple)</string>
-    <string name="KronoEmojiPackSystem">Android System</string>
+    <string name="KronoQuickGhostOn">ゴーストモードを有効化</string>
+    <string name="KronoQuickGhostOff">ゴーストモードを無効化</string>
+    <string name="KronoQuickGhostEnabledToast">ゴーストモードを有効にしました</string>
+    <string name="KronoQuickGhostDisabledToast">ゴーストモードを無効にしました</string>
+    <string name="KronoQuickShortcutsTitle">クイックメニューショートカット</string>
+    <string name="KronoChatBarButtonsTitle">チャット入力バーのボタンを隠す</string>
+    <string name="KronoAllVisible">すべて表示</string>
+    <string name="KronoHiddenCountValue">%1$d件を非表示</string>
+    <string name="KronoHideChatGiftBtn">ギフト / スター</string>
+    <string name="KronoHideChatBotBtn">ボットコマンド / ミニアプリ</string>
+    <string name="KronoHideChatEmojiBtn">絵文字 / スタンプ</string>
+    <string name="KronoHideChatAttachBtn">添付</string>
+    <string name="KronoHideChatVoiceBtn">ボイス / ビデオメッセージ</string>
+    <string name="KronoEmojiPackTitle">絵文字パック</string>
+    <string name="KronoEmojiPackDefault">デフォルト (Apple)</string>
+    <string name="KronoEmojiPackSystem">Android システム</string>
     <string name="KronoEmojiPackNoto">Google Noto Color</string>
     <string name="KronoEmojiPackTwemoji">Twemoji</string>
     <string name="KronoEmojiPackOpenMoji">OpenMoji Color</string>
-    <string name="KronoInstalled">Installed</string>
-    <string name="KronoDownloadPack">Download</string>
-    <string name="KronoEmojiPackApplied">Emoji pack applied: %1$s</string>
-    <string name="KronoEmojiDeletePacks">Delete downloaded packs</string>
-    <string name="KronoEmojiPacksDeleted">Downloaded emoji packs deleted</string>
-    <string name="KronoEmojiDownloadInProgress">An emoji pack download is already in progress</string>
-    <string name="KronoEmojiDownloadingPct">Downloading emoji pack (%1$d%%)...</string>
-    <string name="KronoEmojiDownloadFailed">Failed to download emoji pack</string>
-    <string name="KronoStickerSizeTitle">Sticker size</string>
-    <string name="KronoStickerSizeDesc" formatted="false">Adjust the display size of stickers in chats (50% to 100%).</string>
-    <string name="KronoCameraDefaultTitle">Round video default camera</string>
-    <string name="KronoCameraDefaultFront">Front camera</string>
-    <string name="KronoCameraDefaultRear">Rear camera</string>
-    <string name="KronoCameraDefaultRemember">Remember last used</string>
-    <string name="KronoCameraWideAngle">Prefer wide-angle lens (Camera2)</string>
-    <string name="KronoCameraWideAngleDesc">Select the widest focal length available on the active camera side.</string>
-    <string name="KronoCameraStabilization">Video stabilization (OIS/EIS)</string>
-    <string name="KronoCameraStabilizationDesc">Enable optical and electronic stabilization when recording with Camera2.</string>
-    <string name="KronoPhotoQualityTitle">Photo upload quality</string>
-    <string name="KronoPhotoQualityStandard" formatted="false">Standard (1280px · 80%)</string>
-    <string name="KronoPhotoQualityHigh" formatted="false">High (2048px · 88%)</string>
-    <string name="KronoPhotoQualityMax" formatted="false">Maximum (2560px · 95%)</string>
+    <string name="KronoInstalled">インストール済み</string>
+    <string name="KronoDownloadPack">ダウンロード</string>
+    <string name="KronoEmojiPackApplied">絵文字パックを適用しました: %1$s</string>
+    <string name="KronoEmojiDeletePacks">ダウンロード済みパックを削除</string>
+    <string name="KronoEmojiPacksDeleted">ダウンロード済み絵文字パックを削除しました</string>
+    <string name="KronoEmojiDownloadInProgress">絵文字パックはすでにダウンロード中です</string>
+    <string name="KronoEmojiDownloadingPct">絵文字パックをダウンロード中 (%1$d%%)...</string>
+    <string name="KronoEmojiDownloadFailed">絵文字パックのダウンロードに失敗しました</string>
+    <string name="KronoStickerSizeTitle">スタンプサイズ</string>
+    <string name="KronoStickerSizeDesc" formatted="false">チャット内のスタンプ表示サイズを調整します (50%〜100%)。</string>
+    <string name="KronoCameraDefaultTitle">ビデオメッセージの既定カメラ</string>
+    <string name="KronoCameraDefaultFront">前面カメラ</string>
+    <string name="KronoCameraDefaultRear">背面カメラ</string>
+    <string name="KronoCameraDefaultRemember">前回使用したカメラを記憶</string>
+    <string name="KronoCameraWideAngle">広角レンズを優先 (Camera2)</string>
+    <string name="KronoCameraWideAngleDesc">使用中のカメラで利用可能な最も広い焦点距離を選択します。</string>
+    <string name="KronoCameraStabilization">動画手ぶれ補正 (OIS/EIS)</string>
+    <string name="KronoCameraStabilizationDesc">Camera2での録画時に光学式および電子式手ぶれ補正を有効にします。</string>
+    <string name="KronoPhotoQualityTitle">写真アップロード画質</string>
+    <string name="KronoPhotoQualityStandard" formatted="false">標準 (1280px · 80%)</string>
+    <string name="KronoPhotoQualityHigh" formatted="false">高画質 (2048px · 88%)</string>
+    <string name="KronoPhotoQualityMax" formatted="false">最高画質 (2560px · 95%)</string>
     <string name="KronoAiTranscribeAndSummarize">文字起こし＆要約 (AI)</string>
     <string name="KronoAiVoiceTranscribing">音声をローカルで文字起こし中…</string>
     <string name="KronoAiVoiceEmptyTranscript">この音声メッセージから話し声は検出されませんでした。</string>

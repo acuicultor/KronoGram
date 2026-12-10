@@ -1162,7 +1162,7 @@
     <string name="KronoSectionBackupTitle">백업</string>
     <string name="KronoSectionBackupSubtitle">텔레그램 클라우드, 로컬 파일 및 저장한 메시지</string>
     <string name="KronoHeaderSettings">설정</string>
-    <string name="KronoHeaderGhost">고스트 모드 (Ghost Mode)</string>
+    <string name="KronoHeaderGhost">고스트 모드</string>
     <string name="KronoHeaderHiddenVault">숨겨진 채팅 및 폴더</string>
     <string name="KronoHeaderPrivacyExtra">고급 개인정보</string>
     <string name="KronoHeaderTelemetry">제로 텔레메트리 및 추적 차단</string>
@@ -2037,47 +2037,47 @@
     <string name="KronoContentFilterInvalidRegex">잘못된 규칙: %1$s</string>
 
     <!-- KronoGram Phase 3 -->
-    <string name="KronoQuickGhostOn">Enable Ghost Mode</string>
-    <string name="KronoQuickGhostOff">Disable Ghost Mode</string>
-    <string name="KronoQuickGhostEnabledToast">Ghost Mode enabled</string>
-    <string name="KronoQuickGhostDisabledToast">Ghost Mode disabled</string>
-    <string name="KronoQuickShortcutsTitle">Quick menu shortcuts</string>
-    <string name="KronoChatBarButtonsTitle">Hide chat input bar buttons</string>
-    <string name="KronoAllVisible">All visible</string>
-    <string name="KronoHiddenCountValue">%1$d hidden</string>
-    <string name="KronoHideChatGiftBtn">Hide Gifts / Stars button</string>
-    <string name="KronoHideChatBotBtn">Hide Bot commands / Mini App button</string>
-    <string name="KronoHideChatEmojiBtn">Hide Emoji / Stickers button</string>
-    <string name="KronoHideChatAttachBtn">Hide Attach button</string>
-    <string name="KronoHideChatVoiceBtn">Hide Voice / Video message button</string>
-    <string name="KronoEmojiPackTitle">Emoji pack</string>
-    <string name="KronoEmojiPackDefault">Default (Apple)</string>
-    <string name="KronoEmojiPackSystem">Android System</string>
+    <string name="KronoQuickGhostOn">고스트 모드 켜기</string>
+    <string name="KronoQuickGhostOff">고스트 모드 끄기</string>
+    <string name="KronoQuickGhostEnabledToast">고스트 모드가 켜졌습니다</string>
+    <string name="KronoQuickGhostDisabledToast">고스트 모드가 꺼졌습니다</string>
+    <string name="KronoQuickShortcutsTitle">빠른 메뉴 바로가기</string>
+    <string name="KronoChatBarButtonsTitle">채팅 입력창 버튼 숨기기</string>
+    <string name="KronoAllVisible">모두 표시</string>
+    <string name="KronoHiddenCountValue">%1$d개 숨김</string>
+    <string name="KronoHideChatGiftBtn">선물 / 스타</string>
+    <string name="KronoHideChatBotBtn">봇 명령어 / 미니 앱</string>
+    <string name="KronoHideChatEmojiBtn">이모지 / 스티커</string>
+    <string name="KronoHideChatAttachBtn">첨부</string>
+    <string name="KronoHideChatVoiceBtn">음성 / 영상 메시지</string>
+    <string name="KronoEmojiPackTitle">이모지 팩</string>
+    <string name="KronoEmojiPackDefault">기본값 (Apple)</string>
+    <string name="KronoEmojiPackSystem">Android 시스템</string>
     <string name="KronoEmojiPackNoto">Google Noto Color</string>
     <string name="KronoEmojiPackTwemoji">Twemoji</string>
     <string name="KronoEmojiPackOpenMoji">OpenMoji Color</string>
-    <string name="KronoInstalled">Installed</string>
-    <string name="KronoDownloadPack">Download</string>
-    <string name="KronoEmojiPackApplied">Emoji pack applied: %1$s</string>
-    <string name="KronoEmojiDeletePacks">Delete downloaded packs</string>
-    <string name="KronoEmojiPacksDeleted">Downloaded emoji packs deleted</string>
-    <string name="KronoEmojiDownloadInProgress">An emoji pack download is already in progress</string>
-    <string name="KronoEmojiDownloadingPct">Downloading emoji pack (%1$d%%)...</string>
-    <string name="KronoEmojiDownloadFailed">Failed to download emoji pack</string>
-    <string name="KronoStickerSizeTitle">Sticker size</string>
-    <string name="KronoStickerSizeDesc" formatted="false">Adjust the display size of stickers in chats (50% to 100%).</string>
-    <string name="KronoCameraDefaultTitle">Round video default camera</string>
-    <string name="KronoCameraDefaultFront">Front camera</string>
-    <string name="KronoCameraDefaultRear">Rear camera</string>
-    <string name="KronoCameraDefaultRemember">Remember last used</string>
-    <string name="KronoCameraWideAngle">Prefer wide-angle lens (Camera2)</string>
-    <string name="KronoCameraWideAngleDesc">Select the widest focal length available on the active camera side.</string>
-    <string name="KronoCameraStabilization">Video stabilization (OIS/EIS)</string>
-    <string name="KronoCameraStabilizationDesc">Enable optical and electronic stabilization when recording with Camera2.</string>
-    <string name="KronoPhotoQualityTitle">Photo upload quality</string>
-    <string name="KronoPhotoQualityStandard" formatted="false">Standard (1280px · 80%)</string>
-    <string name="KronoPhotoQualityHigh" formatted="false">High (2048px · 88%)</string>
-    <string name="KronoPhotoQualityMax" formatted="false">Maximum (2560px · 95%)</string>
+    <string name="KronoInstalled">설치됨</string>
+    <string name="KronoDownloadPack">다운로드</string>
+    <string name="KronoEmojiPackApplied">이모지 팩 적용됨: %1$s</string>
+    <string name="KronoEmojiDeletePacks">다운로드한 팩 삭제</string>
+    <string name="KronoEmojiPacksDeleted">다운로드한 이모지 팩을 삭제했습니다</string>
+    <string name="KronoEmojiDownloadInProgress">이모지 팩을 이미 다운로드하고 있습니다</string>
+    <string name="KronoEmojiDownloadingPct">이모지 팩 다운로드 중 (%1$d%%)...</string>
+    <string name="KronoEmojiDownloadFailed">이모지 팩 다운로드에 실패했습니다</string>
+    <string name="KronoStickerSizeTitle">스티커 크기</string>
+    <string name="KronoStickerSizeDesc" formatted="false">채팅에서 스티커 표시 크기를 조절합니다 (50%~100%).</string>
+    <string name="KronoCameraDefaultTitle">영상 메시지 기본 카메라</string>
+    <string name="KronoCameraDefaultFront">전면 카메라</string>
+    <string name="KronoCameraDefaultRear">후면 카메라</string>
+    <string name="KronoCameraDefaultRemember">마지막 사용 기억</string>
+    <string name="KronoCameraWideAngle">광각 렌즈 우선 (Camera2)</string>
+    <string name="KronoCameraWideAngleDesc">활성 카메라에서 사용 가능한 가장 넓은 초점 거리를 선택합니다.</string>
+    <string name="KronoCameraStabilization">동영상 손떨림 보정 (OIS/EIS)</string>
+    <string name="KronoCameraStabilizationDesc">Camera2로 녹화할 때 광학 및 전자식 손떨림 보정을 활성화합니다.</string>
+    <string name="KronoPhotoQualityTitle">사진 업로드 화질</string>
+    <string name="KronoPhotoQualityStandard" formatted="false">표준 (1280px · 80%)</string>
+    <string name="KronoPhotoQualityHigh" formatted="false">높음 (2048px · 88%)</string>
+    <string name="KronoPhotoQualityMax" formatted="false">최대 (2560px · 95%)</string>
     <string name="KronoAiTranscribeAndSummarize">텍스트 변환 및 요약 (AI)</string>
     <string name="KronoAiVoiceTranscribing">오디오를 로컬에서 변환하는 중…</string>
     <string name="KronoAiVoiceEmptyTranscript">이 음성 메시지에서 음성이 감지되지 않았습니다.</string>

@@ -220,14 +220,28 @@ public class TextSettingsCell extends FrameLayout {
             }
         } else {
             stackedTwoLines = false;
-            if (textView.getMaxLines() != 1) {
-                textView.setSingleLine(true);
-                textView.setMaxLines(1);
-                textView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
-            }
             int textW = Math.max(0, contentWidth - titleLeft - valueRight);
-            textView.measure(MeasureSpec.makeMeasureSpec(textW, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(baseHeight, MeasureSpec.EXACTLY));
-            setMeasuredDimension(measuredWidth, baseHeight);
+            CharSequence titleText = textView.getText();
+            int naturalTitleW = TextUtils.isEmpty(titleText) ? 0 : (int) Math.ceil(Layout.getDesiredWidth(titleText, textView.getPaint()));
+            if (naturalTitleW > textW && textW > 0) {
+                if (textView.getMaxLines() != 3) {
+                    textView.setSingleLine(false);
+                    textView.setMaxLines(3);
+                    textView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
+                }
+                textView.measure(MeasureSpec.makeMeasureSpec(textW, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                int wrappedHeight = Math.max(baseHeight, textView.getMeasuredHeight() + AndroidUtilities.dp(20) + (needDivider ? 1 : 0));
+                textView.measure(MeasureSpec.makeMeasureSpec(textW, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(wrappedHeight - (needDivider ? 1 : 0), MeasureSpec.EXACTLY));
+                setMeasuredDimension(measuredWidth, wrappedHeight);
+            } else {
+                if (textView.getMaxLines() != 1) {
+                    textView.setSingleLine(true);
+                    textView.setMaxLines(1);
+                    textView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
+                }
+                textView.measure(MeasureSpec.makeMeasureSpec(textW, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(baseHeight, MeasureSpec.EXACTLY));
+                setMeasuredDimension(measuredWidth, baseHeight);
+            }
         }
     }
 
