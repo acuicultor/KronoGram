@@ -2053,7 +2053,7 @@
     <string name="KronoEmojiPackTitle">이모지 팩</string>
     <string name="KronoEmojiPackDefault">기본값 (Apple)</string>
     <string name="KronoEmojiPackSystem">Android 시스템</string>
-    <string name="KronoEmojiPackNoto">Google Noto Color</string>
+    <string name="KronoEmojiPackBlobmoji">Blobmoji</string>
     <string name="KronoEmojiPackTwemoji">Twemoji</string>
     <string name="KronoEmojiPackOpenMoji">OpenMoji Color</string>
     <string name="KronoInstalled">설치됨</string>

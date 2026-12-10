@@ -2160,7 +2160,7 @@
     <string name="KronoEmojiPackTitle">حزمة الرموز التعبيرية</string>
     <string name="KronoEmojiPackDefault">الافتراضي (Apple)</string>
     <string name="KronoEmojiPackSystem">نظام Android</string>
-    <string name="KronoEmojiPackNoto">Google Noto Color</string>
+    <string name="KronoEmojiPackBlobmoji">Blobmoji</string>
     <string name="KronoEmojiPackTwemoji">Twemoji</string>
     <string name="KronoEmojiPackOpenMoji">OpenMoji Color</string>
     <string name="KronoInstalled">مثبّتة</string>

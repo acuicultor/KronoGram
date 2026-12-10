@@ -916,7 +916,7 @@
     <string name="KronoEmojiPackTitle">Emoji paketi</string>
     <string name="KronoEmojiPackDefault">Varsayılan (Apple)</string>
     <string name="KronoEmojiPackSystem">Android Sistemi</string>
-    <string name="KronoEmojiPackNoto">Google Noto Color</string>
+    <string name="KronoEmojiPackBlobmoji">Blobmoji</string>
     <string name="KronoEmojiPackTwemoji">Twemoji</string>
     <string name="KronoEmojiPackOpenMoji">OpenMoji Color</string>
     <string name="KronoInstalled">Yüklü</string>

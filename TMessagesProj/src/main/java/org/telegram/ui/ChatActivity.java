@@ -915,6 +915,7 @@ public class ChatActivity extends BaseFragment implements
     private SparseArray<ArrayList<MessageObject>> messagesByDaysSorted = new SparseArray<>();
     private LongSparseArray<MessageObject> conversionMessages = new LongSparseArray<>();
     public ArrayList<MessageObject> messages = new ArrayList<>();
+    private int lastEmojiPackGeneration = org.telegram.messenger.KronoEmojiManager.getStyleGeneration();
     private SparseArray<MessageObject> waitingForReplies = new SparseArray<>();
     private LongSparseArray<ArrayList<MessageObject>> polls = new LongSparseArray<>();
     private LongSparseArray<MessageObject.GroupedMessages> groupedMessagesMap = new LongSparseArray<>();
@@ -23379,6 +23380,23 @@ public class ChatActivity extends BaseFragment implements
                 showDialog(alert);
             }
         } else if (id == NotificationCenter.emojiLoaded) {
+            int currentEmojiGen = org.telegram.messenger.KronoEmojiManager.getStyleGeneration();
+            boolean emojiPackChanged = lastEmojiPackGeneration != currentEmojiGen;
+            if (emojiPackChanged) {
+                lastEmojiPackGeneration = currentEmojiGen;
+                boolean anyRebuilt = false;
+                if (messages != null) {
+                    for (int a = 0, n = messages.size(); a < n; a++) {
+                        MessageObject msg = messages.get(a);
+                        if (msg != null && msg.refreshEmojiPackLayout()) {
+                            anyRebuilt = true;
+                        }
+                    }
+                }
+                if (anyRebuilt && chatAdapter != null) {
+                    chatAdapter.notifyDataSetChanged();
+                }
+            }
             if (chatListView != null) {
                 chatListView.invalidateViews();
             }
@@ -23402,6 +23420,18 @@ public class ChatActivity extends BaseFragment implements
             if (chatActivityEnterView != null) {
                 EditTextBoldCursor editText = chatActivityEnterView.getEditField();
                 if (editText != null) {
+                    if (emojiPackChanged) {
+                        android.text.Editable editable = editText.getText();
+                        if (editable != null && editable.length() > 0) {
+                            Emoji.EmojiSpan[] oldSpans = editable.getSpans(0, editable.length(), Emoji.EmojiSpan.class);
+                            if (oldSpans != null) {
+                                for (Emoji.EmojiSpan span : oldSpans) {
+                                    editable.removeSpan(span);
+                                }
+                            }
+                            Emoji.replaceEmoji(editable, editText.getPaint().getFontMetricsInt(), false);
+                        }
+                    }
                     int color = editText.getCurrentTextColor();
                     editText.setTextColor(0xffffffff);
                     editText.setTextColor(color);

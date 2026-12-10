@@ -186,8 +186,41 @@ public class CompoundEmoji {
             return rect;
         }
 
+        private String resolveHandshakeEmojiText() {
+            DrawableInfo l = newLeft != null ? newLeft : left;
+            DrawableInfo r = newRight != null ? newRight : right;
+            if (l == null || r == null) {
+                return "\uD83E\uDD1D";
+            }
+            if (l.skin == r.skin) {
+                if (l.skin >= 0 && l.skin < skinTones.size()) {
+                    return "\uD83E\uDD1D" + skinTones.get(l.skin);
+                }
+                return "\uD83E\uDD1D";
+            }
+            String s1 = (l.skin >= 0 && l.skin < skinTones.size()) ? skinTones.get(l.skin) : "";
+            String s2 = (r.skin >= 0 && r.skin < skinTones.size()) ? skinTones.get(r.skin) : "";
+            return "\uD83E\uDEF1" + s1 + "\u200D\uD83E\uDEF2" + s2;
+        }
+
         @Override
         public void draw(Canvas canvas) {
+            if (KronoEmojiManager.isCustomRenderingActive()) {
+                Rect b = fullSize ? getDrawRect() : getBounds();
+                if (!canvas.quickReject(b.left, b.top, b.right, b.bottom, Canvas.EdgeType.AA)) {
+                    int size = Math.min(b.width(), b.height());
+                    if (size > 0) {
+                        Bitmap customBmp = KronoEmojiManager.getEmojiBitmap(resolveHandshakeEmojiText(), size);
+                        if (customBmp != null) {
+                            canvas.drawBitmap(customBmp, null, b, paint);
+                            return;
+                        }
+                    }
+                } else {
+                    return;
+                }
+            }
+
             if (!isLoaded()) {
                 preload();
                 Emoji.placeholderPaint.setColor(placeholderColor);
@@ -300,6 +333,9 @@ public class CompoundEmoji {
 
         @Override
         public boolean isLoaded() {
+            if (KronoEmojiManager.isCustomRenderingActive()) {
+                return true;
+            }
             return left.isLoaded() && right.isLoaded();
         }
 

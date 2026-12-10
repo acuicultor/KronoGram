@@ -6138,7 +6138,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                         delegate.onTextChanged(charSequence, before > count + 1 || (count - before) > 2, false);
                     }
                 }
-                if (innerTextChange != 2 && (count - before) > 1) {
+                if (innerTextChange != 2 && ((count - before) > 1 || (count - before == 1 && start < charSequence.length() && (org.telegram.messenger.EmojiData.dataCharsMap.containsKey(charSequence.charAt(start)) || charSequence.charAt(start) >= 0x203C)))) {
                     processChange = true;
                 }
                 if (editingMessageObject == null && !canWriteToChannel && message.length() != 0 && lastTypingTimeSend < System.currentTimeMillis() - 5000 && !ignoreTextChange) {

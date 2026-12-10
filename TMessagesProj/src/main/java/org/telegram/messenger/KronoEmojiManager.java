@@ -1,8 +1,16 @@
 package org.telegram.messenger;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.os.Build;
+import android.text.Layout;
+import android.text.StaticLayout;
+import android.text.TextPaint;
 import android.text.TextUtils;
+import android.util.LruCache;
 
 import java.io.BufferedInputStream;
 import java.io.File;
@@ -14,27 +22,46 @@ import java.net.URL;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Manages interchangeable emoji styles and downloadable color emoji TTF packs for KronoGram.
+ * Manages interchangeable emoji styles, downloadable color emoji TTF packs,
+ * and bounded bitmap rasterization cache for KronoGram.
  */
 public final class KronoEmojiManager {
 
     public static final int PACK_DEFAULT = 0;
     public static final int PACK_SYSTEM = 1;
-    public static final int PACK_NOTO = 2;
+    public static final int PACK_BLOBMOJI = 2;
     public static final int PACK_TWEMOJI = 3;
     public static final int PACK_OPENMOJI = 4;
 
     private static final String DIR_NAME = "krono_emoji_packs";
-    private static final long MAX_FONT_BYTES = 35L * 1024L * 1024L;
+    private static final String LEGACY_NOTO_FILE = "noto_color_emoji.ttf";
+    private static final long MAX_FONT_BYTES = 45L * 1024L * 1024L;
+    private static final long MIN_VALID_FONT_BYTES = 65536L;
     private static final int CONNECT_TIMEOUT_MS = 15000;
     private static final int READ_TIMEOUT_MS = 30000;
+    private static final int MAX_REDIRECTS = 6;
+    private static final int BITMAP_CACHE_MAX_BYTES = 4 * 1024 * 1024;
 
     private static final ConcurrentHashMap<Integer, Typeface> typefaceCache = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Integer, Boolean> loadingPacks = new ConcurrentHashMap<>();
     private static final AtomicBoolean downloading = new AtomicBoolean(false);
+    private static final AtomicBoolean legacyCleanupDone = new AtomicBoolean(false);
+    private static final AtomicInteger styleGeneration = new AtomicInteger(1);
     private static volatile int downloadingPackId = -1;
+
+    private static final Object renderLock = new Object();
+    private static TextPaint sharedRenderPaint;
+    private static Canvas sharedRenderCanvas;
+
+    private static final LruCache<String, Bitmap> emojiBitmapCache = new LruCache<String, Bitmap>(BITMAP_CACHE_MAX_BYTES) {
+        @Override
+        protected int sizeOf(String key, Bitmap value) {
+            return value == null ? 0 : value.getAllocationByteCount();
+        }
+    };
 
     public interface DownloadCallback {
         void onProgress(int percent);
@@ -44,7 +71,12 @@ public final class KronoEmojiManager {
     private KronoEmojiManager() {
     }
 
+    public static int getStyleGeneration() {
+        return styleGeneration.get();
+    }
+
     public static void preloadActiveTypefaceAsync() {
+        cleanupLegacyFilesAsync();
         final int style = KronoConfig.emojiPackStyle;
         if (!isDownloadablePack(style) || typefaceCache.containsKey(style)) {
             return;
@@ -55,13 +87,18 @@ public final class KronoEmojiManager {
         Utilities.globalQueue.postRunnable(() -> {
             try {
                 File file = getPackFile(style);
-                if (file == null || !file.isFile() || file.length() < 1024) {
+                if (file == null || !file.isFile() || file.length() < MIN_VALID_FONT_BYTES) {
                     return;
                 }
-                Typeface tf = Typeface.createFromFile(file);
+                if (!isValidColorEmojiFont(file)) {
+                    file.delete();
+                    return;
+                }
+                Typeface tf = loadTypefaceFromFile(file);
                 if (tf != null) {
                     typefaceCache.put(style, tf);
                     if (KronoConfig.emojiPackStyle == style) {
+                        emojiBitmapCache.evictAll();
                         notifyEmojiStyleChanged();
                     }
                 }
@@ -69,6 +106,28 @@ public final class KronoEmojiManager {
                 FileLog.e("KronoEmojiManager failed async load for pack " + style, e);
             } finally {
                 loadingPacks.remove(style);
+            }
+        });
+    }
+
+    private static void cleanupLegacyFilesAsync() {
+        if (!legacyCleanupDone.compareAndSet(false, true)) {
+            return;
+        }
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                File dir = getPacksDir();
+                if (dir != null) {
+                    File legacy = new File(dir, LEGACY_NOTO_FILE);
+                    if (legacy.exists()) {
+                        legacy.delete();
+                    }
+                    File legacyTmp = new File(dir, LEGACY_NOTO_FILE + ".tmp");
+                    if (legacyTmp.exists()) {
+                        legacyTmp.delete();
+                    }
+                }
+            } catch (Throwable ignore) {
             }
         });
     }
@@ -96,17 +155,17 @@ public final class KronoEmojiManager {
         if (cached != null) {
             return cached;
         }
-        // Never block the main UI thread loading a 10–25 MB TTF font synchronously from disk.
+        // Never block the main UI thread loading a multi-megabyte TTF font synchronously from disk.
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
             preloadActiveTypefaceAsync();
             return null;
         }
         File file = getPackFile(style);
-        if (file == null || !file.isFile() || file.length() < 1024) {
+        if (file == null || !file.isFile() || file.length() < MIN_VALID_FONT_BYTES) {
             return null;
         }
         try {
-            Typeface tf = Typeface.createFromFile(file);
+            Typeface tf = loadTypefaceFromFile(file);
             if (tf != null) {
                 typefaceCache.put(style, tf);
                 return tf;
@@ -117,8 +176,162 @@ public final class KronoEmojiManager {
         return null;
     }
 
+    private static Typeface loadTypefaceFromFile(File file) {
+        if (file == null || !file.isFile()) {
+            return null;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                android.graphics.fonts.Font font = new android.graphics.fonts.Font.Builder(file).build();
+                android.graphics.fonts.FontFamily family = new android.graphics.fonts.FontFamily.Builder(font).build();
+                return new Typeface.CustomFallbackBuilder(family)
+                        .setSystemFallback("sans-serif")
+                        .build();
+            } catch (Throwable e) {
+                FileLog.e("KronoEmojiManager CustomFallbackBuilder failed, falling back to createFromFile", e);
+            }
+        }
+        return Typeface.createFromFile(file);
+    }
+
+    /**
+     * Normalizes an emoji sequence so VS-16 (\uFE0F) is restored on characters that require
+     * emoji presentation (which Telegram's Emoji.parseEmojis strips for its Apple sprite map).
+     */
+    public static String normalizeEmojiForRendering(String emoji) {
+        if (TextUtils.isEmpty(emoji)) {
+            return emoji;
+        }
+        String stripped = emoji.indexOf('\uFE0F') >= 0 ? emoji.replace("\uFE0F", "") : emoji;
+        String fixed = Emoji.fixEmoji(stripped);
+        if (fixed.indexOf('\u20E3') > 0) {
+            StringBuilder sb = new StringBuilder(fixed.length() + 2);
+            for (int i = 0; i < fixed.length(); i++) {
+                char c = fixed.charAt(i);
+                if (c == '\u20E3' && (sb.length() == 0 || sb.charAt(sb.length() - 1) != '\uFE0F')) {
+                    sb.append('\uFE0F');
+                }
+                sb.append(c);
+            }
+            fixed = sb.toString();
+        }
+        return fixed;
+    }
+
+    private static int quantizeRenderSize(int requestedPx) {
+        if (requestedPx <= 48) {
+            return 48;
+        } else if (requestedPx <= 72) {
+            return 72;
+        } else if (requestedPx <= 112) {
+            return 112;
+        }
+        return 160;
+    }
+
+    /**
+     * Returns a cached, software-rasterized color emoji bitmap for the currently active pack.
+     * Uses StaticLayout onto an ARGB_8888 bitmap so CBDT/COLR/system color fonts render
+     * consistently with proper fallback and zero per-frame text shaping overhead.
+     */
+    public static Bitmap getEmojiBitmap(String rawEmoji, int targetSizePx) {
+        if (TextUtils.isEmpty(rawEmoji) || targetSizePx <= 0) {
+            return null;
+        }
+        final int style = KronoConfig.emojiPackStyle;
+        if (style == PACK_DEFAULT) {
+            return null;
+        }
+        final Typeface tf = getActiveTypeface();
+        if (tf == null) {
+            return null;
+        }
+        final int renderSize = quantizeRenderSize(targetSizePx);
+        final String normalized = normalizeEmojiForRendering(rawEmoji);
+        final String cacheKey = style + "|" + renderSize + "|" + normalized;
+
+        Bitmap cached = emojiBitmapCache.get(cacheKey);
+        if (cached != null && !cached.isRecycled()) {
+            return cached;
+        }
+
+        Bitmap bmp;
+        synchronized (renderLock) {
+            cached = emojiBitmapCache.get(cacheKey);
+            if (cached != null && !cached.isRecycled()) {
+                return cached;
+            }
+            if (sharedRenderPaint == null) {
+                sharedRenderPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG | Paint.FILTER_BITMAP_FLAG);
+                sharedRenderPaint.setColor(0xFF000000);
+            }
+            if (sharedRenderCanvas == null) {
+                sharedRenderCanvas = new Canvas();
+            }
+
+            sharedRenderPaint.setTypeface(tf);
+            sharedRenderPaint.setAlpha(255);
+            sharedRenderPaint.setTextSize(renderSize * 0.80f);
+
+            final int layoutWidth = renderSize * 2;
+            StaticLayout layout;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                layout = StaticLayout.Builder.obtain(normalized, 0, normalized.length(), sharedRenderPaint, layoutWidth)
+                        .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                        .setIncludePad(false)
+                        .setMaxLines(1)
+                        .build();
+            } else {
+                //noinspection deprecation
+                layout = new StaticLayout(normalized, sharedRenderPaint, layoutWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
+            }
+
+            bmp = Bitmap.createBitmap(renderSize, renderSize, Bitmap.Config.ARGB_8888);
+            sharedRenderCanvas.setBitmap(bmp);
+            sharedRenderCanvas.save();
+
+            float lineLeft = layout.getLineCount() > 0 ? layout.getLineLeft(0) : 0f;
+            float lineWidth = layout.getLineCount() > 0 ? layout.getLineWidth(0) : 0f;
+            float layoutHeight = layout.getHeight();
+            float maxExtent = renderSize * 0.92f;
+            float scale = 1.0f;
+            if (lineWidth > maxExtent && lineWidth > 0f) {
+                scale = Math.min(scale, maxExtent / lineWidth);
+            }
+            if (layoutHeight > maxExtent && layoutHeight > 0f) {
+                scale = Math.min(scale, maxExtent / layoutHeight);
+            }
+
+            float drawW = lineWidth * scale;
+            float drawH = layoutHeight * scale;
+            float dx = (renderSize - drawW) * 0.5f - lineLeft * scale;
+            float dy = (renderSize - drawH) * 0.5f;
+
+            sharedRenderCanvas.translate(dx, dy);
+            if (scale < 1.0f) {
+                sharedRenderCanvas.scale(scale, scale);
+            }
+            layout.draw(sharedRenderCanvas);
+            sharedRenderCanvas.restore();
+            sharedRenderCanvas.setBitmap(null);
+        }
+
+        if (bmp != null) {
+            emojiBitmapCache.put(cacheKey, bmp);
+        }
+        return bmp;
+    }
+
+    public static void trimMemory(boolean clearAll) {
+        if (clearAll) {
+            emojiBitmapCache.evictAll();
+        } else {
+            emojiBitmapCache.trimToSize(BITMAP_CACHE_MAX_BYTES / 3);
+        }
+    }
+
     public static boolean isDownloadablePack(int packId) {
-        return packId == PACK_NOTO || packId == PACK_TWEMOJI || packId == PACK_OPENMOJI;
+        return packId == PACK_BLOBMOJI || packId == PACK_TWEMOJI || packId == PACK_OPENMOJI;
     }
 
     public static boolean isPackInstalled(int packId) {
@@ -126,7 +339,7 @@ public final class KronoEmojiManager {
             return true;
         }
         File file = getPackFile(packId);
-        return file != null && file.isFile() && file.length() > 1024;
+        return file != null && file.isFile() && file.length() >= MIN_VALID_FONT_BYTES;
     }
 
     public static long getPackFileSize(int packId) {
@@ -149,8 +362,8 @@ public final class KronoEmojiManager {
         switch (packId) {
             case PACK_SYSTEM:
                 return LocaleController.getString(R.string.KronoEmojiPackSystem);
-            case PACK_NOTO:
-                return LocaleController.getString(R.string.KronoEmojiPackNoto);
+            case PACK_BLOBMOJI:
+                return LocaleController.getString(R.string.KronoEmojiPackBlobmoji);
             case PACK_TWEMOJI:
                 return LocaleController.getString(R.string.KronoEmojiPackTwemoji);
             case PACK_OPENMOJI:
@@ -163,8 +376,8 @@ public final class KronoEmojiManager {
 
     private static String getPackFileName(int packId) {
         switch (packId) {
-            case PACK_NOTO:
-                return "noto_color_emoji.ttf";
+            case PACK_BLOBMOJI:
+                return "blobmoji.ttf";
             case PACK_TWEMOJI:
                 return "twemoji_colr.ttf";
             case PACK_OPENMOJI:
@@ -176,20 +389,23 @@ public final class KronoEmojiManager {
 
     private static String[] getPackDownloadUrls(int packId) {
         switch (packId) {
-            case PACK_NOTO:
+            case PACK_BLOBMOJI:
                 return new String[] {
-                        "https://raw.githubusercontent.com/googlefonts/noto-emoji/main/fonts/NotoColorEmoji.ttf",
-                        "https://cdn.jsdelivr.net/gh/googlefonts/noto-emoji@main/fonts/NotoColorEmoji.ttf"
+                        "https://raw.githubusercontent.com/C1710/blobmoji/main/fonts/Blobmoji.ttf",
+                        "https://github.com/C1710/blobmoji/raw/main/fonts/Blobmoji.ttf",
+                        "https://cdn.jsdelivr.net/gh/C1710/blobmoji@main/fonts/Blobmoji.ttf"
                 };
             case PACK_TWEMOJI:
                 return new String[] {
-                        "https://raw.githubusercontent.com/mozilla/twemoji-colr/master/dist/TwemojiMozilla.ttf",
-                        "https://cdn.jsdelivr.net/gh/mozilla/twemoji-colr@master/dist/TwemojiMozilla.ttf"
+                        "https://github.com/mozilla/twemoji-colr/releases/download/v0.7.0/Twemoji.Mozilla.ttf",
+                        "https://github.com/mozilla/twemoji-colr/releases/latest/download/Twemoji.Mozilla.ttf",
+                        "https://github.com/mozilla/twemoji-colr/releases/download/v0.6.0/Twemoji.Mozilla.ttf"
                 };
             case PACK_OPENMOJI:
                 return new String[] {
-                        "https://raw.githubusercontent.com/hfg-gmuend/openmoji/master/font/OpenMoji-color-cbdt/OpenMoji-color-cbdt.ttf",
-                        "https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji@master/font/OpenMoji-color-cbdt/OpenMoji-color-cbdt.ttf"
+                        "https://media.githubusercontent.com/media/hfg-gmuend/openmoji/master/font/OpenMoji-color-cbdt/OpenMoji-color-cbdt.ttf",
+                        "https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji@master/font/OpenMoji-color-glyf_colr_0/OpenMoji-color-glyf_colr_0.ttf",
+                        "https://raw.githubusercontent.com/hfg-gmuend/openmoji/master/font/OpenMoji-color-glyf_colr_0/OpenMoji-color-glyf_colr_0.ttf"
                 };
             default:
                 return new String[0];
@@ -211,9 +427,12 @@ public final class KronoEmojiManager {
             }
             host = host.toLowerCase(Locale.US);
             return "raw.githubusercontent.com".equals(host)
-                    || "cdn.jsdelivr.net".equals(host)
+                    || "media.githubusercontent.com".equals(host)
                     || "objects.githubusercontent.com".equals(host)
-                    || "github.com".equals(host);
+                    || "release-assets.githubusercontent.com".equals(host)
+                    || "cdn.jsdelivr.net".equals(host)
+                    || "github.com".equals(host)
+                    || "codeload.github.com".equals(host);
         } catch (Throwable ignore) {
             return false;
         }
@@ -248,6 +467,7 @@ public final class KronoEmojiManager {
             return false;
         }
         typefaceCache.remove(packId);
+        emojiBitmapCache.evictAll();
         File file = getPackFile(packId);
         boolean deleted = file != null && (!file.exists() || file.delete());
         if (KronoConfig.emojiPackStyle == packId) {
@@ -260,6 +480,7 @@ public final class KronoEmojiManager {
     public static void selectPack(int packId) {
         if (packId == PACK_DEFAULT || packId == PACK_SYSTEM || isPackInstalled(packId)) {
             KronoConfig.setEmojiPackStyle(packId);
+            emojiBitmapCache.evictAll();
             if (isDownloadablePack(packId)) {
                 preloadActiveTypefaceAsync();
             }
@@ -269,9 +490,11 @@ public final class KronoEmojiManager {
 
     public static void clearTypefaceCache() {
         typefaceCache.clear();
+        emojiBitmapCache.evictAll();
     }
 
     public static void notifyEmojiStyleChanged() {
+        styleGeneration.incrementAndGet();
         AndroidUtilities.runOnUIThread(() -> {
             NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.emojiLoaded);
             for (int acc = 0; acc < UserConfig.MAX_ACCOUNT_COUNT; acc++) {
@@ -312,12 +535,12 @@ public final class KronoEmojiManager {
                     }
                     try {
                         downloadFileFromUrl(rawUrl, tmp, callback);
-                        if (!isValidFontHeader(tmp)) {
+                        if (!isValidColorEmojiFont(tmp)) {
                             tmp.delete();
-                            lastError = "Invalid font file format";
+                            lastError = "Invalid color emoji font file";
                             continue;
                         }
-                        Typeface probe = Typeface.createFromFile(tmp);
+                        Typeface probe = loadTypefaceFromFile(tmp);
                         if (probe == null) {
                             tmp.delete();
                             lastError = "Unable to decode font";
@@ -329,7 +552,14 @@ public final class KronoEmojiManager {
                         if (!tmp.renameTo(target)) {
                             throw new IllegalStateException("Failed to finalize font file");
                         }
-                        typefaceCache.put(packId, Typeface.createFromFile(target));
+                        Typeface loaded = loadTypefaceFromFile(target);
+                        if (loaded == null) {
+                            target.delete();
+                            lastError = "Unable to load saved font";
+                            continue;
+                        }
+                        typefaceCache.put(packId, loaded);
+                        emojiBitmapCache.evictAll();
                         ok = true;
                         break;
                     } catch (Throwable e) {
@@ -364,12 +594,12 @@ public final class KronoEmojiManager {
         String currentUrl = initialUrl;
         HttpURLConnection conn = null;
         try {
-            for (int redirect = 0; redirect < 4; redirect++) {
+            for (int redirect = 0; redirect < MAX_REDIRECTS; redirect++) {
                 if (!isAllowedHost(currentUrl)) {
                     throw new SecurityException("Blocked untrusted redirect host");
                 }
                 URL url = new URL(currentUrl);
-                conn = (HttpURLConnection) url.openConnection();
+                conn = KronoTranslateManager.openProxiedConnection(currentUrl);
                 conn.setInstanceFollowRedirects(false);
                 conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
                 conn.setReadTimeout(READ_TIMEOUT_MS);
@@ -427,7 +657,7 @@ public final class KronoEmojiManager {
                 }
                 out.flush();
             }
-            if (downloaded < 4096) {
+            if (downloaded < MIN_VALID_FONT_BYTES) {
                 throw new IllegalStateException("Downloaded file too small");
             }
         } finally {
@@ -437,26 +667,63 @@ public final class KronoEmojiManager {
         }
     }
 
-    private static boolean isValidFontHeader(File file) {
-        if (file == null || !file.isFile() || file.length() < 12) {
+    /**
+     * Validates that the file is an SFNT/OpenType font containing at least one color emoji table
+     * (CBDT, COLR, sbix, or SVG ), preventing Git LFS pointers, HTML error pages, or monochrome fonts.
+     */
+    private static boolean isValidColorEmojiFont(File file) {
+        if (file == null || !file.isFile() || file.length() < MIN_VALID_FONT_BYTES) {
             return false;
         }
         try (FileInputStream fis = new FileInputStream(file)) {
-            byte[] hdr = new byte[4];
-            if (fis.read(hdr) != 4) {
+            byte[] hdr = new byte[12];
+            if (!readFully(fis, hdr, 12)) {
                 return false;
             }
-            int tag = ((hdr[0] & 0xFF) << 24)
-                    | ((hdr[1] & 0xFF) << 16)
-                    | ((hdr[2] & 0xFF) << 8)
-                    | (hdr[3] & 0xFF);
-            return tag == 0x00010000
-                    || tag == 0x4F54544F
-                    || tag == 0x74727565
-                    || tag == 0x74797031
-                    || tag == 0x74746366;
+            int tag = readInt32BE(hdr, 0);
+            if (tag == 0x74746366) { // ttcf (TrueType Collection)
+                return true;
+            }
+            if (tag != 0x00010000 && tag != 0x4F54544F && tag != 0x74727565 && tag != 0x74797031) {
+                return false;
+            }
+            int numTables = ((hdr[4] & 0xFF) << 8) | (hdr[5] & 0xFF);
+            if (numTables <= 0 || numTables > 512) {
+                return false;
+            }
+            byte[] entry = new byte[16];
+            for (int i = 0; i < numTables; i++) {
+                if (!readFully(fis, entry, 16)) {
+                    return false;
+                }
+                int tableTag = readInt32BE(entry, 0);
+                // CBDT, COLR, sbix, SVG
+                if (tableTag == 0x43424454 || tableTag == 0x434F4C52 || tableTag == 0x73626978 || tableTag == 0x53564720) {
+                    return true;
+                }
+            }
+            return false;
         } catch (Throwable ignore) {
             return false;
         }
+    }
+
+    private static boolean readFully(InputStream in, byte[] buf, int len) throws Exception {
+        int off = 0;
+        while (off < len) {
+            int n = in.read(buf, off, len - off);
+            if (n < 0) {
+                return false;
+            }
+            off += n;
+        }
+        return true;
+    }
+
+    private static int readInt32BE(byte[] b, int off) {
+        return ((b[off] & 0xFF) << 24)
+                | ((b[off + 1] & 0xFF) << 16)
+                | ((b[off + 2] & 0xFF) << 8)
+                | (b[off + 3] & 0xFF);
     }
 }

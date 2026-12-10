@@ -3964,49 +3964,85 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         final int[] packIds = new int[] {
                 org.telegram.messenger.KronoEmojiManager.PACK_DEFAULT,
                 org.telegram.messenger.KronoEmojiManager.PACK_SYSTEM,
-                org.telegram.messenger.KronoEmojiManager.PACK_NOTO,
+                org.telegram.messenger.KronoEmojiManager.PACK_BLOBMOJI,
                 org.telegram.messenger.KronoEmojiManager.PACK_TWEMOJI,
                 org.telegram.messenger.KronoEmojiManager.PACK_OPENMOJI
         };
-        CharSequence[] labels = new CharSequence[packIds.length];
+        final String previewSamples = "\uD83D\uDE00 \uD83D\uDE02 \uD83D\uDE0D \uD83D\uDD25 \u2764\uFE0F \uD83D\uDC4D \uD83C\uDF89 \uD83D\uDE80";
+
+        LinearLayout container = new LinearLayout(getParentActivity());
+        container.setOrientation(LinearLayout.VERTICAL);
+
+        TextView previewView = new TextView(getParentActivity());
+        previewView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 24);
+        previewView.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        previewView.setGravity(Gravity.CENTER);
+        previewView.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
+        previewView.setBackground(Theme.createRoundRectDrawable(
+                AndroidUtilities.dp(12),
+                Theme.multAlpha(Theme.getColor(Theme.key_dialogTextBlack), 0.06f)
+        ));
+        container.addView(previewView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 18, 6, 18, 10));
+
+        final org.telegram.ui.Cells.RadioColorCell[] cells = new org.telegram.ui.Cells.RadioColorCell[packIds.length];
+        final Runnable refreshDialogUi = () -> {
+            previewView.setText(org.telegram.messenger.Emoji.replaceEmoji(previewSamples, previewView.getPaint().getFontMetricsInt(), true));
+            previewView.invalidate();
+            for (int i = 0; i < packIds.length; i++) {
+                if (cells[i] == null) {
+                    continue;
+                }
+                int id = packIds[i];
+                String name = org.telegram.messenger.KronoEmojiManager.getPackDisplayName(id);
+                boolean checked = KronoConfig.emojiPackStyle == id;
+                if (org.telegram.messenger.KronoEmojiManager.isDownloadablePack(id)) {
+                    String subtitle;
+                    if (org.telegram.messenger.KronoEmojiManager.isPackInstalled(id)) {
+                        String size = AndroidUtilities.formatFileSize(org.telegram.messenger.KronoEmojiManager.getPackFileSize(id));
+                        subtitle = LocaleController.getString(R.string.KronoInstalled) + " \u00B7 " + size;
+                    } else {
+                        subtitle = LocaleController.getString(R.string.KronoDownloadPack);
+                    }
+                    cells[i].setTextAndText2AndValue(name, subtitle, checked);
+                } else {
+                    cells[i].setTextAndValue(name, checked);
+                }
+            }
+        };
+
         boolean hasDownloaded = false;
         for (int i = 0; i < packIds.length; i++) {
-            int id = packIds[i];
-            String name = org.telegram.messenger.KronoEmojiManager.getPackDisplayName(id);
-            String prefix = (KronoConfig.emojiPackStyle == id) ? "✓ " : "";
-            if (org.telegram.messenger.KronoEmojiManager.isDownloadablePack(id)) {
-                if (org.telegram.messenger.KronoEmojiManager.isPackInstalled(id)) {
-                    hasDownloaded = true;
-                    String size = AndroidUtilities.formatFileSize(org.telegram.messenger.KronoEmojiManager.getPackFileSize(id));
-                    labels[i] = prefix + name + " (" + LocaleController.getString(R.string.KronoInstalled) + " · " + size + ")";
-                } else {
-                    labels[i] = prefix + name + " (" + LocaleController.getString(R.string.KronoDownloadPack) + ")";
-                }
-            } else {
-                labels[i] = prefix + name;
+            final int packId = packIds[i];
+            if (org.telegram.messenger.KronoEmojiManager.isDownloadablePack(packId)
+                    && org.telegram.messenger.KronoEmojiManager.isPackInstalled(packId)) {
+                hasDownloaded = true;
             }
+            org.telegram.ui.Cells.RadioColorCell cell = new org.telegram.ui.Cells.RadioColorCell(getParentActivity());
+            cell.setBackground(Theme.getSelectorDrawable(false));
+            cell.setOnClickListener(v -> {
+                if (!org.telegram.messenger.KronoEmojiManager.isDownloadablePack(packId)
+                        || org.telegram.messenger.KronoEmojiManager.isPackInstalled(packId)) {
+                    org.telegram.messenger.KronoEmojiManager.selectPack(packId);
+                    if (listAdapter != null && emojiPackRow >= 0) {
+                        listAdapter.notifyItemChanged(emojiPackRow);
+                    }
+                    refreshDialogUi.run();
+                } else {
+                    startEmojiPackDownload(packId, refreshDialogUi);
+                }
+            });
+            cells[i] = cell;
+            container.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         }
+
+        refreshDialogUi.run();
+
         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
         builder.setTitle(LocaleController.getString(R.string.KronoEmojiPackTitle));
-        builder.setItems(labels, (dialog, which) -> {
-            int chosen = packIds[which];
-            if (!org.telegram.messenger.KronoEmojiManager.isDownloadablePack(chosen)
-                    || org.telegram.messenger.KronoEmojiManager.isPackInstalled(chosen)) {
-                org.telegram.messenger.KronoEmojiManager.selectPack(chosen);
-                if (listAdapter != null && emojiPackRow >= 0) {
-                    listAdapter.notifyItemChanged(emojiPackRow);
-                }
-                BulletinFactory.of(this).createSimpleBulletin(
-                        R.drawable.msg_palette,
-                        LocaleController.formatString(R.string.KronoEmojiPackApplied, org.telegram.messenger.KronoEmojiManager.getPackDisplayName(chosen))
-                ).show();
-            } else {
-                startEmojiPackDownload(chosen);
-            }
-        });
+        builder.setView(container);
         if (hasDownloaded) {
             builder.setNeutralButton(LocaleController.getString(R.string.KronoEmojiDeletePacks), (d, w) -> {
-                org.telegram.messenger.KronoEmojiManager.deletePack(org.telegram.messenger.KronoEmojiManager.PACK_NOTO);
+                org.telegram.messenger.KronoEmojiManager.deletePack(org.telegram.messenger.KronoEmojiManager.PACK_BLOBMOJI);
                 org.telegram.messenger.KronoEmojiManager.deletePack(org.telegram.messenger.KronoEmojiManager.PACK_TWEMOJI);
                 org.telegram.messenger.KronoEmojiManager.deletePack(org.telegram.messenger.KronoEmojiManager.PACK_OPENMOJI);
                 if (listAdapter != null && emojiPackRow >= 0) {
@@ -4015,11 +4051,20 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_delete, LocaleController.getString(R.string.KronoEmojiPacksDeleted)).show();
             });
         }
-        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
-        showDialog(builder.create());
+        builder.setPositiveButton(LocaleController.getString(R.string.OK), null);
+
+        AlertDialog dialog = builder.create();
+        final NotificationCenter.NotificationCenterDelegate emojiObserver = (id, account, args) -> {
+            if (id == NotificationCenter.emojiLoaded) {
+                refreshDialogUi.run();
+            }
+        };
+        NotificationCenter.getGlobalInstance().addObserver(emojiObserver, NotificationCenter.emojiLoaded);
+        dialog.setOnDismissListener(d -> NotificationCenter.getGlobalInstance().removeObserver(emojiObserver, NotificationCenter.emojiLoaded));
+        showDialog(dialog);
     }
 
-    private void startEmojiPackDownload(int packId) {
+    private void startEmojiPackDownload(int packId, Runnable onDownloadSuccess) {
         if (getParentActivity() == null) {
             return;
         }
@@ -4049,6 +4094,9 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     return;
                 }
                 if (success) {
+                    if (onDownloadSuccess != null) {
+                        onDownloadSuccess.run();
+                    }
                     BulletinFactory.of(KronoSettingsActivity.this).createSimpleBulletin(
                             R.drawable.msg_palette,
                             LocaleController.formatString(R.string.KronoEmojiPackApplied, org.telegram.messenger.KronoEmojiManager.getPackDisplayName(packId))

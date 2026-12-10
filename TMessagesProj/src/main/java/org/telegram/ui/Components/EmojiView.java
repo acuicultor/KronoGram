@@ -340,6 +340,7 @@ public class EmojiView extends FrameLayout implements
     private Drawable[] stickerIcons;
     private Drawable[] gifIcons;
     private String[] emojiTitles;
+    private int lastEmojiPackGeneration = org.telegram.messenger.KronoEmojiManager.getStyleGeneration();
 
     private int searchFieldHeight;
 
@@ -6640,6 +6641,16 @@ public class EmojiView extends FrameLayout implements
             AndroidUtilities.cancelRunOnUIThread(updateStickersLoadedDelayed);
             AndroidUtilities.runOnUIThread(updateStickersLoadedDelayed, 100);
         } else if (id == NotificationCenter.emojiLoaded) {
+            int currentEmojiGen = org.telegram.messenger.KronoEmojiManager.getStyleGeneration();
+            if (lastEmojiPackGeneration != currentEmojiGen) {
+                lastEmojiPackGeneration = currentEmojiGen;
+                if (emojiAdapter != null) {
+                    emojiAdapter.notifyDataSetChanged();
+                }
+                if (emojiSearchAdapter != null) {
+                    emojiSearchAdapter.notifyDataSetChanged();
+                }
+            }
             if (stickersGridView != null) {
                 int count = stickersGridView.getChildCount();
                 for (int a = 0; a < count; a++) {

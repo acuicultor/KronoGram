@@ -1180,7 +1180,7 @@
     <string name="KronoEmojiPackTitle">Набор эмодзи</string>
     <string name="KronoEmojiPackDefault">По умолчанию (Apple)</string>
     <string name="KronoEmojiPackSystem">Системные Android</string>
-    <string name="KronoEmojiPackNoto">Google Noto Color</string>
+    <string name="KronoEmojiPackBlobmoji">Blobmoji</string>
     <string name="KronoEmojiPackTwemoji">Twemoji</string>
     <string name="KronoEmojiPackOpenMoji">OpenMoji Color</string>
     <string name="KronoInstalled">Установлен</string>

@@ -551,6 +551,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private boolean checkingImportDialog;
 
     private int messagesCount;
+    private int lastEmojiPackGeneration = org.telegram.messenger.KronoEmojiManager.getStyleGeneration();
     private int hasPoll;
     private boolean hasInvoice;
 
@@ -10993,6 +10994,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         } else if (id == NotificationCenter.dialogsUnreadReactionsCounterChanged) {
             updateVisibleRows(0);
         } else if (id == NotificationCenter.emojiLoaded) {
+            int currentEmojiGen = org.telegram.messenger.KronoEmojiManager.getStyleGeneration();
+            if (lastEmojiPackGeneration != currentEmojiGen) {
+                lastEmojiPackGeneration = currentEmojiGen;
+                updateVisibleRows(MessagesController.UPDATE_MASK_ALL);
+            }
             if (viewPages != null) {
                 for (int i = 0; i < viewPages.length; ++i) {
                     final RecyclerListView listView = viewPages[i].listView;

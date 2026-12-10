@@ -210,11 +210,6 @@ public class Emoji {
         String emojiStr = code != null ? code.toString() : null;
         if (info == null) {
             if (emojiStr != null) {
-                if (KronoEmojiManager.isCustomRenderingActive()) {
-                    EmojiDrawable customEd = new SimpleEmojiDrawable(null, endsWithRightArrow(code), emojiStr);
-                    customEd.setBounds(0, 0, drawImgSize, drawImgSize);
-                    return customEd;
-                }
                 CompoundEmoji.CompoundEmojiDrawable compoundEmojiDrawable = CompoundEmoji.getCompoundEmojiDrawable(emojiStr);
                 if (compoundEmojiDrawable != null) {
                     compoundEmojiDrawable.setBounds(0, 0, drawImgSize, drawImgSize);
@@ -264,12 +259,10 @@ public class Emoji {
 
     public static Drawable getEmojiBigDrawable(String code) {
         EmojiDrawable ed = null;
-        if (!KronoEmojiManager.isCustomRenderingActive()) {
-            CompoundEmoji.CompoundEmojiDrawable compoundEmojiDrawable = CompoundEmoji.getCompoundEmojiDrawable(code);
-            if (compoundEmojiDrawable != null) {
-                compoundEmojiDrawable.setBounds(0, 0, drawImgSize, drawImgSize);
-                ed = compoundEmojiDrawable;
-            }
+        CompoundEmoji.CompoundEmojiDrawable compoundEmojiDrawable = CompoundEmoji.getCompoundEmojiDrawable(code);
+        if (compoundEmojiDrawable != null) {
+            compoundEmojiDrawable.setBounds(0, 0, drawImgSize, drawImgSize);
+            ed = compoundEmojiDrawable;
         }
         if (ed == null) {
             ed = getEmojiDrawable(code);
@@ -301,7 +294,6 @@ public class Emoji {
     public static class SimpleEmojiDrawable extends EmojiDrawable {
         private DrawableInfo info;
         private static Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
-        private static TextPaint customEmojiPaint;
         private static Rect rect = new Rect();
         private boolean invert;
         private final String emojiText;
@@ -336,33 +328,27 @@ public class Emoji {
 
         @Override
         public void draw(Canvas canvas) {
-            android.graphics.Typeface customTf = KronoEmojiManager.getActiveTypeface();
-            if (customTf != null && !TextUtils.isEmpty(emojiText)) {
+            if (KronoEmojiManager.isCustomRenderingActive() && !TextUtils.isEmpty(emojiText)) {
                 Rect b = fullSize ? getDrawRect() : getBounds();
                 if (!canvas.quickReject(b.left, b.top, b.right, b.bottom, Canvas.EdgeType.AA)) {
-                    float size = Math.min(b.width(), b.height());
+                    int size = Math.min(b.width(), b.height());
                     if (size > 0) {
-                        if (customEmojiPaint == null) {
-                            customEmojiPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
-                            customEmojiPaint.setTextAlign(Paint.Align.CENTER);
-                        }
-                        customEmojiPaint.setTypeface(customTf);
-                        customEmojiPaint.setColor(0xFF000000);
-                        customEmojiPaint.setAlpha(paint.getAlpha());
-                        customEmojiPaint.setTextSize(size * 0.84f);
-                        Paint.FontMetrics fm = customEmojiPaint.getFontMetrics();
-                        float baseline = b.centerY() - (fm.ascent + fm.descent) * 0.5f;
-                        if (invert) {
-                            canvas.save();
-                            canvas.scale(-1, 1, b.centerX(), b.centerY());
-                        }
-                        canvas.drawText(emojiText, b.centerX(), baseline, customEmojiPaint);
-                        if (invert) {
-                            canvas.restore();
+                        Bitmap customBmp = KronoEmojiManager.getEmojiBitmap(emojiText, size);
+                        if (customBmp != null) {
+                            if (invert) {
+                                canvas.save();
+                                canvas.scale(-1, 1, b.centerX(), b.centerY());
+                            }
+                            canvas.drawBitmap(customBmp, null, b, paint);
+                            if (invert) {
+                                canvas.restore();
+                            }
+                            return;
                         }
                     }
+                } else {
+                    return;
                 }
-                return;
             }
 
             if (info == null) {
@@ -642,7 +628,7 @@ public class Emoji {
     }
 
     public static CharSequence replaceEmoji(CharSequence cs, Paint.FontMetricsInt fontMetrics, boolean createNew, int[] emojiOnly, int alignment, float scale, int minusLimit) {
-        if (SharedConfig.useSystemEmoji || cs == null || cs.length() == 0) {
+        if ((SharedConfig.useSystemEmoji && !KronoEmojiManager.isCustomRenderingActive()) || cs == null || cs.length() == 0) {
             return cs;
         }
         Spannable s;

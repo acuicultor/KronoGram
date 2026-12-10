@@ -478,6 +478,7 @@ public class ApplicationLoader extends Application {
         KronoVoiceTranscriber.releaseCachedModelAsync();
         OsmMapsProvider.trimMemory(true);
         KronoTranslateManager.clearCache();
+        KronoEmojiManager.trimMemory(true);
     }
 
     @Override
@@ -485,7 +486,9 @@ public class ApplicationLoader extends Application {
         super.onTrimMemory(level);
         if (level >= TRIM_MEMORY_RUNNING_LOW || level == TRIM_MEMORY_UI_HIDDEN) {
             KronoVoiceTranscriber.releaseCachedModelAsync();
-            OsmMapsProvider.trimMemory(level == TRIM_MEMORY_UI_HIDDEN || level >= TRIM_MEMORY_RUNNING_CRITICAL);
+            boolean clearAll = level == TRIM_MEMORY_UI_HIDDEN || level >= TRIM_MEMORY_RUNNING_CRITICAL;
+            OsmMapsProvider.trimMemory(clearAll);
+            KronoEmojiManager.trimMemory(clearAll);
         }
     }
 

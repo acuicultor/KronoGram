@@ -2136,7 +2136,7 @@ public class MessageObject {
         emojiAnimatedSticker = null;
         emojiAnimatedStickerId = null;
         if (emojiOnlyCount == 1 && !(getMedia(messageOwner) instanceof TLRPC.TL_messageMediaWebPage) && !(getMedia(messageOwner) instanceof TLRPC.TL_messageMediaInvoice) && (getMedia(messageOwner) instanceof TLRPC.TL_messageMediaEmpty || getMedia(messageOwner) == null) && this.messageOwner.grouped_id == 0) {
-            if (messageOwner.entities.isEmpty()) {
+            if (messageOwner.entities.isEmpty() && !KronoEmojiManager.isCustomRenderingActive()) {
                 CharSequence emoji = messageText;
                 int index;
                 if ((index = TextUtils.indexOf(emoji, "\uD83C\uDFFB")) >= 0) {
@@ -7093,6 +7093,55 @@ public class MessageObject {
         layoutCreated = false;
     }
 
+    public boolean refreshEmojiPackLayout() {
+        if (messageOwner == null || messageText == null || messageText.length() == 0) {
+            return false;
+        }
+        if (emojiOnlyCount <= 0 || emojiAnimatedStickerId != null) {
+            return false;
+        }
+        if (messageText instanceof Spannable) {
+            Spannable s = (Spannable) messageText;
+            Emoji.EmojiSpan[] emojiSpans = s.getSpans(0, s.length(), Emoji.EmojiSpan.class);
+            if (emojiSpans != null) {
+                for (Emoji.EmojiSpan span : emojiSpans) {
+                    s.removeSpan(span);
+                }
+            }
+            AnimatedEmojiSpan[] animatedSpans = s.getSpans(0, s.length(), AnimatedEmojiSpan.class);
+            if (animatedSpans != null) {
+                for (AnimatedEmojiSpan span : animatedSpans) {
+                    if (span != null && span.standard) {
+                        s.removeSpan(span);
+                    }
+                }
+            }
+        }
+        emojiAnimatedSticker = null;
+        emojiAnimatedStickerColor = null;
+        type = TYPE_TEXT;
+        layoutCreated = false;
+        TextPaint paint = (getMedia(messageOwner) instanceof TLRPC.TL_messageMediaGame)
+                ? Theme.chat_msgGameTextPaint
+                : Theme.chat_msgTextPaint;
+        int[] emojiOnly = allowsBigEmoji() ? new int[1] : null;
+        messageText = Emoji.replaceEmoji(messageText, paint.getFontMetricsInt(), false, emojiOnly);
+        messageText = replaceAnimatedEmoji(messageText, paint.getFontMetricsInt());
+        if (emojiOnly != null && emojiOnly[0] > 1) {
+            replaceEmojiToLottieFrame(messageText, emojiOnly);
+        }
+        checkEmojiOnly(emojiOnly);
+        checkBigAnimatedEmoji();
+        setType();
+        if (emojiAnimatedSticker == null && emojiAnimatedStickerId == null) {
+            TLRPC.User fromUser = isFromUser() ? MessagesController.getInstance(currentAccount).getUser(messageOwner.from_id.user_id) : null;
+            generateLayout(fromUser);
+        }
+        layoutCreated = true;
+        forceUpdate = true;
+        return true;
+    }
+
     public String getMimeType() {
         TLRPC.Document document = getDocument();
         if (document != null) {
@@ -8218,7 +8267,7 @@ public class MessageObject {
     }
 
     public void replaceEmojiToLottieFrame(CharSequence text, int[] emojiOnly) {
-        if (!(text instanceof Spannable)) {
+        if (KronoEmojiManager.isCustomRenderingActive() || !(text instanceof Spannable)) {
             return;
         }
         Spannable spannable = (Spannable) text;

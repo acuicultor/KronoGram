@@ -916,7 +916,7 @@
     <string name="KronoEmojiPackTitle">絵文字パック</string>
     <string name="KronoEmojiPackDefault">デフォルト (Apple)</string>
     <string name="KronoEmojiPackSystem">Android システム</string>
-    <string name="KronoEmojiPackNoto">Google Noto Color</string>
+    <string name="KronoEmojiPackBlobmoji">Blobmoji</string>
     <string name="KronoEmojiPackTwemoji">Twemoji</string>
     <string name="KronoEmojiPackOpenMoji">OpenMoji Color</string>
     <string name="KronoInstalled">インストール済み</string>
