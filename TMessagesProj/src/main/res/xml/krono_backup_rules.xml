@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Exclude sensitive KronoGram vault metadata, keystore-bound AI API keys, and local message edit history from OS cloud backup -->
+    <exclude domain="sharedpref" path="kronoconfig.xml" />
+    <exclude domain="database" path="krono_edit_history.db" />
+    <exclude domain="database" path="krono_edit_history.db-wal" />
+    <exclude domain="database" path="krono_edit_history.db-shm" />
+    <exclude domain="database" path="krono_edit_history.db-journal" />
+</full-backup-content>

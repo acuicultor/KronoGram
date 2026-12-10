@@ -959,4 +959,11 @@
     <string name="KronoAiDocBinaryUnsupported">このファイルはバイナリ形式のため、プレーンテキストとして分析できません。</string>
     <string name="KronoAiDocEmpty">このドキュメントには読み取り可能なテキストがありません。</string>
     <string name="KronoAiDocErrRead">このドキュメントを読み込めませんでした。</string>
+    <string name="KronoBackupEncryptTitle">バックアップの暗号化（任意）</string>
+    <string name="KronoBackupEncryptHint">任意の暗号化パスワード</string>
+    <string name="KronoBackupEncryptDesc">標準バックアップの場合は空欄のままにします。設定すると復元時にパスワードが必要です。</string>
+    <string name="KronoBackupDecryptTitle">暗号化されたバックアップ</string>
+    <string name="KronoBackupDecryptMsg">このバックアップはパスワードで保護されています。復号するにはパスワードを入力してください。</string>
+    <string name="KronoBackupDecryptBtn">復号</string>
+    <string name="KronoBackupErrWrongPassword">パスワードが正しくないか、暗号化バックアップが破損しています。</string>
 </resources>

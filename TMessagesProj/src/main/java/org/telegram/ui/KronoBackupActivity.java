@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.text.InputType;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -38,6 +39,7 @@ import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Cells.TextDetailSettingsCell;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 
@@ -280,6 +282,8 @@ public class KronoBackupActivity extends BaseFragment {
                     LocaleController.getString(R.string.KronoBackupSaveCloudBtn),
                     KronoBackupManager.BackupOptions.createDefault(),
                     null,
+                    false,
+                    true,
                     options -> runWithVaultAuthIfNeeded(
                             this,
                             options != null && options.includeHiddenVault,
@@ -303,6 +307,8 @@ public class KronoBackupActivity extends BaseFragment {
                     LocaleController.getString(R.string.KronoBackupSendBtn),
                     KronoBackupManager.BackupOptions.createDefault(),
                     null,
+                    false,
+                    true,
                     options -> runWithVaultAuthIfNeeded(
                             this,
                             options != null && options.includeHiddenVault,
@@ -318,6 +324,8 @@ public class KronoBackupActivity extends BaseFragment {
                     LocaleController.getString(R.string.KronoBackupChooseLoc),
                     KronoBackupManager.BackupOptions.createDefault(),
                     null,
+                    false,
+                    true,
                     options -> runWithVaultAuthIfNeeded(
                             this,
                             options != null && options.includeHiddenVault,
@@ -792,6 +800,10 @@ public class KronoBackupActivity extends BaseFragment {
         if (!isFragmentAlive(fragment) || parsed == null || parsed.metadata == null) {
             return;
         }
+        if (parsed.isEncrypted) {
+            showDecryptBackupDialog(fragment, account, parsed, title, onAfterRestore);
+            return;
+        }
         KronoBackupManager.BackupMetadata meta = parsed.metadata;
         StringBuilder subtitle = new StringBuilder();
         subtitle.append(LocaleController.formatString(R.string.KronoBackupDate, KronoBackupManager.formatTimestamp(meta.timestamp)));
@@ -864,6 +876,78 @@ public class KronoBackupActivity extends BaseFragment {
         );
     }
 
+    private static void showDecryptBackupDialog(
+            BaseFragment fragment,
+            int account,
+            KronoBackupManager.ParsedBackup encrypted,
+            String title,
+            Runnable onAfterRestore
+    ) {
+        Context ctx = fragment.getParentActivity();
+        if (ctx == null) return;
+
+        LinearLayout container = new LinearLayout(ctx);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(6), AndroidUtilities.dp(20), 0);
+
+        TextView msg = new TextView(ctx);
+        msg.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        msg.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
+        msg.setText(LocaleController.getString(R.string.KronoBackupDecryptMsg));
+        container.addView(msg, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+
+        EditTextBoldCursor passEdit = new EditTextBoldCursor(ctx);
+        passEdit.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        passEdit.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        passEdit.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint));
+        passEdit.setHint(LocaleController.getString(R.string.KronoBackupEncryptHint));
+        passEdit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        passEdit.setSingleLine(true);
+        passEdit.setLineColors(
+                Theme.getColor(Theme.key_dialogInputField),
+                Theme.getColor(Theme.key_dialogInputFieldActivated),
+                Theme.getColor(Theme.key_text_RedBold)
+        );
+        passEdit.setCursorColor(Theme.getColor(Theme.key_dialogTextBlack));
+        passEdit.setCursorSize(AndroidUtilities.dp(20));
+        passEdit.setCursorWidth(1.5f);
+        container.addView(passEdit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 42));
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(ctx);
+        builder.setTitle(LocaleController.getString(R.string.KronoBackupDecryptTitle));
+        builder.setView(container);
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        builder.setPositiveButton(LocaleController.getString(R.string.KronoBackupDecryptBtn), (dialog, which) -> {
+            String pass = passEdit.getText() != null ? passEdit.getText().toString() : "";
+            if (TextUtils.isEmpty(pass)) {
+                if (isFragmentAlive(fragment)) {
+                    BulletinFactory.of(fragment).createErrorBulletin(LocaleController.getString(R.string.KronoBackupErrWrongPassword)).show();
+                    showDecryptBackupDialog(fragment, account, encrypted, title, onAfterRestore);
+                }
+                return;
+            }
+            if (!isFragmentAlive(fragment)) return;
+            AlertDialog progress = new AlertDialog(fragment.getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
+            progress.setCanCancel(false);
+            fragment.showDialog(progress);
+            KronoBackupManager.decryptBackupAsync(encrypted, pass, decrypted -> {
+                try {
+                    progress.dismiss();
+                } catch (Exception ignore) {}
+                if (!isFragmentAlive(fragment)) return;
+                showRestoreDialogForParsedBackup(fragment, account, decrypted, title, onAfterRestore);
+            }, err -> {
+                try {
+                    progress.dismiss();
+                } catch (Exception ignore) {}
+                if (!isFragmentAlive(fragment)) return;
+                BulletinFactory.of(fragment).createErrorBulletin(err).show();
+                showDecryptBackupDialog(fragment, account, encrypted, title, onAfterRestore);
+            });
+        });
+        fragment.showDialog(builder.create());
+    }
+
     private static void showCategoryPickerDialog(
             BaseFragment fragment,
             String title,
@@ -873,7 +957,7 @@ public class KronoBackupActivity extends BaseFragment {
             KronoBackupManager.BackupMetadata availableFilter,
             Utilities.Callback<KronoBackupManager.BackupOptions> onConfirm
     ) {
-        showCategoryPickerDialog(fragment, title, description, positiveButtonText, initial, availableFilter, false, onConfirm);
+        showCategoryPickerDialog(fragment, title, description, positiveButtonText, initial, availableFilter, false, false, onConfirm);
     }
 
     private static void showCategoryPickerDialog(
@@ -884,6 +968,20 @@ public class KronoBackupActivity extends BaseFragment {
             KronoBackupManager.BackupOptions initial,
             KronoBackupManager.BackupMetadata availableFilter,
             boolean lockKronoChecked,
+            Utilities.Callback<KronoBackupManager.BackupOptions> onConfirm
+    ) {
+        showCategoryPickerDialog(fragment, title, description, positiveButtonText, initial, availableFilter, lockKronoChecked, false, onConfirm);
+    }
+
+    private static void showCategoryPickerDialog(
+            BaseFragment fragment,
+            String title,
+            String description,
+            String positiveButtonText,
+            KronoBackupManager.BackupOptions initial,
+            KronoBackupManager.BackupMetadata availableFilter,
+            boolean lockKronoChecked,
+            boolean showEncryptionField,
             Utilities.Callback<KronoBackupManager.BackupOptions> onConfirm
     ) {
         Context ctx = fragment.getParentActivity();
@@ -931,6 +1029,42 @@ public class KronoBackupActivity extends BaseFragment {
             addCategoryCheckbox(container, ctx, LocaleController.getString(R.string.KronoBackupCatVault), LocaleController.getString(R.string.KronoBackupCatVaultDesc), opts.includeHiddenVault, false, false, checked -> opts.includeHiddenVault = checked);
         }
 
+        final EditTextBoldCursor encryptPassEdit;
+        if (showEncryptionField) {
+            TextView encTitle = new TextView(ctx);
+            encTitle.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+            encTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f);
+            encTitle.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(2));
+            encTitle.setText(LocaleController.getString(R.string.KronoBackupEncryptTitle));
+            container.addView(encTitle, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            encryptPassEdit = new EditTextBoldCursor(ctx);
+            encryptPassEdit.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f);
+            encryptPassEdit.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+            encryptPassEdit.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint));
+            encryptPassEdit.setHint(LocaleController.getString(R.string.KronoBackupEncryptHint));
+            encryptPassEdit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            encryptPassEdit.setSingleLine(true);
+            encryptPassEdit.setLineColors(
+                    Theme.getColor(Theme.key_dialogInputField),
+                    Theme.getColor(Theme.key_dialogInputFieldActivated),
+                    Theme.getColor(Theme.key_text_RedBold)
+            );
+            encryptPassEdit.setCursorColor(Theme.getColor(Theme.key_dialogTextBlack));
+            encryptPassEdit.setCursorSize(AndroidUtilities.dp(20));
+            encryptPassEdit.setCursorWidth(1.5f);
+            container.addView(encryptPassEdit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 42, 16, 2, 16, 2));
+
+            TextView encDesc = new TextView(ctx);
+            encDesc.setTextColor(Theme.getColor(Theme.key_dialogTextGray3));
+            encDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+            encDesc.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(2), AndroidUtilities.dp(16), AndroidUtilities.dp(8));
+            encDesc.setText(LocaleController.getString(R.string.KronoBackupEncryptDesc));
+            container.addView(encDesc, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        } else {
+            encryptPassEdit = null;
+        }
+
         AlertDialog.Builder builder = new AlertDialog.Builder(ctx);
         builder.setTitle(title);
         builder.setView(scrollView);
@@ -941,6 +1075,12 @@ public class KronoBackupActivity extends BaseFragment {
                     BulletinFactory.of(fragment).createErrorBulletin(LocaleController.getString(R.string.KronoBackupSelectOne)).show();
                 }
                 return;
+            }
+            if (encryptPassEdit != null && encryptPassEdit.getText() != null) {
+                String rawPass = encryptPassEdit.getText().toString();
+                if (!TextUtils.isEmpty(rawPass)) {
+                    opts.encryptionPassphrase = rawPass;
+                }
             }
             if (onConfirm != null) {
                 onConfirm.run(opts);

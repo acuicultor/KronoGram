@@ -27,6 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -42,12 +43,30 @@ import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
+import javax.crypto.Cipher;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.PBEKeySpec;
+import javax.crypto.spec.SecretKeySpec;
+
 public class KronoBackupManager {
 
     public static final String CLOUD_BACKUP_BOT_USERNAME = "KronoGramCloudBot";
     public static final String BACKUP_FORMAT_ID = "kronogram_backup";
+    public static final String BACKUP_ENCRYPTED_FORMAT_ID = "kronogram_backup_enc";
     public static final int BACKUP_SCHEMA_VERSION = 3;
     public static final String BACKUP_FILE_EXTENSION = ".kronogram";
+
+    private static final int BACKUP_ENCRYPTED_VERSION = 1;
+    private static final String BACKUP_KDF_SHA256 = "PBKDF2WithHmacSHA256";
+    private static final String BACKUP_KDF_SHA1 = "PBKDF2WithHmacSHA1";
+    private static final int BACKUP_KDF_ITERATIONS = 120_000;
+    private static final int BACKUP_KDF_MIN_ITERATIONS = 10_000;
+    private static final int BACKUP_KDF_MAX_ITERATIONS = 500_000;
+    private static final int BACKUP_KEY_BITS = 256;
+    private static final int BACKUP_SALT_BYTES = 16;
+    private static final int BACKUP_GCM_IV_BYTES = 12;
+    private static final int BACKUP_GCM_TAG_BITS = 128;
 
     private static final String CLOUD_KEY_PREFIX = "kg_bkp_v1_";
     private static final String CLOUD_META_KEY = CLOUD_KEY_PREFIX + "meta";
@@ -108,6 +127,7 @@ public class KronoBackupManager {
         public boolean includeTelegramTheme = true;
         public boolean includeTelegramNotifications = true;
         public boolean includeHiddenVault = false;
+        public String encryptionPassphrase = null;
 
         public boolean hasAnySelected() {
             return includeKrono || includeTelegramMain || includeTelegramTheme || includeTelegramNotifications || includeHiddenVault;
@@ -167,6 +187,8 @@ public class KronoBackupManager {
     public static class ParsedBackup {
         public BackupMetadata metadata;
         public JSONObject root;
+        public boolean isEncrypted = false;
+        public String encryptedEnvelopeJson = null;
     }
 
     public static class RestoreResult {
@@ -685,6 +707,29 @@ public class KronoBackupManager {
         }
         JSONObject root = new JSONObject(sanitized);
         String format = root.optString("format", "");
+        if (BACKUP_ENCRYPTED_FORMAT_ID.equals(format)) {
+            int encVersion = root.optInt("v", 0);
+            String kdf = root.optString("kdf", "");
+            int iter = root.optInt("iter", 0);
+            String saltB64 = root.optString("salt", "");
+            String ivB64 = root.optString("iv", "");
+            String ctB64 = root.optString("ct", "");
+            boolean validKdf = BACKUP_KDF_SHA256.equals(kdf) || BACKUP_KDF_SHA1.equals(kdf);
+            if (encVersion != BACKUP_ENCRYPTED_VERSION || !validKdf
+                    || iter < BACKUP_KDF_MIN_ITERATIONS || iter > BACKUP_KDF_MAX_ITERATIONS
+                    || TextUtils.isEmpty(saltB64) || TextUtils.isEmpty(ivB64) || TextUtils.isEmpty(ctB64)) {
+                throw new IllegalArgumentException(LocaleController.getString(R.string.KronoBackupErrInvalidFile));
+            }
+            BackupMetadata meta = new BackupMetadata();
+            meta.rawByteSize = sanitized.getBytes(StandardCharsets.UTF_8).length;
+            meta.sha256 = sha256Hex(sanitized);
+            ParsedBackup parsed = new ParsedBackup();
+            parsed.metadata = meta;
+            parsed.root = root;
+            parsed.isEncrypted = true;
+            parsed.encryptedEnvelopeJson = sanitized;
+            return parsed;
+        }
         if (!BACKUP_FORMAT_ID.equals(format)) {
             throw new IllegalArgumentException(LocaleController.getString(R.string.KronoBackupErrInvalidFile));
         }
@@ -715,6 +760,118 @@ public class KronoBackupManager {
         parsed.metadata = meta;
         parsed.root = root;
         return parsed;
+    }
+
+    private static byte[] deriveBackupKey(String passphrase, byte[] salt, int iterations, String kdf) throws Exception {
+        char[] chars = passphrase.toCharArray();
+        PBEKeySpec spec = new PBEKeySpec(chars, salt, iterations, BACKUP_KEY_BITS);
+        try {
+            SecretKeyFactory skf = SecretKeyFactory.getInstance(kdf);
+            return skf.generateSecret(spec).getEncoded();
+        } finally {
+            spec.clearPassword();
+            Arrays.fill(chars, '\0');
+        }
+    }
+
+    public static String encryptBackupPayload(String plainJson, String passphrase, boolean prettyPrint) throws Exception {
+        byte[] salt = new byte[BACKUP_SALT_BYTES];
+        byte[] iv = new byte[BACKUP_GCM_IV_BYTES];
+        Utilities.random.nextBytes(salt);
+        Utilities.random.nextBytes(iv);
+
+        String kdf = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? BACKUP_KDF_SHA256 : BACKUP_KDF_SHA1;
+        byte[] keyBytes = null;
+        try {
+            try {
+                keyBytes = deriveBackupKey(passphrase, salt, BACKUP_KDF_ITERATIONS, kdf);
+            } catch (java.security.NoSuchAlgorithmException e) {
+                kdf = BACKUP_KDF_SHA1;
+                keyBytes = deriveBackupKey(passphrase, salt, BACKUP_KDF_ITERATIONS, kdf);
+            }
+            SecretKeySpec keySpec = new SecretKeySpec(keyBytes, "AES");
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, keySpec, new GCMParameterSpec(BACKUP_GCM_TAG_BITS, iv));
+            byte[] cipherBytes = cipher.doFinal(plainJson.getBytes(StandardCharsets.UTF_8));
+
+            JSONObject envelope = new JSONObject();
+            envelope.put("format", BACKUP_ENCRYPTED_FORMAT_ID);
+            envelope.put("v", BACKUP_ENCRYPTED_VERSION);
+            envelope.put("kdf", kdf);
+            envelope.put("iter", BACKUP_KDF_ITERATIONS);
+            envelope.put("salt", Base64.encodeToString(salt, Base64.NO_WRAP));
+            envelope.put("iv", Base64.encodeToString(iv, Base64.NO_WRAP));
+            envelope.put("ct", Base64.encodeToString(cipherBytes, Base64.NO_WRAP));
+            return prettyPrint ? envelope.toString(2) : envelope.toString();
+        } finally {
+            if (keyBytes != null) {
+                Arrays.fill(keyBytes, (byte) 0);
+            }
+        }
+    }
+
+    public static ParsedBackup decryptParsedBackup(ParsedBackup encrypted, String passphrase) throws Exception {
+        if (encrypted == null || !encrypted.isEncrypted || encrypted.root == null) {
+            return encrypted;
+        }
+        if (TextUtils.isEmpty(passphrase)) {
+            throw new IllegalArgumentException(LocaleController.getString(R.string.KronoBackupErrWrongPassword));
+        }
+        JSONObject envelope = encrypted.root;
+        String kdf = envelope.optString("kdf", "");
+        int iter = envelope.optInt("iter", 0);
+        if ((!BACKUP_KDF_SHA256.equals(kdf) && !BACKUP_KDF_SHA1.equals(kdf))
+                || iter < BACKUP_KDF_MIN_ITERATIONS || iter > BACKUP_KDF_MAX_ITERATIONS) {
+            throw new IllegalArgumentException(LocaleController.getString(R.string.KronoBackupErrInvalidFile));
+        }
+        byte[] salt = Base64.decode(envelope.optString("salt", ""), Base64.NO_WRAP);
+        byte[] iv = Base64.decode(envelope.optString("iv", ""), Base64.NO_WRAP);
+        byte[] cipherBytes = Base64.decode(envelope.optString("ct", ""), Base64.NO_WRAP);
+        if (salt == null || salt.length < BACKUP_SALT_BYTES
+                || iv == null || iv.length != BACKUP_GCM_IV_BYTES
+                || cipherBytes == null || cipherBytes.length <= 16) {
+            throw new IllegalArgumentException(LocaleController.getString(R.string.KronoBackupErrInvalidFile));
+        }
+        byte[] keyBytes = null;
+        try {
+            keyBytes = deriveBackupKey(passphrase, salt, iter, kdf);
+            SecretKeySpec keySpec = new SecretKeySpec(keyBytes, "AES");
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE, keySpec, new GCMParameterSpec(BACKUP_GCM_TAG_BITS, iv));
+            byte[] plainBytes = cipher.doFinal(cipherBytes);
+            String plainJson = new String(plainBytes, StandardCharsets.UTF_8);
+            ParsedBackup decrypted = parseBackupJson(plainJson);
+            if (decrypted.isEncrypted) {
+                throw new IllegalArgumentException(LocaleController.getString(R.string.KronoBackupErrInvalidFile));
+            }
+            if (encrypted.metadata != null && encrypted.metadata.chunkCount > 0) {
+                decrypted.metadata.chunkCount = encrypted.metadata.chunkCount;
+            }
+            return decrypted;
+        } catch (javax.crypto.BadPaddingException | javax.crypto.IllegalBlockSizeException e) {
+            throw new IllegalArgumentException(LocaleController.getString(R.string.KronoBackupErrWrongPassword));
+        } finally {
+            if (keyBytes != null) {
+                Arrays.fill(keyBytes, (byte) 0);
+            }
+        }
+    }
+
+    public static void decryptBackupAsync(ParsedBackup encrypted, String passphrase, Utilities.Callback<ParsedBackup> onSuccess, Utilities.Callback<String> onError) {
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                ParsedBackup decrypted = decryptParsedBackup(encrypted, passphrase);
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (onSuccess != null) onSuccess.run(decrypted);
+                });
+            } catch (Exception e) {
+                FileLog.e(e);
+                String msg = getLocalizedErrorMessage(e, R.string.KronoBackupErrWrongPassword);
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (onError != null) onError.run(msg);
+                });
+            }
+        });
     }
 
     private static boolean hasAnyTelegramMainSection(JSONObject sections) {
@@ -2785,7 +2942,11 @@ public class KronoBackupManager {
                 JSONObject json = buildBackupJson(account, options);
                 String formatted = json.toString(2);
                 ParsedBackup parsed = parseBackupJson(formatted);
-                byte[] bytes = formatted.getBytes(StandardCharsets.UTF_8);
+                String payload = (options != null && !TextUtils.isEmpty(options.encryptionPassphrase))
+                        ? encryptBackupPayload(formatted, options.encryptionPassphrase, true)
+                        : formatted;
+                byte[] bytes = payload.getBytes(StandardCharsets.UTF_8);
+                parsed.metadata.rawByteSize = bytes.length;
                 try (java.io.OutputStream os = context.getContentResolver().openOutputStream(uri, "wt")) {
                     if (os == null) {
                         throw new IllegalStateException(LocaleController.getString(R.string.KronoBackupErrWriteFailed));
@@ -2860,6 +3021,9 @@ public class KronoBackupManager {
                 JSONObject json = buildBackupJson(account, options);
                 String formatted = json.toString(2);
                 parseBackupJson(formatted);
+                String payload = (options != null && !TextUtils.isEmpty(options.encryptionPassphrase))
+                        ? encryptBackupPayload(formatted, options.encryptionPassphrase, true)
+                        : formatted;
                 File cacheDir = FileLoader.checkDirectory(FileLoader.MEDIA_DIR_CACHE);
                 if (cacheDir == null || !cacheDir.exists()) {
                     cacheDir = ApplicationLoader.applicationContext.getCacheDir();
@@ -2867,7 +3031,7 @@ public class KronoBackupManager {
                 String fileName = buildSuggestedFileName();
                 File outFile = new File(cacheDir, fileName);
                 try (FileOutputStream fos = new FileOutputStream(outFile)) {
-                    fos.write(formatted.getBytes(StandardCharsets.UTF_8));
+                    fos.write(payload.getBytes(StandardCharsets.UTF_8));
                     fos.flush();
                 }
                 String dateText = formatTimestamp(System.currentTimeMillis());
@@ -2980,8 +3144,11 @@ public class KronoBackupManager {
     private static void uploadPreparedBackupToCloud(int account, BackupOptions options, JSONObject backupJson, String sectionsHash, boolean isAutoUpload, Utilities.Callback<BackupMetadata> onSuccess, Utilities.Callback<String> onError) {
         try {
             String rawJson = backupJson.toString();
-            String sha256 = sha256Hex(rawJson);
-            String compressed = compressToBase64(rawJson);
+            String payloadToStore = (options != null && !TextUtils.isEmpty(options.encryptionPassphrase))
+                    ? encryptBackupPayload(rawJson, options.encryptionPassphrase, false)
+                    : rawJson;
+            String sha256 = sha256Hex(payloadToStore);
+            String compressed = compressToBase64(payloadToStore);
             List<String> chunks = splitIntoChunksUtf8Safe(compressed, CLOUD_CHUNK_SIZE, CLOUD_MAX_CHUNK_UTF8_BYTES);
             if (chunks.size() > CLOUD_MAX_CHUNKS) {
                 throw new IllegalStateException(LocaleController.getString(R.string.KronoBackupErrCloudTooLarge));
@@ -2994,7 +3161,7 @@ public class KronoBackupManager {
             meta.deviceModel = backupJson.optString("device", getDeviceModelLabel());
             meta.generation = generation;
             meta.chunkCount = chunks.size();
-            meta.rawByteSize = rawJson.getBytes(StandardCharsets.UTF_8).length;
+            meta.rawByteSize = payloadToStore.getBytes(StandardCharsets.UTF_8).length;
             meta.sha256 = sha256;
             meta.hasKrono = options.includeKrono;
             meta.hasTelegramMain = options.includeTelegramMain;

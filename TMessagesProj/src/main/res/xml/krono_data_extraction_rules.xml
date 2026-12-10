@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <!-- Exclude sensitive KronoGram vault metadata, keystore-bound AI API keys, and local message edit history (API 31+) -->
+    <cloud-backup>
+        <exclude domain="sharedpref" path="kronoconfig.xml" />
+        <exclude domain="database" path="krono_edit_history.db" />
+        <exclude domain="database" path="krono_edit_history.db-wal" />
+        <exclude domain="database" path="krono_edit_history.db-shm" />
+        <exclude domain="database" path="krono_edit_history.db-journal" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="kronoconfig.xml" />
+        <exclude domain="database" path="krono_edit_history.db" />
+        <exclude domain="database" path="krono_edit_history.db-wal" />
+        <exclude domain="database" path="krono_edit_history.db-shm" />
+        <exclude domain="database" path="krono_edit_history.db-journal" />
+    </device-transfer>
+</data-extraction-rules>

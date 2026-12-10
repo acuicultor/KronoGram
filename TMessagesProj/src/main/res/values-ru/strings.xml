@@ -1223,4 +1223,11 @@
     <string name="KronoAiDocBinaryUnsupported">Этот файл является бинарным и не может быть проанализирован как текст.</string>
     <string name="KronoAiDocEmpty">Этот документ не содержит читаемого текста.</string>
     <string name="KronoAiDocErrRead">Не удалось прочитать этот документ.</string>
+    <string name="KronoBackupEncryptTitle">Шифрование резервной копии (необязательно)</string>
+    <string name="KronoBackupEncryptHint">Необязательный пароль шифрования</string>
+    <string name="KronoBackupEncryptDesc">Оставьте пустым для обычной копии. Если задать пароль, он потребуется при восстановлении.</string>
+    <string name="KronoBackupDecryptTitle">Зашифрованная копия</string>
+    <string name="KronoBackupDecryptMsg">Эта резервная копия защищена паролем. Введите пароль для расшифровки.</string>
+    <string name="KronoBackupDecryptBtn">Расшифровать</string>
+    <string name="KronoBackupErrWrongPassword">Неверный пароль или повреждённая зашифрованная копия.</string>
 </resources>

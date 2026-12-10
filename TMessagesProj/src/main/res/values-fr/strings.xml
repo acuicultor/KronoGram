@@ -959,4 +959,11 @@
     <string name="KronoAiDocBinaryUnsupported">Ce fichier semble être binaire et ne peut pas être analysé comme texte brut.</string>
     <string name="KronoAiDocEmpty">Ce document ne contient pas de texte lisible.</string>
     <string name="KronoAiDocErrRead">Impossible de lire ce document.</string>
+    <string name="KronoBackupEncryptTitle">Chiffrement de la sauvegarde (optionnel)</string>
+    <string name="KronoBackupEncryptHint">Mot de passe de chiffrement optionnel</string>
+    <string name="KronoBackupEncryptDesc">Laissez vide pour une sauvegarde standard. S\'il est défini, ce mot de passe sera requis pour restaurer.</string>
+    <string name="KronoBackupDecryptTitle">Sauvegarde chiffrée</string>
+    <string name="KronoBackupDecryptMsg">Cette sauvegarde est protégée par mot de passe. Saisissez-le pour la déchiffrer.</string>
+    <string name="KronoBackupDecryptBtn">Déchiffrer</string>
+    <string name="KronoBackupErrWrongPassword">Mot de passe incorrect ou sauvegarde chiffrée corrompue.</string>
 </resources>

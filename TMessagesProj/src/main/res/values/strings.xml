@@ -12640,4 +12640,11 @@
     <string name="KronoAiDocBinaryUnsupported">This file appears to be binary and cannot be analyzed as plain text.</string>
     <string name="KronoAiDocEmpty">This document does not contain readable text.</string>
     <string name="KronoAiDocErrRead">Could not read this document.</string>
+    <string name="KronoBackupEncryptTitle">Backup encryption (optional)</string>
+    <string name="KronoBackupEncryptHint">Optional encryption password</string>
+    <string name="KronoBackupEncryptDesc">Leave blank for a standard backup. If set, this password will be required to restore.</string>
+    <string name="KronoBackupDecryptTitle">Encrypted backup</string>
+    <string name="KronoBackupDecryptMsg">This backup is protected with a password. Enter the password to decrypt it.</string>
+    <string name="KronoBackupDecryptBtn">Decrypt</string>
+    <string name="KronoBackupErrWrongPassword">Incorrect password or corrupted encrypted backup.</string>
 </resources>

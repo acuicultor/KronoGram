@@ -959,4 +959,11 @@
     <string name="KronoAiDocBinaryUnsupported">Este ficheiro parece ser binário e não pode ser analisado como texto simples.</string>
     <string name="KronoAiDocEmpty">Este documento não contém texto legível.</string>
     <string name="KronoAiDocErrRead">Não foi possível ler este documento.</string>
+    <string name="KronoBackupEncryptTitle">Encriptação da cópia (opcional)</string>
+    <string name="KronoBackupEncryptHint">Palavra-passe de encriptação opcional</string>
+    <string name="KronoBackupEncryptDesc">Deixe em branco para uma cópia padrão. Se definida, será pedida ao restaurar.</string>
+    <string name="KronoBackupDecryptTitle">Cópia encriptada</string>
+    <string name="KronoBackupDecryptMsg">Esta cópia está protegida por palavra-passe. Introduza-a para desencriptar.</string>
+    <string name="KronoBackupDecryptBtn">Desencriptar</string>
+    <string name="KronoBackupErrWrongPassword">Palavra-passe incorreta ou cópia encriptada danificada.</string>
 </resources>

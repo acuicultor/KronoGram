@@ -2209,4 +2209,11 @@
     <string name="KronoAiDocBinaryUnsupported">Este arquivo parece ser binário e não pode ser analisado como texto simples.</string>
     <string name="KronoAiDocEmpty">Este documento não contém texto legível.</string>
     <string name="KronoAiDocErrRead">Não foi possível ler este documento.</string>
+    <string name="KronoBackupEncryptTitle">Criptografia do backup (opcional)</string>
+    <string name="KronoBackupEncryptHint">Senha de criptografia opcional</string>
+    <string name="KronoBackupEncryptDesc">Deixe em branco para um backup padrão. Se definida, esta senha será exigida ao restaurar.</string>
+    <string name="KronoBackupDecryptTitle">Backup criptografado</string>
+    <string name="KronoBackupDecryptMsg">Este backup está protegido por senha. Digite a senha para descriptografá-lo.</string>
+    <string name="KronoBackupDecryptBtn">Descriptografar</string>
+    <string name="KronoBackupErrWrongPassword">Senha incorreta ou backup criptografado corrompido.</string>
 </resources>

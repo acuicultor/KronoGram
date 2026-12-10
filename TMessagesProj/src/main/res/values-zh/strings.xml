@@ -959,4 +959,11 @@
     <string name="KronoAiDocBinaryUnsupported">此文件似乎是二进制文件，无法作为纯文本分析。</string>
     <string name="KronoAiDocEmpty">此文档不包含可读文本。</string>
     <string name="KronoAiDocErrRead">无法读取此文档。</string>
+    <string name="KronoBackupEncryptTitle">备份加密（可选）</string>
+    <string name="KronoBackupEncryptHint">可选加密密码</string>
+    <string name="KronoBackupEncryptDesc">留空则创建标准备份。如设置密码，恢复时将需要输入该密码。</string>
+    <string name="KronoBackupDecryptTitle">加密备份</string>
+    <string name="KronoBackupDecryptMsg">此备份受密码保护，请输入密码进行解密。</string>
+    <string name="KronoBackupDecryptBtn">解密</string>
+    <string name="KronoBackupErrWrongPassword">密码错误或加密备份已损坏。</string>
 </resources>

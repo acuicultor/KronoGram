@@ -2335,4 +2335,11 @@
     <string name="KronoAiDocBinaryUnsupported">Diese Datei scheint binär zu sein und kann nicht als Klartext analysiert werden.</string>
     <string name="KronoAiDocEmpty">Dieses Dokument enthält keinen lesbaren Text.</string>
     <string name="KronoAiDocErrRead">Dieses Dokument konnte nicht gelesen werden.</string>
+    <string name="KronoBackupEncryptTitle">Backup-Verschlüsselung (optional)</string>
+    <string name="KronoBackupEncryptHint">Optionales Verschlüsselungspasswort</string>
+    <string name="KronoBackupEncryptDesc">Für ein Standard-Backup leer lassen. Falls gesetzt, wird das Passwort beim Wiederherstellen benötigt.</string>
+    <string name="KronoBackupDecryptTitle">Verschlüsseltes Backup</string>
+    <string name="KronoBackupDecryptMsg">Dieses Backup ist passwortgeschützt. Gib das Passwort zum Entschlüsseln ein.</string>
+    <string name="KronoBackupDecryptBtn">Entschlüsseln</string>
+    <string name="KronoBackupErrWrongPassword">Falsches Passwort oder beschädigtes verschlüsseltes Backup.</string>
 </resources>

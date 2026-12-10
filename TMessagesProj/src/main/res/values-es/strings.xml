@@ -2280,4 +2280,11 @@
     <string name="KronoAiDocBinaryUnsupported">Este archivo parece ser binario y no se puede analizar como texto plano.</string>
     <string name="KronoAiDocEmpty">Este documento no contiene texto legible.</string>
     <string name="KronoAiDocErrRead">No se pudo leer este documento.</string>
+    <string name="KronoBackupEncryptTitle">Cifrado de copia (opcional)</string>
+    <string name="KronoBackupEncryptHint">Contraseña de cifrado opcional</string>
+    <string name="KronoBackupEncryptDesc">Déjalo vacío para una copia estándar. Si la configuras, se pedirá al restaurar.</string>
+    <string name="KronoBackupDecryptTitle">Copia cifrada</string>
+    <string name="KronoBackupDecryptMsg">Esta copia está protegida con contraseña. Introdúcela para descifrarla.</string>
+    <string name="KronoBackupDecryptBtn">Descifrar</string>
+    <string name="KronoBackupErrWrongPassword">Contraseña incorrecta o copia cifrada dañada.</string>
 </resources>

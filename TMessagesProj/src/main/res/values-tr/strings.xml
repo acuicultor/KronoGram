@@ -959,4 +959,11 @@
     <string name="KronoAiDocBinaryUnsupported">Bu dosya ikili (binary) görünüyor ve düz metin olarak analiz edilemez.</string>
     <string name="KronoAiDocEmpty">Bu belge okunabilir metin içermiyor.</string>
     <string name="KronoAiDocErrRead">Bu belge okunamadı.</string>
+    <string name="KronoBackupEncryptTitle">Yedekleme şifreleme (isteğe bağlı)</string>
+    <string name="KronoBackupEncryptHint">İsteğe bağlı şifreleme parolası</string>
+    <string name="KronoBackupEncryptDesc">Standart yedekleme için boş bırakın. Ayarlanırsa geri yüklerken bu parola istenecektir.</string>
+    <string name="KronoBackupDecryptTitle">Şifreli yedek</string>
+    <string name="KronoBackupDecryptMsg">Bu yedek parola ile korunuyor. Şifresini çözmek için parolayı girin.</string>
+    <string name="KronoBackupDecryptBtn">Şifreyi çöz</string>
+    <string name="KronoBackupErrWrongPassword">Yanlış parola veya bozuk şifreli yedek.</string>
 </resources>

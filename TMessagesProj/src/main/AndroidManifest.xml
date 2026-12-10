@@ -104,6 +104,8 @@
         android:name="org.telegram.messenger.ApplicationLoader"
         android:label="KronoGram"
         android:allowBackup="true"
+        android:fullBackupContent="@xml/krono_backup_rules"
+        android:dataExtractionRules="@xml/krono_data_extraction_rules"
         android:restoreAnyVersion="true"
         android:backupAgent=".BackupAgent"
         android:hardwareAccelerated="true"

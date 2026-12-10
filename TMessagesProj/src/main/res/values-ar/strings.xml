@@ -2203,4 +2203,11 @@
     <string name="KronoAiDocBinaryUnsupported">يبدو أن هذا الملف ثنائي ولا يمكن تحليله كنص عادي.</string>
     <string name="KronoAiDocEmpty">لا يحتوي هذا المستند على نص قابل للقراءة.</string>
     <string name="KronoAiDocErrRead">تعذر قراءة هذا المستند.</string>
+    <string name="KronoBackupEncryptTitle">تشفير النسخة الاحتياطية (اختياري)</string>
+    <string name="KronoBackupEncryptHint">كلمة مرور تشفير اختيارية</string>
+    <string name="KronoBackupEncryptDesc">اتركه فارغاً لنسخة قياسية. عند التعيين، ستُطلب كلمة المرور عند الاستعادة.</string>
+    <string name="KronoBackupDecryptTitle">نسخة احتياطية مشفّرة</string>
+    <string name="KronoBackupDecryptMsg">هذه النسخة محمية بكلمة مرور. أدخل كلمة المرور لفك تشفيرها.</string>
+    <string name="KronoBackupDecryptBtn">فك التشفير</string>
+    <string name="KronoBackupErrWrongPassword">كلمة المرور غير صحيحة أو النسخة المشفّرة تالفة.</string>
 </resources>

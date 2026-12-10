@@ -2044,4 +2044,11 @@
     <string name="KronoAiDocBinaryUnsupported">Dit bestand lijkt binair te zijn en kan niet als platte tekst worden geanalyseerd.</string>
     <string name="KronoAiDocEmpty">Dit document bevat geen leesbare tekst.</string>
     <string name="KronoAiDocErrRead">Kan dit document niet lezen.</string>
+    <string name="KronoBackupEncryptTitle">Back-upversleuteling (optioneel)</string>
+    <string name="KronoBackupEncryptHint">Optioneel versleutelingswachtwoord</string>
+    <string name="KronoBackupEncryptDesc">Laat leeg voor een standaard back-up. Indien ingesteld, is dit wachtwoord vereist bij herstel.</string>
+    <string name="KronoBackupDecryptTitle">Versleutelde back-up</string>
+    <string name="KronoBackupDecryptMsg">Deze back-up is beveiligd met een wachtwoord. Voer het wachtwoord in om te ontsleutelen.</string>
+    <string name="KronoBackupDecryptBtn">Ontsleutelen</string>
+    <string name="KronoBackupErrWrongPassword">Onjuist wachtwoord of beschadigde versleutelde back-up.</string>
 </resources>
