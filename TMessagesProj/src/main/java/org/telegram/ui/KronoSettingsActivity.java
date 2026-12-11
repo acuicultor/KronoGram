@@ -250,8 +250,13 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int voiceTranscriptionModeRow = -1;
     private int voiceTranscriptionLanguageRow = -1;
     private int voiceTranscriptionModelsRow = -1;
+    private int autoTranscribeShortVoiceRow = -1;
+    private int voiceTranscriptCacheRow = -1;
     private int freeChatTranslationRow = -1;
     private int translationProviderRow = -1;
+    private int outgoingTranslateLangRow = -1;
+    private int translationDualModeRow = -1;
+    private int translationGlossaryRow = -1;
     private int aiInfoRow = -1;
     private int aiAssistantDividerRow = -1;
     private int aiAssistantHeaderRow = -1;
@@ -528,8 +533,13 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "voiceTranscriptionModeRow": return voiceTranscriptionModeRow;
             case "voiceTranscriptionLanguageRow": return voiceTranscriptionLanguageRow;
             case "voiceTranscriptionModelsRow": return voiceTranscriptionModelsRow;
+            case "autoTranscribeShortVoiceRow": return autoTranscribeShortVoiceRow;
+            case "voiceTranscriptCacheRow": return voiceTranscriptCacheRow;
             case "freeChatTranslationRow": return freeChatTranslationRow;
             case "translationProviderRow": return translationProviderRow;
+            case "outgoingTranslateLangRow": return outgoingTranslateLangRow;
+            case "translationDualModeRow": return translationDualModeRow;
+            case "translationGlossaryRow": return translationGlossaryRow;
             case "aiAssistantEnabledRow": return aiAssistantEnabledRow;
             case "aiProviderRow": return aiProviderRow;
             case "aiApiKeyRow": return aiApiKeyRow;
@@ -790,8 +800,13 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         voiceTranscriptionModeRow = -1;
         voiceTranscriptionLanguageRow = -1;
         voiceTranscriptionModelsRow = -1;
+        autoTranscribeShortVoiceRow = -1;
+        voiceTranscriptCacheRow = -1;
         freeChatTranslationRow = -1;
         translationProviderRow = -1;
+        outgoingTranslateLangRow = -1;
+        translationDualModeRow = -1;
+        translationGlossaryRow = -1;
         aiInfoRow = -1;
         aiAssistantDividerRow = -1;
         aiAssistantHeaderRow = -1;
@@ -982,8 +997,13 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             voiceTranscriptionModeRow = rowCount++;
             voiceTranscriptionLanguageRow = rowCount++;
             voiceTranscriptionModelsRow = rowCount++;
+            autoTranscribeShortVoiceRow = rowCount++;
+            voiceTranscriptCacheRow = rowCount++;
             freeChatTranslationRow = rowCount++;
             translationProviderRow = rowCount++;
+            outgoingTranslateLangRow = rowCount++;
+            translationDualModeRow = rowCount++;
+            translationGlossaryRow = rowCount++;
             aiInfoRow = rowCount++;
             aiAssistantDividerRow = rowCount++;
             aiAssistantHeaderRow = rowCount++;
@@ -1859,6 +1879,21 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 showVoiceTranscriptionLanguageDialog();
             } else if (position == voiceTranscriptionModelsRow) {
                 showVoiceTranscriptionModelsDialog();
+            } else if (position == autoTranscribeShortVoiceRow) {
+                KronoConfig.setAutoTranscribeShortVoice(!KronoConfig.autoTranscribeShortVoice);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.autoTranscribeShortVoice);
+                }
+            } else if (position == voiceTranscriptCacheRow) {
+                org.telegram.messenger.KronoVoiceTranscriber.clearTranscriptCache(() -> {
+                    if (isFinishing() || getParentActivity() == null) {
+                        return;
+                    }
+                    if (listAdapter != null && voiceTranscriptCacheRow >= 0) {
+                        listAdapter.notifyItemChanged(voiceTranscriptCacheRow);
+                    }
+                    BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_delete, LocaleController.getString(R.string.KronoVoiceCacheCleared)).show();
+                });
             } else if (position == freeChatTranslationRow) {
                 KronoConfig.setFreeChatTranslation(!KronoConfig.freeChatTranslation);
                 if (view instanceof TextCheckCell) {
@@ -1869,6 +1904,16 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, 0);
             } else if (position == translationProviderRow) {
                 showTranslationProviderDialog();
+            } else if (position == outgoingTranslateLangRow) {
+                showDefaultOutgoingTranslateLangDialog();
+            } else if (position == translationDualModeRow) {
+                KronoConfig.setTranslationDualMode(!KronoConfig.translationDualMode);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.translationDualMode);
+                }
+                getMessagesController().getTranslateController().reset();
+            } else if (position == translationGlossaryRow) {
+                showTranslationGlossaryDialog();
             } else if (position == aiAssistantEnabledRow) {
                 KronoConfig.setAiAssistantEnabled(!KronoConfig.aiAssistantEnabled);
                 if (view instanceof TextCheckCell) {
@@ -2280,6 +2325,65 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             }
             dialog.dismiss();
             BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_translate, LocaleController.formatString(R.string.KronoProviderApplied, KronoConfig.getTranslationProviderName())).show();
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showDefaultOutgoingTranslateLangDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final String[] codes = org.telegram.messenger.KronoTranslateManager.OUTGOING_LANG_CODES;
+        final CharSequence[] labels = new CharSequence[codes.length];
+        for (int i = 0; i < codes.length; i++) {
+            boolean selected = codes[i].equalsIgnoreCase(KronoConfig.outgoingTranslateLang);
+            labels[i] = (selected ? "✓ " : "") + org.telegram.messenger.KronoTranslateManager.getOutgoingLanguageDisplayName(codes[i]);
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoOutgoingTranslateLang));
+        builder.setItems(labels, (dialog, which) -> {
+            KronoConfig.setOutgoingTranslateLang(codes[which]);
+            if (listAdapter != null && outgoingTranslateLangRow >= 0) {
+                listAdapter.notifyItemChanged(outgoingTranslateLangRow);
+            }
+            dialog.dismiss();
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showTranslationGlossaryDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final EditTextBoldCursor input = new EditTextBoldCursor(getParentActivity());
+        input.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        input.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        input.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint));
+        input.setHint(LocaleController.getString(R.string.KronoTranslationGlossaryHint));
+        input.setText(KronoConfig.translationGlossaryTerms != null ? KronoConfig.translationGlossaryTerms : "");
+        input.setSingleLine(false);
+        input.setMinLines(3);
+        input.setMaxLines(6);
+        input.setGravity(Gravity.TOP | Gravity.START);
+        input.setBackgroundDrawable(Theme.createEditTextDrawable(getParentActivity(), true));
+        input.setSelection(input.length());
+
+        FrameLayout container = new FrameLayout(getParentActivity());
+        container.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), 0);
+        container.addView(input, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoTranslationGlossary));
+        builder.setMessage(LocaleController.getString(R.string.KronoTranslationGlossaryDesc));
+        builder.setView(container);
+        builder.setPositiveButton(LocaleController.getString(R.string.Save), (dialog, which) -> {
+            KronoConfig.setTranslationGlossaryTerms(input.getText() != null ? input.getText().toString() : "");
+            getMessagesController().getTranslateController().reset();
+            if (listAdapter != null && translationGlossaryRow >= 0) {
+                listAdapter.notifyItemChanged(translationGlossaryRow);
+            }
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         showDialog(builder.create());
@@ -3707,7 +3811,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == unlimitedPinnedChatsRow || position == quickGoToMessageRow ||
                        position == longClickMediaMenuRow || disablePullToNextChannelRow == position ||
                        position == showFavoritesFolderRow || position == showUnreadFolderRow || position == hideAllChatsTabRow || position == autoSendFolderLogsRow || position == spoilerWordsToggleRow ||
-                       position == keepOriginalFilenameRow || position == freeVoiceTranscriptionRow || position == freeChatTranslationRow ||
+                       position == keepOriginalFilenameRow || position == freeVoiceTranscriptionRow || position == autoTranscribeShortVoiceRow || position == freeChatTranslationRow || position == translationDualModeRow ||
                        position == aiAssistantEnabledRow || position == aiBlockPrivateChatsRow || position == aiAnonymizeSendersRow ||
                        position == persistentForegroundServiceRow || position == backgroundPushConnectionRow ||
                        position == smartBatteryOptimizationRow ||
@@ -3736,8 +3840,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == contentFilterModeRow || position == contentFilterScopeRow ||
                        position == spoilerWordsEditRow || position == downloadSpeedBoostRow || position == uploadSpeedBoostRow || position == clearCacheNowRow ||
                        position == openStorageUsageRow || position == voiceTranscriptionModeRow ||
-                       position == voiceTranscriptionLanguageRow || position == voiceTranscriptionModelsRow ||
-                       position == translationProviderRow ||
+                       position == voiceTranscriptionLanguageRow || position == voiceTranscriptionModelsRow || position == voiceTranscriptCacheRow ||
+                       position == translationProviderRow || position == outgoingTranslateLangRow || position == translationGlossaryRow ||
                        position == aiProviderRow || position == aiApiKeyRow || position == aiBaseUrlRow ||
                        position == aiModelRow || position == aiTestConnectionRow || position == aiResponseLanguageRow ||
                        position == aiSummaryMaxMessagesRow || position == aiTemperatureRow || position == aiCustomPromptsRow ||
@@ -3970,8 +4074,12 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoKeepOriginalFilename), LocaleController.getString(R.string.KronoKeepOriginalFilenameDesc), KronoConfig.keepOriginalFilename, true, true);
                 } else if (position == freeVoiceTranscriptionRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoFreeVoice), LocaleController.getString(R.string.KronoFreeVoiceDesc), KronoConfig.freeVoiceTranscription, true, true);
+                } else if (position == autoTranscribeShortVoiceRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoAutoTranscribeShort), LocaleController.getString(R.string.KronoAutoTranscribeShortDesc), KronoConfig.autoTranscribeShortVoice, true, true);
                 } else if (position == freeChatTranslationRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoFreeChatTranslation), LocaleController.getString(R.string.KronoFreeChatTranslationDesc), KronoConfig.freeChatTranslation, true, true);
+                } else if (position == translationDualModeRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoTranslationDualMode), LocaleController.getString(R.string.KronoTranslationDualModeDesc), KronoConfig.translationDualMode, true, true);
                 } else if (position == aiAssistantEnabledRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoAiEnable), LocaleController.getString(R.string.KronoAiEnableDesc), KronoConfig.aiAssistantEnabled, true, true);
                 } else if (position == aiBlockPrivateChatsRow) {
@@ -4170,8 +4278,17 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoVoiceLang), KronoConfig.getVoiceTranscriptionLanguageName(), true);
                 } else if (position == voiceTranscriptionModelsRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoVoiceModels), voiceModelsStatusText, true);
+                } else if (position == voiceTranscriptCacheRow) {
+                    int cachedCount = org.telegram.messenger.KronoVoiceTranscriber.getCachedTranscriptCount();
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoVoiceCacheClear), LocaleController.formatString(R.string.KronoVoiceCacheCount, cachedCount), true);
                 } else if (position == translationProviderRow) {
-                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoTranslationProvider), KronoConfig.getTranslationProviderName(), false);
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoTranslationProvider), KronoConfig.getTranslationProviderName(), true);
+                } else if (position == outgoingTranslateLangRow) {
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoOutgoingTranslateLang), org.telegram.messenger.KronoTranslateManager.getOutgoingLanguageDisplayName(KronoConfig.outgoingTranslateLang), true);
+                } else if (position == translationGlossaryRow) {
+                    String g = KronoConfig.translationGlossaryTerms != null ? KronoConfig.translationGlossaryTerms.trim() : "";
+                    int termCount = TextUtils.isEmpty(g) ? 0 : g.split("[,;\\n\\r]+").length;
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoTranslationGlossary), termCount == 0 ? LocaleController.getString(R.string.KronoSpoilerWordsNone) : String.valueOf(termCount), false);
                 } else if (position == aiProviderRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoAiProvider), KronoConfig.getAiProviderName(), true);
                 } else if (position == aiApiKeyRow) {

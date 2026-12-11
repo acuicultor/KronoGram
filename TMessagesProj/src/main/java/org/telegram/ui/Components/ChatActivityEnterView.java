@@ -5039,6 +5039,32 @@ public class ChatActivityEnterView extends FrameLayout implements
                     });
                     sendPopupLayout.addView(sendWithoutSoundButton, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, DEFAULT_HEIGHT));
                 }
+                if (parentFragment != null && messageEditText != null && !TextUtils.isEmpty(messageEditText.getText()) && !TextUtils.isEmpty(messageEditText.getText().toString().trim())) {
+                    ActionBarMenuSubItem translateOutgoingButton = new ActionBarMenuSubItem(getContext(), false, true, resourcesProvider);
+                    translateOutgoingButton.setTextAndIcon(LocaleController.getString(R.string.KronoTranslateOutgoingMenu), R.drawable.msg_translate);
+                    translateOutgoingButton.setMinimumWidth(dp(196));
+                    translateOutgoingButton.setOnClickListener(v -> {
+                        if (sendPopupWindow != null && sendPopupWindow.isShowing()) {
+                            sendPopupWindow.dismiss();
+                        }
+                        String draftText = messageEditText.getText() != null ? messageEditText.getText().toString().trim() : "";
+                        if (!TextUtils.isEmpty(draftText)) {
+                            org.telegram.messenger.KronoTranslateManager.showOutgoingTranslateDialog(
+                                    parentFragment,
+                                    currentAccount,
+                                    dialog_id,
+                                    draftText,
+                                    translated -> {
+                                        if (messageEditText != null && !TextUtils.isEmpty(translated)) {
+                                            messageEditText.setText(translated);
+                                            messageEditText.setSelection(messageEditText.length());
+                                        }
+                                    }
+                            );
+                        }
+                    });
+                    sendPopupLayout.addView(translateOutgoingButton, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, DEFAULT_HEIGHT));
+                }
                 sendPopupWindow = new ActionBarPopupWindow(sendPopupLayout, LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT) {
                     @Override
                     public void dismiss() {
@@ -5313,6 +5339,29 @@ public class ChatActivityEnterView extends FrameLayout implements
                     dismissSendPreviewSent = !shownDialog;
                     AndroidUtilities.cancelRunOnUIThread(dismissSendPreview);
                     AndroidUtilities.runOnUIThread(dismissSendPreview, 500);
+                }
+            });
+        }
+        if (parentFragment != null && messageEditText != null && messageEditText.getText() != null && !TextUtils.isEmpty(messageEditText.getText().toString().trim())) {
+            options.add(R.drawable.msg_translate, getString(R.string.KronoTranslateOutgoingMenu), () -> {
+                if (messageSendPreview != null) {
+                    messageSendPreview.dismiss(true);
+                    messageSendPreview = null;
+                }
+                String draftText = messageEditText.getText() != null ? messageEditText.getText().toString().trim() : "";
+                if (!TextUtils.isEmpty(draftText)) {
+                    org.telegram.messenger.KronoTranslateManager.showOutgoingTranslateDialog(
+                            parentFragment,
+                            currentAccount,
+                            dialog_id,
+                            draftText,
+                            translated -> {
+                                if (messageEditText != null && !TextUtils.isEmpty(translated)) {
+                                    messageEditText.setText(translated);
+                                    messageEditText.setSelection(messageEditText.length());
+                                }
+                            }
+                    );
                 }
             });
         }

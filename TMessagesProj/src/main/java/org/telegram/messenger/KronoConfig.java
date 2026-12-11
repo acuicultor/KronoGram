@@ -276,6 +276,10 @@ public class KronoConfig {
     public static final int TRANSLATE_PROVIDER_YANDEX = 3;
     public static final int TRANSLATE_PROVIDER_LINGVA = 4;
     public static volatile int translationProvider = TRANSLATE_PROVIDER_GOOGLE;
+    public static volatile boolean translationDualMode = false;
+    public static volatile String translationGlossaryTerms = "";
+    public static volatile String outgoingTranslateLang = "en";
+    public static volatile boolean autoTranscribeShortVoice = false;
 
     // 4b. AI Assistant (Phase 1: OpenAI-compatible Free & Local Providers)
     public static final int AI_PROVIDER_GROQ = 0;
@@ -507,6 +511,13 @@ public class KronoConfig {
             translationProvider = TRANSLATE_PROVIDER_GOOGLE;
             preferences.edit().putInt("translationProvider", translationProvider).apply();
         }
+        translationDualMode = preferences.getBoolean("translationDualMode", false);
+        translationGlossaryTerms = preferences.getString("translationGlossaryTerms", "");
+        outgoingTranslateLang = preferences.getString("outgoingTranslateLang", "en");
+        if (TextUtils.isEmpty(outgoingTranslateLang)) {
+            outgoingTranslateLang = "en";
+        }
+        autoTranscribeShortVoice = preferences.getBoolean("autoTranscribeShortVoice", false);
         aiAssistantEnabled = preferences.getBoolean("aiAssistantEnabled", false);
         aiProviderPreset = preferences.getInt("aiProviderPreset", AI_PROVIDER_GROQ);
         if (aiProviderPreset < AI_PROVIDER_GROQ || aiProviderPreset > AI_PROVIDER_CUSTOM) {
@@ -943,6 +954,10 @@ public class KronoConfig {
         changed |= putIntIfChanged(prefs, editor, "voiceTranscriptionMode", voiceTranscriptionMode);
         changed |= putStringIfChanged(prefs, editor, "voiceTranscriptionLanguage", voiceTranscriptionLanguage);
         changed |= putIntIfChanged(prefs, editor, "translationProvider", translationProvider);
+        changed |= putBoolIfChanged(prefs, editor, "translationDualMode", translationDualMode);
+        changed |= putStringIfChanged(prefs, editor, "translationGlossaryTerms", translationGlossaryTerms != null ? translationGlossaryTerms : "");
+        changed |= putStringIfChanged(prefs, editor, "outgoingTranslateLang", !TextUtils.isEmpty(outgoingTranslateLang) ? outgoingTranslateLang : "en");
+        changed |= putBoolIfChanged(prefs, editor, "autoTranscribeShortVoice", autoTranscribeShortVoice);
         changed |= putBoolIfChanged(prefs, editor, "aiAssistantEnabled", aiAssistantEnabled);
         changed |= putIntIfChanged(prefs, editor, "aiProviderPreset", aiProviderPreset);
         changed |= putStringIfChanged(prefs, editor, "aiBaseUrl", aiBaseUrl);
@@ -1085,6 +1100,10 @@ public class KronoConfig {
         map.put("voiceTranscriptionMode", voiceTranscriptionMode);
         map.put("voiceTranscriptionLanguage", !TextUtils.isEmpty(voiceTranscriptionLanguage) ? voiceTranscriptionLanguage : "auto");
         map.put("translationProvider", translationProvider);
+        map.put("translationDualMode", translationDualMode);
+        map.put("translationGlossaryTerms", translationGlossaryTerms != null ? translationGlossaryTerms : "");
+        map.put("outgoingTranslateLang", !TextUtils.isEmpty(outgoingTranslateLang) ? outgoingTranslateLang : "en");
+        map.put("autoTranscribeShortVoice", autoTranscribeShortVoice);
         map.put("aiAssistantEnabled", aiAssistantEnabled);
         map.put("aiProviderPreset", aiProviderPreset);
         map.put("aiBaseUrl", aiBaseUrl != null ? aiBaseUrl : "");
@@ -1921,6 +1940,51 @@ public class KronoConfig {
         }
         translationProvider = provider;
         saveConfig();
+    }
+
+    public static synchronized void setTranslationDualMode(boolean value) {
+        loadConfig();
+        translationDualMode = value;
+        KronoTranslateManager.clearCache();
+        saveConfig();
+    }
+
+    public static synchronized void setTranslationGlossaryTerms(String terms) {
+        loadConfig();
+        translationGlossaryTerms = terms != null ? terms.trim() : "";
+        KronoTranslateManager.clearCache();
+        saveConfig();
+    }
+
+    public static synchronized void setOutgoingTranslateLang(String lang) {
+        loadConfig();
+        outgoingTranslateLang = !TextUtils.isEmpty(lang) ? lang.trim().toLowerCase(java.util.Locale.US) : "en";
+        saveConfig();
+    }
+
+    public static synchronized void setAutoTranscribeShortVoice(boolean value) {
+        loadConfig();
+        autoTranscribeShortVoice = value;
+        saveConfig();
+    }
+
+    public static String getChatOutgoingTranslateLang(int account, long dialogId) {
+        loadConfig();
+        if (dialogId != 0 && preferences != null) {
+            String key = "outgoingLang_" + account + "_" + dialogId;
+            String saved = preferences.getString(key, null);
+            if (!TextUtils.isEmpty(saved)) {
+                return saved;
+            }
+        }
+        return !TextUtils.isEmpty(outgoingTranslateLang) ? outgoingTranslateLang : "en";
+    }
+
+    public static synchronized void setChatOutgoingTranslateLang(int account, long dialogId, String lang) {
+        loadConfig();
+        if (dialogId != 0 && preferences != null && !TextUtils.isEmpty(lang)) {
+            preferences.edit().putString("outgoingLang_" + account + "_" + dialogId, lang.trim().toLowerCase(java.util.Locale.US)).apply();
+        }
     }
 
     private static Set<Long> getOrLoadFavoriteDialogs(int account) {

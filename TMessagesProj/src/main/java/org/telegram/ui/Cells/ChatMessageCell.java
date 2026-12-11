@@ -10495,6 +10495,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             transcribeButton.setOpen(currentMessageObject.messageOwner != null && currentMessageObject.messageOwner.voiceTranscriptionOpen && currentMessageObject.messageOwner.voiceTranscriptionFinal && TranscribeButton.isVideoTranscriptionOpen(currentMessageObject), !messageIdChanged);
             transcribeButton.setLoading(TranscribeButton.isTranscribing(currentMessageObject), !messageIdChanged);
             transcribeButton.setLock(TranscribeButton.showTranscribeLock(currentMessageObject), !messageIdChanged);
+            if (!currentMessageObject.preview) {
+                org.telegram.messenger.KronoVoiceTranscriber.maybeAutoTranscribeShortVoice(currentMessageObject);
+            }
         }
         updateWaveform();
         updateButtonState(false, !messageIdChanged && !messageObject.cancelEditing, true);

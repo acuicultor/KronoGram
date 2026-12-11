@@ -135,6 +135,13 @@ public final class KronoVoiceTranscriber {
     @Nullable
     private static String cachedModelLang;
 
+    private static final String TRANSCRIPT_CACHE_FILE = "vosk_transcript_cache.json";
+    private static final int MAX_TRANSCRIPT_CACHE_ENTRIES = 300;
+    private static final Object CACHE_LOCK = new Object();
+    @Nullable
+    private static LinkedHashMap<String, String> transcriptCache;
+    private static final java.util.Set<String> AUTO_ATTEMPTED_KEYS = Collections.synchronizedSet(new java.util.HashSet<>());
+
     private KronoVoiceTranscriber() {
     }
 
@@ -340,6 +347,216 @@ public final class KronoVoiceTranscriber {
         });
     }
 
+    @Nullable
+    private static String buildTranscriptCacheKey(@NonNull MessageObject messageObject, @NonNull String langCode) {
+        if (messageObject.messageOwner == null) {
+            return null;
+        }
+        long dialogId = messageObject.getDialogId();
+        if (DialogObject.isEncryptedDialog(dialogId) || KronoConfig.isDialogOrFolderHidden(messageObject.currentAccount, dialogId)) {
+            return null;
+        }
+        TLRPC.Document doc = messageObject.getDocument();
+        if (doc != null && doc.id != 0) {
+            return langCode + ":d:" + doc.id;
+        }
+        return langCode + ":m:" + messageObject.currentAccount + "_" + dialogId + "_" + messageObject.getId();
+    }
+
+    private static LinkedHashMap<String, String> ensureTranscriptCacheLoadedLocked() {
+        if (transcriptCache != null) {
+            return transcriptCache;
+        }
+        transcriptCache = new LinkedHashMap<String, String>(64, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+                return size() > MAX_TRANSCRIPT_CACHE_ENTRIES;
+            }
+        };
+        try {
+            Context ctx = ApplicationLoader.applicationContext;
+            if (ctx != null) {
+                File f = new File(ctx.getFilesDir(), TRANSCRIPT_CACHE_FILE);
+                if (f.exists() && f.length() > 0 && f.length() <= 2 * 1024 * 1024) {
+                    byte[] bytes = new byte[(int) f.length()];
+                    try (java.io.FileInputStream fis = new java.io.FileInputStream(f)) {
+                        int off = 0;
+                        while (off < bytes.length) {
+                            int r = fis.read(bytes, off, bytes.length - off);
+                            if (r <= 0) break;
+                            off += r;
+                        }
+                    }
+                    JSONObject obj = new JSONObject(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+                    java.util.Iterator<String> keys = obj.keys();
+                    while (keys.hasNext()) {
+                        String k = keys.next();
+                        String v = obj.optString(k, null);
+                        if (!TextUtils.isEmpty(k) && !TextUtils.isEmpty(v)) {
+                            transcriptCache.put(k, v);
+                        }
+                    }
+                }
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        return transcriptCache;
+    }
+
+    private static void persistTranscriptCacheLocked() {
+        if (transcriptCache == null) {
+            return;
+        }
+        try {
+            Context ctx = ApplicationLoader.applicationContext;
+            if (ctx == null) {
+                return;
+            }
+            JSONObject obj = new JSONObject();
+            for (Map.Entry<String, String> e : transcriptCache.entrySet()) {
+                obj.put(e.getKey(), e.getValue());
+            }
+            File f = new File(ctx.getFilesDir(), TRANSCRIPT_CACHE_FILE);
+            File tmp = new File(ctx.getFilesDir(), TRANSCRIPT_CACHE_FILE + ".tmp");
+            try (FileOutputStream fos = new FileOutputStream(tmp)) {
+                fos.write(obj.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            //noinspection ResultOfMethodCallIgnored
+            tmp.renameTo(f);
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    @Nullable
+    public static String getCachedTranscript(@NonNull MessageObject messageObject) {
+        KronoConfig.loadConfig();
+        String lang = resolveEffectiveLanguageCode(KronoConfig.voiceTranscriptionLanguage);
+        String key = buildTranscriptCacheKey(messageObject, lang);
+        if (TextUtils.isEmpty(key)) {
+            return null;
+        }
+        synchronized (CACHE_LOCK) {
+            return ensureTranscriptCacheLoadedLocked().get(key);
+        }
+    }
+
+    private static void saveCachedTranscript(@NonNull MessageObject messageObject, @NonNull String lang, @Nullable String text) {
+        if (TextUtils.isEmpty(text)) {
+            return;
+        }
+        String key = buildTranscriptCacheKey(messageObject, lang);
+        if (TextUtils.isEmpty(key)) {
+            return;
+        }
+        synchronized (CACHE_LOCK) {
+            ensureTranscriptCacheLoadedLocked().put(key, text);
+            persistTranscriptCacheLocked();
+        }
+    }
+
+    public static int getCachedTranscriptCount() {
+        synchronized (CACHE_LOCK) {
+            return ensureTranscriptCacheLoadedLocked().size();
+        }
+    }
+
+    public static void clearTranscriptCache(@Nullable Runnable onDone) {
+        EXECUTOR.execute(() -> {
+            synchronized (CACHE_LOCK) {
+                if (transcriptCache != null) {
+                    transcriptCache.clear();
+                }
+                try {
+                    Context ctx = ApplicationLoader.applicationContext;
+                    if (ctx != null) {
+                        File f = new File(ctx.getFilesDir(), TRANSCRIPT_CACHE_FILE);
+                        if (f.exists()) {
+                            //noinspection ResultOfMethodCallIgnored
+                            f.delete();
+                        }
+                    }
+                } catch (Throwable ignore) {
+                }
+            }
+            AUTO_ATTEMPTED_KEYS.clear();
+            if (onDone != null) {
+                AndroidUtilities.runOnUIThread(onDone);
+            }
+        });
+    }
+
+    public static void maybeAutoTranscribeShortVoice(@Nullable MessageObject messageObject) {
+        if (!KronoConfig.freeVoiceTranscription || !KronoConfig.autoTranscribeShortVoice) {
+            return;
+        }
+        if (messageObject == null || messageObject.messageOwner == null || !messageObject.isSent() || messageObject.isOut()) {
+            return;
+        }
+        if (!messageObject.isVoice()) {
+            return;
+        }
+        if (!TextUtils.isEmpty(messageObject.messageOwner.voiceTranscription) || messageObject.messageOwner.voiceTranscriptionFinal) {
+            return;
+        }
+        double duration = messageObject.getDuration();
+        if (duration <= 0 || duration > 30.5) {
+            return;
+        }
+        final int account = messageObject.currentAccount;
+        final long dialogId = messageObject.getDialogId();
+        if (dialogId == 0 || DialogObject.isEncryptedDialog(dialogId) || KronoConfig.isDialogOrFolderHidden(account, dialogId)) {
+            return;
+        }
+        final String lang = resolveEffectiveLanguageCode(KronoConfig.voiceTranscriptionLanguage);
+        final String key = buildTranscriptCacheKey(messageObject, lang);
+        if (TextUtils.isEmpty(key)) {
+            return;
+        }
+        if (AUTO_ATTEMPTED_KEYS.size() > 512) {
+            AUTO_ATTEMPTED_KEYS.clear();
+        }
+        if (!AUTO_ATTEMPTED_KEYS.add(key)) {
+            return;
+        }
+        // Only auto-transcribe if transcript is cached OR the Vosk model is already downloaded on disk
+        String cached = getCachedTranscript(messageObject);
+        if (TextUtils.isEmpty(cached) && !isModelDownloaded(KronoConfig.voiceTranscriptionLanguage)) {
+            return;
+        }
+        transcribe(messageObject, null, (success, text, errorMessage) -> {
+            if (!success || TextUtils.isEmpty(text)) {
+                return;
+            }
+            try {
+                long targetDialogId = dialogId;
+                if (messageObject.messageOwner.peer_id != null) {
+                    TLRPC.InputPeer peer = MessagesController.getInstance(account).getInputPeer(messageObject.messageOwner.peer_id);
+                    if (peer != null) {
+                        long peerDialog = DialogObject.getPeerDialogId(peer);
+                        if (peerDialog != 0) {
+                            targetDialogId = peerDialog;
+                        }
+                    }
+                }
+                messageObject.messageOwner.voiceTranscription = text;
+                messageObject.messageOwner.voiceTranscriptionOpen = true;
+                messageObject.messageOwner.voiceTranscriptionFinal = true;
+                MessagesStorage.getInstance(account).updateMessageVoiceTranscription(targetDialogId, messageObject.messageOwner.id, text, messageObject.messageOwner);
+                NotificationCenter.getInstance(account).postNotificationName(
+                        NotificationCenter.voiceTranscriptionUpdate,
+                        messageObject,
+                        0L,
+                        text,
+                        Boolean.TRUE,
+                        Boolean.TRUE
+                );
+            } catch (Throwable ignore) {
+            }
+        });
+    }
+
     public static void transcribe(
             @NonNull MessageObject messageObject,
             @Nullable ProgressListener progressListener,
@@ -347,6 +564,12 @@ public final class KronoVoiceTranscriber {
     ) {
         DOWNLOAD_EXECUTOR.execute(() -> {
             notifyStatus(progressListener, null);
+
+            String cached = getCachedTranscript(messageObject);
+            if (!TextUtils.isEmpty(cached)) {
+                postCallback(callback, true, cached, null);
+                return;
+            }
 
             final File mediaFile;
             try {
@@ -381,6 +604,9 @@ public final class KronoVoiceTranscriber {
 
                     Model model = obtainModel(spec, progressListener);
                     String text = recognizeFile(model, mediaFile);
+                    if (!TextUtils.isEmpty(text)) {
+                        saveCachedTranscript(messageObject, spec.code, text);
+                    }
                     postCallback(callback, true, text, null);
                 } catch (Throwable e) {
                     FileLog.e(e);

@@ -2427,4 +2427,22 @@
     <string name="KronoDcActionsInfo">Una latencia alta o centros inalcanzables suelen resolverse cambiando de red o configurando un proxy rápido.</string>
     <string name="KronoDcRetestBtn">Volver a medir todos los DC</string>
     <string name="KronoDcOpenProxyBtn">Abrir Ajustes de Proxy</string>
+    <string name="KronoTranslateOutgoingMenu">Traducir mensaje</string>
+    <string name="KronoTranslateOutgoingTitle">Traducir antes de enviar</string>
+    <string name="KronoTranslateOutgoingQuick">Traducir a %1$s</string>
+    <string name="KronoTranslateOutgoingDual">Dual (Original + %1$s)</string>
+    <string name="KronoTranslateOutgoingPickLang">Elegir idioma de destino…</string>
+    <string name="KronoTranslateOutgoingWorking">Traduciendo a %1$s…</string>
+    <string name="KronoTranslateOutgoingError">No se pudo traducir el mensaje ahora mismo.</string>
+    <string name="KronoOutgoingTranslateLang">Idioma por defecto al enviar</string>
+    <string name="KronoTranslationDualMode">Traducciones en modo dual</string>
+    <string name="KronoTranslationDualModeDesc">Muestra juntos el texto traducido y el mensaje original.</string>
+    <string name="KronoTranslationGlossary">Glosario (no traducir)</string>
+    <string name="KronoTranslationGlossaryDesc">Introduce nombres, marcas o términos técnicos separados por comas o saltos de línea para conservarlos intactos al traducir.</string>
+    <string name="KronoTranslationGlossaryHint">KronoGram, MTProto, API…</string>
+    <string name="KronoAutoTranscribeShort">Auto-transcribir notas de voz cortas</string>
+    <string name="KronoAutoTranscribeShortDesc">Transcribe automáticamente audios entrantes de hasta 30 s sin conexión cuando el modelo Vosk esté instalado.</string>
+    <string name="KronoVoiceCacheClear">Borrar caché de transcripciones</string>
+    <string name="KronoVoiceCacheCount">%1$d guardadas</string>
+    <string name="KronoVoiceCacheCleared">Caché local de transcripciones borrada.</string>
 </resources>

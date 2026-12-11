@@ -21,8 +21,19 @@ import java.net.Proxy;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.Components.BulletinFactory;
 
 public final class KronoTranslateManager {
 
@@ -111,19 +122,49 @@ public final class KronoTranslateManager {
         }
     }
 
+    public static final String[] OUTGOING_LANG_CODES = new String[]{
+            "en", "es", "fr", "de", "it", "pt", "ru", "ja", "ko", "zh-CN", "ar", "uk", "pl", "tr", "hi", "nl", "ca"
+    };
+
+    public static String getOutgoingLanguageDisplayName(String code) {
+        if (TextUtils.isEmpty(code)) {
+            code = "en";
+        }
+        try {
+            Locale appLocale = LocaleController.getInstance().getCurrentLocale();
+            if (appLocale == null) {
+                appLocale = Locale.getDefault();
+            }
+            Locale target = Locale.forLanguageTag(code);
+            String name = target.getDisplayName(appLocale);
+            if (!TextUtils.isEmpty(name) && !name.equalsIgnoreCase(code)) {
+                return name.substring(0, 1).toUpperCase(appLocale) + name.substring(1);
+            }
+        } catch (Throwable ignore) {
+        }
+        return code.toUpperCase(Locale.US);
+    }
+
     public static String translateTextSync(String text, String toLang) {
-        return translateTextSync(text, "auto", toLang);
+        return translateTextSync(text, "auto", toLang, true);
     }
 
     public static String translateTextSync(String text, String fromLang, String toLang) {
+        return translateTextSync(text, fromLang, toLang, true);
+    }
+
+    public static String translateTextSync(String text, String fromLang, String toLang, boolean allowDual) {
         if (TextUtils.isEmpty(text)) {
             return text;
         }
+        KronoConfig.loadConfig();
         String sl = (TextUtils.isEmpty(fromLang) || "und".equalsIgnoreCase(fromLang)) ? "auto" : fromLang;
         String tl = TextUtils.isEmpty(toLang) ? "es" : toLang;
         int provider = KronoConfig.translationProvider;
+        boolean useDual = allowDual && KronoConfig.translationDualMode;
+        String glossary = KronoConfig.translationGlossaryTerms != null ? KronoConfig.translationGlossaryTerms : "";
         String cacheKey = text.length() <= MAX_CACHEABLE_TEXT_LENGTH
-                ? (provider + "|" + sl + "|" + tl + "|" + text)
+                ? (provider + "|" + sl + "|" + tl + "|" + (useDual ? "1" : "0") + "|" + glossary.hashCode() + "|" + text)
                 : null;
         if (cacheKey != null) {
             String cached = TRANSLATION_CACHE.get(cacheKey);
@@ -132,23 +173,84 @@ public final class KronoTranslateManager {
             }
         }
         try {
+            List<String> protectedTokens = new ArrayList<>();
+            String prepared = protectGlossaryTerms(text, glossary, protectedTokens);
+
             String result = null;
             if (provider == KronoConfig.TRANSLATE_PROVIDER_LINGVA) {
-                result = translateWithLingvaChunked(text, sl, tl);
+                result = translateWithLingvaChunked(prepared, sl, tl);
             } else if (provider == KronoConfig.TRANSLATE_PROVIDER_YANDEX) {
-                result = translateWithYandex(text, sl, tl);
+                result = translateWithYandex(prepared, sl, tl);
             }
             if (TextUtils.isEmpty(result)) {
-                result = translateWithGoogleGtx(text, sl, tl);
+                result = translateWithGoogleGtx(prepared, sl, tl);
             }
-            if (!TextUtils.isEmpty(result) && cacheKey != null) {
-                TRANSLATION_CACHE.put(cacheKey, result);
+            if (!TextUtils.isEmpty(result)) {
+                result = restoreGlossaryTerms(result, protectedTokens);
+                if (useDual && !result.trim().equalsIgnoreCase(text.trim())) {
+                    result = result + "\n───\n" + text;
+                }
+                if (cacheKey != null) {
+                    TRANSLATION_CACHE.put(cacheKey, result);
+                }
             }
             return result;
         } catch (Exception e) {
             FileLog.e(e);
         }
         return null;
+    }
+
+    private static String protectGlossaryTerms(String input, String glossaryRaw, List<String> outOriginals) {
+        if (TextUtils.isEmpty(input) || TextUtils.isEmpty(glossaryRaw)) {
+            return input;
+        }
+        String[] parts = glossaryRaw.split("[,;\\n\\r]+");
+        List<String> terms = new ArrayList<>();
+        for (String p : parts) {
+            String t = p.trim();
+            if (t.length() >= 2 && terms.size() < 40) {
+                terms.add(t);
+            }
+        }
+        if (terms.isEmpty()) {
+            return input;
+        }
+        Collections.sort(terms, (a, b) -> Integer.compare(b.length(), a.length()));
+        String current = input;
+        for (String term : terms) {
+            try {
+                Pattern pattern = Pattern.compile("(?iu)(?<!\\p{L})" + Pattern.quote(term) + "(?!\\p{L})");
+                Matcher matcher = pattern.matcher(current);
+                StringBuffer sb = new StringBuffer();
+                boolean found = false;
+                while (matcher.find()) {
+                    int idx = outOriginals.size();
+                    outOriginals.add(matcher.group());
+                    matcher.appendReplacement(sb, Matcher.quoteReplacement("KGT" + idx + "Z"));
+                    found = true;
+                }
+                if (found) {
+                    matcher.appendTail(sb);
+                    current = sb.toString();
+                }
+            } catch (Throwable ignore) {
+            }
+        }
+        return current;
+    }
+
+    private static String restoreGlossaryTerms(String translated, List<String> originals) {
+        if (TextUtils.isEmpty(translated) || originals == null || originals.isEmpty()) {
+            return translated;
+        }
+        String out = translated;
+        for (int i = 0; i < originals.size(); i++) {
+            String orig = originals.get(i);
+            String tokenPattern = "(?i)KGT\\s*" + i + "\\s*Z";
+            out = out.replaceAll(tokenPattern, Matcher.quoteReplacement(orig));
+        }
+        return out;
     }
 
     public static void translateWithSelectedEngine(String text, boolean isUrlEncoded, String fromLng, String toLng, Utilities.Callback2<String, Boolean> done) {
@@ -163,8 +265,102 @@ public final class KronoTranslateManager {
                 } catch (Exception ignored) {
                 }
             }
-            String result = translateTextSync(rawText, fromLng, toLng);
+            String result = translateTextSync(rawText, fromLng, toLng, true);
             AndroidUtilities.runOnUIThread(() -> done.run(result, false));
+        });
+    }
+
+    public static void showOutgoingTranslateDialog(
+            BaseFragment fragment,
+            int account,
+            long dialogId,
+            String originalText,
+            Utilities.Callback<String> onApply
+    ) {
+        if (fragment == null || fragment.getParentActivity() == null || TextUtils.isEmpty(originalText) || onApply == null) {
+            return;
+        }
+        final String currentLang = KronoConfig.getChatOutgoingTranslateLang(account, dialogId);
+        final String langLabel = getOutgoingLanguageDisplayName(currentLang);
+        CharSequence[] items = new CharSequence[]{
+                LocaleController.formatString(R.string.KronoTranslateOutgoingQuick, langLabel),
+                LocaleController.formatString(R.string.KronoTranslateOutgoingDual, langLabel),
+                LocaleController.getString(R.string.KronoTranslateOutgoingPickLang)
+        };
+        AlertDialog.Builder builder = new AlertDialog.Builder(fragment.getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoTranslateOutgoingTitle));
+        builder.setItems(items, (dialog, which) -> {
+            dialog.dismiss();
+            if (which == 0) {
+                runOutgoingTranslate(fragment, originalText, currentLang, false, onApply);
+            } else if (which == 1) {
+                runOutgoingTranslate(fragment, originalText, currentLang, true, onApply);
+            } else {
+                showOutgoingLanguagePicker(fragment, account, dialogId, originalText, onApply);
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        fragment.showDialog(builder.create());
+    }
+
+    private static void showOutgoingLanguagePicker(
+            BaseFragment fragment,
+            int account,
+            long dialogId,
+            String originalText,
+            Utilities.Callback<String> onApply
+    ) {
+        if (fragment == null || fragment.getParentActivity() == null) {
+            return;
+        }
+        final String currentLang = KronoConfig.getChatOutgoingTranslateLang(account, dialogId);
+        final CharSequence[] labels = new CharSequence[OUTGOING_LANG_CODES.length];
+        for (int i = 0; i < OUTGOING_LANG_CODES.length; i++) {
+            String code = OUTGOING_LANG_CODES[i];
+            labels[i] = (code.equalsIgnoreCase(currentLang) ? "✓ " : "") + getOutgoingLanguageDisplayName(code);
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(fragment.getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoTranslateOutgoingPickLang));
+        builder.setItems(labels, (dialog, which) -> {
+            dialog.dismiss();
+            String picked = OUTGOING_LANG_CODES[which];
+            KronoConfig.setChatOutgoingTranslateLang(account, dialogId, picked);
+            runOutgoingTranslate(fragment, originalText, picked, false, onApply);
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        fragment.showDialog(builder.create());
+    }
+
+    private static void runOutgoingTranslate(
+            BaseFragment fragment,
+            String originalText,
+            String targetLang,
+            boolean dualMode,
+            Utilities.Callback<String> onApply
+    ) {
+        if (fragment != null && BulletinFactory.canShowBulletin(fragment)) {
+            BulletinFactory.of(fragment).createSimpleBulletin(
+                    R.drawable.msg_translate,
+                    LocaleController.formatString(R.string.KronoTranslateOutgoingWorking, getOutgoingLanguageDisplayName(targetLang))
+            ).show();
+        }
+        TRANSLATION_EXECUTOR.execute(() -> {
+            String translated = translateTextSync(originalText, "auto", targetLang, false);
+            AndroidUtilities.runOnUIThread(() -> {
+                if (TextUtils.isEmpty(translated)) {
+                    if (fragment != null && BulletinFactory.canShowBulletin(fragment)) {
+                        BulletinFactory.of(fragment).createSimpleBulletin(
+                                R.drawable.msg_info,
+                                LocaleController.getString(R.string.KronoTranslateOutgoingError)
+                        ).show();
+                    }
+                    return;
+                }
+                String finalOut = dualMode && !translated.trim().equalsIgnoreCase(originalText.trim())
+                        ? (originalText.trim() + "\n───\n" + translated.trim())
+                        : translated.trim();
+                onApply.run(finalOut);
+            });
         });
     }
 
