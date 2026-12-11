@@ -797,6 +797,10 @@ public final class KronoHiddenLockHelper {
                 } catch (Throwable ignore) {
                 }
                 try {
+                    org.telegram.messenger.KronoAntiDeleteStore.clearAllEntries();
+                } catch (Throwable ignore) {
+                }
+                try {
                     org.telegram.messenger.KronoPrivacyShieldStats.resetAll();
                 } catch (Throwable ignore) {
                 }

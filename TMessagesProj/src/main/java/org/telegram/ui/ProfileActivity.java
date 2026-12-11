@@ -15545,6 +15545,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             list.add(kronoRowItem(f, 1023, R.string.KronoBlockSecretChats, "blockSecretChatsRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram block secret chats"));
             list.add(kronoRowItem(f, 1024, R.string.KronoAntiDelete, "antiDeleteMessagesRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram anti-delete deleted messages anti-borrado"));
             list.add(kronoRowItem(f, 1025, R.string.KronoAntiDeleteNoChannels, "antiDeleteExcludeChannelsRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram anti-delete channels"));
+            list.add(kronoRowItem(f, 1177, R.string.KronoDeletedArchiveTitle, "antiDeleteArchiveRow", R.string.KronoSectionPrivacyTitle, KronoSettingsActivity.SECTION_PRIVACY, "kronogram anti-delete archive deleted messages viewer historial borrados"));
             list.add(kronoRowItem(f, 1113, R.string.KronoSaveEditHistory, "saveEditHistoryRow", R.string.KronoSectionPrivacyShort, KronoSettingsActivity.SECTION_PRIVACY, "kronogram edit history historial ediciones mensajes"));
             list.add(kronoRowItem(f, 1114, R.string.KronoConfirmBeforeCall, "confirmBeforeCallRow", R.string.KronoSectionPrivacyShort, KronoSettingsActivity.SECTION_PRIVACY, "kronogram confirm call video llamar confirmar accidente"));
             if (!org.telegram.messenger.KronoConfig.isPlayBuild()) {

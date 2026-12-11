@@ -1774,9 +1774,12 @@ public class ChatActivity extends BaseFragment implements
     private final static int krono_ai_settings = 84;
     private final static int krono_ghost_exception = 85;
     private final static int krono_lock_chat = 86;
+    private final static int krono_deleted_messages = 87;
+    private final static int krono_export_chat = 88;
     private ActionBarMenuItem.Item kronoMarkAsReadItem;
     private ActionBarMenuItem.Item kronoGhostExceptionItem;
     private ActionBarMenuItem.Item kronoLockChatItem;
+    private ActionBarMenuItem.Item kronoDeletedMessagesItem;
     private ActionBarMenuItem.Item kronoAiSummarizeItem;
     private ActionBarMenuItem.Item kronoAiComposeItem;
     private ActionBarMenuItem kronoAiMenuItem;
@@ -4189,6 +4192,16 @@ public class ChatActivity extends BaseFragment implements
                             });
                         }
                     }
+                } else if (id == krono_deleted_messages) {
+                    if (dialog_id != 0) {
+                        String title = org.telegram.messenger.KronoAntiDeleteStore.resolveDialogTitle(currentAccount, dialog_id);
+                        presentFragment(new KronoDeletedMessagesActivity(dialog_id, title));
+                    }
+                } else if (id == krono_export_chat) {
+                    if (dialog_id != 0) {
+                        String title = org.telegram.messenger.KronoAntiDeleteStore.resolveDialogTitle(currentAccount, dialog_id);
+                        org.telegram.messenger.KronoChatExporter.showExportDialog(ChatActivity.this, currentAccount, dialog_id, title);
+                    }
                 } else if (id == share_contact) {
                     if (currentUser == null || getParentActivity() == null) {
                         return;
@@ -4596,6 +4609,9 @@ public class ChatActivity extends BaseFragment implements
                         boolean isLocked = org.telegram.messenger.KronoConfig.isDialogLocked(currentAccount, dialog_id);
                         kronoLockChatItem.setText(LocaleController.getString(isLocked ? R.string.KronoChatUnlockMenu : R.string.KronoChatLockMenu));
                     }
+                    if (kronoDeletedMessagesItem != null) {
+                        kronoDeletedMessagesItem.setVisibility(org.telegram.messenger.KronoConfig.antiDeleteMessages ? View.VISIBLE : View.GONE);
+                    }
                     boolean kronoAiOn = org.telegram.messenger.KronoConfig.isAiAssistantEnabled();
                     if (kronoAiSummarizeItem != null) {
                         kronoAiSummarizeItem.setVisibility(kronoAiOn ? View.VISIBLE : View.GONE);
@@ -4732,6 +4748,11 @@ public class ChatActivity extends BaseFragment implements
             if (chatMode == 0 && dialog_id != 0 && !org.telegram.messenger.KronoConfig.isDialogOrFolderHidden(currentAccount, dialog_id)) {
                 boolean isLocked = org.telegram.messenger.KronoConfig.isDialogLocked(currentAccount, dialog_id);
                 kronoLockChatItem = headerItem.lazilyAddSubItem(krono_lock_chat, R.drawable.msg_pin_code, LocaleController.getString(isLocked ? R.string.KronoChatUnlockMenu : R.string.KronoChatLockMenu));
+            }
+            if (chatMode == 0 && dialog_id != 0 && currentEncryptedChat == null) {
+                kronoDeletedMessagesItem = headerItem.lazilyAddSubItem(krono_deleted_messages, R.drawable.msg_delete, LocaleController.getString(R.string.KronoDeletedArchiveMenu));
+                kronoDeletedMessagesItem.setVisibility(org.telegram.messenger.KronoConfig.antiDeleteMessages ? View.VISIBLE : View.GONE);
+                headerItem.lazilyAddSubItem(krono_export_chat, R.drawable.msg_shareout, LocaleController.getString(R.string.KronoExportChatMenu));
             }
             kronoAiSummarizeItem = headerItem.lazilyAddSubItem(krono_ai_summarize_chat, R.drawable.input_ai, LocaleController.getString(R.string.KronoAiActionSummarizeChat));
             kronoAiSummarizeItem.setVisibility(org.telegram.messenger.KronoConfig.isAiAssistantEnabled() ? View.VISIBLE : View.GONE);

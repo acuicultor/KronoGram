@@ -12730,4 +12730,30 @@
     <string name="KronoChatUnlockMenu">Remove chat lock</string>
     <string name="KronoChatLockAddedToast">Chat locked (preview &amp; notifications masked)</string>
     <string name="KronoChatLockRemovedToast">Chat lock removed</string>
+
+    <!-- KronoGram Ola 3: Persistent Anti-Delete, Edit Diff & Chat Exporter -->
+    <string name="KronoDeletedArchiveTitle">Deleted messages archive</string>
+    <string name="KronoDeletedArchiveMenu">Deleted messages</string>
+    <string name="KronoDeletedArchiveEmpty">No deleted messages saved yet. Enable Anti-Delete in Privacy settings to automatically preserve deleted messages and media.</string>
+    <string name="KronoDeletedArchiveClearTitle">Clear deleted archive?</string>
+    <string name="KronoDeletedArchiveClearMsg">Remove all locally saved deleted messages and preserved media files from this archive?</string>
+    <string name="KronoDeletedArchiveCleared">Deleted messages archive cleared</string>
+    <string name="KronoDeletedOpenMedia">Open preserved media</string>
+    <string name="KronoDeletedMetaLine">Sent %1$s · Deleted %2$s</string>
+    <string name="KronoEditDiffModeVisual">Showing word-level changes (+added / -removed)</string>
+    <string name="KronoEditDiffModePlain">Showing plain versions</string>
+    <string name="KronoEditDiffShowPlain">Plain text</string>
+    <string name="KronoEditDiffShowVisual">Visual diff</string>
+    <string name="KronoExportChatMenu">Export chat</string>
+    <string name="KronoExportChatTitle">Export chat format</string>
+    <string name="KronoExportFormatHtml">HTML (styled webpage)</string>
+    <string name="KronoExportFormatMarkdown">Markdown (.md)</string>
+    <string name="KronoExportFormatJson">JSON (.json)</string>
+    <string name="KronoExportFormatTxt">Plain Text (.txt)</string>
+    <string name="KronoExportScopeTitle">Messages to export</string>
+    <string name="KronoExportLimitCount">Last %1$d cached messages</string>
+    <string name="KronoExportLimitAll">All locally cached messages (up to 5,000)</string>
+    <string name="KronoExportEmpty">No locally cached messages found to export in this chat.</string>
+    <string name="KronoExportError">Could not export chat history.</string>
+    <string name="KronoExportShareTitle">Exported %1$d messages</string>
 </resources>

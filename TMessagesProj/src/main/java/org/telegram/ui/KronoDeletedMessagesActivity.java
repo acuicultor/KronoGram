@@ -1,0 +1,324 @@
+package org.telegram.ui;
+
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.MimeTypeMap;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.core.content.FileProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.FileLog;
+import org.telegram.messenger.KronoAntiDeleteStore;
+import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.R;
+import org.telegram.messenger.Utilities;
+import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.ActionBarMenu;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.RecyclerListView;
+
+import java.io.File;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.Locale;
+
+/**
+ * Persistent Anti-Delete archive viewer.
+ * Shows deleted messages either globally (dialogId == 0) or for a specific chat.
+ */
+public class KronoDeletedMessagesActivity extends BaseFragment {
+
+    private static final int MENU_CLEAR_ALL = 1;
+
+    private final long filterDialogId;
+    private final String filterChatTitle;
+    private final ArrayList<KronoAntiDeleteStore.DeletedEntry> entries = new ArrayList<>();
+    private final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault());
+
+    private RecyclerListView listView;
+    private ListAdapter listAdapter;
+    private TextView emptyView;
+
+    public KronoDeletedMessagesActivity() {
+        this(0L, null);
+    }
+
+    public KronoDeletedMessagesActivity(long dialogId, String chatTitle) {
+        this.filterDialogId = dialogId;
+        this.filterChatTitle = chatTitle;
+    }
+
+    @Override
+    public View createView(Context context) {
+        actionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        actionBar.setAllowOverlayTitle(true);
+        actionBar.setTitle(LocaleController.getString(R.string.KronoDeletedArchiveTitle));
+        if (filterDialogId != 0 && !TextUtils.isEmpty(filterChatTitle)) {
+            actionBar.setSubtitle(filterChatTitle);
+        }
+        ActionBarMenu menu = actionBar.createMenu();
+        menu.addItem(MENU_CLEAR_ALL, R.drawable.msg_delete);
+        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+            @Override
+            public void onItemClick(int id) {
+                if (id == -1) {
+                    finishFragment();
+                } else if (id == MENU_CLEAR_ALL) {
+                    confirmClearAll();
+                }
+            }
+        });
+
+        FrameLayout root = new FrameLayout(context);
+        root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        fragmentView = root;
+
+        listView = new RecyclerListView(context);
+        listView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
+        listView.setClipToPadding(false);
+        listView.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(12), AndroidUtilities.dp(12), AndroidUtilities.dp(24));
+        listAdapter = new ListAdapter(context);
+        listView.setAdapter(listAdapter);
+        listView.setOnItemClickListener((view, position) -> {
+            if (position < 0 || position >= entries.size()) {
+                return;
+            }
+            showEntryActions(entries.get(position));
+        });
+        root.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+        emptyView = new TextView(context);
+        emptyView.setText(LocaleController.getString(R.string.KronoDeletedArchiveEmpty));
+        emptyView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        emptyView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+        emptyView.setGravity(Gravity.CENTER);
+        emptyView.setPadding(AndroidUtilities.dp(32), AndroidUtilities.dp(32), AndroidUtilities.dp(32), AndroidUtilities.dp(32));
+        emptyView.setVisibility(View.GONE);
+        root.addView(emptyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
+
+        loadEntries();
+        return fragmentView;
+    }
+
+    private void loadEntries() {
+        Utilities.globalQueue.postRunnable(() -> {
+            ArrayList<KronoAntiDeleteStore.DeletedEntry> loaded = KronoAntiDeleteStore.getDeletedMessages(currentAccount, filterDialogId, 500);
+            AndroidUtilities.runOnUIThread(() -> {
+                entries.clear();
+                entries.addAll(loaded);
+                if (listAdapter != null) {
+                    listAdapter.notifyDataSetChanged();
+                }
+                if (emptyView != null) {
+                    emptyView.setVisibility(entries.isEmpty() ? View.VISIBLE : View.GONE);
+                }
+            });
+        });
+    }
+
+    private void confirmClearAll() {
+        if (getParentActivity() == null || entries.isEmpty()) {
+            return;
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+        builder.setTitle(LocaleController.getString(R.string.KronoDeletedArchiveClearTitle));
+        builder.setMessage(LocaleController.getString(R.string.KronoDeletedArchiveClearMsg));
+        builder.setPositiveButton(LocaleController.getString(R.string.Clear), (d, w) -> {
+            KronoAntiDeleteStore.clearForDialog(currentAccount, filterDialogId, () -> {
+                loadEntries();
+                if (getParentActivity() != null && getFragmentView() != null && BulletinFactory.canShowBulletin(this)) {
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.ic_delete, LocaleController.getString(R.string.KronoDeletedArchiveCleared)).show();
+                }
+            });
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showEntryActions(KronoAntiDeleteStore.DeletedEntry entry) {
+        if (getParentActivity() == null || entry == null) {
+            return;
+        }
+        ArrayList<String> labels = new ArrayList<>();
+        ArrayList<Runnable> actions = new ArrayList<>();
+
+        if (!TextUtils.isEmpty(entry.text)) {
+            labels.add(LocaleController.getString(R.string.Copy));
+            actions.add(() -> {
+                AndroidUtilities.addToClipboard(entry.text);
+                if (BulletinFactory.canShowBulletin(this)) {
+                    BulletinFactory.of(this).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
+                }
+            });
+        }
+        File preservedFile = !TextUtils.isEmpty(entry.mediaPath) ? new File(entry.mediaPath) : null;
+        if (preservedFile != null && preservedFile.exists()) {
+            labels.add(LocaleController.getString(R.string.KronoDeletedOpenMedia));
+            actions.add(() -> openPreservedMedia(preservedFile));
+        }
+        labels.add(LocaleController.getString(R.string.Delete));
+        actions.add(() -> {
+            KronoAntiDeleteStore.deleteEntry(entry.id);
+            entries.remove(entry);
+            if (listAdapter != null) {
+                listAdapter.notifyDataSetChanged();
+            }
+            if (emptyView != null) {
+                emptyView.setVisibility(entries.isEmpty() ? View.VISIBLE : View.GONE);
+            }
+        });
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+        builder.setItems(labels.toArray(new CharSequence[0]), (d, which) -> {
+            if (which >= 0 && which < actions.size()) {
+                actions.get(which).run();
+            }
+        });
+        showDialog(builder.create());
+    }
+
+    private void openPreservedMedia(File file) {
+        if (getParentActivity() == null || file == null || !file.exists()) {
+            return;
+        }
+        try {
+            Uri uri = FileProvider.getUriForFile(getParentActivity(), ApplicationLoader.getApplicationId() + ".provider", file);
+            String ext = "";
+            String name = file.getName();
+            int dot = name.lastIndexOf('.');
+            if (dot >= 0 && dot < name.length() - 1) {
+                ext = name.substring(dot + 1).toLowerCase(Locale.US);
+            }
+            String mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
+            if (TextUtils.isEmpty(mime)) {
+                mime = "*/*";
+            }
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri, mime);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getParentActivity().startActivity(Intent.createChooser(intent, LocaleController.getString(R.string.KronoDeletedOpenMedia)));
+        } catch (Throwable t) {
+            FileLog.e(t);
+            if (BulletinFactory.canShowBulletin(this)) {
+                BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.ErrorOccurred)).show();
+            }
+        }
+    }
+
+    private static final class EntryHolder extends RecyclerListView.Holder {
+        final TextView titleView;
+        final TextView metaView;
+        final TextView bodyView;
+
+        EntryHolder(View itemView, TextView titleView, TextView metaView, TextView bodyView) {
+            super(itemView);
+            this.titleView = titleView;
+            this.metaView = metaView;
+            this.bodyView = bodyView;
+        }
+    }
+
+    private class ListAdapter extends RecyclerListView.SelectionAdapter {
+        private final Context mContext;
+
+        ListAdapter(Context context) {
+            this.mContext = context;
+        }
+
+        @Override
+        public boolean isEnabled(RecyclerView.ViewHolder holder) {
+            return true;
+        }
+
+        @Override
+        public int getItemCount() {
+            return entries.size();
+        }
+
+        @NonNull
+        @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            LinearLayout card = new LinearLayout(mContext);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
+            card.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(12), Theme.getColor(Theme.key_windowBackgroundWhite)));
+            RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, RecyclerView.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = AndroidUtilities.dp(10);
+            card.setLayoutParams(lp);
+
+            TextView titleView = new TextView(mContext);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            titleView.setTypeface(AndroidUtilities.bold());
+            titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText));
+            card.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            TextView metaView = new TextView(mContext);
+            metaView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
+            metaView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+            card.addView(metaView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 6));
+
+            TextView bodyView = new TextView(mContext);
+            bodyView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
+            bodyView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+            card.addView(bodyView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            return new EntryHolder(card, titleView, metaView, bodyView);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+            KronoAntiDeleteStore.DeletedEntry item = entries.get(position);
+            EntryHolder eh = (EntryHolder) holder;
+            TextView titleView = eh.titleView;
+            TextView metaView = eh.metaView;
+            TextView bodyView = eh.bodyView;
+
+            String chatName = KronoAntiDeleteStore.resolveDialogTitle(currentAccount, item.dialogId);
+            String sender = !TextUtils.isEmpty(item.senderName) ? item.senderName : chatName;
+            if (filterDialogId == 0 && !TextUtils.equals(sender, chatName)) {
+                titleView.setText(chatName + " · " + sender);
+            } else {
+                titleView.setText(sender);
+            }
+
+            String sentStr = item.msgDate > 0 ? dateFormat.format(new Date(item.msgDate * 1000L)) : "?";
+            String delStr = item.deletedAt > 0 ? dateFormat.format(new Date(item.deletedAt)) : "?";
+            StringBuilder meta = new StringBuilder();
+            meta.append(LocaleController.formatString(R.string.KronoDeletedMetaLine, sentStr, delStr));
+            if (!TextUtils.isEmpty(item.mediaType)) {
+                meta.append(" · [").append(item.mediaType);
+                if (!TextUtils.isEmpty(item.mediaPath) && new File(item.mediaPath).exists()) {
+                    meta.append(" ✓");
+                }
+                meta.append("]");
+            }
+            metaView.setText(meta.toString());
+
+            if (!TextUtils.isEmpty(item.text)) {
+                bodyView.setText(item.text);
+            } else if (!TextUtils.isEmpty(item.mediaType)) {
+                bodyView.setText("[" + item.mediaType + "]");
+            } else {
+                bodyView.setText("—");
+            }
+        }
+    }
+}

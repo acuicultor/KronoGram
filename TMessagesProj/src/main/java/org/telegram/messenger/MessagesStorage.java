@@ -15328,9 +15328,9 @@ public class MessagesStorage extends BaseController {
                 String ids = TextUtils.join(",", messages);
 
                 if (dialogId != 0) {
-                    cursor = database.queryFinalized(String.format(Locale.US, "SELECT uid, read_state, out, mid, custom_params FROM messages_v2 WHERE mid IN(%s) AND uid = %d", ids, dialogId));
+                    cursor = database.queryFinalized(String.format(Locale.US, "SELECT uid, read_state, out, mid, custom_params, data FROM messages_v2 WHERE mid IN(%s) AND uid = %d", ids, dialogId));
                 } else {
-                    cursor = database.queryFinalized(String.format(Locale.US, "SELECT uid, read_state, out, mid, custom_params FROM messages_v2 WHERE mid IN(%s) AND is_channel = 0", ids));
+                    cursor = database.queryFinalized(String.format(Locale.US, "SELECT uid, read_state, out, mid, custom_params, data FROM messages_v2 WHERE mid IN(%s) AND is_channel = 0", ids));
                 }
                 while (cursor.next()) {
                     long did = cursor.longValue(0);
@@ -15361,6 +15361,19 @@ public class MessagesStorage extends BaseController {
                         } catch (Exception ignore) {
                         }
                         existingParams.reuse();
+                    }
+                    NativeByteBuffer msgData = cursor.byteBufferValue(5);
+                    if (msgData != null) {
+                        try {
+                            TLRPC.Message persistedMsg = TLRPC.Message.TLdeserialize(msgData, msgData.readInt32(false), false);
+                            if (persistedMsg != null) {
+                                persistedMsg.readAttachPath(msgData, currentUser);
+                                KronoAntiDeleteStore.recordDeletedMessage(currentAccount, did, persistedMsg);
+                            }
+                        } catch (Throwable ignore) {
+                        } finally {
+                            msgData.reuse();
+                        }
                     }
                     if (!tempMsg.kronoDeleted) {
                         tempMsg.kronoDeleted = true;

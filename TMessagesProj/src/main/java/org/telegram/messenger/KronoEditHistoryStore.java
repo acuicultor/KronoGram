@@ -5,7 +5,14 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
+import android.graphics.Typeface;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.BackgroundColorSpan;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StrikethroughSpan;
+import android.text.style.StyleSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.LinearLayout;
@@ -425,23 +432,72 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
 
                 StringBuilder copyAllBuilder = new StringBuilder();
                 boolean copyTruncated = false;
-
                 if (!TextUtils.isEmpty(currentText)) {
                     String header = LocaleController.getString(R.string.KronoEditHistoryCurrent) + " · " + fmt.format(new Date(currentEditDate * 1000L));
-                    addVersionBlock(container, context, rp, header, currentText, fragment);
                     copyTruncated = appendBoundedForClipboard(copyAllBuilder, header, currentText);
                 }
-
-                int versionNum = entries.size();
+                int copyVersionNum = entries.size();
                 for (EditEntry entry : entries) {
                     long tsMs = entry.editDate > 0 ? (entry.editDate * 1000L) : entry.savedAt;
-                    String header = "#" + versionNum + " · " + fmt.format(new Date(tsMs));
-                    addVersionBlock(container, context, rp, header, entry.text, fragment);
+                    String header = "#" + copyVersionNum + " · " + fmt.format(new Date(tsMs));
                     if (!copyTruncated) {
                         copyTruncated = appendBoundedForClipboard(copyAllBuilder, header, entry.text);
                     }
-                    versionNum--;
+                    copyVersionNum--;
                 }
+
+                final boolean[] diffEnabled = new boolean[]{true};
+                final Runnable[] renderVersions = new Runnable[1];
+                renderVersions[0] = () -> {
+                    container.removeAllViews();
+
+                    LinearLayout modeBar = new LinearLayout(context);
+                    modeBar.setOrientation(LinearLayout.HORIZONTAL);
+                    modeBar.setGravity(Gravity.CENTER_VERTICAL);
+                    TextView modeHint = new TextView(context);
+                    modeHint.setText(LocaleController.getString(diffEnabled[0] ? R.string.KronoEditDiffModeVisual : R.string.KronoEditDiffModePlain));
+                    modeHint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+                    modeHint.setTextColor(Theme.getColor(Theme.key_dialogTextGray3, rp));
+                    modeBar.addView(modeHint, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 8, 0));
+
+                    TextView toggleBtn = new TextView(context);
+                    toggleBtn.setText(LocaleController.getString(diffEnabled[0] ? R.string.KronoEditDiffShowPlain : R.string.KronoEditDiffShowVisual));
+                    toggleBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+                    toggleBtn.setTypeface(AndroidUtilities.bold());
+                    toggleBtn.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, rp));
+                    toggleBtn.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(5), AndroidUtilities.dp(10), AndroidUtilities.dp(5));
+                    toggleBtn.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), Theme.getColor(Theme.key_windowBackgroundGray, rp)));
+                    toggleBtn.setOnClickListener(v -> {
+                        diffEnabled[0] = !diffEnabled[0];
+                        renderVersions[0].run();
+                    });
+                    modeBar.addView(toggleBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+                    container.addView(modeBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
+
+                    if (!TextUtils.isEmpty(currentText)) {
+                        String header = LocaleController.getString(R.string.KronoEditHistoryCurrent) + " · " + fmt.format(new Date(currentEditDate * 1000L));
+                        CharSequence rendered = diffEnabled[0] && !entries.isEmpty()
+                                ? buildVisualDiff(entries.get(0).text, currentText)
+                                : currentText;
+                        addVersionBlock(container, context, rp, header, rendered, currentText, fragment);
+                    }
+
+                    int versionNum = entries.size();
+                    for (int i = 0; i < entries.size(); i++) {
+                        EditEntry entry = entries.get(i);
+                        long tsMs = entry.editDate > 0 ? (entry.editDate * 1000L) : entry.savedAt;
+                        String header = "#" + versionNum + " · " + fmt.format(new Date(tsMs));
+                        CharSequence rendered;
+                        if (diffEnabled[0] && i + 1 < entries.size()) {
+                            rendered = buildVisualDiff(entries.get(i + 1).text, entry.text);
+                        } else {
+                            rendered = entry.text;
+                        }
+                        addVersionBlock(container, context, rp, header, rendered, entry.text, fragment);
+                        versionNum--;
+                    }
+                };
+                renderVersions[0].run();
 
                 AlertDialog.Builder builder = new AlertDialog.Builder(context, rp);
                 builder.setTitle(LocaleController.getString(R.string.KronoEditHistoryTitle));
@@ -474,7 +530,149 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
         return true;
     }
 
-    private static void addVersionBlock(LinearLayout container, Context context, Theme.ResourcesProvider rp, String header, String body, BaseFragment fragment) {
+    private static ArrayList<String> tokenizeForDiff(String text) {
+        ArrayList<String> tokens = new ArrayList<>();
+        if (TextUtils.isEmpty(text)) {
+            return tokens;
+        }
+        int len = text.length();
+        int i = 0;
+        while (i < len) {
+            boolean isWs = Character.isWhitespace(text.charAt(i));
+            int start = i;
+            i++;
+            while (i < len && Character.isWhitespace(text.charAt(i)) == isWs) {
+                i++;
+            }
+            tokens.add(text.substring(start, i));
+        }
+        return tokens;
+    }
+
+    public static CharSequence buildVisualDiff(String oldText, String newText) {
+        String a = oldText != null ? oldText : "";
+        String b = newText != null ? newText : "";
+        if (TextUtils.equals(a, b)) {
+            return b;
+        }
+        ArrayList<String> oldTokens = tokenizeForDiff(a);
+        ArrayList<String> newTokens = tokenizeForDiff(b);
+        int m = oldTokens.size();
+        int n = newTokens.size();
+
+        SpannableStringBuilder ssb = new SpannableStringBuilder();
+        final int addBg = 0x332ECC71;
+        final int addFg = 0xFF1E9E53;
+        final int delBg = 0x33E74C3C;
+        final int delFg = 0xFFC0392B;
+
+        // Fast fallback for very large texts to bound DP table size
+        if (m > 280 || n > 280) {
+            int prefix = 0;
+            while (prefix < m && prefix < n && oldTokens.get(prefix).equals(newTokens.get(prefix))) {
+                prefix++;
+            }
+            int suffix = 0;
+            while (suffix < (m - prefix) && suffix < (n - prefix)
+                    && oldTokens.get(m - 1 - suffix).equals(newTokens.get(n - 1 - suffix))) {
+                suffix++;
+            }
+            for (int i = 0; i < prefix; i++) {
+                ssb.append(newTokens.get(i));
+            }
+            if (m - suffix > prefix) {
+                int start = ssb.length();
+                for (int i = prefix; i < m - suffix; i++) {
+                    ssb.append(oldTokens.get(i));
+                }
+                int end = ssb.length();
+                ssb.setSpan(new BackgroundColorSpan(delBg), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ssb.setSpan(new ForegroundColorSpan(delFg), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ssb.setSpan(new StrikethroughSpan(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            if (n - suffix > prefix) {
+                int start = ssb.length();
+                for (int i = prefix; i < n - suffix; i++) {
+                    ssb.append(newTokens.get(i));
+                }
+                int end = ssb.length();
+                ssb.setSpan(new BackgroundColorSpan(addBg), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ssb.setSpan(new ForegroundColorSpan(addFg), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ssb.setSpan(new StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            for (int i = n - suffix; i < n; i++) {
+                ssb.append(newTokens.get(i));
+            }
+            return ssb;
+        }
+
+        int[][] dp = new int[m + 1][n + 1];
+        for (int i = m - 1; i >= 0; i--) {
+            String ot = oldTokens.get(i);
+            for (int j = n - 1; j >= 0; j--) {
+                if (ot.equals(newTokens.get(j))) {
+                    dp[i][j] = dp[i + 1][j + 1] + 1;
+                } else {
+                    dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+                }
+            }
+        }
+
+        int i = 0;
+        int j = 0;
+        while (i < m && j < n) {
+            if (oldTokens.get(i).equals(newTokens.get(j))) {
+                ssb.append(newTokens.get(j));
+                i++;
+                j++;
+            } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+                String removed = oldTokens.get(i++);
+                int start = ssb.length();
+                ssb.append(removed);
+                if (!removed.trim().isEmpty()) {
+                    int end = ssb.length();
+                    ssb.setSpan(new BackgroundColorSpan(delBg), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    ssb.setSpan(new ForegroundColorSpan(delFg), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    ssb.setSpan(new StrikethroughSpan(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+            } else {
+                String added = newTokens.get(j++);
+                int start = ssb.length();
+                ssb.append(added);
+                if (!added.trim().isEmpty()) {
+                    int end = ssb.length();
+                    ssb.setSpan(new BackgroundColorSpan(addBg), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    ssb.setSpan(new ForegroundColorSpan(addFg), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    ssb.setSpan(new StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+            }
+        }
+        while (i < m) {
+            String removed = oldTokens.get(i++);
+            int start = ssb.length();
+            ssb.append(removed);
+            if (!removed.trim().isEmpty()) {
+                int end = ssb.length();
+                ssb.setSpan(new BackgroundColorSpan(delBg), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ssb.setSpan(new ForegroundColorSpan(delFg), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ssb.setSpan(new StrikethroughSpan(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        }
+        while (j < n) {
+            String added = newTokens.get(j++);
+            int start = ssb.length();
+            ssb.append(added);
+            if (!added.trim().isEmpty()) {
+                int end = ssb.length();
+                ssb.setSpan(new BackgroundColorSpan(addBg), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ssb.setSpan(new ForegroundColorSpan(addFg), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ssb.setSpan(new StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        }
+        return ssb;
+    }
+
+    private static void addVersionBlock(LinearLayout container, Context context, Theme.ResourcesProvider rp, String header, CharSequence renderedBody, String plainCopyText, BaseFragment fragment) {
         LinearLayout block = new LinearLayout(context);
         block.setOrientation(LinearLayout.VERTICAL);
         block.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
@@ -500,7 +698,7 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
         copyBtn.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(4), AndroidUtilities.dp(8), AndroidUtilities.dp(4));
         copyBtn.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector, rp), Theme.RIPPLE_MASK_ROUNDRECT_6DP));
         copyBtn.setOnClickListener(v -> {
-            AndroidUtilities.addToClipboard(body);
+            AndroidUtilities.addToClipboard(plainCopyText);
             if (fragment.getParentActivity() != null && fragment.getFragmentView() != null && BulletinFactory.canShowBulletin(fragment)) {
                 BulletinFactory.of(fragment).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
             }
@@ -509,7 +707,7 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
         block.addView(headerRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));
 
         TextView bodyView = new TextView(context);
-        bodyView.setText(body);
+        bodyView.setText(renderedBody);
         bodyView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         bodyView.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, rp));
         bodyView.setTextIsSelectable(true);

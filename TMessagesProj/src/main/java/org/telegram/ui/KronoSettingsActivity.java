@@ -150,6 +150,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int blockSecretChatsRow = -1;
     private int antiDeleteMessagesRow = -1;
     private int antiDeleteExcludeChannelsRow = -1;
+    private int antiDeleteArchiveRow = -1;
     private int saveEditHistoryRow = -1;
     private int confirmBeforeCallRow = -1;
     private int unlimitedViewOnceRow = -1;
@@ -438,6 +439,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "blockSecretChatsRow": return blockSecretChatsRow;
             case "antiDeleteMessagesRow": return antiDeleteMessagesRow;
             case "antiDeleteExcludeChannelsRow": return antiDeleteExcludeChannelsRow;
+            case "antiDeleteArchiveRow": return antiDeleteArchiveRow;
             case "saveEditHistoryRow": return saveEditHistoryRow;
             case "confirmBeforeCallRow": return confirmBeforeCallRow;
             case "unlimitedViewOnceRow": return unlimitedViewOnceRow;
@@ -683,6 +685,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         blockSecretChatsRow = -1;
         antiDeleteMessagesRow = -1;
         antiDeleteExcludeChannelsRow = -1;
+        antiDeleteArchiveRow = -1;
         saveEditHistoryRow = -1;
         confirmBeforeCallRow = -1;
         unlimitedViewOnceRow = -1;
@@ -866,6 +869,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             blockSecretChatsRow = rowCount++;
             antiDeleteMessagesRow = rowCount++;
             antiDeleteExcludeChannelsRow = rowCount++;
+            antiDeleteArchiveRow = rowCount++;
             saveEditHistoryRow = rowCount++;
             confirmBeforeCallRow = rowCount++;
             if (!KronoConfig.isPlayBuild()) {
@@ -1426,6 +1430,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 if (view instanceof TextCheckCell) {
                     ((TextCheckCell) view).setChecked(KronoConfig.antiDeleteExcludeChannels);
                 }
+            } else if (position == antiDeleteArchiveRow) {
+                presentFragment(new KronoDeletedMessagesActivity());
             } else if (position == saveEditHistoryRow) {
                 KronoConfig.setSaveEditHistory(!KronoConfig.saveEditHistory);
                 if (view instanceof TextCheckCell) {
@@ -3595,7 +3601,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == ghostExceptionsModeRow || position == ghostExceptionsManageRow ||
                        position == hiddenVaultOpenRow || position == hiddenVaultLockMethodRow ||
                        position == hiddenDecoyPasscodeRow || position == hiddenPanicPasscodeRow ||
-                       position == hiddenPanicActionRow ||
+                       position == hiddenPanicActionRow || position == antiDeleteArchiveRow ||
                        position == zeroTelemetryRow ||
                        position == openThemesRow || position == themeEditorRow || position == monetThemeRow || position == uiStyleRow ||
                        position == glassModeRow || position == performanceClassRow ||
@@ -3948,6 +3954,12 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                         actRes = R.string.KronoPanicActionLogout;
                     }
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoVaultPanicActionRow), LocaleController.getString(actRes), true);
+                } else if (position == antiDeleteArchiveRow) {
+                    settingsCell.setTextAndValue(
+                            LocaleController.getString(R.string.KronoDeletedArchiveTitle),
+                            LocaleController.getString(R.string.KronoOpen),
+                            true
+                    );
                 } else if (position == zeroTelemetryRow) {
                     settingsCell.setTextAndValue(
                             LocaleController.getString(R.string.KronoZeroTelemetry),

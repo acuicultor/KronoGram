@@ -2370,4 +2370,30 @@
     <string name="KronoChatUnlockMenu">Quitar bloqueo del chat</string>
     <string name="KronoChatLockAddedToast">Chat bloqueado (vista previa y notificaciones ocultas)</string>
     <string name="KronoChatLockRemovedToast">Bloqueo del chat eliminado</string>
+
+    <!-- KronoGram Ola 3: Persistent Anti-Delete, Edit Diff & Chat Exporter -->
+    <string name="KronoDeletedArchiveTitle">Archivo de mensajes borrados</string>
+    <string name="KronoDeletedArchiveMenu">Mensajes borrados</string>
+    <string name="KronoDeletedArchiveEmpty">Aún no hay mensajes borrados guardados. Activa Anti-Borrado en Ajustes de Privacidad para conservar automáticamente los mensajes y archivos eliminados.</string>
+    <string name="KronoDeletedArchiveClearTitle">¿Vaciar archivo de borrados?</string>
+    <string name="KronoDeletedArchiveClearMsg">¿Eliminar todos los mensajes borrados guardados localmente y los archivos multimedia conservados?</string>
+    <string name="KronoDeletedArchiveCleared">Archivo de mensajes borrados vaciado</string>
+    <string name="KronoDeletedOpenMedia">Abrir archivo conservado</string>
+    <string name="KronoDeletedMetaLine">Enviado %1$s · Borrado %2$s</string>
+    <string name="KronoEditDiffModeVisual">Mostrando cambios palabra a palabra (+añadido / -eliminado)</string>
+    <string name="KronoEditDiffModePlain">Mostrando versiones sin resaltado</string>
+    <string name="KronoEditDiffShowPlain">Texto plano</string>
+    <string name="KronoEditDiffShowVisual">Diff visual</string>
+    <string name="KronoExportChatMenu">Exportar chat</string>
+    <string name="KronoExportChatTitle">Formato de exportación</string>
+    <string name="KronoExportFormatHtml">HTML (página web con estilo)</string>
+    <string name="KronoExportFormatMarkdown">Markdown (.md)</string>
+    <string name="KronoExportFormatJson">JSON (.json)</string>
+    <string name="KronoExportFormatTxt">Texto plano (.txt)</string>
+    <string name="KronoExportScopeTitle">Mensajes a exportar</string>
+    <string name="KronoExportLimitCount">Últimos %1$d mensajes en caché</string>
+    <string name="KronoExportLimitAll">Todos los mensajes locales (hasta 5.000)</string>
+    <string name="KronoExportEmpty">No hay mensajes guardados localmente en este chat para exportar.</string>
+    <string name="KronoExportError">No se pudo exportar el historial del chat.</string>
+    <string name="KronoExportShareTitle">Exportados %1$d mensajes</string>
 </resources>
