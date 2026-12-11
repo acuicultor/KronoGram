@@ -691,6 +691,9 @@ public class ChatActivity extends BaseFragment implements
     private Bulletin pinBulletin;
     private boolean showPinBulletin;
     private int pinBullerinTag;
+    private Runnable pendingPinBulletinAction;
+    private final java.util.HashSet<Integer> pendingUnpinMessageIds = new java.util.HashSet<>();
+    private boolean pendingUnpinAll;
     protected boolean openKeyboardOnAttachMenuClose;
     private FlagSecureReason flagSecure;
     public boolean isFullyVisible;
@@ -3474,7 +3477,20 @@ public class ChatActivity extends BaseFragment implements
             undoView.hide(true, 0);
         }
         if (pinBulletin != null) {
-            pinBulletin.hide(false, 0);
+            if (pinBulletin.isShowing()) {
+                pinBulletin.hide(false, 0);
+            } else if (pendingPinBulletinAction != null) {
+                Runnable action = pendingPinBulletinAction;
+                pendingPinBulletinAction = null;
+                showPinBulletin = false;
+                pinBulletin = null;
+                action.run();
+            }
+        } else if (pendingPinBulletinAction != null) {
+            Runnable action = pendingPinBulletinAction;
+            pendingPinBulletinAction = null;
+            showPinBulletin = false;
+            action.run();
         }
         if (topUndoView != null) {
             topUndoView.hide(true, 0);
@@ -12681,8 +12697,8 @@ public class ChatActivity extends BaseFragment implements
                 builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
                 showDialog(builder.create());
             } else if (!pinnedMessageIds.isEmpty()) {
-                SharedPreferences preferences = MessagesController.getNotificationsSettings(currentAccount);
-                preferences.edit().putInt("pin_" + dialog_id, pinnedMessageIds.get(0)).commit();
+                int hideId = Math.max(pinnedMessageIds.get(0), currentPinnedMessageId);
+                getMessagesController().saveHiddenPinnedMessageId(dialog_id, isTopic ? getTopicId() : 0, hideId);
                 updatePinnedMessageView(true);
             }
         });
@@ -12794,51 +12810,97 @@ public class ChatActivity extends BaseFragment implements
                 if (all) {
                     ArrayList<Integer> ids = new ArrayList<>(pinnedMessageIds);
                     ArrayList<MessageObject> objects = new ArrayList<>(pinnedMessageObjects.values());
+                    long hiddenTopicId = isTopic ? getTopicId() : 0;
+                    int prevHiddenPinId = getMessagesController().getHiddenPinnedMessageId(dialog_id, hiddenTopicId);
+                    int topPinnedId = pinnedMessageIds.isEmpty() ? currentPinnedMessageId : Math.max(pinnedMessageIds.get(0), currentPinnedMessageId);
                     if (hide) {
-                        SharedPreferences preferences = MessagesController.getNotificationsSettings(currentAccount);
-                        if (pinnedMessageIds.isEmpty()) {
-                            preferences.edit().remove("pin_" + dialog_id).commit();
+                        if (topPinnedId <= 0) {
+                            getMessagesController().clearHiddenPinnedMessageId(dialog_id, hiddenTopicId);
                         } else {
-                            preferences.edit().putInt("pin_" + dialog_id, pinnedMessageIds.get(0)).commit();
+                            getMessagesController().saveHiddenPinnedMessageId(dialog_id, hiddenTopicId, topPinnedId);
                         }
                         updatePinnedMessageView(true);
                     } else {
                         getNotificationCenter().postNotificationName(NotificationCenter.didLoadPinnedMessages, dialog_id, ids, false, null, null, 0, 0, true);
                     }
                     if (pinBulletin != null) {
-                        pinBulletin.hide();
+                        if (pinBulletin.isShowing()) {
+                            pinBulletin.hide(false, 0);
+                        } else if (pendingPinBulletinAction != null) {
+                            Runnable prevAction = pendingPinBulletinAction;
+                            pendingPinBulletinAction = null;
+                            showPinBulletin = false;
+                            pinBulletin = null;
+                            prevAction.run();
+                        }
+                    } else if (pendingPinBulletinAction != null) {
+                        Runnable prevAction = pendingPinBulletinAction;
+                        pendingPinBulletinAction = null;
+                        showPinBulletin = false;
+                        prevAction.run();
                     }
                     showPinBulletin = true;
                     int tag = ++pinBullerinTag;
                     int oldTotalPinnedCount = isTopic ? fragment.getPinnedMessagesCount() : getPinnedMessagesCount();
                     ArrayList<Integer> pinnedMessageIdsToUnpin = new ArrayList<>(isTopic ? fragment.pinnedMessageIds : pinnedMessageIds);
+                    if (!hide) {
+                        if (isTopic) {
+                            pendingUnpinMessageIds.addAll(pinnedMessageIdsToUnpin);
+                        } else {
+                            pendingUnpinAll = true;
+                        }
+                    }
+                    final boolean[] executed = new boolean[1];
+                    Runnable commitAction = () -> {
+                        if (executed[0]) {
+                            return;
+                        }
+                        executed[0] = true;
+                        if (tag == pinBullerinTag) {
+                            pendingPinBulletinAction = null;
+                            pinBulletin = null;
+                        }
+                        if (!hide) {
+                            if (isTopic) {
+                                pendingUnpinMessageIds.removeAll(pinnedMessageIdsToUnpin);
+                                for (int i = 0; i < pinnedMessageIdsToUnpin.size(); i++) {
+                                    getMessagesController().pinMessage(currentChat, currentUser, pinnedMessageIdsToUnpin.get(i), true, false, false, hiddenTopicId);
+                                }
+                            } else {
+                                pendingUnpinAll = false;
+                                getMessagesController().unpinAllMessages(currentChat, currentUser, topPinnedId);
+                            }
+                        }
+                    };
+                    pendingPinBulletinAction = commitAction;
                     pinBulletin = BulletinFactory.createUnpinAllMessagesBulletin(ChatActivity.this, oldTotalPinnedCount, hide,
                             () -> {
+                                executed[0] = true;
+                                if (tag == pinBullerinTag) {
+                                    pendingPinBulletinAction = null;
+                                    pinBulletin = null;
+                                }
                                 if (hide) {
-                                    SharedPreferences preferences = MessagesController.getNotificationsSettings(currentAccount);
-                                    preferences.edit().remove("pin_" + dialog_id).commit();
+                                    if (prevHiddenPinId > 0) {
+                                        MessagesController.getNotificationsSettings(currentAccount).edit().putInt(MessagesController.getHiddenPinnedPrefKey(dialog_id, hiddenTopicId), prevHiddenPinId).commit();
+                                    } else {
+                                        getMessagesController().clearHiddenPinnedMessageId(dialog_id, hiddenTopicId);
+                                    }
                                     updatePinnedMessageView(true);
                                 } else {
+                                    if (isTopic) {
+                                        pendingUnpinMessageIds.removeAll(pinnedMessageIdsToUnpin);
+                                    } else {
+                                        pendingUnpinAll = false;
+                                    }
                                     getNotificationCenter().postNotificationName(NotificationCenter.didLoadPinnedMessages, dialog_id, ids, true, objects, null, 0, oldTotalPinnedCount, pinnedEndReached);
                                 }
-                                if (tag == pinBullerinTag) {
-                                    pinBulletin = null;
-                                }
                             },
-                            () -> {
-                                if (!hide) {
-                                    if (isTopic) {
-                                        for (int i = 0; i < pinnedMessageIdsToUnpin.size(); i++) {
-                                            getMessagesController().pinMessage(currentChat, currentUser, pinnedMessageIdsToUnpin.get(i), true, false, false);
-                                        }
-                                    } else {
-                                        getMessagesController().unpinAllMessages(currentChat, currentUser);
-                                    }
-                                }
-                                if (tag == pinBullerinTag) {
-                                    pinBulletin = null;
-                                }
-                            }, themeDelegate);
+                            commitAction, themeDelegate);
+                    if (pinBulletin == null) {
+                        showPinBulletin = false;
+                        commitAction.run();
+                    }
                 } else {
                     MessageObject messageObject = pinnedMessageObjects.get(currentPinnedMessageId);
                     if (messageObject == null) {
@@ -13919,8 +13981,7 @@ public class ChatActivity extends BaseFragment implements
         }
         undoView.showWithAction(dialog_id, UndoView.ACTION_CLEAR, () -> {
             if (!pinnedMessageIds.isEmpty()) {
-                SharedPreferences preferences = MessagesController.getNotificationsSettings(currentAccount);
-                preferences.edit().putInt("pin_" + dialog_id, pinnedMessageIds.get(0)).commit();
+                getMessagesController().saveHiddenPinnedMessageId(dialog_id, isTopic ? getTopicId() : 0, pinnedMessageIds.get(0));
                 pinnedMessageIds.clear();
                 pinnedMessageObjects.clear();
                 currentPinnedMessageId = 0;
@@ -24197,7 +24258,7 @@ public class ChatActivity extends BaseFragment implements
                         avatarContainer.updateOnlineCount();
                         avatarContainer.updateSubtitle();
                     }
-                    if (!inMenuMode && !loadingPinnedMessagesList && !pinnedMessageIds.isEmpty() && chatInfo.pinned_msg_id > pinnedMessageIds.get(0)) {
+                    if (!inMenuMode && !loadingPinnedMessagesList && !pendingUnpinAll && !pendingUnpinMessageIds.contains(chatInfo.pinned_msg_id) && !pinnedMessageIds.isEmpty() && chatInfo.pinned_msg_id > pinnedMessageIds.get(0)) {
                         getMediaDataController().loadPinnedMessages(dialog_id, 0, chatInfo.pinned_msg_id);
                         loadingPinnedMessagesList = true;
                     }
@@ -25012,6 +25073,9 @@ public class ChatActivity extends BaseFragment implements
                     for (int a = 0, N = ids.size(); a < N; a++) {
                         Integer mid = ids.get(a);
                         if (pin) {
+                            if ((!isTopic && pendingUnpinAll) || pendingUnpinMessageIds.contains(mid)) {
+                                continue;
+                            }
                             if (pinnedMessageObjects.containsKey(mid)) {
                                 continue;
                             }
@@ -25078,6 +25142,15 @@ public class ChatActivity extends BaseFragment implements
                             avatarContainer.setTitle(LocaleController.formatPluralString("PinnedMessagesCount", getPinnedMessagesCount()));
                         }
                         Collections.sort(pinnedMessageIds, (o1, o2) -> o2.compareTo(o1));
+                        if (!pin) {
+                            int newTopId = pinnedMessageIds.isEmpty() ? 0 : pinnedMessageIds.get(0);
+                            if (chatInfo != null && ids.contains(chatInfo.pinned_msg_id)) {
+                                chatInfo.pinned_msg_id = newTopId;
+                            }
+                            if (userInfo != null && ids.contains(userInfo.pinned_msg_id)) {
+                                userInfo.pinned_msg_id = newTopId;
+                            }
+                        }
                         if (pinnedMessageIds.isEmpty()) {
                             hidePinnedMessageView(true);
                         } else {
@@ -25111,6 +25184,12 @@ public class ChatActivity extends BaseFragment implements
                         currentPinnedMessageId = 0;
                         loadedPinnedMessagesCount = 0;
                         totalPinnedMessagesCount = 0;
+                        if (chatInfo != null) {
+                            chatInfo.pinned_msg_id = 0;
+                        }
+                        if (userInfo != null) {
+                            userInfo.pinned_msg_id = 0;
+                        }
                         hidePinnedMessageView(true);
                     }
                 }
@@ -25504,13 +25583,26 @@ public class ChatActivity extends BaseFragment implements
                     }
                 }
 
+                if (!isTopic && pendingUnpinAll) {
+                    pinnedMessageIds.clear();
+                    pinnedMessageObjects.clear();
+                } else if (!pendingUnpinMessageIds.isEmpty()) {
+                    for (int i = pinnedMessageIds.size() - 1; i >= 0; i--) {
+                        Integer mid = pinnedMessageIds.get(i);
+                        if (pendingUnpinMessageIds.contains(mid)) {
+                            pinnedMessageIds.remove(i);
+                            pinnedMessageObjects.remove(mid);
+                        }
+                    }
+                }
+
                 loadedPinnedMessagesCount = pinnedMessageIds.size();
-                totalPinnedMessagesCount = (Integer) args[3];
+                totalPinnedMessagesCount = (!isTopic && pendingUnpinAll) ? 0 : Math.max(loadedPinnedMessagesCount, (Integer) args[3] - pendingUnpinMessageIds.size());
                 pinnedEndReached = (Boolean) args[4];
 
                 getMediaDataController().loadReplyMessagesForMessages(new ArrayList<>(pinnedMessageObjects.values()), dialog_id, 0, 0, null, classGuid, null);
 
-                if (!inMenuMode && !loadingPinnedMessagesList && totalPinnedMessagesCount == 0 && !pinnedEndReached) {
+                if (!inMenuMode && !loadingPinnedMessagesList && !pendingUnpinAll && totalPinnedMessagesCount == 0 && !pinnedEndReached) {
                     getMediaDataController().loadPinnedMessages(dialog_id, 0, fallbackId);
                     loadingPinnedMessagesList = true;
                 }
@@ -25562,7 +25654,7 @@ public class ChatActivity extends BaseFragment implements
                     }
                 }
                 checkActionBarMenu(fragmentOpened);
-                if (!inMenuMode && !loadingPinnedMessagesList && !pinnedMessageIds.isEmpty() && userInfo.pinned_msg_id > pinnedMessageIds.get(0)) {
+                if (!inMenuMode && !loadingPinnedMessagesList && !pendingUnpinAll && !pendingUnpinMessageIds.contains(userInfo.pinned_msg_id) && !pinnedMessageIds.isEmpty() && userInfo.pinned_msg_id > pinnedMessageIds.get(0)) {
                     getMediaDataController().loadPinnedMessages(dialog_id, 0, userInfo.pinned_msg_id);
                     loadingPinnedMessagesList = true;
                 }
@@ -28894,6 +28986,12 @@ public class ChatActivity extends BaseFragment implements
                 if (showPinBulletin && pinBulletin != null) {
                     pinBulletin.show();
                     showPinBulletin = false;
+                    if (!pinBulletin.isShowing() && pendingPinBulletinAction != null) {
+                        Runnable action = pendingPinBulletinAction;
+                        pendingPinBulletinAction = null;
+                        pinBulletin = null;
+                        action.run();
+                    }
                 }
             }
         }
@@ -29981,8 +30079,8 @@ public class ChatActivity extends BaseFragment implements
         TL_keyboard.KeyboardInlineButton botButton = pinnedButton(pinnedMessageObject);
         String callLink = callLink(pinnedMessageObject);
         pinnedMessageButtonShown = botButton != null || !TextUtils.isEmpty(callLink);
-        SharedPreferences preferences = MessagesController.getNotificationsSettings(currentAccount);
-        if ((threadMessageObject == null || isTopic) && (chatInfo == null && userInfo == null || pinned_msg_id == 0 || !pinnedMessageIds.isEmpty() && pinnedMessageIds.get(0) == preferences.getInt("pin_" + dialog_id, 0)) || isReport() || actionBar != null && (actionBar.isActionModeShowed() || actionBar.isSearchFieldVisible())) {
+        int hiddenPinnedId = getMessagesController().getHiddenPinnedMessageId(dialog_id, isTopic ? getTopicId() : 0);
+        if ((threadMessageObject == null || isTopic) && (chatInfo == null && userInfo == null || pinned_msg_id == 0 || !pinnedMessageIds.isEmpty() && hiddenPinnedId > 0 && pinnedMessageIds.get(0) <= hiddenPinnedId) || isReport() || actionBar != null && (actionBar.isActionModeShowed() || actionBar.isSearchFieldVisible())) {
             changed = hidePinnedMessageView(animated);
         } else {
             if (pinnedMessageView == null) {
@@ -34998,23 +35096,59 @@ public class ChatActivity extends BaseFragment implements
             return;
         }
         if (pinBulletin != null) {
-            pinBulletin.hide(false, 0);
+            if (pinBulletin.isShowing()) {
+                pinBulletin.hide(false, 0);
+            } else if (pendingPinBulletinAction != null) {
+                Runnable prevAction = pendingPinBulletinAction;
+                pendingPinBulletinAction = null;
+                showPinBulletin = false;
+                pinBulletin = null;
+                prevAction.run();
+            }
+        } else if (pendingPinBulletinAction != null) {
+            Runnable prevAction = pendingPinBulletinAction;
+            pendingPinBulletinAction = null;
+            showPinBulletin = false;
+            prevAction.run();
         }
+        final int messageId = messageObject.getId();
+        final long hiddenTopicId = isTopic ? getTopicId() : 0;
         ArrayList<MessageObject> objects = new ArrayList<>();
-        objects.add(selectedObject);
+        objects.add(messageObject);
         ArrayList<Integer> ids = new ArrayList<>();
-        ids.add(messageObject.getId());
+        ids.add(messageId);
         int oldTotalPinnedCount = totalPinnedMessagesCount;
+        pendingUnpinMessageIds.add(messageId);
         getNotificationCenter().postNotificationName(NotificationCenter.didLoadPinnedMessages, dialog_id, ids, false, null, null, 0, totalPinnedMessagesCount - 1, pinnedEndReached);
+        int tag = ++pinBullerinTag;
+        final boolean[] executed = new boolean[1];
+        Runnable commitAction = () -> {
+            if (executed[0]) {
+                return;
+            }
+            executed[0] = true;
+            pendingUnpinMessageIds.remove(messageId);
+            if (tag == pinBullerinTag) {
+                pendingPinBulletinAction = null;
+                pinBulletin = null;
+            }
+            getMessagesController().pinMessage(currentChat, currentUser, messageId, true, false, false, hiddenTopicId);
+        };
+        pendingPinBulletinAction = commitAction;
         pinBulletin = BulletinFactory.createUnpinMessageBulletin(this,
                 () -> {
+                    executed[0] = true;
+                    pendingUnpinMessageIds.remove(messageId);
+                    if (tag == pinBullerinTag) {
+                        pendingPinBulletinAction = null;
+                        pinBulletin = null;
+                    }
                     getNotificationCenter().postNotificationName(NotificationCenter.didLoadPinnedMessages, dialog_id, ids, true, objects, null, 0, oldTotalPinnedCount, pinnedEndReached);
-                    pinBulletin = null;
                 },
-                () -> {
-                    getMessagesController().pinMessage(currentChat, currentUser, messageObject.getId(), true, false, false);
-                    pinBulletin = null;
-                }, themeDelegate).show();
+                commitAction, themeDelegate).show();
+        if (pinBulletin == null || !pinBulletin.isShowing()) {
+            commitAction.run();
+        }
     }
 
     public static ChatActivity openReportChat(long dialogId, String title, byte[] option, String message) {
@@ -35775,7 +35909,8 @@ public class ChatActivity extends BaseFragment implements
                     checks = new boolean[]{false, true};
                 }
                 builder.setPositiveButton(LocaleController.getString(R.string.PinMessage), (dialogInterface, i) -> {
-                    getMessagesController().pinMessage(currentChat, currentUser, mid, false, !checks[1], checks[0]);
+                    getMessagesController().clearHiddenPinnedMessageId(dialog_id, isTopic ? getTopicId() : 0);
+                    getMessagesController().pinMessage(currentChat, currentUser, mid, false, !checks[1], checks[0], isTopic ? getTopicId() : 0);
                     Bulletin bulletin = BulletinFactory.createPinMessageBulletin(this, themeDelegate);
                     bulletin.show();
                     View view = bulletin.getLayout();

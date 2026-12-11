@@ -6019,13 +6019,10 @@ public class MediaDataController extends BaseController {
                     ids.add(message.id);
                     messages.put(message.id, new MessageObject(currentAccount, message, usersDict, chatsDict, false, false));
                 }
-                if (fallback != 0 && ids.isEmpty()) {
-                    ids.add(fallback);
-                }
                 endReached = res.messages.size() < req.limit;
                 totalCount = Math.max(res.count, res.messages.size());
             } else {
-                if (fallback != 0) {
+                if (maxId == 0 && fallback != 0) {
                     ids.add(fallback);
                     totalCount = 1;
                 }

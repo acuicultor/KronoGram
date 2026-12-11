@@ -8322,10 +8322,23 @@ public class MessagesStorage extends BaseController {
                     state = null;
                     database.commitTransaction();
 
-                    cursor = database.queryFinalized(String.format(Locale.US, "SELECT COUNT(mid) FROM chat_pinned_v2 WHERE uid = %d", dialogId));
-                    int newCount1 = cursor.next() ? cursor.intValue(0) : 0;
+                    cursor = database.queryFinalized(String.format(Locale.US, "SELECT COUNT(mid), COALESCE(MAX(mid), 0) FROM chat_pinned_v2 WHERE uid = %d", dialogId));
+                    int newCount1 = 0;
+                    int maxPinnedMid = 0;
+                    if (cursor.next()) {
+                        newCount1 = cursor.intValue(0);
+                        maxPinnedMid = cursor.intValue(1);
+                    }
                     cursor.dispose();
                     cursor = null;
+
+                    if (messages != null && maxId == 0) {
+                        if (DialogObject.isChatDialog(dialogId)) {
+                            database.executeFast(String.format(Locale.US, "UPDATE chat_settings_v2 SET pinned = %d WHERE uid = %d", maxPinnedMid, -dialogId)).stepThis().dispose();
+                        } else {
+                            database.executeFast(String.format(Locale.US, "UPDATE user_settings SET pinned = %d WHERE uid = %d", maxPinnedMid, dialogId)).stepThis().dispose();
+                        }
+                    }
 
                     int newCount;
                     if (messages != null) {
@@ -8355,10 +8368,20 @@ public class MessagesStorage extends BaseController {
                     state.dispose();
                     state = null;
 
-                    AndroidUtilities.runOnUIThread(() -> getNotificationCenter().postNotificationName(NotificationCenter.didLoadPinnedMessages, dialogId, ids, true, null, messages, maxId, newCount, endReached));
+                    final int finalMaxPinnedMid = maxPinnedMid;
+                    final boolean replaceTopPinned = messages != null && maxId == 0;
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (replaceTopPinned) {
+                            getMessagesController().setCachedFullPinnedMessage(dialogId, finalMaxPinnedMid);
+                        } else {
+                            getMessagesController().syncCachedFullPinnedMessage(dialogId, ids, true, finalMaxPinnedMid);
+                        }
+                        getNotificationCenter().postNotificationName(NotificationCenter.didLoadPinnedMessages, dialogId, ids, true, null, messages, maxId, newCount, endReached);
+                    });
                 } else {
                     int newCount;
                     boolean endReached;
+                    int nextPinnedMid = 0;
                     if (ids == null) {
                         database.executeFast("DELETE FROM chat_pinned_v2 WHERE uid = " + dialogId).stepThis().dispose();
                         if (DialogObject.isChatDialog(dialogId)) {
@@ -8368,14 +8391,29 @@ public class MessagesStorage extends BaseController {
                         }
                         newCount = 0;
                         endReached = true;
+                    } else if (ids.isEmpty()) {
+                        cursor = database.queryFinalized(String.format(Locale.US, "SELECT COUNT(mid), COALESCE(MAX(mid), 0) FROM chat_pinned_v2 WHERE uid = %d", dialogId));
+                        int newCount1 = 0;
+                        if (cursor.next()) {
+                            newCount1 = cursor.intValue(0);
+                            nextPinnedMid = cursor.intValue(1);
+                        }
+                        cursor.dispose();
+                        cursor = null;
+                        cursor = database.queryFinalized(String.format(Locale.US, "SELECT count, end FROM chat_pinned_count WHERE uid = %d", dialogId));
+                        int newCount2;
+                        if (cursor.next()) {
+                            newCount2 = cursor.intValue(0);
+                            endReached = cursor.intValue(1) != 0;
+                        } else {
+                            newCount2 = 0;
+                            endReached = false;
+                        }
+                        cursor.dispose();
+                        cursor = null;
+                        newCount = Math.max(newCount1, newCount2);
                     } else {
                         String idsStr = TextUtils.join(",", ids);
-                        if (DialogObject.isChatDialog(dialogId)) {
-                            database.executeFast(String.format(Locale.US, "UPDATE chat_settings_v2 SET pinned = 0 WHERE uid = %d AND pinned IN (%s)", -dialogId, idsStr)).stepThis().dispose();
-                        } else {
-                            database.executeFast(String.format(Locale.US, "UPDATE user_settings SET pinned = 0 WHERE uid = %d AND pinned IN (%s)", dialogId, idsStr)).stepThis().dispose();
-                        }
-
                         database.executeFast(String.format(Locale.US, "DELETE FROM chat_pinned_v2 WHERE uid = %d AND mid IN(%s)", dialogId, idsStr)).stepThis().dispose();
 
                         cursor = database.queryFinalized("SELECT changes()");
@@ -8383,10 +8421,20 @@ public class MessagesStorage extends BaseController {
                         cursor.dispose();
                         cursor = null;
 
-                        cursor = database.queryFinalized(String.format(Locale.US, "SELECT COUNT(mid) FROM chat_pinned_v2 WHERE uid = %d", dialogId));
-                        int newCount1 = cursor.next() ? cursor.intValue(0) : 0;
+                        cursor = database.queryFinalized(String.format(Locale.US, "SELECT COUNT(mid), COALESCE(MAX(mid), 0) FROM chat_pinned_v2 WHERE uid = %d", dialogId));
+                        int newCount1 = 0;
+                        if (cursor.next()) {
+                            newCount1 = cursor.intValue(0);
+                            nextPinnedMid = cursor.intValue(1);
+                        }
                         cursor.dispose();
                         cursor = null;
+
+                        if (DialogObject.isChatDialog(dialogId)) {
+                            database.executeFast(String.format(Locale.US, "UPDATE chat_settings_v2 SET pinned = %d WHERE uid = %d AND pinned IN (%s)", nextPinnedMid, -dialogId, idsStr)).stepThis().dispose();
+                        } else {
+                            database.executeFast(String.format(Locale.US, "UPDATE user_settings SET pinned = %d WHERE uid = %d AND pinned IN (%s)", nextPinnedMid, dialogId, idsStr)).stepThis().dispose();
+                        }
 
                         cursor = database.queryFinalized(String.format(Locale.US, "SELECT count, end FROM chat_pinned_count WHERE uid = %d", dialogId));
                         int newCount2;
@@ -8411,7 +8459,11 @@ public class MessagesStorage extends BaseController {
                     state.dispose();
                     state = null;
 
-                    AndroidUtilities.runOnUIThread(() -> getNotificationCenter().postNotificationName(NotificationCenter.didLoadPinnedMessages, dialogId, ids, false, null, messages, maxId, newCount, endReached));
+                    final int finalNextPinnedMid = nextPinnedMid;
+                    AndroidUtilities.runOnUIThread(() -> {
+                        getMessagesController().syncCachedFullPinnedMessage(dialogId, ids, false, finalNextPinnedMid);
+                        getNotificationCenter().postNotificationName(NotificationCenter.didLoadPinnedMessages, dialogId, ids, false, null, messages, maxId, newCount, endReached);
+                    });
                 }
             } catch (Exception e) {
                 checkSQLException(e);

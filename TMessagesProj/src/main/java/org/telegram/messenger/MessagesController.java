@@ -10893,12 +10893,171 @@ public class MessagesController extends BaseController implements NotificationCe
         }
     }
 
+    public static String getHiddenPinnedPrefKey(long dialogId, long topicId) {
+        if (topicId != 0) {
+            return "pin_" + dialogId + "_" + topicId;
+        }
+        return "pin_" + dialogId;
+    }
+
+    public int getHiddenPinnedMessageId(long dialogId, long topicId) {
+        SharedPreferences preferences = getNotificationsSettings(currentAccount);
+        if (topicId != 0) {
+            int topicHidden = preferences.getInt(getHiddenPinnedPrefKey(dialogId, topicId), 0);
+            if (topicHidden != 0) {
+                return topicHidden;
+            }
+            return 0;
+        }
+        return preferences.getInt(getHiddenPinnedPrefKey(dialogId, 0), 0);
+    }
+
+    public void saveHiddenPinnedMessageId(long dialogId, long topicId, int messageId) {
+        if (messageId <= 0) {
+            return;
+        }
+        SharedPreferences preferences = getNotificationsSettings(currentAccount);
+        String key = getHiddenPinnedPrefKey(dialogId, topicId);
+        int existing = preferences.getInt(key, 0);
+        if (messageId > existing) {
+            preferences.edit().putInt(key, messageId).commit();
+        }
+    }
+
+    public void clearHiddenPinnedMessageId(long dialogId, long topicId) {
+        SharedPreferences preferences = getNotificationsSettings(currentAccount);
+        preferences.edit().remove(getHiddenPinnedPrefKey(dialogId, topicId)).commit();
+    }
+
+    public void setCachedFullPinnedMessage(long dialogId, int pinnedMsgId) {
+        Runnable apply = () -> {
+            if (DialogObject.isChatDialog(dialogId)) {
+                TLRPC.ChatFull chatFull = fullChats.get(-dialogId);
+                if (chatFull != null) {
+                    chatFull.pinned_msg_id = pinnedMsgId;
+                }
+            } else if (dialogId > 0) {
+                TLRPC.UserFull userFull = fullUsers.get(dialogId);
+                if (userFull != null) {
+                    userFull.pinned_msg_id = pinnedMsgId;
+                }
+            }
+        };
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            apply.run();
+        } else {
+            AndroidUtilities.runOnUIThread(apply);
+        }
+    }
+
+    public void syncCachedFullPinnedMessage(long dialogId, ArrayList<Integer> ids, boolean pin, int fallbackTopMid) {
+        Runnable apply = () -> {
+            if (DialogObject.isChatDialog(dialogId)) {
+                TLRPC.ChatFull chatFull = fullChats.get(-dialogId);
+                if (chatFull != null) {
+                    if (pin) {
+                        int maxMid = fallbackTopMid;
+                        if (ids != null) {
+                            for (int i = 0, n = ids.size(); i < n; i++) {
+                                Integer mid = ids.get(i);
+                                if (mid != null && mid > maxMid) {
+                                    maxMid = mid;
+                                }
+                            }
+                        }
+                        if (maxMid > chatFull.pinned_msg_id) {
+                            chatFull.pinned_msg_id = maxMid;
+                        }
+                    } else {
+                        if (ids == null) {
+                            chatFull.pinned_msg_id = 0;
+                        } else if (ids.contains(chatFull.pinned_msg_id)) {
+                            chatFull.pinned_msg_id = Math.max(0, fallbackTopMid);
+                        }
+                    }
+                }
+            } else if (dialogId > 0) {
+                TLRPC.UserFull userFull = fullUsers.get(dialogId);
+                if (userFull != null) {
+                    if (pin) {
+                        int maxMid = fallbackTopMid;
+                        if (ids != null) {
+                            for (int i = 0, n = ids.size(); i < n; i++) {
+                                Integer mid = ids.get(i);
+                                if (mid != null && mid > maxMid) {
+                                    maxMid = mid;
+                                }
+                            }
+                        }
+                        if (maxMid > userFull.pinned_msg_id) {
+                            userFull.pinned_msg_id = maxMid;
+                        }
+                    } else {
+                        if (ids == null) {
+                            userFull.pinned_msg_id = 0;
+                        } else if (ids.contains(userFull.pinned_msg_id)) {
+                            userFull.pinned_msg_id = Math.max(0, fallbackTopMid);
+                        }
+                    }
+                }
+            }
+        };
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            apply.run();
+        } else {
+            AndroidUtilities.runOnUIThread(apply);
+        }
+    }
+
+    private void handleUnpinRpcError(TLRPC.Chat chat, TLRPC.User user, long dialogId, long topicId, int messageId, boolean all, TLRPC.TL_error error) {
+        String text = error != null && error.text != null ? error.text : "";
+        if (BuildVars.LOGS_ENABLED) {
+            FileLog.e("unpin failed dialogId=" + dialogId + " mid=" + messageId + " all=" + all + " error=" + text);
+        }
+        if (text.contains("MESSAGE_ID_INVALID") || text.contains("MESSAGE_NOT_MODIFIED")) {
+            if (all) {
+                syncCachedFullPinnedMessage(dialogId, null, false, 0);
+                getMessagesStorage().updatePinnedMessages(dialogId, null, false, 0, 0, false, null);
+            } else if (messageId > 0) {
+                ArrayList<Integer> ids = new ArrayList<>(1);
+                ids.add(messageId);
+                syncCachedFullPinnedMessage(dialogId, ids, false, 0);
+                getMessagesStorage().updatePinnedMessages(dialogId, ids, false, -1, 0, false, null);
+            }
+            return;
+        }
+        boolean isPermissionError = text.contains("CHAT_ADMIN_REQUIRED")
+                || text.contains("RIGHT_FORBIDDEN")
+                || text.contains("PIN_RESTRICTED")
+                || text.contains("CHANNEL_PRIVATE")
+                || text.contains("USER_PRIVACY_RESTRICTED");
+        if (isPermissionError) {
+            if (messageId > 0) {
+                saveHiddenPinnedMessageId(dialogId, topicId, messageId);
+            }
+            AndroidUtilities.runOnUIThread(() -> {
+                if (chat != null) {
+                    loadFullChat(chat.id, 0, true);
+                } else if (user != null) {
+                    loadFullUser(user, 0, true);
+                }
+            });
+        } else {
+            AndroidUtilities.runOnUIThread(() -> getMediaDataController().loadPinnedMessages(dialogId, 0, 0));
+        }
+    }
+
     public void unpinAllMessages(TLRPC.Chat chat, TLRPC.User user) {
+        unpinAllMessages(chat, user, 0);
+    }
+
+    public void unpinAllMessages(TLRPC.Chat chat, TLRPC.User user, int topPinnedId) {
         if (chat == null && user == null) {
             return;
         }
+        final long dialogId = chat != null ? -chat.id : user.id;
         TLRPC.TL_messages_unpinAllMessages req = new TLRPC.TL_messages_unpinAllMessages();
-        req.peer = getInputPeer(chat != null ? -chat.id : user.id);
+        req.peer = getInputPeer(dialogId);
         getConnectionsManager().sendRequest(req, (response, error) -> {
             if (response != null) {
                 TLRPC.TL_messages_affectedHistory res = (TLRPC.TL_messages_affectedHistory) response;
@@ -10907,18 +11066,25 @@ public class MessagesController extends BaseController implements NotificationCe
                 } else {
                     processNewDifferenceParams(-1, res.pts, -1, res.pts_count);
                 }
-                ArrayList<Integer> ids = new ArrayList<>();
-                getMessagesStorage().updatePinnedMessages(chat != null ? -chat.id : user.id, null, false, 0, 0, false, null);
+                syncCachedFullPinnedMessage(dialogId, null, false, 0);
+                getMessagesStorage().updatePinnedMessages(dialogId, null, false, 0, 0, false, null);
+            } else {
+                handleUnpinRpcError(chat, user, dialogId, 0, topPinnedId, true, error);
             }
         });
     }
 
     public void pinMessage(TLRPC.Chat chat, TLRPC.User user, int id, boolean unpin, boolean oneSide, boolean notify) {
+        pinMessage(chat, user, id, unpin, oneSide, notify, 0);
+    }
+
+    public void pinMessage(TLRPC.Chat chat, TLRPC.User user, int id, boolean unpin, boolean oneSide, boolean notify, long topicId) {
         if (chat == null && user == null) {
             return;
         }
+        final long dialogId = chat != null ? -chat.id : user.id;
         TLRPC.TL_messages_updatePinnedMessage req = new TLRPC.TL_messages_updatePinnedMessage();
-        req.peer = getInputPeer(chat != null ? -chat.id : user.id);
+        req.peer = getInputPeer(dialogId);
         req.id = id;
         req.unpin = unpin;
         req.silent = !notify;
@@ -10927,9 +11093,12 @@ public class MessagesController extends BaseController implements NotificationCe
             if (error == null) {
                 ArrayList<Integer> ids = new ArrayList<>();
                 ids.add(id);
-                getMessagesStorage().updatePinnedMessages(chat != null ? -chat.id : user.id, ids, !unpin, -1, 0, false, null);
+                syncCachedFullPinnedMessage(dialogId, ids, !unpin, 0);
+                getMessagesStorage().updatePinnedMessages(dialogId, ids, !unpin, -1, 0, false, null);
                 TLRPC.Updates updates = (TLRPC.Updates) response;
                 processUpdates(updates, false);
+            } else if (unpin) {
+                handleUnpinRpcError(chat, user, dialogId, topicId, id, false, error);
             }
         });
     }
