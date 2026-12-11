@@ -1256,6 +1256,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
         checkCurrentAccount();
         org.telegram.messenger.KronoConfig.setHiddenVaultUnlocked(false);
+        org.telegram.messenger.KronoConfig.clearAllUnlockedLockedDialogs();
         org.telegram.messenger.KronoBackupManager.startSettingsObserver(account);
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.activeAccountChanged, account);
         if (AndroidUtilities.isTablet()) {
@@ -6983,9 +6984,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             }
         });
         onPasscodePause();
-        if (org.telegram.messenger.KronoConfig.hiddenAutoLockOnBackground && org.telegram.messenger.KronoConfig.isHiddenVaultUnlocked()) {
-            org.telegram.messenger.KronoConfig.setHiddenVaultUnlocked(false);
-            KronoMessageDetailsHelper.clearClipboardCacheAsync(getApplicationContext());
+        if (org.telegram.messenger.KronoConfig.hiddenAutoLockOnBackground) {
+            if (org.telegram.messenger.KronoConfig.isHiddenVaultUnlocked()) {
+                org.telegram.messenger.KronoConfig.setHiddenVaultUnlocked(false);
+                KronoMessageDetailsHelper.clearClipboardCacheAsync(getApplicationContext());
+            }
+            org.telegram.messenger.KronoConfig.clearAllUnlockedLockedDialogs();
         }
         actionBarLayout.onPause();
         if (AndroidUtilities.isTablet()) {
@@ -7528,9 +7532,26 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
     };
 
+    private org.telegram.messenger.FlagSecureReason kronoPublicModeFlagSecure;
+
+    public void updateKronoPublicModeFlagSecure() {
+        if (getWindow() == null) {
+            return;
+        }
+        if (org.telegram.messenger.KronoConfig.publicPrivacyMode) {
+            if (kronoPublicModeFlagSecure == null) {
+                kronoPublicModeFlagSecure = new org.telegram.messenger.FlagSecureReason(getWindow(), () -> org.telegram.messenger.KronoConfig.publicPrivacyMode);
+            }
+            kronoPublicModeFlagSecure.attach();
+        } else if (kronoPublicModeFlagSecure != null) {
+            kronoPublicModeFlagSecure.detach();
+        }
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        updateKronoPublicModeFlagSecure();
         WidgetMedia.onAppPaused(false);
         isResumed = true;
         PipCoordinator.getInstance().onActivityResume(this);

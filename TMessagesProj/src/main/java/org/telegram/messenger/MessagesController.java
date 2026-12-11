@@ -12897,7 +12897,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean sendTyping(long dialogId, long threadMsgId, int action, String emojicon, int classGuid) {
-        if (org.telegram.messenger.KronoConfig.isGhostDontSendTyping()) {
+        if (org.telegram.messenger.KronoConfig.isGhostDontSendTyping(currentAccount, dialogId)) {
             return false;
         }
         if (action < 0 || action >= sendingTypings.length || dialogId == 0) {
@@ -16164,6 +16164,9 @@ public class MessagesController extends BaseController implements NotificationCe
         long dialogId = messageObject.getDialogId();
         getMessagesStorage().markMessagesContentAsRead(dialogId, arrayList, 0, 0);
         getNotificationCenter().postNotificationName(NotificationCenter.messagesReadContent, dialogId, arrayList);
+        if (KronoConfig.isGhostBlockReadMediaContents(currentAccount, dialogId)) {
+            return;
+        }
         if (messageObject.getId() < 0) {
             markMessageAsRead(messageObject.getDialogId(), messageObject.messageOwner.random_id, Integer.MIN_VALUE);
         } else {
@@ -16277,6 +16280,12 @@ public class MessagesController extends BaseController implements NotificationCe
         if (createDeleteTask) {
             getMessagesStorage().createTaskForMid(dialogId, mid, time, time, ttl, false);
         }
+        if (KronoConfig.isGhostBlockReadMediaContents(currentAccount, dialogId)) {
+            if (newTaskId != 0) {
+                getMessagesStorage().removePendingTask(newTaskId);
+            }
+            return;
+        }
         if (inputChannel != null) {
             TLRPC.TL_channels_readMessageContents req = new TLRPC.TL_channels_readMessageContents();
             req.channel = inputChannel;
@@ -16322,7 +16331,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void completeReadTask(ReadTask task) {
-        if (KronoConfig.isGhostDontReadMessages(task.dialogId)) {
+        if (KronoConfig.isGhostDontReadMessages(currentAccount, task.dialogId)) {
             return;
         }
         if (task.replyId != 0 && task.monoForumPeerId == 0) {
@@ -16441,7 +16450,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
             });
         }
-        if (KronoConfig.isGhostDontReadMessages(dialogId)) {
+        if (KronoConfig.isGhostDontReadMessages(currentAccount, dialogId)) {
             return;
         }
         TLRPC.TL_messages_readMentions req = new TLRPC.TL_messages_readMentions();
@@ -16469,7 +16478,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     value = 0;
                 }
                 dialogs_read_inbox_max.put(dialogId, Math.max(value, maxPositiveId));
-                if (KronoConfig.isGhostDontReadMessages(dialogId) && maxPositiveId > 0 && maxPositiveId < Integer.MAX_VALUE) {
+                if (KronoConfig.isGhostDontReadMessages(currentAccount, dialogId) && maxPositiveId > 0 && maxPositiveId < Integer.MAX_VALUE) {
                     KronoConfig.setGhostLocalReadMaxId(currentAccount, dialogId, maxPositiveId);
                 }
 
@@ -16486,7 +16495,7 @@ public class MessagesController extends BaseController implements NotificationCe
                                 dialog.unread_count = dialog.top_message - maxPositiveId;
                             }
                         }
-                        if (dialog.unread_count == 0 && dialog.top_message > 0 && KronoConfig.isGhostDontReadMessages(dialogId)) {
+                        if (dialog.unread_count == 0 && dialog.top_message > 0 && KronoConfig.isGhostDontReadMessages(currentAccount, dialogId)) {
                             KronoConfig.setGhostLocalReadMaxId(currentAccount, dialogId, dialog.top_message);
                         }
 
@@ -16594,7 +16603,7 @@ public class MessagesController extends BaseController implements NotificationCe
             monoForumPeerId = 0;
         }
 
-        if (createReadTask && !KronoConfig.isGhostDontReadMessages(dialogId)) {
+        if (createReadTask && !KronoConfig.isGhostDontReadMessages(currentAccount, dialogId)) {
             Utilities.stageQueue.postRunnable(() -> {
                 ReadTask currentReadTask;
                 if (threadId != 0) {

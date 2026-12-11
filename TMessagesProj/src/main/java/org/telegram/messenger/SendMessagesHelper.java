@@ -8460,6 +8460,27 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         }
 
         newMsgObj.reqId = getConnectionsManager().sendRequest(req, (response, error) -> {
+            if (error == null && !scheduled && newMsgObj != null) {
+                final long sentDialogId = newMsgObj.dialog_id;
+                if (sentDialogId != 0 && KronoConfig.ghostReadOnReply && KronoConfig.isGhostDontReadMessages(currentAccount, sentDialogId)) {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        KronoConfig.allowManualMarkAsReadForDialog(sentDialogId);
+                        KronoConfig.setGhostLocalReadMaxId(currentAccount, sentDialogId, 0);
+                        TLRPC.Dialog d = getMessagesController().dialogs_dict.get(sentDialogId);
+                        int maxId = d != null ? d.top_message : 0;
+                        int maxDate = d != null ? d.last_message_date : getConnectionsManager().getCurrentTime();
+                        if (maxId > 0) {
+                            getMessagesController().markDialogAsRead(sentDialogId, maxId, maxId, maxDate, false, 0, 0, true, 0);
+                            getMessagesController().markDialogAsReadNow(sentDialogId, 0);
+                        }
+                    });
+                }
+                if (KronoConfig.ghostForceOfflineAfterSend && KronoConfig.isGhostDontSendOnline()) {
+                    org.telegram.tgnet.tl.TL_account.updateStatus statusReq = new org.telegram.tgnet.tl.TL_account.updateStatus();
+                    statusReq.offline = true;
+                    getConnectionsManager().sendRequest(statusReq, null);
+                }
+            }
             if (error != null && (req instanceof TLRPC.TL_messages_sendMedia || req instanceof TL_ephemeral.TL_sendMessage || req instanceof TLRPC.TL_messages_editMessage || req instanceof TLRPC.TL_messages_addPollAnswer) && FileRefController.isFileRefError(error.text)) {
                 if (FileRefController.isFileRefErrorCover(error.text)) {
                     if (removeCoverFromRequest(req)) {

@@ -1772,7 +1772,11 @@ public class ChatActivity extends BaseFragment implements
     private final static int krono_ai_selection = 82;
     private final static int krono_ai_menu = 83;
     private final static int krono_ai_settings = 84;
+    private final static int krono_ghost_exception = 85;
+    private final static int krono_lock_chat = 86;
     private ActionBarMenuItem.Item kronoMarkAsReadItem;
+    private ActionBarMenuItem.Item kronoGhostExceptionItem;
+    private ActionBarMenuItem.Item kronoLockChatItem;
     private ActionBarMenuItem.Item kronoAiSummarizeItem;
     private ActionBarMenuItem.Item kronoAiComposeItem;
     private ActionBarMenuItem kronoAiMenuItem;
@@ -4150,6 +4154,41 @@ public class ChatActivity extends BaseFragment implements
                     kronoOpenAiComposer();
                 } else if (id == krono_ai_settings) {
                     presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_AI));
+                } else if (id == krono_ghost_exception) {
+                    if (dialog_id != 0) {
+                        boolean currentlyListed = org.telegram.messenger.KronoConfig.isDialogGhostException(currentAccount, dialog_id);
+                        boolean next = !currentlyListed;
+                        org.telegram.messenger.KronoConfig.setDialogGhostException(currentAccount, dialog_id, next);
+                        boolean ghostActiveHere = org.telegram.messenger.KronoConfig.isGhostAppliesToDialog(currentAccount, dialog_id);
+                        if (BulletinFactory.canShowBulletin(ChatActivity.this)) {
+                            BulletinFactory.of(ChatActivity.this).createSimpleBulletin(
+                                    R.drawable.msg_secret,
+                                    LocaleController.getString(ghostActiveHere ? R.string.KronoGhostChatEnabledToast : R.string.KronoGhostChatDisabledToast)
+                            ).show();
+                        }
+                    }
+                } else if (id == krono_lock_chat) {
+                    if (dialog_id != 0) {
+                        boolean currentlyLocked = org.telegram.messenger.KronoConfig.isDialogLocked(currentAccount, dialog_id);
+                        if (currentlyLocked) {
+                            KronoHiddenLockHelper.authenticateForDialog(ChatActivity.this, currentAccount, dialog_id, () -> {
+                                org.telegram.messenger.KronoConfig.setDialogLocked(currentAccount, dialog_id, false);
+                                getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
+                                if (BulletinFactory.canShowBulletin(ChatActivity.this)) {
+                                    BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.drawable.msg_pin_code, LocaleController.getString(R.string.KronoChatLockRemovedToast)).show();
+                                }
+                            }, null);
+                        } else {
+                            KronoHiddenLockHelper.ensureProtectionConfigured(ChatActivity.this, () -> {
+                                org.telegram.messenger.KronoConfig.setDialogLocked(currentAccount, dialog_id, true);
+                                org.telegram.messenger.KronoConfig.setDialogSessionUnlocked(currentAccount, dialog_id, true);
+                                getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
+                                if (BulletinFactory.canShowBulletin(ChatActivity.this)) {
+                                    BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.drawable.msg_pin_code, LocaleController.getString(R.string.KronoChatLockAddedToast)).show();
+                                }
+                            });
+                        }
+                    }
                 } else if (id == share_contact) {
                     if (currentUser == null || getParentActivity() == null) {
                         return;
@@ -4543,7 +4582,19 @@ public class ChatActivity extends BaseFragment implements
                 public void onShowSubMenu() {
                     updateScrimSourceBitmap();
                     if (kronoMarkAsReadItem != null) {
-                        kronoMarkAsReadItem.setVisibility(org.telegram.messenger.KronoConfig.isGhostDontReadMessages() ? View.VISIBLE : View.GONE);
+                        kronoMarkAsReadItem.setVisibility(org.telegram.messenger.KronoConfig.isGhostDontReadMessages(currentAccount, dialog_id) ? View.VISIBLE : View.GONE);
+                    }
+                    if (kronoGhostExceptionItem != null && dialog_id != 0) {
+                        boolean ghostOn = org.telegram.messenger.KronoConfig.isGhostDontReadMessages() || org.telegram.messenger.KronoConfig.isGhostDontSendTyping();
+                        kronoGhostExceptionItem.setVisibility(ghostOn ? View.VISIBLE : View.GONE);
+                        if (ghostOn) {
+                            boolean appliesHere = org.telegram.messenger.KronoConfig.isGhostAppliesToDialog(currentAccount, dialog_id);
+                            kronoGhostExceptionItem.setText(LocaleController.getString(appliesHere ? R.string.KronoGhostDisableForChat : R.string.KronoGhostEnableForChat));
+                        }
+                    }
+                    if (kronoLockChatItem != null && dialog_id != 0) {
+                        boolean isLocked = org.telegram.messenger.KronoConfig.isDialogLocked(currentAccount, dialog_id);
+                        kronoLockChatItem.setText(LocaleController.getString(isLocked ? R.string.KronoChatUnlockMenu : R.string.KronoChatLockMenu));
                     }
                     boolean kronoAiOn = org.telegram.messenger.KronoConfig.isAiAssistantEnabled();
                     if (kronoAiSummarizeItem != null) {
@@ -4674,7 +4725,13 @@ public class ChatActivity extends BaseFragment implements
             }
             if (chatMode == 0 && (currentUser == null || !currentUser.self)) {
                 kronoMarkAsReadItem = headerItem.lazilyAddSubItem(krono_mark_as_read, R.drawable.msg_markread, LocaleController.getString(R.string.KronoMarkAsReadManual));
-                kronoMarkAsReadItem.setVisibility(org.telegram.messenger.KronoConfig.isGhostDontReadMessages() ? View.VISIBLE : View.GONE);
+                kronoMarkAsReadItem.setVisibility(org.telegram.messenger.KronoConfig.isGhostDontReadMessages(currentAccount, dialog_id) ? View.VISIBLE : View.GONE);
+                kronoGhostExceptionItem = headerItem.lazilyAddSubItem(krono_ghost_exception, R.drawable.msg_secret, LocaleController.getString(R.string.KronoGhostDisableForChat));
+                kronoGhostExceptionItem.setVisibility((org.telegram.messenger.KronoConfig.isGhostDontReadMessages() || org.telegram.messenger.KronoConfig.isGhostDontSendTyping()) ? View.VISIBLE : View.GONE);
+            }
+            if (chatMode == 0 && dialog_id != 0 && !org.telegram.messenger.KronoConfig.isDialogOrFolderHidden(currentAccount, dialog_id)) {
+                boolean isLocked = org.telegram.messenger.KronoConfig.isDialogLocked(currentAccount, dialog_id);
+                kronoLockChatItem = headerItem.lazilyAddSubItem(krono_lock_chat, R.drawable.msg_pin_code, LocaleController.getString(isLocked ? R.string.KronoChatUnlockMenu : R.string.KronoChatLockMenu));
             }
             kronoAiSummarizeItem = headerItem.lazilyAddSubItem(krono_ai_summarize_chat, R.drawable.input_ai, LocaleController.getString(R.string.KronoAiActionSummarizeChat));
             kronoAiSummarizeItem.setVisibility(org.telegram.messenger.KronoConfig.isAiAssistantEnabled() ? View.VISIBLE : View.GONE);
@@ -31534,6 +31591,37 @@ public class ChatActivity extends BaseFragment implements
                             () -> {
                                 kronoVaultAuthInFlight = false;
                                 if (!org.telegram.messenger.KronoConfig.isHiddenVaultUnlocked() && !isFinishing()) {
+                                    finishFragment(false);
+                                }
+                            }
+                    );
+                }
+            } else if (contentView != null && contentView.getAlpha() == 0f) {
+                contentView.setAlpha(1f);
+            }
+        } else if (dialog_id != 0 && org.telegram.messenger.KronoConfig.isDialogLocked(currentAccount, dialog_id)) {
+            Activity activity = getParentActivity();
+            org.telegram.messenger.KronoConfig.loadConfig();
+            boolean hasLockConfigured = KronoHiddenLockHelper.isProtectionConfigured(activity);
+            if (!org.telegram.messenger.KronoConfig.isDialogSessionUnlocked(currentAccount, dialog_id) && activity != null && hasLockConfigured) {
+                if (contentView != null) {
+                    contentView.setAlpha(0f);
+                }
+                if (!kronoVaultAuthInFlight) {
+                    kronoVaultAuthInFlight = true;
+                    KronoHiddenLockHelper.authenticateForDialog(
+                            this,
+                            currentAccount,
+                            dialog_id,
+                            () -> {
+                                kronoVaultAuthInFlight = false;
+                                if (contentView != null) {
+                                    contentView.setAlpha(1f);
+                                }
+                            },
+                            () -> {
+                                kronoVaultAuthInFlight = false;
+                                if (!org.telegram.messenger.KronoConfig.isDialogSessionUnlocked(currentAccount, dialog_id) && !isFinishing()) {
                                     finishFragment(false);
                                 }
                             }

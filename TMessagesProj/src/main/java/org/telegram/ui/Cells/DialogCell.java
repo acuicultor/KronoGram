@@ -2306,7 +2306,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 if (nameString != null && nameString.length() == 0) {
                     nameString = getString(R.string.HiddenName);
                 }
-                if (isDialogCell && org.telegram.messenger.KronoConfig.hideChatListNamesAvatars) {
+                if (isDialogCell && org.telegram.messenger.KronoConfig.shouldHideChatListNamesAvatars()) {
                     nameString = getString(R.string.KronoHiddenChat);
                 }
             }
@@ -2439,7 +2439,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             if (ellipsizeWidth < 0) {
                 ellipsizeWidth = 0;
             }
-            if (org.telegram.messenger.KronoConfig.hideChatListNamesAvatars && isDialogCell) {
+            if (org.telegram.messenger.KronoConfig.shouldHideChatListNamesAvatars() && isDialogCell) {
                 nameString = getString(R.string.KronoHiddenChat);
             }
             if (nameString instanceof String) {
@@ -2824,6 +2824,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         messageStringSpannable.removeSpan(span);
                     }
                 }
+            }
+            if (isDialogCell && (org.telegram.messenger.KronoConfig.publicPrivacyMode
+                    || (currentDialogId != 0 && org.telegram.messenger.KronoConfig.isDialogLocked(currentAccount, currentDialogId)))) {
+                messageString = LocaleController.getString(R.string.KronoPublicModeHiddenPreview);
+                messageNameString = null;
             }
             if ((useForceThreeLines || SharedConfig.useThreeLinesLayout) && !hasTags() && currentDialogFolderId != 0 && currentDialogFolderDialogsCount > 1) {
                 messageStringFinal = messageNameString;
@@ -3629,7 +3634,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
             drawCommunityAvatar = !insideCommunityList && ChatObject.isCommunity(chat) && isDialogCell;
 
-            if (org.telegram.messenger.KronoConfig.hideChatListNamesAvatars && isDialogCell) {
+            if (org.telegram.messenger.KronoConfig.shouldHideChatListNamesAvatars() && isDialogCell) {
                 avatarDrawable.setAvatarType(AvatarDrawable.AVATAR_TYPE_ANONYMOUS);
                 avatarImage.setImage(null, null, avatarDrawable, null, user, 0);
             } else if (currentDialogFolderId != 0) {

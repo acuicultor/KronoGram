@@ -68,8 +68,16 @@ public class KronoConfig {
     public static volatile boolean dontReadStories = false;
     public static volatile boolean dontSendTyping = false;
     public static volatile boolean dontSendOnline = false;
+    public static final int GHOST_EXCEPTIONS_BLACKLIST = 0;
+    public static final int GHOST_EXCEPTIONS_WHITELIST = 1;
+    public static volatile int ghostExceptionsMode = GHOST_EXCEPTIONS_BLACKLIST;
+    public static volatile boolean ghostReadOnReply = false;
+    public static volatile boolean ghostForceOfflineAfterSend = false;
+    public static volatile boolean ghostBlockReadMediaContents = true;
+    public static volatile boolean publicPrivacyMode = false;
     public static volatile boolean hidePhoneNumber = false;
     public static volatile boolean hideChatListNamesAvatars = false;
+    private static final ConcurrentHashMap<Integer, Set<Long>> ghostExceptionDialogsByAccount = new ConcurrentHashMap<>();
     public static volatile boolean blockSecretChats = false;
     public static volatile boolean antiDeleteMessages = false;
     public static volatile boolean antiDeleteExcludeChannels = true;
@@ -126,6 +134,13 @@ public class KronoConfig {
     public static final int HIDDEN_LOCK_PASSWORD = 2;
     public static volatile int hiddenLockType = HIDDEN_LOCK_NONE;
     public static volatile String hiddenLockHash = "";
+    public static volatile String hiddenDecoyLockHash = "";
+    public static volatile String hiddenPanicLockHash = "";
+    public static final int PANIC_ACTION_WIPE_VAULT = 0;
+    public static final int PANIC_ACTION_WIPE_LOCAL = 1;
+    public static final int PANIC_ACTION_LOGOUT = 2;
+    public static volatile int hiddenPanicAction = PANIC_ACTION_WIPE_VAULT;
+    public static volatile boolean lockPrivacySettings = false;
     public static volatile boolean hiddenUseBiometric = true;
     public static volatile boolean hiddenBiometricConfirmed = false;
     public static volatile boolean hiddenMuteNotifications = true;
@@ -133,9 +148,12 @@ public class KronoConfig {
     public static volatile boolean hiddenAutoLockOnBackground = true;
     private static final ConcurrentHashMap<Integer, Set<Long>> hiddenDialogsByAccount = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Integer, Set<Integer>> hiddenFiltersByAccount = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, Set<Long>> lockedDialogsByAccount = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, Set<Long>> unlockedLockedDialogsByAccount = new ConcurrentHashMap<>();
     private static final SparseArray<ArrayList<Integer>> customFilterOrderByAccount = new SparseArray<>();
     private static final SparseArray<ArrayList<Integer>> lastRemoteFilterOrderByAccount = new SparseArray<>();
     private static volatile boolean hiddenVaultUnlocked = false;
+    private static volatile boolean hiddenVaultDecoyActive = false;
 
     // Chat Folder Tabs customization
     public static final int TAB_MODE_TEXT = 0;
@@ -310,6 +328,14 @@ public class KronoConfig {
         dontReadStories = preferences.getBoolean("dontReadStories", false);
         dontSendTyping = preferences.getBoolean("dontSendTyping", false);
         dontSendOnline = preferences.getBoolean("dontSendOnline", false);
+        ghostExceptionsMode = preferences.getInt("ghostExceptionsMode", GHOST_EXCEPTIONS_BLACKLIST);
+        if (ghostExceptionsMode != GHOST_EXCEPTIONS_BLACKLIST && ghostExceptionsMode != GHOST_EXCEPTIONS_WHITELIST) {
+            ghostExceptionsMode = GHOST_EXCEPTIONS_BLACKLIST;
+        }
+        ghostReadOnReply = preferences.getBoolean("ghostReadOnReply", false);
+        ghostForceOfflineAfterSend = preferences.getBoolean("ghostForceOfflineAfterSend", false);
+        ghostBlockReadMediaContents = preferences.getBoolean("ghostBlockReadMediaContents", true);
+        publicPrivacyMode = preferences.getBoolean("publicPrivacyMode", false);
         hidePhoneNumber = preferences.getBoolean("hidePhoneNumber", false);
         hideChatListNamesAvatars = preferences.getBoolean("hideChatListNamesAvatars", false);
         blockSecretChats = preferences.getBoolean("blockSecretChats", false);
@@ -511,6 +537,13 @@ public class KronoConfig {
 
         hiddenLockType = preferences.getInt("hiddenLockType", HIDDEN_LOCK_NONE);
         hiddenLockHash = preferences.getString("hiddenLockHash", "");
+        hiddenDecoyLockHash = preferences.getString("hiddenDecoyLockHash", "");
+        hiddenPanicLockHash = preferences.getString("hiddenPanicLockHash", "");
+        hiddenPanicAction = preferences.getInt("hiddenPanicAction", PANIC_ACTION_WIPE_VAULT);
+        if (hiddenPanicAction < PANIC_ACTION_WIPE_VAULT || hiddenPanicAction > PANIC_ACTION_LOGOUT) {
+            hiddenPanicAction = PANIC_ACTION_WIPE_VAULT;
+        }
+        lockPrivacySettings = preferences.getBoolean("lockPrivacySettings", false);
         hiddenUseBiometric = preferences.getBoolean("hiddenUseBiometric", true);
         hiddenBiometricConfirmed = preferences.getBoolean("hiddenBiometricConfirmed", false);
         hiddenMuteNotifications = preferences.getBoolean("hiddenMuteNotifications", true);
@@ -519,6 +552,8 @@ public class KronoConfig {
         synchronized (DIALOG_SETS_LOCK) {
             hiddenDialogsByAccount.clear();
             hiddenFiltersByAccount.clear();
+            lockedDialogsByAccount.clear();
+            ghostExceptionDialogsByAccount.clear();
             favoriteDialogsByAccount.clear();
             localPinnedDialogsByAccount.clear();
         }
@@ -808,6 +843,11 @@ public class KronoConfig {
         changed |= putBoolIfChanged(prefs, editor, "dontReadStories", dontReadStories);
         changed |= putBoolIfChanged(prefs, editor, "dontSendTyping", dontSendTyping);
         changed |= putBoolIfChanged(prefs, editor, "dontSendOnline", dontSendOnline);
+        changed |= putIntIfChanged(prefs, editor, "ghostExceptionsMode", ghostExceptionsMode);
+        changed |= putBoolIfChanged(prefs, editor, "ghostReadOnReply", ghostReadOnReply);
+        changed |= putBoolIfChanged(prefs, editor, "ghostForceOfflineAfterSend", ghostForceOfflineAfterSend);
+        changed |= putBoolIfChanged(prefs, editor, "ghostBlockReadMediaContents", ghostBlockReadMediaContents);
+        changed |= putBoolIfChanged(prefs, editor, "publicPrivacyMode", publicPrivacyMode);
         changed |= putBoolIfChanged(prefs, editor, "hidePhoneNumber", hidePhoneNumber);
         changed |= putBoolIfChanged(prefs, editor, "hideChatListNamesAvatars", hideChatListNamesAvatars);
         changed |= putBoolIfChanged(prefs, editor, "blockSecretChats", blockSecretChats);
@@ -909,6 +949,10 @@ public class KronoConfig {
         changed |= putIntIfChanged(prefs, editor, "messageDoubleTapAction", messageDoubleTapAction);
         changed |= putIntIfChanged(prefs, editor, "hiddenLockType", hiddenLockType);
         changed |= putStringIfChanged(prefs, editor, "hiddenLockHash", hiddenLockHash);
+        changed |= putStringIfChanged(prefs, editor, "hiddenDecoyLockHash", hiddenDecoyLockHash);
+        changed |= putStringIfChanged(prefs, editor, "hiddenPanicLockHash", hiddenPanicLockHash);
+        changed |= putIntIfChanged(prefs, editor, "hiddenPanicAction", hiddenPanicAction);
+        changed |= putBoolIfChanged(prefs, editor, "lockPrivacySettings", lockPrivacySettings);
         changed |= putBoolIfChanged(prefs, editor, "hiddenUseBiometric", hiddenUseBiometric);
         changed |= putBoolIfChanged(prefs, editor, "hiddenBiometricConfirmed", hiddenBiometricConfirmed);
         changed |= putBoolIfChanged(prefs, editor, "hiddenMuteNotifications", hiddenMuteNotifications);
@@ -937,6 +981,12 @@ public class KronoConfig {
         map.put("dontReadStories", dontReadStories);
         map.put("dontSendTyping", dontSendTyping);
         map.put("dontSendOnline", dontSendOnline);
+        map.put("ghostExceptionsMode", ghostExceptionsMode);
+        map.put("ghostReadOnReply", ghostReadOnReply);
+        map.put("ghostForceOfflineAfterSend", ghostForceOfflineAfterSend);
+        map.put("ghostBlockReadMediaContents", ghostBlockReadMediaContents);
+        map.put("publicPrivacyMode", publicPrivacyMode);
+        map.put("lockPrivacySettings", lockPrivacySettings);
         map.put("hidePhoneNumber", hidePhoneNumber);
         map.put("hideChatListNamesAvatars", hideChatListNamesAvatars);
         map.put("blockSecretChats", blockSecretChats);
@@ -1254,6 +1304,66 @@ public class KronoConfig {
     public static synchronized void setHideChatListNamesAvatars(boolean value) {
         loadConfig();
         hideChatListNamesAvatars = value;
+        saveConfig();
+    }
+
+    public static synchronized void setPublicPrivacyMode(boolean value) {
+        loadConfig();
+        publicPrivacyMode = value;
+        saveConfig();
+        KronoPublicModeTileService.requestTileUpdate(ApplicationLoader.applicationContext);
+        try {
+            for (int acc = 0; acc < UserConfig.MAX_ACCOUNT_COUNT; acc++) {
+                if (UserConfig.getInstance(acc).isClientActivated()) {
+                    NotificationCenter.getInstance(acc).postNotificationName(NotificationCenter.dialogsNeedReload, true);
+                    NotificationCenter.getInstance(acc).postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_ALL);
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+    }
+
+    public static boolean shouldHideChatListNamesAvatars() {
+        loadConfig();
+        return hideChatListNamesAvatars || publicPrivacyMode;
+    }
+
+    public static synchronized void setGhostExceptionsMode(int mode) {
+        loadConfig();
+        ghostExceptionsMode = (mode == GHOST_EXCEPTIONS_WHITELIST) ? GHOST_EXCEPTIONS_WHITELIST : GHOST_EXCEPTIONS_BLACKLIST;
+        saveConfig();
+    }
+
+    public static synchronized void setGhostReadOnReply(boolean value) {
+        loadConfig();
+        ghostReadOnReply = value;
+        saveConfig();
+    }
+
+    public static synchronized void setGhostForceOfflineAfterSend(boolean value) {
+        loadConfig();
+        ghostForceOfflineAfterSend = value;
+        saveConfig();
+    }
+
+    public static synchronized void setGhostBlockReadMediaContents(boolean value) {
+        loadConfig();
+        ghostBlockReadMediaContents = value;
+        saveConfig();
+    }
+
+    public static synchronized void setHiddenPanicAction(int action) {
+        loadConfig();
+        if (action < PANIC_ACTION_WIPE_VAULT || action > PANIC_ACTION_LOGOUT) {
+            action = PANIC_ACTION_WIPE_VAULT;
+        }
+        hiddenPanicAction = action;
+        saveConfig();
+    }
+
+    public static synchronized void setLockPrivacySettings(boolean value) {
+        loadConfig();
+        lockPrivacySettings = value;
         saveConfig();
     }
 
@@ -1917,6 +2027,17 @@ public class KronoConfig {
 
     public static void setHiddenVaultUnlocked(boolean unlocked) {
         hiddenVaultUnlocked = unlocked;
+        if (!unlocked) {
+            hiddenVaultDecoyActive = false;
+        }
+    }
+
+    public static boolean isHiddenVaultDecoyActive() {
+        return hiddenVaultDecoyActive;
+    }
+
+    public static void setHiddenVaultDecoyActive(boolean decoy) {
+        hiddenVaultDecoyActive = decoy;
     }
 
     public static boolean hasHiddenPasscode() {
@@ -1924,6 +2045,20 @@ public class KronoConfig {
             loadConfig();
         }
         return hiddenLockType != HIDDEN_LOCK_NONE && !TextUtils.isEmpty(hiddenLockHash);
+    }
+
+    public static boolean hasHiddenDecoyPasscode() {
+        if (!loaded) {
+            loadConfig();
+        }
+        return hasHiddenPasscode() && !TextUtils.isEmpty(hiddenDecoyLockHash);
+    }
+
+    public static boolean hasHiddenPanicPasscode() {
+        if (!loaded) {
+            loadConfig();
+        }
+        return hasHiddenPasscode() && !TextUtils.isEmpty(hiddenPanicLockHash);
     }
 
     private static final String PBKDF2_PREFIX = "pbkdf2$";
@@ -2130,6 +2265,332 @@ public class KronoConfig {
             }
             return false;
         }
+    }
+
+    private static String computePbkdf2Hash(String rawSecret) {
+        if (TextUtils.isEmpty(rawSecret)) {
+            return "";
+        }
+        byte[] salt = new byte[16];
+        Utilities.random.nextBytes(salt);
+        String saltHex = Utilities.bytesToHex(salt);
+        String pbkdf2Hex = pbkdf2Hex(rawSecret, salt, PBKDF2_ITERATIONS, "PBKDF2WithHmacSHA256");
+        if (!TextUtils.isEmpty(pbkdf2Hex)) {
+            return PBKDF2_PREFIX + PBKDF2_ITERATIONS + "$" + saltHex + "$" + pbkdf2Hex;
+        }
+        String pbkdf2Sha1Hex = pbkdf2Hex(rawSecret, salt, PBKDF2_ITERATIONS, "PBKDF2WithHmacSHA1");
+        if (!TextUtils.isEmpty(pbkdf2Sha1Hex)) {
+            return PBKDF2_SHA1_PREFIX + PBKDF2_ITERATIONS + "$" + saltHex + "$" + pbkdf2Sha1Hex;
+        }
+        String digestHex = sha256Hex(saltHex + ":" + rawSecret);
+        return !TextUtils.isEmpty(digestHex) ? (saltHex + ":" + digestHex) : "";
+    }
+
+    private static boolean verifyStoredHash(String storedHash, String input) {
+        if (TextUtils.isEmpty(storedHash) || TextUtils.isEmpty(input)) {
+            return false;
+        }
+        boolean isSha256Pbkdf2 = storedHash.startsWith(PBKDF2_PREFIX);
+        boolean isSha1Pbkdf2 = !isSha256Pbkdf2 && storedHash.startsWith(PBKDF2_SHA1_PREFIX);
+        if (isSha256Pbkdf2 || isSha1Pbkdf2) {
+            String[] parts = storedHash.split("\\$");
+            if (parts.length != 4) {
+                return false;
+            }
+            int iterations;
+            try {
+                iterations = Integer.parseInt(parts[1]);
+            } catch (Exception e) {
+                return false;
+            }
+            if (iterations < 1000 || iterations > 500000) {
+                return false;
+            }
+            byte[] salt = Utilities.hexToBytes(parts[2]);
+            if (salt == null || salt.length == 0) {
+                return false;
+            }
+            String algo = isSha256Pbkdf2 ? "PBKDF2WithHmacSHA256" : "PBKDF2WithHmacSHA1";
+            String actualHex = pbkdf2Hex(input, salt, iterations, algo);
+            return constantTimeEquals(actualHex, parts[3]);
+        }
+        int sep = storedHash.indexOf(':');
+        if (sep <= 0 || sep >= storedHash.length() - 1) {
+            return false;
+        }
+        String saltHex = storedHash.substring(0, sep);
+        String expectedHex = storedHash.substring(sep + 1);
+        return constantTimeEquals(sha256Hex(saltHex + ":" + input), expectedHex);
+    }
+
+    public static void setHiddenDecoyPasscode(String rawSecret) {
+        if (!loaded) {
+            loadConfig();
+        }
+        synchronized (VAULT_CRYPTO_LOCK) {
+            hiddenDecoyLockHash = TextUtils.isEmpty(rawSecret) ? "" : computePbkdf2Hash(rawSecret);
+            saveConfig();
+        }
+    }
+
+    public static void setHiddenPanicPasscode(String rawSecret) {
+        if (!loaded) {
+            loadConfig();
+        }
+        synchronized (VAULT_CRYPTO_LOCK) {
+            hiddenPanicLockHash = TextUtils.isEmpty(rawSecret) ? "" : computePbkdf2Hash(rawSecret);
+            saveConfig();
+        }
+    }
+
+    public static boolean verifyHiddenDecoyPasscode(String input) {
+        if (!loaded) {
+            loadConfig();
+        }
+        synchronized (VAULT_CRYPTO_LOCK) {
+            if (!hasHiddenDecoyPasscode()) {
+                return false;
+            }
+            return verifyStoredHash(hiddenDecoyLockHash, input);
+        }
+    }
+
+    public static boolean verifyHiddenPanicPasscode(String input) {
+        if (!loaded) {
+            loadConfig();
+        }
+        synchronized (VAULT_CRYPTO_LOCK) {
+            if (!hasHiddenPanicPasscode()) {
+                return false;
+            }
+            return verifyStoredHash(hiddenPanicLockHash, input);
+        }
+    }
+
+    public static void clearAllHiddenVaultItems() {
+        loadConfig();
+        synchronized (DIALOG_SETS_LOCK) {
+            for (int acc = 0; acc < UserConfig.MAX_ACCOUNT_COUNT; acc++) {
+                hiddenDialogsByAccount.put(acc, Collections.emptySet());
+                hiddenFiltersByAccount.put(acc, Collections.emptySet());
+                lockedDialogsByAccount.put(acc, Collections.emptySet());
+                unlockedLockedDialogsByAccount.remove(acc);
+                if (preferences != null) {
+                    preferences.edit()
+                            .remove("hiddenDialogs_" + acc)
+                            .remove("hiddenFilters_" + acc)
+                            .remove("lockedDialogs_" + acc)
+                            .apply();
+                }
+            }
+        }
+        setHiddenVaultUnlocked(false);
+    }
+
+    // ==================== Per-Chat Lock (Visible Chats) ====================
+
+    private static Set<Long> getOrLoadLockedDialogs(int account) {
+        if (loaded) {
+            Set<Long> cached = lockedDialogsByAccount.get(account);
+            if (cached != null) {
+                return cached;
+            }
+        }
+        if (!loaded) {
+            loadConfig();
+        }
+        synchronized (DIALOG_SETS_LOCK) {
+            Set<Long> set = lockedDialogsByAccount.get(account);
+            if (set != null) {
+                return set;
+            }
+            Set<Long> parsed = new HashSet<>();
+            SharedPreferences prefs = preferences;
+            if (prefs != null) {
+                String raw = prefs.getString("lockedDialogs_" + account, "");
+                if (!TextUtils.isEmpty(raw)) {
+                    for (String p : raw.split(",")) {
+                        try {
+                            parsed.add(Long.parseLong(p.trim()));
+                        } catch (Exception ignore) {}
+                    }
+                }
+            }
+            Set<Long> snapshot = Collections.unmodifiableSet(parsed);
+            lockedDialogsByAccount.put(account, snapshot);
+            return snapshot;
+        }
+    }
+
+    public static boolean isDialogLocked(int account, long dialogId) {
+        if (dialogId == 0) {
+            return false;
+        }
+        return getOrLoadLockedDialogs(account).contains(dialogId);
+    }
+
+    public static void setDialogLocked(int account, long dialogId, boolean locked) {
+        if (dialogId == 0) {
+            return;
+        }
+        if (!loaded) {
+            loadConfig();
+        }
+        synchronized (DIALOG_SETS_LOCK) {
+            Set<Long> current = getOrLoadLockedDialogs(account);
+            if (current.contains(dialogId) == locked) {
+                return;
+            }
+            HashSet<Long> updated = new HashSet<>(current);
+            if (locked) {
+                updated.add(dialogId);
+            } else {
+                updated.remove(dialogId);
+            }
+            Set<Long> snapshot = Collections.unmodifiableSet(updated);
+            lockedDialogsByAccount.put(account, snapshot);
+            SharedPreferences prefs = preferences;
+            if (prefs != null) {
+                StringBuilder sb = new StringBuilder();
+                for (Long did : snapshot) {
+                    if (sb.length() > 0) sb.append(",");
+                    sb.append(did);
+                }
+                prefs.edit().putString("lockedDialogs_" + account, sb.toString()).apply();
+            }
+        }
+        if (!locked) {
+            setDialogSessionUnlocked(account, dialogId, false);
+        }
+    }
+
+    public static boolean isDialogSessionUnlocked(int account, long dialogId) {
+        Set<Long> set = unlockedLockedDialogsByAccount.get(account);
+        return set != null && set.contains(dialogId);
+    }
+
+    public static void setDialogSessionUnlocked(int account, long dialogId, boolean unlocked) {
+        if (dialogId == 0) {
+            return;
+        }
+        synchronized (DIALOG_SETS_LOCK) {
+            Set<Long> current = unlockedLockedDialogsByAccount.get(account);
+            HashSet<Long> updated = current != null ? new HashSet<>(current) : new HashSet<>();
+            if (unlocked) {
+                updated.add(dialogId);
+            } else {
+                updated.remove(dialogId);
+            }
+            unlockedLockedDialogsByAccount.put(account, Collections.unmodifiableSet(updated));
+        }
+    }
+
+    public static void clearAllUnlockedLockedDialogs() {
+        synchronized (DIALOG_SETS_LOCK) {
+            unlockedLockedDialogsByAccount.clear();
+        }
+    }
+
+    // ==================== Ghost Mode Per-Chat Exceptions ====================
+
+    private static Set<Long> getOrLoadGhostExceptionDialogs(int account) {
+        if (loaded) {
+            Set<Long> cached = ghostExceptionDialogsByAccount.get(account);
+            if (cached != null) {
+                return cached;
+            }
+        }
+        if (!loaded) {
+            loadConfig();
+        }
+        synchronized (DIALOG_SETS_LOCK) {
+            Set<Long> set = ghostExceptionDialogsByAccount.get(account);
+            if (set != null) {
+                return set;
+            }
+            Set<Long> parsed = new HashSet<>();
+            SharedPreferences prefs = preferences;
+            if (prefs != null) {
+                String raw = prefs.getString("ghostExceptionDialogs_" + account, "");
+                if (!TextUtils.isEmpty(raw)) {
+                    for (String p : raw.split(",")) {
+                        try {
+                            parsed.add(Long.parseLong(p.trim()));
+                        } catch (Exception ignore) {}
+                    }
+                }
+            }
+            Set<Long> snapshot = Collections.unmodifiableSet(parsed);
+            ghostExceptionDialogsByAccount.put(account, snapshot);
+            return snapshot;
+        }
+    }
+
+    public static boolean isDialogGhostException(int account, long dialogId) {
+        if (dialogId == 0) {
+            return false;
+        }
+        return getOrLoadGhostExceptionDialogs(account).contains(dialogId);
+    }
+
+    public static void setDialogGhostException(int account, long dialogId, boolean inList) {
+        if (dialogId == 0) {
+            return;
+        }
+        if (!loaded) {
+            loadConfig();
+        }
+        synchronized (DIALOG_SETS_LOCK) {
+            Set<Long> current = getOrLoadGhostExceptionDialogs(account);
+            if (current.contains(dialogId) == inList) {
+                return;
+            }
+            HashSet<Long> updated = new HashSet<>(current);
+            if (inList) {
+                updated.add(dialogId);
+            } else {
+                updated.remove(dialogId);
+            }
+            Set<Long> snapshot = Collections.unmodifiableSet(updated);
+            ghostExceptionDialogsByAccount.put(account, snapshot);
+            SharedPreferences prefs = preferences;
+            if (prefs != null) {
+                StringBuilder sb = new StringBuilder();
+                for (Long did : snapshot) {
+                    if (sb.length() > 0) sb.append(",");
+                    sb.append(did);
+                }
+                prefs.edit().putString("ghostExceptionDialogs_" + account, sb.toString()).apply();
+            }
+        }
+    }
+
+    public static List<Long> getGhostExceptionDialogs(int account) {
+        return new ArrayList<>(getOrLoadGhostExceptionDialogs(account));
+    }
+
+    public static void clearGhostExceptionDialogs(int account) {
+        if (!loaded) {
+            loadConfig();
+        }
+        synchronized (DIALOG_SETS_LOCK) {
+            ghostExceptionDialogsByAccount.put(account, Collections.emptySet());
+            if (preferences != null) {
+                preferences.edit().remove("ghostExceptionDialogs_" + account).apply();
+            }
+        }
+    }
+
+    public static boolean isGhostAppliesToDialog(int account, long dialogId) {
+        loadConfig();
+        if (dialogId == 0) {
+            return true;
+        }
+        boolean listed = isDialogGhostException(account, dialogId);
+        if (ghostExceptionsMode == GHOST_EXCEPTIONS_WHITELIST) {
+            return listed;
+        }
+        return !listed;
     }
 
     private static boolean constantTimeEquals(String a, String b) {
@@ -2585,10 +3046,14 @@ public class KronoConfig {
     }
 
     public static boolean isGhostDontReadMessages(long dialogId) {
+        return isGhostDontReadMessages(UserConfig.selectedAccount, dialogId);
+    }
+
+    public static boolean isGhostDontReadMessages(int account, long dialogId) {
         if (isManualMarkAsReadBypassed(dialogId)) {
             return false;
         }
-        return isGhostDontReadMessages();
+        return isGhostDontReadMessages() && isGhostAppliesToDialog(account, dialogId);
     }
 
     public static boolean isGhostDontReadStories() {
@@ -2599,6 +3064,18 @@ public class KronoConfig {
     public static boolean isGhostDontSendTyping() {
         loadConfig();
         return ghostMode || dontSendTyping;
+    }
+
+    public static boolean isGhostDontSendTyping(int account, long dialogId) {
+        return isGhostDontSendTyping() && isGhostAppliesToDialog(account, dialogId);
+    }
+
+    public static boolean isGhostBlockReadMediaContents(int account, long dialogId) {
+        loadConfig();
+        if (!ghostBlockReadMediaContents) {
+            return false;
+        }
+        return isGhostDontReadMessages(account, dialogId);
     }
 
     public static boolean isGhostDontSendOnline() {

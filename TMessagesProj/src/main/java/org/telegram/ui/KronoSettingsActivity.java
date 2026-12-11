@@ -125,16 +125,26 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int ghostDontReadStoriesRow = -1;
     private int ghostDontSendTypingRow = -1;
     private int ghostDontSendOnlineRow = -1;
+    private int ghostBlockReadMediaContentsRow = -1;
+    private int ghostReadOnReplyRow = -1;
+    private int ghostForceOfflineAfterSendRow = -1;
+    private int ghostExceptionsModeRow = -1;
+    private int ghostExceptionsManageRow = -1;
     private int ghostInfoRow = -1;
     private int hiddenVaultHeaderRow = -1;
     private int hiddenVaultOpenRow = -1;
     private int hiddenVaultLockMethodRow = -1;
+    private int hiddenDecoyPasscodeRow = -1;
+    private int hiddenPanicPasscodeRow = -1;
+    private int hiddenPanicActionRow = -1;
     private int hiddenVaultBiometricRow = -1;
     private int hiddenVaultMuteNotifRow = -1;
     private int hiddenVaultHideFolderChatsRow = -1;
     private int hiddenVaultAutoLockRow = -1;
+    private int lockPrivacySettingsRow = -1;
     private int hiddenVaultInfoRow = -1;
     private int privacyExtraHeaderRow = -1;
+    private int publicPrivacyModeRow = -1;
     private int hidePhoneNumberRow = -1;
     private int hideChatListNamesRow = -1;
     private int blockSecretChatsRow = -1;
@@ -407,12 +417,22 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "ghostDontReadStoriesRow": return ghostDontReadStoriesRow;
             case "ghostDontSendTypingRow": return ghostDontSendTypingRow;
             case "ghostDontSendOnlineRow": return ghostDontSendOnlineRow;
+            case "ghostBlockReadMediaContentsRow": return ghostBlockReadMediaContentsRow;
+            case "ghostReadOnReplyRow": return ghostReadOnReplyRow;
+            case "ghostForceOfflineAfterSendRow": return ghostForceOfflineAfterSendRow;
+            case "ghostExceptionsModeRow": return ghostExceptionsModeRow;
+            case "ghostExceptionsManageRow": return ghostExceptionsManageRow;
             case "hiddenVaultOpenRow": return hiddenVaultOpenRow;
             case "hiddenVaultLockMethodRow": return hiddenVaultLockMethodRow;
+            case "hiddenDecoyPasscodeRow": return hiddenDecoyPasscodeRow;
+            case "hiddenPanicPasscodeRow": return hiddenPanicPasscodeRow;
+            case "hiddenPanicActionRow": return hiddenPanicActionRow;
             case "hiddenVaultBiometricRow": return hiddenVaultBiometricRow;
             case "hiddenVaultMuteNotifRow": return hiddenVaultMuteNotifRow;
             case "hiddenVaultHideFolderChatsRow": return hiddenVaultHideFolderChatsRow;
             case "hiddenVaultAutoLockRow": return hiddenVaultAutoLockRow;
+            case "lockPrivacySettingsRow": return lockPrivacySettingsRow;
+            case "publicPrivacyModeRow": return publicPrivacyModeRow;
             case "hidePhoneNumberRow": return hidePhoneNumberRow;
             case "hideChatListNamesRow": return hideChatListNamesRow;
             case "blockSecretChatsRow": return blockSecretChatsRow;
@@ -638,16 +658,26 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         ghostDontReadStoriesRow = -1;
         ghostDontSendTypingRow = -1;
         ghostDontSendOnlineRow = -1;
+        ghostBlockReadMediaContentsRow = -1;
+        ghostReadOnReplyRow = -1;
+        ghostForceOfflineAfterSendRow = -1;
+        ghostExceptionsModeRow = -1;
+        ghostExceptionsManageRow = -1;
         ghostInfoRow = -1;
         hiddenVaultHeaderRow = -1;
         hiddenVaultOpenRow = -1;
         hiddenVaultLockMethodRow = -1;
+        hiddenDecoyPasscodeRow = -1;
+        hiddenPanicPasscodeRow = -1;
+        hiddenPanicActionRow = -1;
         hiddenVaultBiometricRow = -1;
         hiddenVaultMuteNotifRow = -1;
         hiddenVaultHideFolderChatsRow = -1;
         hiddenVaultAutoLockRow = -1;
+        lockPrivacySettingsRow = -1;
         hiddenVaultInfoRow = -1;
         privacyExtraHeaderRow = -1;
+        publicPrivacyModeRow = -1;
         hidePhoneNumberRow = -1;
         hideChatListNamesRow = -1;
         blockSecretChatsRow = -1;
@@ -811,16 +841,26 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             ghostDontReadStoriesRow = rowCount++;
             ghostDontSendTypingRow = rowCount++;
             ghostDontSendOnlineRow = rowCount++;
+            ghostBlockReadMediaContentsRow = rowCount++;
+            ghostReadOnReplyRow = rowCount++;
+            ghostForceOfflineAfterSendRow = rowCount++;
+            ghostExceptionsModeRow = rowCount++;
+            ghostExceptionsManageRow = rowCount++;
             ghostInfoRow = rowCount++;
             hiddenVaultHeaderRow = rowCount++;
             hiddenVaultOpenRow = rowCount++;
             hiddenVaultLockMethodRow = rowCount++;
+            hiddenDecoyPasscodeRow = rowCount++;
+            hiddenPanicPasscodeRow = rowCount++;
+            hiddenPanicActionRow = rowCount++;
             hiddenVaultBiometricRow = rowCount++;
             hiddenVaultMuteNotifRow = rowCount++;
             hiddenVaultHideFolderChatsRow = rowCount++;
             hiddenVaultAutoLockRow = rowCount++;
+            lockPrivacySettingsRow = rowCount++;
             hiddenVaultInfoRow = rowCount++;
             privacyExtraHeaderRow = rowCount++;
+            publicPrivacyModeRow = rowCount++;
             hidePhoneNumberRow = rowCount++;
             hideChatListNamesRow = rowCount++;
             blockSecretChatsRow = rowCount++;
@@ -1084,7 +1124,18 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         listView.setAdapter(listAdapter);
         listView.setOnItemClickListener((view, position, x, y) -> {
             if (position == privacyCategoryRow) {
-                presentFragment(new KronoSettingsActivity(SECTION_PRIVACY));
+                if (KronoConfig.lockPrivacySettings && KronoHiddenLockHelper.isProtectionConfigured(getParentActivity())) {
+                    KronoHiddenLockHelper.authenticate(
+                            this,
+                            LocaleController.getString(R.string.KronoSectionPrivacyTitle),
+                            LocaleController.getString(R.string.KronoLockPrivacySettings),
+                            true,
+                            () -> presentFragment(new KronoSettingsActivity(SECTION_PRIVACY)),
+                            null
+                    );
+                } else {
+                    presentFragment(new KronoSettingsActivity(SECTION_PRIVACY));
+                }
             } else if (position == appearanceCategoryRow) {
                 presentFragment(new KronoSettingsActivity(SECTION_APPEARANCE));
             } else if (position == chatsCategoryRow) {
@@ -1124,6 +1175,57 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             } else if (position == ghostDontSendOnlineRow) {
                 KronoConfig.setDontSendOnline(!KronoConfig.isGhostDontSendOnline());
                 updateVisibleGhostRows();
+            } else if (position == ghostBlockReadMediaContentsRow) {
+                KronoConfig.setGhostBlockReadMediaContents(!KronoConfig.ghostBlockReadMediaContents);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.ghostBlockReadMediaContents);
+                }
+            } else if (position == ghostReadOnReplyRow) {
+                KronoConfig.setGhostReadOnReply(!KronoConfig.ghostReadOnReply);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.ghostReadOnReply);
+                }
+            } else if (position == ghostForceOfflineAfterSendRow) {
+                KronoConfig.setGhostForceOfflineAfterSend(!KronoConfig.ghostForceOfflineAfterSend);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.ghostForceOfflineAfterSend);
+                }
+            } else if (position == ghostExceptionsModeRow) {
+                if (getParentActivity() != null) {
+                    String[] items = new String[]{
+                            LocaleController.getString(R.string.KronoGhostExceptionsBlacklist),
+                            LocaleController.getString(R.string.KronoGhostExceptionsWhitelist)
+                    };
+                    AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+                    builder.setTitle(LocaleController.getString(R.string.KronoGhostExceptionsMode));
+                    builder.setItems(items, (d, which) -> {
+                        KronoConfig.setGhostExceptionsMode(which == 1 ? KronoConfig.GHOST_EXCEPTIONS_WHITELIST : KronoConfig.GHOST_EXCEPTIONS_BLACKLIST);
+                        if (listAdapter != null && ghostExceptionsModeRow >= 0) {
+                            listAdapter.notifyItemChanged(ghostExceptionsModeRow);
+                        }
+                    });
+                    showDialog(builder.create());
+                }
+            } else if (position == ghostExceptionsManageRow) {
+                if (getParentActivity() != null) {
+                    int exCount = KronoConfig.getGhostExceptionDialogs(currentAccount).size();
+                    AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+                    builder.setTitle(LocaleController.getString(R.string.KronoGhostExceptionsManage));
+                    if (exCount == 0) {
+                        builder.setMessage(LocaleController.getString(R.string.KronoGhostExceptionsEmpty));
+                        builder.setPositiveButton(LocaleController.getString(R.string.OK), null);
+                    } else {
+                        builder.setMessage(LocaleController.formatString(R.string.KronoGhostExceptionsClearConfirm, exCount));
+                        builder.setPositiveButton(LocaleController.getString(R.string.Clear), (d, w) -> {
+                            KronoConfig.clearGhostExceptionDialogs(currentAccount);
+                            if (listAdapter != null && ghostExceptionsManageRow >= 0) {
+                                listAdapter.notifyItemChanged(ghostExceptionsManageRow);
+                            }
+                        });
+                        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+                    }
+                    showDialog(builder.create());
+                }
             } else if (position == hiddenVaultOpenRow) {
                 KronoHiddenLockHelper.authenticate(this, LocaleController.getString(R.string.KronoVaultTitle), LocaleController.getString(R.string.KronoVaultOpenPrompt), () -> presentFragment(new KronoHiddenVaultActivity()));
             } else if (position == hiddenVaultLockMethodRow) {
@@ -1132,6 +1234,49 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                         listAdapter.notifyDataSetChanged();
                     }
                 });
+            } else if (position == hiddenDecoyPasscodeRow) {
+                KronoHiddenLockHelper.showSetSecondaryPasscodeDialog(this, false, () -> {
+                    if (listAdapter != null && hiddenDecoyPasscodeRow >= 0) {
+                        listAdapter.notifyItemChanged(hiddenDecoyPasscodeRow);
+                    }
+                });
+            } else if (position == hiddenPanicPasscodeRow) {
+                KronoHiddenLockHelper.showSetSecondaryPasscodeDialog(this, true, () -> {
+                    if (listAdapter != null && hiddenPanicPasscodeRow >= 0) {
+                        listAdapter.notifyItemChanged(hiddenPanicPasscodeRow);
+                    }
+                });
+            } else if (position == hiddenPanicActionRow) {
+                if (getParentActivity() != null) {
+                    Runnable pickAction = () -> {
+                        String[] items = new String[]{
+                                LocaleController.getString(R.string.KronoPanicActionWipeVault),
+                                LocaleController.getString(R.string.KronoPanicActionWipeLocal),
+                                LocaleController.getString(R.string.KronoPanicActionLogout)
+                        };
+                        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+                        builder.setTitle(LocaleController.getString(R.string.KronoVaultPanicActionRow));
+                        builder.setItems(items, (d, which) -> {
+                            KronoConfig.setHiddenPanicAction(which);
+                            if (listAdapter != null && hiddenPanicActionRow >= 0) {
+                                listAdapter.notifyItemChanged(hiddenPanicActionRow);
+                            }
+                        });
+                        showDialog(builder.create());
+                    };
+                    if (KronoHiddenLockHelper.isProtectionConfigured(getParentActivity())) {
+                        KronoHiddenLockHelper.authenticate(
+                                this,
+                                LocaleController.getString(R.string.KronoVaultTitle),
+                                LocaleController.getString(R.string.KronoVaultPanicActionRow),
+                                true,
+                                pickAction,
+                                null
+                        );
+                    } else {
+                        pickAction.run();
+                    }
+                }
             } else if (position == hiddenVaultBiometricRow) {
                 if (!KronoHiddenLockHelper.canUseBiometrics(getParentActivity())) {
                     BulletinFactory.of(this).createSimpleBulletin(R.drawable.fingerprint, LocaleController.getString(R.string.KronoVaultNoBioDevice)).show();
@@ -1221,6 +1366,38 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     );
                 } else {
                     toggleAutoLock.run();
+                }
+            } else if (position == lockPrivacySettingsRow) {
+                if (!KronoConfig.lockPrivacySettings) {
+                    KronoHiddenLockHelper.ensureProtectionConfigured(this, () -> {
+                        KronoConfig.setLockPrivacySettings(true);
+                        if (listAdapter != null && lockPrivacySettingsRow >= 0) {
+                            listAdapter.notifyItemChanged(lockPrivacySettingsRow);
+                        }
+                    });
+                } else {
+                    KronoHiddenLockHelper.authenticate(
+                            this,
+                            LocaleController.getString(R.string.KronoVaultTitle),
+                            LocaleController.getString(R.string.KronoLockPrivacySettings),
+                            true,
+                            () -> {
+                                KronoConfig.setLockPrivacySettings(false);
+                                if (listAdapter != null && lockPrivacySettingsRow >= 0) {
+                                    listAdapter.notifyItemChanged(lockPrivacySettingsRow);
+                                }
+                            },
+                            null
+                    );
+                }
+            } else if (position == publicPrivacyModeRow) {
+                boolean newVal = !KronoConfig.publicPrivacyMode;
+                KronoConfig.setPublicPrivacyMode(newVal);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(newVal);
+                }
+                if (getParentActivity() instanceof LaunchActivity) {
+                    ((LaunchActivity) getParentActivity()).updateKronoPublicModeFlagSecure();
                 }
             } else if (position == hidePhoneNumberRow) {
                 KronoConfig.setHidePhoneNumber(!KronoConfig.hidePhoneNumber);
@@ -3381,9 +3558,12 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             } else if (position == autoCheckUpdatesRow ||
                        position == ghostMasterRow || position == ghostDontReadMessagesRow ||
                        position == ghostDontReadStoriesRow || position == ghostDontSendTypingRow ||
-                       position == ghostDontSendOnlineRow || position == hiddenVaultBiometricRow ||
+                       position == ghostDontSendOnlineRow || position == ghostBlockReadMediaContentsRow ||
+                       position == ghostReadOnReplyRow || position == ghostForceOfflineAfterSendRow ||
+                       position == hiddenVaultBiometricRow ||
                        position == hiddenVaultMuteNotifRow || position == hiddenVaultHideFolderChatsRow ||
-                       position == hiddenVaultAutoLockRow || position == hidePhoneNumberRow ||
+                       position == hiddenVaultAutoLockRow || position == lockPrivacySettingsRow ||
+                       position == publicPrivacyModeRow || position == hidePhoneNumberRow ||
                        position == hideChatListNamesRow || position == blockSecretChatsRow ||
                        position == antiDeleteMessagesRow || position == antiDeleteExcludeChannelsRow ||
                        position == saveEditHistoryRow || position == confirmBeforeCallRow ||
@@ -3412,7 +3592,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == disableTitleMarqueeRow || position == smoothSplashAnimationRow) {
                 return 2; // TextCheckCell
             } else if (position == checkUpdatesNowRow || position == privacyPolicyRow ||
+                       position == ghostExceptionsModeRow || position == ghostExceptionsManageRow ||
                        position == hiddenVaultOpenRow || position == hiddenVaultLockMethodRow ||
+                       position == hiddenDecoyPasscodeRow || position == hiddenPanicPasscodeRow ||
+                       position == hiddenPanicActionRow ||
                        position == zeroTelemetryRow ||
                        position == openThemesRow || position == themeEditorRow || position == monetThemeRow || position == uiStyleRow ||
                        position == glassModeRow || position == performanceClassRow ||
@@ -3552,7 +3735,13 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 } else if (position == ghostDontSendTypingRow) {
                     checkCell.setTextAndCheck(LocaleController.getString(R.string.KronoGhostDontSendTyping), KronoConfig.isGhostDontSendTyping(), true);
                 } else if (position == ghostDontSendOnlineRow) {
-                    checkCell.setTextAndCheck(LocaleController.getString(R.string.KronoGhostDontSendOnline), KronoConfig.isGhostDontSendOnline(), false);
+                    checkCell.setTextAndCheck(LocaleController.getString(R.string.KronoGhostDontSendOnline), KronoConfig.isGhostDontSendOnline(), true);
+                } else if (position == ghostBlockReadMediaContentsRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoGhostBlockMediaContents), LocaleController.getString(R.string.KronoGhostBlockMediaContentsDesc), KronoConfig.ghostBlockReadMediaContents, true, true);
+                } else if (position == ghostReadOnReplyRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoGhostReadOnReply), LocaleController.getString(R.string.KronoGhostReadOnReplyDesc), KronoConfig.ghostReadOnReply, true, true);
+                } else if (position == ghostForceOfflineAfterSendRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoGhostForceOffline), LocaleController.getString(R.string.KronoGhostForceOfflineDesc), KronoConfig.ghostForceOfflineAfterSend, true, true);
                 } else if (position == hiddenVaultBiometricRow) {
                     boolean bioReady = KronoHiddenLockHelper.canUseBiometrics(mContext);
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoVaultBiometric), LocaleController.getString(R.string.KronoVaultBiometricDesc), bioReady && KronoConfig.hiddenUseBiometric, true, true);
@@ -3562,7 +3751,11 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 } else if (position == hiddenVaultHideFolderChatsRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoVaultHideFolderChats), LocaleController.getString(R.string.KronoVaultHideFolderChatsDesc), KronoConfig.hiddenHideFolderChatsEverywhere, true, true);
                 } else if (position == hiddenVaultAutoLockRow) {
-                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoVaultAutoLock), LocaleController.getString(R.string.KronoVaultAutoLockDesc), KronoConfig.hiddenAutoLockOnBackground, true, false);
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoVaultAutoLock), LocaleController.getString(R.string.KronoVaultAutoLockDesc), KronoConfig.hiddenAutoLockOnBackground, true, true);
+                } else if (position == lockPrivacySettingsRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoLockPrivacySettings), LocaleController.getString(R.string.KronoLockPrivacySettingsDesc), KronoConfig.lockPrivacySettings, true, false);
+                } else if (position == publicPrivacyModeRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoPublicModeTitle), LocaleController.getString(R.string.KronoPublicModeDesc), KronoConfig.publicPrivacyMode, true, true);
                 } else if (position == hidePhoneNumberRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoHidePhone), LocaleController.getString(R.string.KronoHidePhoneDesc), KronoConfig.hidePhoneNumber, true, true);
                 } else if (position == hideChatListNamesRow) {
@@ -3715,6 +3908,17 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoCheckUpdatesNow), "v" + org.telegram.messenger.BuildConfig.BUILD_VERSION_STRING_KRONO, true);
                 } else if (position == privacyPolicyRow) {
                     settingsCell.setText(LocaleController.getString(R.string.KronoPrivacyPolicy), false);
+                } else if (position == ghostExceptionsModeRow) {
+                    String modeLabel = LocaleController.getString(KronoConfig.ghostExceptionsMode == KronoConfig.GHOST_EXCEPTIONS_WHITELIST
+                            ? R.string.KronoGhostExceptionsWhitelist
+                            : R.string.KronoGhostExceptionsBlacklist);
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoGhostExceptionsMode), modeLabel, true);
+                } else if (position == ghostExceptionsManageRow) {
+                    int exCount = KronoConfig.getGhostExceptionDialogs(currentAccount).size();
+                    String val = exCount == 0
+                            ? LocaleController.getString(R.string.KronoNotConfigured)
+                            : LocaleController.formatString(R.string.KronoGhostExceptionsCount, exCount);
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoGhostExceptionsManage), val, false);
                 } else if (position == hiddenVaultOpenRow) {
                     int chatsCount = KronoConfig.getHiddenDialogs(currentAccount).size();
                     int foldersCount = KronoConfig.getHiddenFilterIds(currentAccount).size();
@@ -3724,6 +3928,26 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoVaultOpen), summary, true);
                 } else if (position == hiddenVaultLockMethodRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoVaultLockMethod), KronoConfig.getHiddenLockSummary(KronoHiddenLockHelper.canUseBiometrics(mContext)), true);
+                } else if (position == hiddenDecoyPasscodeRow) {
+                    settingsCell.setTextAndValue(
+                            LocaleController.getString(R.string.KronoVaultDecoyRow),
+                            LocaleController.getString(KronoConfig.hasHiddenDecoyPasscode() ? R.string.KronoConfigured : R.string.KronoNotConfigured),
+                            true
+                    );
+                } else if (position == hiddenPanicPasscodeRow) {
+                    settingsCell.setTextAndValue(
+                            LocaleController.getString(R.string.KronoVaultPanicRow),
+                            LocaleController.getString(KronoConfig.hasHiddenPanicPasscode() ? R.string.KronoConfigured : R.string.KronoNotConfigured),
+                            true
+                    );
+                } else if (position == hiddenPanicActionRow) {
+                    int actRes = R.string.KronoPanicActionWipeVault;
+                    if (KronoConfig.hiddenPanicAction == KronoConfig.PANIC_ACTION_WIPE_LOCAL) {
+                        actRes = R.string.KronoPanicActionWipeLocal;
+                    } else if (KronoConfig.hiddenPanicAction == KronoConfig.PANIC_ACTION_LOGOUT) {
+                        actRes = R.string.KronoPanicActionLogout;
+                    }
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoVaultPanicActionRow), LocaleController.getString(actRes), true);
                 } else if (position == zeroTelemetryRow) {
                     settingsCell.setTextAndValue(
                             LocaleController.getString(R.string.KronoZeroTelemetry),

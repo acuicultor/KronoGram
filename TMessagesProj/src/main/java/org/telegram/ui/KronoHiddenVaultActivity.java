@@ -441,6 +441,10 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
         if (!KronoConfig.isHiddenVaultUnlocked()) {
             return;
         }
+        if (KronoConfig.isHiddenVaultDecoyActive()) {
+            items.add(new RowItem(TYPE_INFO, LocaleController.getString(R.string.KronoVaultEmptyHint), null, null, false));
+            return;
+        }
         MessagesController mc = getMessagesController();
         ArrayList<TLRPC.Dialog> allDialogs = mc.getAllDialogs();
         ArrayList<Long> phantomIdsToPurge = null;

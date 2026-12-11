@@ -435,9 +435,12 @@ public final class KronoHiddenLockHelper {
                 posBtn.setEnabled(false);
             }
             Utilities.globalQueue.postRunnable(() -> {
-                final boolean matched = KronoConfig.verifyHiddenPasscode(value);
-                final long cooldownMs = matched ? 0L : KronoConfig.recordHiddenVaultFailedAttempt();
-                if (matched) {
+                final boolean matchedPanic = !forceReauth && KronoConfig.verifyHiddenPanicPasscode(value);
+                final boolean matchedDecoy = !forceReauth && !matchedPanic && KronoConfig.verifyHiddenDecoyPasscode(value);
+                final boolean matchedReal = !matchedPanic && !matchedDecoy && KronoConfig.verifyHiddenPasscode(value);
+                final boolean matchedAny = matchedPanic || matchedDecoy || matchedReal;
+                final long cooldownMs = matchedAny ? 0L : KronoConfig.recordHiddenVaultFailedAttempt();
+                if (matchedAny) {
                     KronoConfig.resetHiddenVaultFailedAttempts();
                 }
                 AndroidUtilities.runOnUIThread(() -> {
@@ -448,10 +451,28 @@ public final class KronoHiddenLockHelper {
                     if (resolved[0] || fragment.getParentActivity() == null || !dialog.isShowing()) {
                         return;
                     }
-                    if (matched) {
+                    if (matchedPanic) {
                         resolved[0] = true;
                         AndroidUtilities.hideKeyboard(editText);
                         dialog.dismiss();
+                        executeHiddenPanicAction(fragment);
+                        if (onCancel != null) {
+                            onCancel.run();
+                        }
+                    } else if (matchedDecoy) {
+                        resolved[0] = true;
+                        AndroidUtilities.hideKeyboard(editText);
+                        dialog.dismiss();
+                        KronoConfig.setHiddenVaultDecoyActive(true);
+                        KronoConfig.setHiddenVaultUnlocked(true);
+                        if (onSuccess != null) {
+                            onSuccess.run();
+                        }
+                    } else if (matchedReal) {
+                        resolved[0] = true;
+                        AndroidUtilities.hideKeyboard(editText);
+                        dialog.dismiss();
+                        KronoConfig.setHiddenVaultDecoyActive(false);
                         KronoConfig.setHiddenVaultUnlocked(true);
                         if (onSuccess != null) {
                             onSuccess.run();
@@ -719,6 +740,244 @@ public final class KronoHiddenLockHelper {
         if (posBtn != null) {
             posBtn.setOnClickListener(v -> saveAction.run());
         }
+        firstInput.requestFocus();
+        AndroidUtilities.runOnUIThread(() -> AndroidUtilities.showKeyboard(firstInput), 120);
+    }
+
+    public static void authenticateForDialog(BaseFragment fragment, int account, long dialogId, Runnable onSuccess, Runnable onCancel) {
+        if (fragment == null || fragment.getParentActivity() == null) {
+            if (onCancel != null) {
+                onCancel.run();
+            }
+            return;
+        }
+        if (KronoConfig.isDialogSessionUnlocked(account, dialogId)) {
+            if (onSuccess != null) {
+                onSuccess.run();
+            }
+            return;
+        }
+        Activity activity = fragment.getParentActivity();
+        KronoConfig.loadConfig();
+        if (!isProtectionConfigured(activity)) {
+            KronoConfig.setDialogSessionUnlocked(account, dialogId, true);
+            if (onSuccess != null) {
+                onSuccess.run();
+            }
+            return;
+        }
+        boolean wasVaultUnlocked = KronoConfig.isHiddenVaultUnlocked();
+        authenticate(
+                fragment,
+                LocaleController.getString(R.string.KronoChatLockAuthTitle),
+                LocaleController.getString(R.string.KronoChatLockAuthSubtitle),
+                true,
+                () -> {
+                    if (!wasVaultUnlocked) {
+                        KronoConfig.setHiddenVaultUnlocked(false);
+                    }
+                    KronoConfig.setDialogSessionUnlocked(account, dialogId, true);
+                    if (onSuccess != null) {
+                        onSuccess.run();
+                    }
+                },
+                onCancel
+        );
+    }
+
+    public static void executeHiddenPanicAction(BaseFragment fragment) {
+        KronoConfig.loadConfig();
+        int action = KronoConfig.hiddenPanicAction;
+        int currentAcc = org.telegram.messenger.UserConfig.selectedAccount;
+        KronoConfig.clearAllHiddenVaultItems();
+        if (action == KronoConfig.PANIC_ACTION_WIPE_LOCAL) {
+            Utilities.globalQueue.postRunnable(() -> {
+                try {
+                    org.telegram.messenger.KronoEditHistoryStore.clearAllHistory();
+                } catch (Throwable ignore) {
+                }
+                try {
+                    org.telegram.messenger.KronoPrivacyShieldStats.resetAll();
+                } catch (Throwable ignore) {
+                }
+            });
+            KronoConfig.setPublicPrivacyMode(true);
+        } else if (action == KronoConfig.PANIC_ACTION_LOGOUT) {
+            try {
+                org.telegram.messenger.MessagesController.getInstance(currentAcc).performLogout(1);
+            } catch (Throwable t) {
+                FileLog.e(t);
+            }
+            return;
+        }
+        try {
+            org.telegram.messenger.NotificationCenter.getInstance(currentAcc).postNotificationName(org.telegram.messenger.NotificationCenter.dialogFiltersUpdated);
+            org.telegram.messenger.NotificationCenter.getInstance(currentAcc).postNotificationName(org.telegram.messenger.NotificationCenter.dialogsNeedReload, true);
+        } catch (Throwable ignore) {
+        }
+    }
+
+    public static void showSetSecondaryPasscodeDialog(BaseFragment fragment, boolean isPanic, Runnable onUpdated) {
+        if (fragment == null || fragment.getParentActivity() == null) {
+            return;
+        }
+        Activity activity = fragment.getParentActivity();
+        KronoConfig.loadConfig();
+        if (!KronoConfig.hasHiddenPasscode()) {
+            Toast.makeText(activity, LocaleController.getString(R.string.KronoVaultSecondaryNeedsPrimary), Toast.LENGTH_LONG).show();
+            return;
+        }
+        authenticate(
+                fragment,
+                LocaleController.getString(isPanic ? R.string.KronoVaultPanicTitle : R.string.KronoVaultDecoyTitle),
+                LocaleController.getString(R.string.KronoVaultConfirmChange),
+                true,
+                () -> showSecondaryInputDialogInternal(fragment, isPanic, onUpdated),
+                null
+        );
+    }
+
+    private static void showSecondaryInputDialogInternal(BaseFragment fragment, boolean isPanic, Runnable onUpdated) {
+        Activity activity = fragment.getParentActivity();
+        if (activity == null) {
+            return;
+        }
+        boolean isPin = KronoConfig.hiddenLockType == KronoConfig.HIDDEN_LOCK_PIN;
+        boolean alreadySet = isPanic ? KronoConfig.hasHiddenPanicPasscode() : KronoConfig.hasHiddenDecoyPasscode();
+
+        LinearLayout container = new LinearLayout(activity);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), AndroidUtilities.dp(4));
+
+        TextView desc = new TextView(activity);
+        desc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        desc.setTextColor(Theme.getColor(Theme.key_dialogTextGray3, fragment.getResourceProvider()));
+        desc.setText(LocaleController.getString(isPanic ? R.string.KronoVaultPanicDesc : R.string.KronoVaultDecoyDesc));
+        container.addView(desc, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
+
+        EditTextBoldCursor firstInput = new EditTextBoldCursor(activity);
+        firstInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+        firstInput.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, fragment.getResourceProvider()));
+        firstInput.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint, fragment.getResourceProvider()));
+        firstInput.setCursorColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, fragment.getResourceProvider()));
+        firstInput.setSingleLine(true);
+        firstInput.setHint(LocaleController.getString(isPin ? R.string.KronoNewPinHint : R.string.KronoNewPassHint));
+        firstInput.setInputType(isPin
+                ? (InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD)
+                : (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD));
+        firstInput.setTransformationMethod(PasswordTransformationMethod.getInstance());
+        if (isPin) {
+            firstInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(8)});
+        }
+        container.addView(firstInput, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 42));
+
+        EditTextBoldCursor confirmInput = new EditTextBoldCursor(activity);
+        confirmInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+        confirmInput.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, fragment.getResourceProvider()));
+        confirmInput.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint, fragment.getResourceProvider()));
+        confirmInput.setCursorColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, fragment.getResourceProvider()));
+        confirmInput.setSingleLine(true);
+        confirmInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        confirmInput.setHint(LocaleController.getString(isPin ? R.string.KronoRepeatPin : R.string.KronoRepeatPass));
+        confirmInput.setInputType(firstInput.getInputType());
+        confirmInput.setTransformationMethod(PasswordTransformationMethod.getInstance());
+        if (isPin) {
+            confirmInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(8)});
+        }
+        container.addView(confirmInput, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 42, 0, 10, 0, 0));
+
+        TextView errorView = new TextView(activity);
+        errorView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        errorView.setTextColor(Theme.getColor(Theme.key_text_RedRegular, fragment.getResourceProvider()));
+        errorView.setVisibility(View.GONE);
+        errorView.setPadding(0, AndroidUtilities.dp(6), 0, 0);
+        container.addView(errorView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity, fragment.getResourceProvider());
+        builder.setTitle(LocaleController.getString(isPanic ? R.string.KronoVaultPanicTitle : R.string.KronoVaultDecoyTitle));
+        builder.setView(container);
+        builder.setPositiveButton(LocaleController.getString(R.string.Save), null);
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        if (alreadySet) {
+            builder.setNeutralButton(LocaleController.getString(R.string.KronoDisableLock), (d, w) -> {
+                if (isPanic) {
+                    KronoConfig.setHiddenPanicPasscode("");
+                } else {
+                    KronoConfig.setHiddenDecoyPasscode("");
+                }
+                if (onUpdated != null) {
+                    onUpdated.run();
+                }
+            });
+        }
+
+        AlertDialog dialog = builder.create();
+        fragment.showDialog(dialog);
+
+        View posBtn = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+        Runnable saveAction = () -> {
+            String v1 = firstInput.getText() != null ? firstInput.getText().toString() : "";
+            String v2 = confirmInput.getText() != null ? confirmInput.getText().toString() : "";
+            if (v1.length() < 4) {
+                errorView.setText(LocaleController.getString(isPin ? R.string.KronoPinMinErr : R.string.KronoPassMinErr));
+                errorView.setVisibility(View.VISIBLE);
+                AndroidUtilities.shakeView(firstInput);
+                return;
+            }
+            if (!v1.equals(v2)) {
+                errorView.setText(LocaleController.getString(R.string.KronoMismatchRetry));
+                errorView.setVisibility(View.VISIBLE);
+                confirmInput.setText("");
+                AndroidUtilities.shakeView(confirmInput);
+                return;
+            }
+            if (posBtn != null) {
+                posBtn.setEnabled(false);
+            }
+            Utilities.globalQueue.postRunnable(() -> {
+                boolean collides = KronoConfig.verifyHiddenPasscode(v1)
+                        || (isPanic ? KronoConfig.verifyHiddenDecoyPasscode(v1) : KronoConfig.verifyHiddenPanicPasscode(v1));
+                if (!collides) {
+                    if (isPanic) {
+                        KronoConfig.setHiddenPanicPasscode(v1);
+                    } else {
+                        KronoConfig.setHiddenDecoyPasscode(v1);
+                    }
+                }
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (posBtn != null) {
+                        posBtn.setEnabled(true);
+                    }
+                    if (!dialog.isShowing()) {
+                        return;
+                    }
+                    if (collides) {
+                        errorView.setText(LocaleController.getString(R.string.KronoVaultSecondaryCollision));
+                        errorView.setVisibility(View.VISIBLE);
+                        AndroidUtilities.shakeView(firstInput);
+                        return;
+                    }
+                    AndroidUtilities.hideKeyboard(confirmInput);
+                    dialog.dismiss();
+                    if (fragment.getParentActivity() != null && fragment.getFragmentView() != null && BulletinFactory.canShowBulletin(fragment)) {
+                        BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(R.string.KronoVaultSecondarySaved)).show();
+                    }
+                    if (onUpdated != null) {
+                        onUpdated.run();
+                    }
+                });
+            });
+        };
+        if (posBtn != null) {
+            posBtn.setOnClickListener(v -> saveAction.run());
+        }
+        confirmInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                saveAction.run();
+                return true;
+            }
+            return false;
+        });
         firstInput.requestFocus();
         AndroidUtilities.runOnUIThread(() -> AndroidUtilities.showKeyboard(firstInput), 120);
     }
