@@ -448,6 +448,19 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
     private boolean flashing;
     private boolean frontFlashing;
     private void updateFlash() {
+        if (flashViews != null) {
+            final int flashMode = org.telegram.messenger.KronoConfig.roundVideoFrontFlashMode;
+            if (flashMode == org.telegram.messenger.KronoConfig.ROUND_FRONT_FLASH_AUTO_WARM) {
+                flashViews.setWarmth(0.72f);
+            } else if (flashMode == org.telegram.messenger.KronoConfig.ROUND_FRONT_FLASH_AUTO_BRIGHT) {
+                flashViews.setWarmth(0.18f);
+            } else {
+                flashViews.setWarmth(0.5f);
+            }
+            final int intensityPreset = org.telegram.messenger.KronoConfig.roundVideoFrontFlashIntensity;
+            final float intensityVal = intensityPreset <= 0 ? 0.72f : (intensityPreset == 1 ? 0.88f : 1.0f);
+            flashViews.setIntensity(intensityVal);
+        }
         final boolean shouldFrontFlash = flashing && recording && isFrontface;
         if (frontFlashing != shouldFrontFlash) {
             if (frontFlashing = shouldFrontFlash) {
@@ -1870,6 +1883,9 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                     float temp = scaleX;
                     scaleX = scaleY;
                     scaleY = temp;
+                }
+                if (isFrontface && org.telegram.messenger.KronoConfig.roundVideoFrontFlashMode != org.telegram.messenger.KronoConfig.ROUND_FRONT_FLASH_MANUAL) {
+                    flashing = true;
                 }
                 recording = true;
                 updateFlash();
@@ -3315,6 +3331,9 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                     AndroidUtilities.lockOrientation(delegate.getParentActivity());
                     recordPlusTime = fromPause ? recordedTime : 0;
                     recordStartTime = System.currentTimeMillis();
+                    if (isFrontface && org.telegram.messenger.KronoConfig.roundVideoFrontFlashMode != org.telegram.messenger.KronoConfig.ROUND_FRONT_FLASH_MANUAL) {
+                        flashing = true;
+                    }
                     recording = true;
                     updateFlash();
                     invalidate();

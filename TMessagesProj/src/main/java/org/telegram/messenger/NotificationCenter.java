@@ -288,6 +288,7 @@ public class NotificationCenter {
     public static final int walletUpdate = totalEvents++;
     public static final int walletTransactionsUpdate = totalEvents++;
     public static final int kronoMessagesMarkedDeleted = totalEvents++;
+    public static final int kronoRulesUpdated = totalEvents++;
 
     //global
     public static final int activeAccountChanged = totalEvents++;

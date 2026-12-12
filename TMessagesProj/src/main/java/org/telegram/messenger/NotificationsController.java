@@ -1212,6 +1212,18 @@ public class NotificationsController extends BaseController implements Notificat
                 if (KronoConfig.hiddenMuteNotifications && KronoConfig.isDialogOrFolderHidden(currentAccount, dialogId)) {
                     continue;
                 }
+                KronoRulesManager.EvaluationResult kronoRuleResult = KronoRulesManager.evaluateIncomingMessage(currentAccount, messageObject);
+                if (kronoRuleResult != null) {
+                    if (mid > 0 && kronoRuleResult.markRead && !KronoConfig.isGhostDontReadMessages(currentAccount, dialogId)) {
+                        final long markDid = dialogId;
+                        final int markMid = mid;
+                        final int markDate = messageObject.messageOwner != null ? messageObject.messageOwner.date : 0;
+                        AndroidUtilities.runOnUIThread(() -> getMessagesController().markDialogAsRead(markDid, markMid, markMid, markDate, false, 0, 0, true, 0));
+                    }
+                    if (kronoRuleResult.suppressNotification) {
+                        continue;
+                    }
+                }
                 boolean isChannel;
                 if (messageObject.isFcmMessage()) {
                     isChannel = messageObject.localChannel;

@@ -249,6 +249,14 @@ public class KronoConfig {
     public static volatile boolean cameraPreferWideAngle = false;
     public static volatile boolean cameraVideoStabilization = true;
 
+    public static final int ROUND_FRONT_FLASH_MANUAL = 0;
+    public static final int ROUND_FRONT_FLASH_AUTO_WARM = 1;
+    public static final int ROUND_FRONT_FLASH_AUTO_BRIGHT = 2;
+    public static volatile int roundVideoFrontFlashMode = ROUND_FRONT_FLASH_MANUAL;
+    public static volatile int roundVideoFrontFlashIntensity = 1; // 0=Soft, 1=Balanced, 2=Max
+    public static volatile String kronoRulesJson = "";
+    public static volatile String kronoRulesMatchLogJson = "";
+
     public static final int PHOTO_QUALITY_STANDARD = 0;
     public static final int PHOTO_QUALITY_HIGH = 1;
     public static final int PHOTO_QUALITY_MAX = 2;
@@ -472,6 +480,16 @@ public class KronoConfig {
         roundVideoLastFront = preferences.getBoolean("roundVideoLastFront", true);
         cameraPreferWideAngle = preferences.getBoolean("cameraPreferWideAngle", false);
         cameraVideoStabilization = preferences.getBoolean("cameraVideoStabilization", true);
+        roundVideoFrontFlashMode = preferences.getInt("roundVideoFrontFlashMode", ROUND_FRONT_FLASH_MANUAL);
+        if (roundVideoFrontFlashMode < ROUND_FRONT_FLASH_MANUAL || roundVideoFrontFlashMode > ROUND_FRONT_FLASH_AUTO_BRIGHT) {
+            roundVideoFrontFlashMode = ROUND_FRONT_FLASH_MANUAL;
+        }
+        roundVideoFrontFlashIntensity = preferences.getInt("roundVideoFrontFlashIntensity", 1);
+        if (roundVideoFrontFlashIntensity < 0 || roundVideoFrontFlashIntensity > 2) {
+            roundVideoFrontFlashIntensity = 1;
+        }
+        kronoRulesJson = preferences.getString("kronoRulesJson", "");
+        kronoRulesMatchLogJson = preferences.getString("kronoRulesMatchLogJson", "");
         photoCompressionPreset = preferences.getInt("photoCompressionPreset", PHOTO_QUALITY_STANDARD);
         if (photoCompressionPreset < PHOTO_QUALITY_STANDARD || photoCompressionPreset > PHOTO_QUALITY_MAX) {
             photoCompressionPreset = PHOTO_QUALITY_STANDARD;
@@ -944,6 +962,10 @@ public class KronoConfig {
         changed |= putBoolIfChanged(prefs, editor, "roundVideoLastFront", roundVideoLastFront);
         changed |= putBoolIfChanged(prefs, editor, "cameraPreferWideAngle", cameraPreferWideAngle);
         changed |= putBoolIfChanged(prefs, editor, "cameraVideoStabilization", cameraVideoStabilization);
+        changed |= putIntIfChanged(prefs, editor, "roundVideoFrontFlashMode", roundVideoFrontFlashMode);
+        changed |= putIntIfChanged(prefs, editor, "roundVideoFrontFlashIntensity", roundVideoFrontFlashIntensity);
+        changed |= putStringIfChanged(prefs, editor, "kronoRulesJson", kronoRulesJson != null ? kronoRulesJson : "");
+        changed |= putStringIfChanged(prefs, editor, "kronoRulesMatchLogJson", kronoRulesMatchLogJson != null ? kronoRulesMatchLogJson : "");
         changed |= putIntIfChanged(prefs, editor, "photoCompressionPreset", photoCompressionPreset);
         changed |= putIntIfChanged(prefs, editor, "glassMode", glassMode);
         changed |= putBoolIfChanged(prefs, editor, "glassOnSettingsBar", glassOnSettingsBar);
@@ -1091,6 +1113,10 @@ public class KronoConfig {
         map.put("cameraPreferWideAngle", cameraPreferWideAngle);
         map.put("cameraVideoStabilization", cameraVideoStabilization);
         map.put("photoCompressionPreset", photoCompressionPreset);
+        map.put("roundVideoFrontFlashMode", roundVideoFrontFlashMode);
+        map.put("roundVideoFrontFlashIntensity", roundVideoFrontFlashIntensity);
+        map.put("kronoRulesJson", kronoRulesJson != null ? kronoRulesJson : "");
+        map.put("kronoRulesMatchLogJson", kronoRulesMatchLogJson != null ? kronoRulesMatchLogJson : "");
         map.put("glassMode", glassMode);
         map.put("glassOnSettingsBar", glassOnSettingsBar);
         map.put("glassOnSearchBars", glassOnSearchBars);
@@ -1986,6 +2012,54 @@ public class KronoConfig {
         if (dialogId != 0 && preferences != null && !TextUtils.isEmpty(lang)) {
             preferences.edit().putString("outgoingLang_" + account + "_" + dialogId, lang.trim().toLowerCase(java.util.Locale.US)).apply();
         }
+    }
+
+    public static synchronized void setRoundVideoFrontFlashMode(int mode) {
+        loadConfig();
+        if (mode < ROUND_FRONT_FLASH_MANUAL || mode > ROUND_FRONT_FLASH_AUTO_BRIGHT) {
+            mode = ROUND_FRONT_FLASH_MANUAL;
+        }
+        roundVideoFrontFlashMode = mode;
+        saveConfig();
+    }
+
+    public static synchronized void setRoundVideoFrontFlashIntensity(int intensity) {
+        loadConfig();
+        if (intensity < 0 || intensity > 2) {
+            intensity = 1;
+        }
+        roundVideoFrontFlashIntensity = intensity;
+        saveConfig();
+    }
+
+    public static String getRoundVideoFrontFlashModeName() {
+        loadConfig();
+        switch (roundVideoFrontFlashMode) {
+            case ROUND_FRONT_FLASH_AUTO_WARM:
+                return LocaleController.getString(R.string.KronoFrontFlashAutoWarm);
+            case ROUND_FRONT_FLASH_AUTO_BRIGHT:
+                return LocaleController.getString(R.string.KronoFrontFlashAutoBright);
+            case ROUND_FRONT_FLASH_MANUAL:
+            default:
+                return LocaleController.getString(R.string.KronoFrontFlashManual);
+        }
+    }
+
+    public static synchronized void setKronoRulesJson(String json) {
+        loadConfig();
+        kronoRulesJson = json != null ? json : "";
+        saveConfig();
+    }
+
+    public static synchronized String getKronoRulesMatchLogJson() {
+        loadConfig();
+        return kronoRulesMatchLogJson != null ? kronoRulesMatchLogJson : "";
+    }
+
+    public static synchronized void setKronoRulesMatchLogJson(String json) {
+        loadConfig();
+        kronoRulesMatchLogJson = json != null ? json : "";
+        saveConfig();
     }
 
     private static Set<Long> getOrLoadFavoriteDialogs(int account) {

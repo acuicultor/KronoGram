@@ -112,6 +112,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int aiCategoryRow = -1;
     private int notificationsCategoryRow = -1;
     private int shieldCategoryRow = -1;
+    private int rulesCategoryRow = -1;
     private int backupCategoryRow = -1;
     private int updatesDividerRow = -1;
     private int updatesHeaderRow = -1;
@@ -223,6 +224,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int disableProximitySensorRow = -1;
     private int pauseVideoOnBackgroundRow = -1;
     private int roundVideoCameraRow = -1;
+    private int roundVideoFrontFlashRow = -1;
     private int cameraPreferWideAngleRow = -1;
     private int cameraVideoStabilizationRow = -1;
     private int photoCompressionRow = -1;
@@ -467,6 +469,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "aiCategoryRow": return aiCategoryRow;
             case "notificationsCategoryRow": return notificationsCategoryRow;
             case "shieldCategoryRow": return shieldCategoryRow;
+            case "rulesCategoryRow": return rulesCategoryRow;
             case "backupCategoryRow": return backupCategoryRow;
             case "checkUpdatesNowRow": return checkUpdatesNowRow;
             case "autoCheckUpdatesRow": return autoCheckUpdatesRow;
@@ -559,6 +562,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "disableProximitySensorRow": return disableProximitySensorRow;
             case "pauseVideoOnBackgroundRow": return pauseVideoOnBackgroundRow;
             case "roundVideoCameraRow": return roundVideoCameraRow;
+            case "roundVideoFrontFlashRow": return roundVideoFrontFlashRow;
             case "cameraPreferWideAngleRow": return cameraPreferWideAngleRow;
             case "cameraVideoStabilizationRow": return cameraVideoStabilizationRow;
             case "photoCompressionRow": return photoCompressionRow;
@@ -715,6 +719,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         aiCategoryRow = -1;
         notificationsCategoryRow = -1;
         shieldCategoryRow = -1;
+        rulesCategoryRow = -1;
         backupCategoryRow = -1;
         updatesDividerRow = -1;
         updatesHeaderRow = -1;
@@ -823,6 +828,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         disableProximitySensorRow = -1;
         pauseVideoOnBackgroundRow = -1;
         roundVideoCameraRow = -1;
+        roundVideoFrontFlashRow = -1;
         cameraPreferWideAngleRow = -1;
         cameraVideoStabilizationRow = -1;
         photoCompressionRow = -1;
@@ -907,6 +913,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             aiCategoryRow = rowCount++;
             notificationsCategoryRow = rowCount++;
             shieldCategoryRow = rowCount++;
+            rulesCategoryRow = rowCount++;
             backupCategoryRow = rowCount++;
             updatesDividerRow = rowCount++;
             updatesHeaderRow = rowCount++;
@@ -1021,6 +1028,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             disableProximitySensorRow = rowCount++;
             pauseVideoOnBackgroundRow = rowCount++;
             roundVideoCameraRow = rowCount++;
+            roundVideoFrontFlashRow = rowCount++;
             cameraPreferWideAngleRow = rowCount++;
             cameraVideoStabilizationRow = rowCount++;
             photoCompressionRow = rowCount++;
@@ -1244,6 +1252,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 presentFragment(new KronoSettingsActivity(SECTION_NOTIFICATIONS));
             } else if (position == shieldCategoryRow) {
                 presentFragment(new KronoShieldActivity());
+            } else if (position == rulesCategoryRow) {
+                presentFragment(new KronoRulesActivity());
             } else if (position == backupCategoryRow) {
                 presentFragment(new KronoBackupActivity());
             } else if (position == checkUpdatesNowRow) {
@@ -1761,6 +1771,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 }
             } else if (position == roundVideoCameraRow) {
                 showRoundVideoCameraDialog();
+            } else if (position == roundVideoFrontFlashRow) {
+                showRoundVideoFrontFlashDialog();
             } else if (position == cameraPreferWideAngleRow) {
                 KronoConfig.setCameraPreferWideAngle(!KronoConfig.cameraPreferWideAngle);
                 if (view instanceof TextCheckCell) {
@@ -4164,7 +4176,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             } else if (position == privacyCategoryRow || position == appearanceCategoryRow ||
                        position == chatsCategoryRow || position == aiCategoryRow ||
                        position == notificationsCategoryRow || position == shieldCategoryRow ||
-                       position == backupCategoryRow) {
+                       position == rulesCategoryRow || position == backupCategoryRow) {
                 return 1; // TextCell with icon
             } else if (position == autoCheckUpdatesRow ||
                        position == ghostMasterRow || position == ghostDontReadMessagesRow ||
@@ -4213,7 +4225,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == openThemesRow || position == themeEditorRow || position == monetThemeRow || position == uiStyleRow ||
                        position == glassModeRow || position == performanceClassRow ||
                        position == emojiPackRow || position == stickerSizeRow || position == quickShortcutsRow || position == chatInputButtonsRow ||
-                       position == roundVideoCameraRow || position == photoCompressionRow ||
+                       position == roundVideoCameraRow || position == roundVideoFrontFlashRow || position == photoCompressionRow ||
                        position == tabModeRow || position == tabStyleRow ||
                        position == sortUnreadFirstModeRow || position == sortUnreadFirstScopeRow ||
                        position == sendFolderLogsNowRow ||
@@ -4333,6 +4345,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 } else if (position == shieldCategoryRow) {
                     String shieldSub = LocaleController.getString(R.string.KronoShieldSubtitle) + " · " + org.telegram.messenger.KronoPrivacyShieldStats.computePrivacyScore() + "%";
                     settingCell.set(0xFF2ECC71, 0xFF1A9E56, R.drawable.settings_privacy, LocaleController.getString(R.string.KronoShieldTitle), shieldSub, null);
+                } else if (position == rulesCategoryRow) {
+                    int activeRules = org.telegram.messenger.KronoRulesManager.getActiveRuleCount();
+                    String rulesSub = LocaleController.getString(R.string.KronoRulesSubtitle) + (activeRules > 0 ? (" · " + activeRules) : "");
+                    settingCell.set(0xFF7B61FF, 0xFF5538E6, R.drawable.settings_folders, LocaleController.getString(R.string.KronoRulesTitle), rulesSub, null);
                 } else if (position == backupCategoryRow) {
                     settingCell.set(0xFF19B5C9, 0xFF0E88A6, R.drawable.settings_data, LocaleController.getString(R.string.KronoSectionBackupTitle), LocaleController.getString(R.string.KronoSectionBackupSubtitle), null);
                 }
@@ -4616,6 +4632,13 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                             false);
                 } else if (position == roundVideoCameraRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoCameraDefaultTitle), KronoConfig.getRoundVideoDefaultCameraName(), true);
+                } else if (position == roundVideoFrontFlashRow) {
+                    String intensityLabel = KronoConfig.roundVideoFrontFlashIntensity <= 0
+                            ? LocaleController.getString(R.string.KronoFrontFlashIntensitySoft)
+                            : (KronoConfig.roundVideoFrontFlashIntensity == 1
+                            ? LocaleController.getString(R.string.KronoFrontFlashIntensityBalanced)
+                            : LocaleController.getString(R.string.KronoFrontFlashIntensityMax));
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoFrontFlashRow), KronoConfig.getRoundVideoFrontFlashModeName() + " · " + intensityLabel, true);
                 } else if (position == photoCompressionRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoPhotoQualityTitle), KronoConfig.getPhotoCompressionPresetName(), true);
                 } else if (position == tabModeRow) {
@@ -5175,6 +5198,34 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             KronoConfig.setRoundVideoDefaultCamera(which);
             if (listAdapter != null && roundVideoCameraRow >= 0) {
                 listAdapter.notifyItemChanged(roundVideoCameraRow);
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showRoundVideoFrontFlashDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final CharSequence[] items = new CharSequence[] {
+                (KronoConfig.roundVideoFrontFlashMode == KronoConfig.ROUND_FRONT_FLASH_MANUAL ? "✓ " : "") + LocaleController.getString(R.string.KronoFrontFlashManual),
+                (KronoConfig.roundVideoFrontFlashMode == KronoConfig.ROUND_FRONT_FLASH_AUTO_WARM ? "✓ " : "") + LocaleController.getString(R.string.KronoFrontFlashAutoWarm),
+                (KronoConfig.roundVideoFrontFlashMode == KronoConfig.ROUND_FRONT_FLASH_AUTO_BRIGHT ? "✓ " : "") + LocaleController.getString(R.string.KronoFrontFlashAutoBright),
+                "— " + LocaleController.getString(R.string.KronoFrontFlashIntensitySoft),
+                "— " + LocaleController.getString(R.string.KronoFrontFlashIntensityBalanced),
+                "— " + LocaleController.getString(R.string.KronoFrontFlashIntensityMax)
+        };
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoFrontFlashRow));
+        builder.setItems(items, (d, which) -> {
+            if (which <= 2) {
+                KronoConfig.setRoundVideoFrontFlashMode(which);
+            } else {
+                KronoConfig.setRoundVideoFrontFlashIntensity(which - 3);
+            }
+            if (listAdapter != null && roundVideoFrontFlashRow >= 0) {
+                listAdapter.notifyItemChanged(roundVideoFrontFlashRow);
             }
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);

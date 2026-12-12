@@ -23885,6 +23885,15 @@ public class MessagesController extends BaseController implements NotificationCe
                 if (!hasNotOutMessage && !message.isOut()) {
                     hasNotOutMessage = true;
                 }
+                if (mode == ChatActivity.MODE_DEFAULT && !message.isOut() && !message.isOutOwner() && !message.isSending() && !message.isSponsored()) {
+                    KronoRulesManager.EvaluationResult kronoRuleResult = KronoRulesManager.evaluateIncomingMessage(currentAccount, message);
+                    if (kronoRuleResult != null && kronoRuleResult.markRead && message.getId() > 0 && !KronoConfig.isGhostDontReadMessages(currentAccount, dialogId)) {
+                        final long markDid = dialogId;
+                        final int markMid = message.getId();
+                        final int markDate = message.messageOwner != null ? message.messageOwner.date : 0;
+                        AndroidUtilities.runOnUIThread(() -> markDialogAsRead(markDid, markMid, markMid, markDate, false, 0, 0, true, 0));
+                    }
+                }
                 if (message.isOut() && !message.isSending() && !message.isForwarded()) {
                     if (message.isNewGif()) {
                         boolean save;
