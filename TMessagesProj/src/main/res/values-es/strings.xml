@@ -2396,4 +2396,35 @@
     <string name="KronoExportEmpty">No hay mensajes guardados localmente en este chat para exportar.</string>
     <string name="KronoExportError">No se pudo exportar el historial del chat.</string>
     <string name="KronoExportShareTitle">Exportados %1$d mensajes</string>
+
+    <!-- KronoGram Ola 4: Content Filters 2.0, UI Cleanup & DC Monitor -->
+    <string name="KronoFilterHitsSummary">Filtrados en esta sesión: %1$d coincidencias</string>
+    <string name="KronoFilterPresetsBtn">+ Plantillas</string>
+    <string name="KronoFilterExportBtn">Copiar reglas</string>
+    <string name="KronoFilterImportBtn">Pegar / Unir</string>
+    <string name="KronoFilterExported">Reglas de filtro copiadas al portapapeles</string>
+    <string name="KronoFilterPresetCrypto">Spam de cripto y airdrops</string>
+    <string name="KronoFilterPresetPromo">Enlaces promocionales y #ad</string>
+    <string name="KronoFilterPresetPhones">Teléfonos y enlaces de invitación</string>
+    <string name="KronoFilterPresetCaps">Mensajes gritando en MAYÚSCULAS</string>
+    <string name="KronoHideStoriesFab">Ocultar botón flotante de cámara de Historias</string>
+    <string name="KronoHideStoriesFabDesc">Elimina el botón flotante de cámara de Historias sobre el botón de nuevo mensaje.</string>
+    <string name="KronoHideComposeFab">Ocultar botón flotante de Nuevo Mensaje</string>
+    <string name="KronoHideComposeFabDesc">Elimina el botón flotante del lápiz en la lista de chats para una interfaz más limpia.</string>
+    <string name="KronoHideEmojiStatuses">Ocultar estados emoji y estrellas Premium</string>
+    <string name="KronoHideEmojiStatusesDesc">Oculta los estados emoji animados y las estrellas Premium junto a los nombres en la lista de chats.</string>
+    <string name="KronoDcMonitorTitle">Monitor de Latencia DC y Conexión</string>
+    <string name="KronoDcStatusHeader">Conexión Actual</string>
+    <string name="KronoDcLatencyHeader">Centros de Datos Telegram (TCP 443)</string>
+    <string name="KronoDcActiveRow">Datacenter de la cuenta</string>
+    <string name="KronoDcConnStateRow">Estado MTProto</string>
+    <string name="KronoDcNetworkRow">Transporte de red</string>
+    <string name="KronoDcNetOffline">Sin conexión</string>
+    <string name="KronoDcPinging">Midiendo…</string>
+    <string name="KronoDcUnreachable">Inalcanzable</string>
+    <string name="KronoDcStatusInfo">Muestra tu datacenter activo de Telegram, el estado real del socket MTProto, el tipo de red y el proxy.</string>
+    <string name="KronoDcLatencyInfo">Mide la latencia real de conexión TCP a los centros de datos DC 1–5 de Telegram. El DC de tu cuenta está marcado con ★.</string>
+    <string name="KronoDcActionsInfo">Una latencia alta o centros inalcanzables suelen resolverse cambiando de red o configurando un proxy rápido.</string>
+    <string name="KronoDcRetestBtn">Volver a medir todos los DC</string>
+    <string name="KronoDcOpenProxyBtn">Abrir Ajustes de Proxy</string>
 </resources>

@@ -187,6 +187,9 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int chatInputButtonsRow = -1;
     private int hideContactsTabRow = -1;
     private int hideStoriesRow = -1;
+    private int hideStoriesFabRow = -1;
+    private int hideComposeFabRow = -1;
+    private int hideEmojiStatusesRow = -1;
     private int showIdAndDcRow = -1;
     private int themeInfoRow = -1;
 
@@ -285,6 +288,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int diagRefreshPushRow = -1;
     private int diagTestNotificationRow = -1;
     private int diagSystemBatteryRow = -1;
+    private int diagDcMonitorRow = -1;
     private int diagInfoRow = -1;
 
     private String cacheSizeText = LocaleController.getString(R.string.KronoCalculating);
@@ -464,6 +468,9 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "glassChatBarsRow": return glassChatBarsRow;
             case "hideContactsTabRow": return hideContactsTabRow;
             case "hideStoriesRow": return hideStoriesRow;
+            case "hideStoriesFabRow": return hideStoriesFabRow;
+            case "hideComposeFabRow": return hideComposeFabRow;
+            case "hideEmojiStatusesRow": return hideEmojiStatusesRow;
             case "showIdAndDcRow": return showIdAndDcRow;
             case "disableTitleMarqueeRow": return disableTitleMarqueeRow;
             case "smoothSplashAnimationRow": return smoothSplashAnimationRow;
@@ -549,6 +556,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "diagRefreshPushRow": return diagRefreshPushRow;
             case "diagTestNotificationRow": return diagTestNotificationRow;
             case "diagSystemBatteryRow": return diagSystemBatteryRow;
+            case "diagDcMonitorRow": return diagDcMonitorRow;
             default: return -1;
         }
     }
@@ -721,6 +729,9 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         chatInputButtonsRow = -1;
         hideContactsTabRow = -1;
         hideStoriesRow = -1;
+        hideStoriesFabRow = -1;
+        hideComposeFabRow = -1;
+        hideEmojiStatusesRow = -1;
         showIdAndDcRow = -1;
         themeInfoRow = -1;
 
@@ -815,6 +826,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         diagRefreshPushRow = -1;
         diagTestNotificationRow = -1;
         diagSystemBatteryRow = -1;
+        diagDcMonitorRow = -1;
         diagInfoRow = -1;
     }
 
@@ -902,6 +914,9 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             glassChatBarsRow = rowCount++;
             hideContactsTabRow = rowCount++;
             hideStoriesRow = rowCount++;
+            hideStoriesFabRow = rowCount++;
+            hideComposeFabRow = rowCount++;
+            hideEmojiStatusesRow = rowCount++;
             showIdAndDcRow = rowCount++;
             disableTitleMarqueeRow = rowCount++;
             smoothSplashAnimationRow = rowCount++;
@@ -1003,6 +1018,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             diagRefreshPushRow = rowCount++;
             diagTestNotificationRow = rowCount++;
             diagSystemBatteryRow = rowCount++;
+            diagDcMonitorRow = rowCount++;
             diagInfoRow = rowCount++;
         }
     }
@@ -1576,6 +1592,24 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     ((TextCheckCell) view).setChecked(KronoConfig.hideStories);
                 }
                 getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
+            } else if (position == hideStoriesFabRow) {
+                KronoConfig.setHideStoriesFab(!KronoConfig.hideStoriesFab);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.hideStoriesFab);
+                }
+                getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
+            } else if (position == hideComposeFabRow) {
+                KronoConfig.setHideComposeFab(!KronoConfig.hideComposeFab);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.hideComposeFab);
+                }
+                getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
+            } else if (position == hideEmojiStatusesRow) {
+                KronoConfig.setHideEmojiStatuses(!KronoConfig.hideEmojiStatuses);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.hideEmojiStatuses);
+                }
+                getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
             } else if (position == showIdAndDcRow) {
                 KronoConfig.setShowIdAndDc(!KronoConfig.showIdAndDc);
                 if (view instanceof TextCheckCell) {
@@ -1916,6 +1950,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 requestIgnoreBatteryOptimizations();
             } else if (position == diagSystemBatteryRow) {
                 openBatteryOptimizationSettings();
+            } else if (position == diagDcMonitorRow) {
+                presentFragment(new KronoDcMonitorActivity());
             } else if (position == diagRefreshPushRow) {
                 forcePushTokenReregister();
             } else if (position == diagTestNotificationRow) {
@@ -3151,7 +3187,12 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         TextView syntaxHint = new TextView(context);
         syntaxHint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         syntaxHint.setTextColor(Theme.getColor(Theme.key_dialogTextGray3));
-        syntaxHint.setText(LocaleController.getString(R.string.KronoContentFilterSyntaxHint));
+        int matchHits = org.telegram.messenger.KronoContentFilterManager.getSessionMatchCount();
+        String hintStr = LocaleController.getString(R.string.KronoContentFilterSyntaxHint);
+        if (matchHits > 0) {
+            hintStr += "\n" + LocaleController.formatString(R.string.KronoFilterHitsSummary, matchHits);
+        }
+        syntaxHint.setText(hintStr);
         layout.addView(syntaxHint, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
 
         final EditTextBoldCursor editText = new EditTextBoldCursor(context);
@@ -3168,7 +3209,86 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         editText.setCursorColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
         editText.setCursorSize(AndroidUtilities.dp(20));
         editText.setCursorWidth(1.5f);
-        layout.addView(editText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+        layout.addView(editText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+
+        LinearLayout toolsRow = new LinearLayout(context);
+        toolsRow.setOrientation(LinearLayout.HORIZONTAL);
+        toolsRow.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+
+        TextView presetsBtn = new TextView(context);
+        presetsBtn.setText(LocaleController.getString(R.string.KronoFilterPresetsBtn));
+        presetsBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+        presetsBtn.setTypeface(AndroidUtilities.bold());
+        presetsBtn.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText));
+        presetsBtn.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(5), AndroidUtilities.dp(10), AndroidUtilities.dp(5));
+        presetsBtn.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), Theme.getColor(Theme.key_windowBackgroundGray)));
+        presetsBtn.setOnClickListener(v -> {
+            String[] presetLabels = new String[]{
+                    LocaleController.getString(R.string.KronoFilterPresetCrypto),
+                    LocaleController.getString(R.string.KronoFilterPresetPromo),
+                    LocaleController.getString(R.string.KronoFilterPresetPhones),
+                    LocaleController.getString(R.string.KronoFilterPresetCaps)
+            };
+            String[] presetPatterns = new String[]{
+                    org.telegram.messenger.KronoContentFilterManager.PRESET_CRYPTO_SPAM,
+                    org.telegram.messenger.KronoContentFilterManager.PRESET_PROMO_LINKS,
+                    org.telegram.messenger.KronoContentFilterManager.PRESET_PHONE_INVITES,
+                    org.telegram.messenger.KronoContentFilterManager.PRESET_ALL_CAPS
+            };
+            AlertDialog.Builder pb = new AlertDialog.Builder(context);
+            pb.setTitle(LocaleController.getString(R.string.KronoFilterPresetsBtn));
+            pb.setItems(presetLabels, (pd, pWhich) -> {
+                if (pWhich >= 0 && pWhich < presetPatterns.length) {
+                    String updated = org.telegram.messenger.KronoContentFilterManager.appendRuleLine(editText.getText().toString(), presetPatterns[pWhich]);
+                    editText.setText(updated);
+                    editText.setSelection(updated.length());
+                }
+            });
+            showDialog(pb.create());
+        });
+        toolsRow.addView(presetsBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 8, 0));
+
+        TextView exportBtn = new TextView(context);
+        exportBtn.setText(LocaleController.getString(R.string.KronoFilterExportBtn));
+        exportBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+        exportBtn.setTypeface(AndroidUtilities.bold());
+        exportBtn.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText));
+        exportBtn.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(5), AndroidUtilities.dp(10), AndroidUtilities.dp(5));
+        exportBtn.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), Theme.getColor(Theme.key_windowBackgroundGray)));
+        exportBtn.setOnClickListener(v -> {
+            String content = editText.getText().toString().trim();
+            if (!content.isEmpty()) {
+                AndroidUtilities.addToClipboard(content);
+                if (BulletinFactory.canShowBulletin(this)) {
+                    BulletinFactory.of(this).createCopyBulletin(LocaleController.getString(R.string.KronoFilterExported)).show();
+                }
+            }
+        });
+        toolsRow.addView(exportBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 8, 0));
+
+        TextView importBtn = new TextView(context);
+        importBtn.setText(LocaleController.getString(R.string.KronoFilterImportBtn));
+        importBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+        importBtn.setTypeface(AndroidUtilities.bold());
+        importBtn.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText));
+        importBtn.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(5), AndroidUtilities.dp(10), AndroidUtilities.dp(5));
+        importBtn.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), Theme.getColor(Theme.key_windowBackgroundGray)));
+        importBtn.setOnClickListener(v -> {
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip() != null && cm.getPrimaryClip().getItemCount() > 0) {
+                    CharSequence clip = cm.getPrimaryClip().getItemAt(0).coerceToText(context);
+                    if (!TextUtils.isEmpty(clip)) {
+                        String merged = org.telegram.messenger.KronoContentFilterManager.mergeImportedRules(editText.getText().toString(), clip.toString());
+                        editText.setText(merged);
+                        editText.setSelection(merged.length());
+                    }
+                }
+            } catch (Throwable ignore) {
+            }
+        });
+        toolsRow.addView(importBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+        layout.addView(toolsRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
 
         final EditTextBoldCursor testInput = new EditTextBoldCursor(context);
         testInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
@@ -3594,7 +3714,9 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == monetCustomAccentRow ||
                        position == glassSettingsBarRow || position == glassSearchBarsRow ||
                        position == glassBottomBarRow || position == glassChatBarsRow ||
-                       position == hideContactsTabRow || position == hideStoriesRow || position == showIdAndDcRow ||
+                       position == hideContactsTabRow || position == hideStoriesRow ||
+                       position == hideStoriesFabRow || position == hideComposeFabRow ||
+                       position == hideEmojiStatusesRow || position == showIdAndDcRow ||
                        position == disableTitleMarqueeRow || position == smoothSplashAnimationRow) {
                 return 2; // TextCheckCell
             } else if (position == checkUpdatesNowRow || position == privacyPolicyRow ||
@@ -3623,7 +3745,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == diagFcmTokenRow || position == diagNotifPermRow ||
                        position == diagBatteryOptRow || position == diagServiceRunningRow ||
                        position == diagLastPushRow || position == diagRefreshPushRow ||
-                       position == diagTestNotificationRow || position == diagSystemBatteryRow) {
+                       position == diagTestNotificationRow || position == diagSystemBatteryRow ||
+                       position == diagDcMonitorRow) {
                 return 3; // TextSettingsCell
             } else if (position == doubleTapReactionEmojiRow) {
                 return 6; // Dedicated TextSettingsCell with quick-reaction emoji BackupImageView
@@ -3892,6 +4015,12 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoHideContactsTab), LocaleController.getString(R.string.KronoHideContactsTabDesc), KronoConfig.hideContactsTab, true, true);
                 } else if (position == hideStoriesRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoHideStories), LocaleController.getString(R.string.KronoHideStoriesDesc), KronoConfig.hideStories, true, true);
+                } else if (position == hideStoriesFabRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoHideStoriesFab), LocaleController.getString(R.string.KronoHideStoriesFabDesc), KronoConfig.hideStoriesFab, true, true);
+                } else if (position == hideComposeFabRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoHideComposeFab), LocaleController.getString(R.string.KronoHideComposeFabDesc), KronoConfig.hideComposeFab, true, true);
+                } else if (position == hideEmojiStatusesRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoHideEmojiStatuses), LocaleController.getString(R.string.KronoHideEmojiStatusesDesc), KronoConfig.hideEmojiStatuses, true, true);
                 } else if (position == showIdAndDcRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoShowIdAndDc), LocaleController.getString(R.string.KronoShowIdAndDcDesc), KronoConfig.showIdAndDc, true, true);
                 } else if (position == disableTitleMarqueeRow) {
@@ -4111,7 +4240,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 } else if (position == diagTestNotificationRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoDiagTestNotif), LocaleController.getString(R.string.KronoTest), true);
                 } else if (position == diagSystemBatteryRow) {
-                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoDiagSystemBattery), LocaleController.getString(R.string.KronoOpen), false);
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoDiagSystemBattery), LocaleController.getString(R.string.KronoOpen), true);
+                } else if (position == diagDcMonitorRow) {
+                    int dc = org.telegram.tgnet.ConnectionsManager.getInstance(currentAccount).getCurrentDatacenterId();
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoDcMonitorTitle), "DC " + dc, false);
                 }
             } else if (type == 6) {
                 TextSettingsCell settingsCell = (TextSettingsCell) holder.itemView;

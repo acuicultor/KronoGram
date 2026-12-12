@@ -1323,10 +1323,15 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
             titleView = new TextView(context);
             titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            titleView.setMaxLines(2);
+            titleView.setEllipsize(TextUtils.TruncateAt.END);
             textLayout.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 0));
 
             subtitleView = new TextView(context);
             subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            subtitleView.setSingleLine(false);
+            subtitleView.setMaxLines(3);
+            subtitleView.setEllipsize(TextUtils.TruncateAt.END);
             textLayout.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 0));
 
             valueView = new TextView(context);
@@ -1387,10 +1392,18 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            super.onMeasure(
-                MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(dp(mini ? 44 : twoLines ? 60 : 50), MeasureSpec.EXACTLY)
-            );
+            int widthSpec = MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY);
+            if (mini) {
+                super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(dp(44), MeasureSpec.EXACTLY));
+            } else if (twoLines) {
+                super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                int targetHeight = Math.max(dp(60), textLayout.getMeasuredHeight() + dp(18));
+                if (getMeasuredHeight() != targetHeight) {
+                    super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(targetHeight, MeasureSpec.EXACTLY));
+                }
+            } else {
+                super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(dp(50), MeasureSpec.EXACTLY));
+            }
         }
 
         public static class Background extends Drawable {

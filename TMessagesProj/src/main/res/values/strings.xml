@@ -12756,4 +12756,35 @@
     <string name="KronoExportEmpty">No locally cached messages found to export in this chat.</string>
     <string name="KronoExportError">Could not export chat history.</string>
     <string name="KronoExportShareTitle">Exported %1$d messages</string>
+
+    <!-- KronoGram Ola 4: Content Filters 2.0, UI Cleanup & DC Monitor -->
+    <string name="KronoFilterHitsSummary">Filtered this session: %1$d matches</string>
+    <string name="KronoFilterPresetsBtn">+ Presets</string>
+    <string name="KronoFilterExportBtn">Copy rules</string>
+    <string name="KronoFilterImportBtn">Paste / Merge</string>
+    <string name="KronoFilterExported">Filter rules copied to clipboard</string>
+    <string name="KronoFilterPresetCrypto">Crypto &amp; airdrop spam</string>
+    <string name="KronoFilterPresetPromo">Promo links &amp; #ad tags</string>
+    <string name="KronoFilterPresetPhones">Phone numbers &amp; invite links</string>
+    <string name="KronoFilterPresetCaps">ALL-CAPS shouting messages</string>
+    <string name="KronoHideStoriesFab">Hide floating Stories camera button</string>
+    <string name="KronoHideStoriesFabDesc">Removes the floating Story camera button above the compose button in the chat list.</string>
+    <string name="KronoHideComposeFab">Hide floating New Message button</string>
+    <string name="KronoHideComposeFabDesc">Removes the floating pencil button on the chat list for a cleaner minimal interface.</string>
+    <string name="KronoHideEmojiStatuses">Hide Emoji Statuses &amp; Premium stars</string>
+    <string name="KronoHideEmojiStatusesDesc">Hides animated emoji statuses and Premium star icons next to names in the chat list.</string>
+    <string name="KronoDcMonitorTitle">DC Latency &amp; Connection Monitor</string>
+    <string name="KronoDcStatusHeader">Current Connection</string>
+    <string name="KronoDcLatencyHeader">Telegram Datacenters (TCP 443)</string>
+    <string name="KronoDcActiveRow">Account Datacenter</string>
+    <string name="KronoDcConnStateRow">MTProto State</string>
+    <string name="KronoDcNetworkRow">Network Transport</string>
+    <string name="KronoDcNetOffline">Offline</string>
+    <string name="KronoDcPinging">Pinging…</string>
+    <string name="KronoDcUnreachable">Unreachable</string>
+    <string name="KronoDcStatusInfo">Shows your active Telegram datacenter, real-time MTProto socket state, network transport, and proxy routing.</string>
+    <string name="KronoDcLatencyInfo">Measures real TCP connect latency to Telegram datacenters DC 1–5. Your account\'s home DC is marked with ★.</string>
+    <string name="KronoDcActionsInfo">High latency or unreachable datacenters can often be resolved by switching network or configuring a fast proxy.</string>
+    <string name="KronoDcRetestBtn">Re-test all datacenters</string>
+    <string name="KronoDcOpenProxyBtn">Open Proxy Settings</string>
 </resources>

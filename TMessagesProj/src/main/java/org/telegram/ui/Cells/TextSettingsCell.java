@@ -64,6 +64,8 @@ public class TextSettingsCell extends FrameLayout {
     private int changeProgressStartDelay;
 
     private boolean stackedTwoLines;
+    private boolean stackedValueMultiline;
+    private TextView stackedValueTextView;
     private int stackedLeftOffset;
     private int stackedRightOffset;
     private TextPaint valueMeasurePaint;
@@ -103,6 +105,15 @@ public class TextSettingsCell extends FrameLayout {
         valueTextView.setGravity((LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL);
         ThemeBind.textColor(valueTextView, Theme.key_windowBackgroundWhiteValueText, resourcesProvider);
         addView(valueTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP, padding - 4, 0, padding - 4, 0));
+
+        stackedValueTextView = new TextView(context);
+        stackedValueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        stackedValueTextView.setMaxLines(3);
+        stackedValueTextView.setEllipsize(TextUtils.TruncateAt.END);
+        stackedValueTextView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
+        stackedValueTextView.setVisibility(GONE);
+        ThemeBind.textColor(stackedValueTextView, Theme.key_windowBackgroundWhiteValueText, resourcesProvider);
+        addView(stackedValueTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, padding, 0, padding, 0));
 
         imageView = new RLottieImageView(context);
         imageView.setScaleType(ImageView.ScaleType.CENTER);
@@ -180,6 +191,10 @@ public class TextSettingsCell extends FrameLayout {
 
             if (fitsOneLine) {
                 stackedTwoLines = false;
+                stackedValueMultiline = false;
+                if (stackedValueTextView.getVisibility() != GONE) {
+                    stackedValueTextView.setVisibility(GONE);
+                }
                 if (textView.getMaxLines() != 1) {
                     textView.setSingleLine(true);
                     textView.setMaxLines(1);
@@ -211,15 +226,45 @@ public class TextSettingsCell extends FrameLayout {
                     textView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
                 }
                 textView.measure(MeasureSpec.makeMeasureSpec(stackWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-                valueTextView.getDrawable().setOverrideFullWidth(stackWidth);
-                valueTextView.setTextSize(AndroidUtilities.dp(14));
-                valueTextView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
-                valueTextView.measure(MeasureSpec.makeMeasureSpec(stackWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(24), MeasureSpec.EXACTLY));
-                int stackedHeight = Math.max(AndroidUtilities.dp(64), AndroidUtilities.dp(20) + textView.getMeasuredHeight() + valueTextView.getMeasuredHeight()) + (needDivider ? 1 : 0);
-                setMeasuredDimension(measuredWidth, stackedHeight);
+
+                if (valueMeasurePaint == null) {
+                    valueMeasurePaint = new TextPaint();
+                }
+                valueMeasurePaint.set(stackedValueTextView.getPaint());
+                valueMeasurePaint.setTextSize(AndroidUtilities.dp(14));
+                int naturalValue14W = TextUtils.isEmpty(valueText) ? 0 : (int) Math.ceil(Layout.getDesiredWidth(valueText, valueMeasurePaint));
+
+                if (naturalValue14W > stackWidth && stackWidth > 0) {
+                    stackedValueMultiline = true;
+                    stackedValueTextView.setText(valueText);
+                    stackedValueTextView.setTextColor(valueTextView.getTextColor());
+                    stackedValueTextView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
+                    if (stackedValueTextView.getVisibility() != VISIBLE) {
+                        stackedValueTextView.setVisibility(VISIBLE);
+                    }
+                    stackedValueTextView.measure(MeasureSpec.makeMeasureSpec(stackWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                    valueTextView.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.EXACTLY));
+                    int stackedHeight = Math.max(AndroidUtilities.dp(64), AndroidUtilities.dp(22) + textView.getMeasuredHeight() + stackedValueTextView.getMeasuredHeight()) + (needDivider ? 1 : 0);
+                    setMeasuredDimension(measuredWidth, stackedHeight);
+                } else {
+                    stackedValueMultiline = false;
+                    if (stackedValueTextView.getVisibility() != GONE) {
+                        stackedValueTextView.setVisibility(GONE);
+                    }
+                    valueTextView.getDrawable().setOverrideFullWidth(stackWidth);
+                    valueTextView.setTextSize(AndroidUtilities.dp(14));
+                    valueTextView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
+                    valueTextView.measure(MeasureSpec.makeMeasureSpec(stackWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(24), MeasureSpec.EXACTLY));
+                    int stackedHeight = Math.max(AndroidUtilities.dp(64), AndroidUtilities.dp(20) + textView.getMeasuredHeight() + valueTextView.getMeasuredHeight()) + (needDivider ? 1 : 0);
+                    setMeasuredDimension(measuredWidth, stackedHeight);
+                }
             }
         } else {
             stackedTwoLines = false;
+            stackedValueMultiline = false;
+            if (stackedValueTextView.getVisibility() != GONE) {
+                stackedValueTextView.setVisibility(GONE);
+            }
             int textW = Math.max(0, contentWidth - titleLeft - valueRight);
             CharSequence titleText = textView.getText();
             int naturalTitleW = TextUtils.isEmpty(titleText) ? 0 : (int) Math.ceil(Layout.getDesiredWidth(titleText, textView.getPaint()));
@@ -249,10 +294,11 @@ public class TextSettingsCell extends FrameLayout {
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
         if (stackedTwoLines && valueTextView.getVisibility() == VISIBLE) {
-            int totalContentH = textView.getMeasuredHeight() + AndroidUtilities.dp(2) + valueTextView.getMeasuredHeight();
+            View activeValueView = stackedValueMultiline ? stackedValueTextView : valueTextView;
+            int totalContentH = textView.getMeasuredHeight() + AndroidUtilities.dp(2) + activeValueView.getMeasuredHeight();
             int startY = Math.max(AndroidUtilities.dp(8), (getMeasuredHeight() - (needDivider ? 1 : 0) - totalContentH) / 2);
             int titleW = textView.getMeasuredWidth();
-            int valueW = valueTextView.getMeasuredWidth();
+            int valueW = activeValueView.getMeasuredWidth();
             int titleL = LocaleController.isRTL
                     ? (getMeasuredWidth() - getPaddingRight() - stackedLeftOffset - titleW)
                     : (getPaddingLeft() + stackedLeftOffset);
@@ -261,7 +307,12 @@ public class TextSettingsCell extends FrameLayout {
                     : (getPaddingLeft() + stackedLeftOffset);
             textView.layout(titleL, startY, titleL + titleW, startY + textView.getMeasuredHeight());
             int valueTop = startY + textView.getMeasuredHeight() + AndroidUtilities.dp(2);
-            valueTextView.layout(valueL, valueTop, valueL + valueW, valueTop + valueTextView.getMeasuredHeight());
+            if (stackedValueMultiline) {
+                valueTextView.layout(0, 0, 0, 0);
+                stackedValueTextView.layout(valueL, valueTop, valueL + valueW, valueTop + stackedValueTextView.getMeasuredHeight());
+            } else {
+                valueTextView.layout(valueL, valueTop, valueL + valueW, valueTop + valueTextView.getMeasuredHeight());
+            }
         }
         if (measureDelay && getParent() != null) {
             changeProgressStartDelay = (int) ((getTop() / (float) ((View) getParent()).getMeasuredHeight()) * 150f);
@@ -287,15 +338,19 @@ public class TextSettingsCell extends FrameLayout {
 
     public void setTextValueColor(int color) {
         ThemeBind.clear(valueTextView); // custom color from the caller: no longer follows the theme key
+        ThemeBind.clear(stackedValueTextView);
         valueTextView.setTextColor(color);
+        stackedValueTextView.setTextColor(color);
     }
 
     public void setText(CharSequence text, boolean divider) {
         textView.setText(text);
         valueTextView.setVisibility(INVISIBLE);
+        stackedValueTextView.setVisibility(GONE);
         valueImageView.setVisibility(INVISIBLE);
         needDivider = divider;
         setWillNotDraw(!divider);
+        requestLayout();
     }
 
     public void setTextAndValue(CharSequence text, CharSequence value, boolean divider) {
@@ -310,6 +365,7 @@ public class TextSettingsCell extends FrameLayout {
             valueTextView.setVisibility(VISIBLE);
         } else {
             valueTextView.setVisibility(INVISIBLE);
+            stackedValueTextView.setVisibility(GONE);
         }
         needDivider = divider;
         setWillNotDraw(!divider);
@@ -319,6 +375,7 @@ public class TextSettingsCell extends FrameLayout {
     public void setTextAndIcon(CharSequence text, int resId, boolean divider) {
         textView.setText(text);
         valueTextView.setVisibility(INVISIBLE);
+        stackedValueTextView.setVisibility(GONE);
         if (resId != 0) {
             valueImageView.setVisibility(VISIBLE);
             valueImageView.setImageResource(resId);
@@ -327,10 +384,12 @@ public class TextSettingsCell extends FrameLayout {
         }
         needDivider = divider;
         setWillNotDraw(!divider);
+        requestLayout();
     }
 
     public void setValue(CharSequence value, boolean animated) {
         valueTextView.setText(value, animated);
+        requestLayout();
     }
 
     public void setIcon(int resId) {
@@ -385,6 +444,7 @@ public class TextSettingsCell extends FrameLayout {
             animators.add(ObjectAnimator.ofFloat(textView, "alpha", value ? 1.0f : 0.5f));
             if (valueTextView.getVisibility() == VISIBLE) {
                 animators.add(ObjectAnimator.ofFloat(valueTextView, "alpha", value ? 1.0f : 0.5f));
+                animators.add(ObjectAnimator.ofFloat(stackedValueTextView, "alpha", value ? 1.0f : 0.5f));
             }
             if (valueImageView.getVisibility() == VISIBLE) {
                 animators.add(ObjectAnimator.ofFloat(valueImageView, "alpha", value ? 1.0f : 0.5f));
@@ -393,6 +453,7 @@ public class TextSettingsCell extends FrameLayout {
             textView.setAlpha(value ? 1.0f : 0.5f);
             if (valueTextView.getVisibility() == VISIBLE) {
                 valueTextView.setAlpha(value ? 1.0f : 0.5f);
+                stackedValueTextView.setAlpha(value ? 1.0f : 0.5f);
             }
             if (valueImageView.getVisibility() == VISIBLE) {
                 valueImageView.setAlpha(value ? 1.0f : 0.5f);
@@ -406,6 +467,7 @@ public class TextSettingsCell extends FrameLayout {
         textView.setAlpha(value || !canDisable ? 1.0f : 0.5f);
         if (valueTextView.getVisibility() == VISIBLE) {
             valueTextView.setAlpha(value || !canDisable ? 1.0f : 0.5f);
+            stackedValueTextView.setAlpha(value || !canDisable ? 1.0f : 0.5f);
         }
         if (valueImageView.getVisibility() == VISIBLE) {
             valueImageView.setAlpha(value || !canDisable ? 1.0f : 0.5f);
@@ -459,7 +521,13 @@ public class TextSettingsCell extends FrameLayout {
             canvas.drawRoundRect(AndroidUtilities.rectTmp, AndroidUtilities.dp(3), AndroidUtilities.dp(3), paint);
             invalidate();
         }
-        valueTextView.setAlpha(1f - drawLoadingProgress);
+        valueTextView.setAlpha(stackedValueMultiline ? 0f : (1f - drawLoadingProgress));
+        if (stackedValueMultiline) {
+            stackedValueTextView.setAlpha(1f - drawLoadingProgress);
+            if (stackedValueTextView.getCurrentTextColor() != valueTextView.getTextColor()) {
+                stackedValueTextView.setTextColor(valueTextView.getTextColor());
+            }
+        }
         super.dispatchDraw(canvas);
 
         if (needDivider) {

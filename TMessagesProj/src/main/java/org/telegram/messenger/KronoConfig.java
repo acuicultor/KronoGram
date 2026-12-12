@@ -219,6 +219,9 @@ public class KronoConfig {
     public static volatile boolean smoothSplashAnimation = true;
     public static volatile boolean hideContactsTab = false;
     public static volatile boolean hideStories = false;
+    public static volatile boolean hideStoriesFab = false;
+    public static volatile boolean hideComposeFab = false;
+    public static volatile boolean hideEmojiStatuses = false;
     public static volatile boolean showIdAndDc = false;
     public static volatile boolean monetCustomThemesAccent = false;
 
@@ -430,6 +433,9 @@ public class KronoConfig {
         smoothSplashAnimation = preferences.getBoolean("smoothSplashAnimation", true);
         hideContactsTab = preferences.getBoolean("hideContactsTab", false);
         hideStories = preferences.getBoolean("hideStories", false);
+        hideStoriesFab = preferences.getBoolean("hideStoriesFab", false);
+        hideComposeFab = preferences.getBoolean("hideComposeFab", false);
+        hideEmojiStatuses = preferences.getBoolean("hideEmojiStatuses", false);
         showIdAndDc = preferences.getBoolean("showIdAndDc", false);
         monetCustomThemesAccent = preferences.getBoolean("monetCustomThemesAccent", false);
 
@@ -905,6 +911,9 @@ public class KronoConfig {
         changed |= putBoolIfChanged(prefs, editor, "smoothSplashAnimation", smoothSplashAnimation);
         changed |= putBoolIfChanged(prefs, editor, "hideContactsTab", hideContactsTab);
         changed |= putBoolIfChanged(prefs, editor, "hideStories", hideStories);
+        changed |= putBoolIfChanged(prefs, editor, "hideStoriesFab", hideStoriesFab);
+        changed |= putBoolIfChanged(prefs, editor, "hideComposeFab", hideComposeFab);
+        changed |= putBoolIfChanged(prefs, editor, "hideEmojiStatuses", hideEmojiStatuses);
         changed |= putBoolIfChanged(prefs, editor, "showIdAndDc", showIdAndDc);
         changed |= putBoolIfChanged(prefs, editor, "monetCustomThemesAccent", monetCustomThemesAccent);
         changed |= putBoolIfChanged(prefs, editor, "quickShortcutGhost", quickShortcutGhost);
@@ -1044,6 +1053,9 @@ public class KronoConfig {
         map.put("smoothSplashAnimation", smoothSplashAnimation);
         map.put("hideContactsTab", hideContactsTab);
         map.put("hideStories", hideStories);
+        map.put("hideStoriesFab", hideStoriesFab);
+        map.put("hideComposeFab", hideComposeFab);
+        map.put("hideEmojiStatuses", hideEmojiStatuses);
         map.put("showIdAndDc", showIdAndDc);
         map.put("monetCustomThemesAccent", monetCustomThemesAccent);
         map.put("quickShortcutGhost", quickShortcutGhost);
@@ -1523,6 +1535,24 @@ public class KronoConfig {
     public static synchronized void setHideStories(boolean value) {
         loadConfig();
         hideStories = value;
+        saveConfig();
+    }
+
+    public static synchronized void setHideStoriesFab(boolean value) {
+        loadConfig();
+        hideStoriesFab = value;
+        saveConfig();
+    }
+
+    public static synchronized void setHideComposeFab(boolean value) {
+        loadConfig();
+        hideComposeFab = value;
+        saveConfig();
+    }
+
+    public static synchronized void setHideEmojiStatuses(boolean value) {
+        loadConfig();
+        hideEmojiStatuses = value;
         saveConfig();
     }
 

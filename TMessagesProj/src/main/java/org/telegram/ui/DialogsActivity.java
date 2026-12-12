@@ -9218,10 +9218,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final boolean isVisible = !(onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || inPreviewMode || (searching && !onlySelect) || floatingButtonHidden);
 
         if (floatingButton3 != null) {
-            floatingButton3.setButtonVisible(isVisible, animated);
+            floatingButton3.setButtonVisible(isVisible && !org.telegram.messenger.KronoConfig.hideComposeFab, animated);
         }
         if (floatingButtonStories != null) {
-            floatingButtonStories.setButtonVisible(isVisible, animated);
+            boolean showStoriesFab = isVisible && !org.telegram.messenger.KronoConfig.hideStoriesFab && !org.telegram.messenger.KronoConfig.hideStories;
+            floatingButtonStories.setButtonVisible(showStoriesFab, animated);
         }
     }
 

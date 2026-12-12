@@ -71,6 +71,7 @@ public final class KronoContentFilterManager {
     private static final int MAX_REVEALED_CACHE = 512;
     private static volatile String cachedRawSource = null;
     private static volatile List<Rule> cachedRules = Collections.emptyList();
+    private static final java.util.concurrent.atomic.AtomicInteger sessionMatchCounter = new java.util.concurrent.atomic.AtomicInteger(0);
     private static final java.util.LinkedHashMap<String, Boolean> revealedCollapsedMessages =
             new java.util.LinkedHashMap<String, Boolean>(64, 0.75f, true) {
                 @Override
@@ -79,7 +80,45 @@ public final class KronoContentFilterManager {
                 }
             };
 
+    public static final String PRESET_CRYPTO_SPAM = "/(airdrop|giveaway|free\\s+crypto|usdt\\s+bonus|100x|pump\\s+signal|t\\.me\\/\\+[a-z0-9_-]+)/i";
+    public static final String PRESET_PROMO_LINKS = "/(https?:\\/\\/\\S+|t\\.me\\/\\S+|#\\s*(ad|promo|sponsored|publi))/i";
+    public static final String PRESET_PHONE_INVITES = "/(\\+?\\d[\\d\\s\\-()]{8,}|t\\.me\\/joinchat|wa\\.me\\/)/";
+    public static final String PRESET_ALL_CAPS = "/^[A-ZÁÉÍÓÚÑ0-9\\s!?.,]{18,}$/c";
+
     private KronoContentFilterManager() {
+    }
+
+    public static int getSessionMatchCount() {
+        return sessionMatchCounter.get();
+    }
+
+    public static String appendRuleLine(String existingRaw, String newRule) {
+        if (TextUtils.isEmpty(newRule)) {
+            return existingRaw != null ? existingRaw : "";
+        }
+        String base = existingRaw != null ? existingRaw.trim() : "";
+        if (base.isEmpty()) {
+            return newRule.trim();
+        }
+        if (base.contains(newRule.trim())) {
+            return base;
+        }
+        return base + "\n" + newRule.trim();
+    }
+
+    public static String mergeImportedRules(String existingRaw, String importedRaw) {
+        if (TextUtils.isEmpty(importedRaw)) {
+            return existingRaw != null ? existingRaw : "";
+        }
+        String current = existingRaw != null ? existingRaw.trim() : "";
+        String[] lines = importedRaw.split("\\r?\\n");
+        for (String line : lines) {
+            if (line == null) continue;
+            String trimmed = line.trim();
+            if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
+            current = appendRuleLine(current, trimmed);
+        }
+        return current;
     }
 
     public static void invalidateCache() {
@@ -295,6 +334,7 @@ public final class KronoContentFilterManager {
             }
             try {
                 if (r.pattern.matcher(bounded).find()) {
+                    sessionMatchCounter.incrementAndGet();
                     return true;
                 }
             } catch (Throwable ignore) {
