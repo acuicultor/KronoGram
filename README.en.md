@@ -20,7 +20,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Android%207.0%2B-00E5FF?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Version-1.0.6%20%C2%B7%20TG%2013.2.2-0284C7?style=for-the-badge" alt="Version 1.0.6 · TG 13.2.2" />
+  <img src="https://img.shields.io/badge/Version-1.0.7%20%C2%B7%20TG%2013.2.2-0284C7?style=for-the-badge" alt="Version 1.0.7 · TG 13.2.2" />
   <a href="https://t.me/KronoGramSupport">
     <img src="https://img.shields.io/badge/Telegram%20Support-%40KronoGramSupport-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram Support Group" />
   </a>
@@ -39,7 +39,7 @@
 
 ---
 
-**KronoGram** is an Android client built on the official **Telegram** source code. It keeps all of Telegram's speed and stability while adding **advanced privacy, a locked hidden vault, Liquid Glass effects, a Theme Studio, a BYOK AI assistant, offline voice transcription, and portable backups**.
+**KronoGram** is an Android client built on the official **Telegram** source code. It keeps all of Telegram's speed and stability while adding **a Privacy Shield, Ghost Mode Pro, Hidden Vault 2.0, Liquid Glass effects, a Theme Studio, local automation rules, an on-device offline GGUF and multimodal BYOK AI assistant, offline voice transcription, a live DC monitor, and encrypted backups**.
 
 ## Screenshots
 
@@ -86,35 +86,38 @@
 
 ## Key Features
 
-### Privacy & Hidden Vault
-- **Ghost Mode:** Toggle everything in one tap or configure individually (don't mark messages/stories as read, hide "typing...", hide online status), with a manual *Mark as read* action per chat.
-- **Hidden Vault:** Hide chats, entire folders, and forums behind a discreet gesture (long-press the *KronoGram* title), locked with Biometrics, PIN, or Password, with auto-lock, screenshot blocking, and muted notifications.
-- **Anti-delete & Edit History:** Keep messages deleted by others locally and optionally store previous versions of edited messages.
-- **Unrestricted Media:** Reopen view-once photos, videos, and voice notes without limits, and bypass screenshot, copy, and forwarding restrictions in chats and channels.
-- **On-Screen Discretion:** Hide your phone number, hide chat names/avatars in the chat list, block Secret Chats, and require confirmation before calling.
+### Privacy, Shield & Vault 2.0
+- **Privacy Shield:** Live privacy audit dashboard with a real-time score, local block counters (telemetry, URL trackers, sponsored ads, and FCM pushes), and live SOCKS5/AI routing status.
+- **Ghost Mode Pro:** Toggle everything in one tap or per behavior (don't mark messages/stories as read, block read receipts on voice/video notes, hide "typing..." and online status), with **read on reply**, **force offline after sending**, **per-chat whitelist/blacklist exceptions**, and manual *Mark as read*.
+- **Public Privacy Mode & Quick Tile:** Instantly blur or hide previews, names, and avatars against shoulder surfing from KronoGram Settings or the native **Android Quick Settings Tile**.
+- **Hidden Vault 2.0:** Hide chats, entire folders, and forums behind a discreet gesture (long-press the *KronoGram* title), locked with Biometrics, PIN, or Password, plus a **Decoy PIN** (opens an empty fake vault), **Panic PIN** (emergency wipe/logout), **dedicated Privacy Settings lock**, auto-lock, screenshot blocking, and muted notifications.
+- **Persistent Anti-Delete Archive & Visual Edit Diff:** Reliably stores deleted messages in a persistent local SQLite archive (with a **dedicated deleted messages viewer** and export/clear tools), displays **inline visual word diffs** for edited message history, and persists local message unpinning across server syncs.
+- **Unrestricted Media & Discretion:** Reopen view-once photos, videos, and voice notes without limits, bypass screenshot/copy/forwarding restrictions, hide your phone number, block Secret Chats, and require confirmation before calling.
 
-### Zero Telemetry & Private Maps
+### Zero Telemetry, DC Monitor & Private Maps
 - **One-Tap Zero Telemetry:** Blocks internal Telegram telemetry, Firebase Analytics, sponsored messages/videos, URL tracking parameters (`utm_*`, `fbclid`, `gclid`, etc.), and lets you disable Google Push (FCM).
+- **DC Latency & Connection Monitor:** View your account's home datacenter, live MTProto socket state, active transport/proxy route, and run **real TCP 443 latency tests against DC 1–5**.
 - **OpenStreetMap Maps:** Browse and share locations using OpenStreetMap tiles with local disk tile caching, SOCKS5 proxy support, and dark mode, without relying on Google Maps.
 
 ### Appearance & Themes
 - **Liquid Glass & Frosted Glass:** Translucent blur or real-time glass refraction configurable per bar (Settings, Search, Bottom Bar, and Chats), or turned off to save battery.
 - **Theme Studio & Floating Editor:** Create or clone `.attheme` themes with live preview, HSV/HEX/RGBA picker, WCAG contrast badge, undo/redo, and a floating live bubble over any screen.
 - **Monet Themes & Dynamic Accent:** Live-refreshing *Monet Light*, *Dark*, and *AMOLED* themes on Android 12+, plus a **Dynamic Monet Accent** toggle that works on top of any theme.
-- **UI Styles, Emojis & Icons:** Switch between **Material You**, **iOS**, and **Classic** styles, pick from 6 adaptive app icons, install **interchangeable emoji packs** (Apple, System, Blobmoji, Twemoji, OpenMoji), adjust sticker display size (`50%–100%`), customize chat input buttons and quick navigation shortcuts, hide Contacts or Stories, show ID/DC on profiles, and use native localization across **16 languages**.
+- **UI Styles, Emojis & Extra Cleanup:** Switch between **Material You**, **iOS**, and **Classic** styles, pick from 6 adaptive app icons, install **interchangeable emoji packs** (Apple, System, Blobmoji, Twemoji, OpenMoji), adjust sticker scale (`50%–100%`), customize chat input buttons and quick shortcuts, hide Contacts, Stories, **floating Stories Camera / Compose FABs**, and **emoji statuses & Premium stars**, show ID/DC on profiles, and enjoy native localization across **16 languages**.
 
-### Chats, Folders & Media
+### Chats, Automation, Camera & Media
 - **Customizable Folders:** Custom icons, 5 indicator styles, infinite swipe scroll, local *Favorites* and *Unread* folders, "Mark folder as read", hide the "All Chats" tab, sort unread chats first, and persistent folder ordering across server syncs.
-- **Gestures, Filters & Productivity:** Customizable message swipe and double-tap actions, **Regex content filters** (hide or wrap in spoiler), **one-step advanced forwarding** (no quote or no captions), extended message details with estimated account creation date, send confirmations, unlimited local pinned chats, "Delete for everyone" checked by default, timestamps with seconds, and "Go to first message".
-- **Speed, Performance, Camera & Cache:** Non-Premium **download and upload speed boost** (*Fast / Extreme*) with adaptive scaling on low-memory devices, manual device performance class override, enhanced **Camera2** controls (round-video default camera, wide-angle lens preference, OIS/EIS video stabilization, and photo upload quality presets), quick video speed controls (`0.5x–2x`), keep original filenames, global or per-message/album cache cleaner, and a **built-in GitHub Releases updater** with SHA-256 verification.
+- **Krono Rules (Local Automation):** Create on-device keyword or regex rules (or pick built-in templates) scoped to *All chats*, *Groups*, *Channels*, or *Private chats* to **mute notifications**, **auto-mark as read**, or **log highlights**, always skipping Secret Chats and the Hidden Vault.
+- **Content Filters 2.0, Chat Exporter & Productivity:** **Regex Content Filters 2.0** with built-in templates and clipboard export/import, **local chat history exporter** (`.txt`, `.json`, `.html`), **one-step advanced forwarding** (no quote or no captions), custom swipe and double-tap actions, extended message details with estimated account age, send confirmations, unlimited local pinned chats, "Delete for everyone" checked by default, timestamps with seconds, and "Go to first message".
+- **Speed, Performance & Pro Camera:** Non-Premium **download and upload speed boost** (*Fast / Extreme*) with adaptive device scaling, manual performance class override, enhanced **Camera2** controls (round-video default camera, **Pro front-fill flash** in warm/bright presets with adjustable intensity, wide-angle lens preference, OIS/EIS video stabilization, and photo quality presets), quick video speed controls (`0.5x–2x`), keep original filenames, cache cleaner, and a **built-in GitHub Releases updater** with SHA-256 verification.
 
-### AI Assistant, Offline Voice & Translation
-- **Multimodal AI Assistant (Bring Your Own API Key):** Works with **Groq**, **Google Gemini**, **OpenRouter**, **Mistral**, or any OpenAI-compatible endpoint to summarize chats/unreads, draft, explain, translate, **analyze photos** (describe, OCR + translate, or custom Q&A), and **analyze plain-text documents**. Keys are encrypted on-device, with strict blocking in Secret Chats and the Hidden Vault.
-- **100% Offline Voice Transcription & One-Tap Summary:** Transcribe voice and video messages offline via **Vosk** (8 languages) or use one-tap **Transcribe & summarize (AI)** for an instant summary.
-- **Free Translation:** Translate messages and full chats without Premium using **Google**, **Yandex**, **Lingva**, or **Telegram**, with local in-memory caching and SOCKS5 proxy routing.
+### AI Assistant 2.0, Offline Voice & Translation 2.0
+- **AI Assistant 2.0 (Offline GGUF, LAN & BYOK):** Run **100% offline `.gguf` models on device** (downloaded on demand or imported locally), auto-discover **Ollama / LM Studio / llama.cpp** servers on your LAN, or connect with your own API key to **Groq**, **Google Gemini**, **OpenRouter**, **Mistral**, or any OpenAI-compatible endpoint. Includes **multi-turn follow-up chat**, **AI Daily Unread Digest**, **photo analysis** (describe, OCR + translate, or custom Q&A), and **dependency-free PDF and plain-text document extraction**. Keys are encrypted on-device, with strict blocking in Secret Chats and the Hidden Vault.
+- **Krono Voice 2.0 (Vosk + Cache):** Transcribe voice and video notes 100% offline via **Vosk** (8 languages), enable **auto-transcription for short incoming voice notes (<= 30s)** backed by a **persistent local LRU transcript cache**, or use one-tap **Transcribe & summarize (AI)**.
+- **Free Translation 2.0:** Translate full chats and **outgoing messages before sending** (with per-chat language memory), toggle **dual-language display**, protect brands/terms with a **Do-Not-Translate glossary**, cache locally, and route over SOCKS5 proxy via **Google**, **Yandex**, **Lingva**, or **Telegram**.
 
-### Backup & Notifications
-- **Granular & Encrypted Backups:** Back up and restore settings, folders, `.attheme` themes, notifications, and (optionally) the Hidden Vault to Telegram Cloud (`@KronoGramCloudBot`), *Saved Messages*, or local `.kronogram` files with **optional AES-256-GCM passphrase encryption**. Never exports login sessions, API keys, or PINs, and excludes sensitive local data from Android Auto Backup.
+### Backups v4 & Notifications
+- **Granular & Encrypted v4 Backups:** Back up and restore settings, rules, glossary, folders, `.attheme` themes, notifications, and (optionally) the Hidden Vault to Telegram Cloud (`@KronoGramCloudBot`), *Saved Messages*, or local `.kronogram` files with **optional AES-256-GCM passphrase encryption**. Never exports login sessions, API keys, or PINs, and excludes sensitive local data from Android Auto Backup.
 - **Reliable Notifications & Android Auto:** OEM anti-kill foreground service, background MTProto push connection, built-in Push Diagnostics Center, and native **Android Auto** support.
 
 ---

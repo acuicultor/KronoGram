@@ -20,7 +20,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Plataforma-Android%207.0%2B-00E5FF?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Versi%C3%B3n-1.0.6%20%C2%B7%20TG%2013.2.2-0284C7?style=for-the-badge" alt="Versión 1.0.6 · TG 13.2.2" />
+  <img src="https://img.shields.io/badge/Versi%C3%B3n-1.0.7%20%C2%B7%20TG%2013.2.2-0284C7?style=for-the-badge" alt="Versión 1.0.7 · TG 13.2.2" />
   <a href="https://t.me/KronoGramSupport">
     <img src="https://img.shields.io/badge/Soporte%20Telegram-%40KronoGramSupport-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Grupo de soporte en Telegram" />
   </a>
@@ -39,7 +39,7 @@
 
 ---
 
-**KronoGram** es un cliente de Android basado en el código fuente oficial de **Telegram**. Conserva toda su velocidad y estabilidad, añadiendo **privacidad avanzada, bóveda oculta, efectos Liquid Glass, editor de temas, asistente IA con tu propia clave API, transcripción de voz offline y copias de seguridad portables**.
+**KronoGram** es un cliente de Android basado en el código fuente oficial de **Telegram**. Conserva toda su velocidad y estabilidad, añadiendo **Privacy Shield, Ghost Mode Pro, Bóveda Oculta 2.0, efectos Liquid Glass, estudio de temas, reglas de automatización local, asistente IA offline (.gguf) y multimodal, transcripción de voz offline, monitor DC en tiempo real y copias cifradas**.
 
 ## Capturas de pantalla
 
@@ -86,35 +86,38 @@
 
 ## Características principales
 
-### Privacidad y Bóveda Oculta
-- **Modo Fantasma:** Actívalo en un toque o por separado (no marcar mensajes/historias como leídos, ocultar «escribiendo...» y ocultar estado en línea), con opción manual de *Marcar como leído* en cada chat.
-- **Bóveda Oculta:** Oculta chats, carpetas completas y foros con acceso discreto (mantén pulsado el título *KronoGram*), protección con Biometría, PIN o Contraseña, auto-bloqueo, bloqueo de capturas y silencio de notificaciones.
-- **Anti-borrado e historial de ediciones:** Conserva localmente los mensajes eliminados por otros y guarda opcionalmente versiones anteriores de mensajes editados.
-- **Multimedia sin restricciones:** Reabre fotos, vídeos y audios de 1 sola vista sin límite y omite restricciones de capturas, copia y reenvío en chats y canales.
-- **Discreción y control:** Oculta tu número de teléfono, oculta nombres y avatares en la lista de chats, bloquea chats secretos y pide confirmación antes de llamar.
+### Privacidad, Shield y Bóveda 2.0
+- **Privacy Shield:** Panel de auditoría con puntuación de privacidad en vivo, contadores locales de bloqueo (telemetría, rastreadores URL, anuncios y pushes) y resumen del enrutado SOCKS5/IA.
+- **Modo Fantasma Pro:** Actívalo en un toque o por separado (no marcar mensajes/historias como leídos, bloquear lectura en notas de voz/videomensajes, ocultar «escribiendo...» y estado en línea), con **marcado al responder**, **desconexión automática tras enviar**, **lista de excepciones por chat** (lista blanca o negra) y acción manual de *Marcar como leído*.
+- **Modo Público y Tile Rápido:** Desactiva previsualizaciones, nombres/avatares en chats y activa protección extra contra miradas curiosas al instante desde los ajustes o desde el **Tile nativo en los Ajustes Rápidos de Android**.
+- **Bóveda Oculta 2.0:** Oculta chats, carpetas y foros tras un gesto discreto (mantén pulsado *KronoGram*) con Biometría, PIN o Contraseña, **PIN señuelo** (abre un entorno vacío), **PIN de pánico** (cierre/borrado de emergencia), **bloqueo dedicado para los Ajustes de Privacidad**, auto-bloqueo, bloqueo de capturas y silencio de notificaciones.
+- **Archivo Anti-Borrado persistente y diff de ediciones:** Guarda de forma duradera en SQLite los mensajes eliminados por otros (con **visor dedicado de eliminados** y exportación/limpieza), conserva el **historial visual con diferencias (diff)** de mensajes editados y desancla mensajes localmente de forma persistente aunque otros los vuelvan a fijar.
+- **Multimedia sin restricciones y discreción:** Reabre fotos, vídeos y audios de 1 sola vista sin límite, omite restricciones de capturas/copia/reenvío, oculta tu número de teléfono, bloquea chats secretos y exige confirmación antes de llamar.
 
-### Cero Telemetría y Mapas Privados
+### Cero Telemetría, Red DC y Mapas Privados
 - **Cero Telemetría en un toque:** Bloquea telemetría interna de Telegram, Firebase Analytics, mensajes/vídeos patrocinados, parámetros de rastreo en enlaces (`utm_*`, `fbclid`, `gclid`, etc.) y permite desactivar Google Push (FCM).
+- **Monitor de Latencia DC y Conexión:** Consulta el datacenter de tu cuenta, el estado real del socket MTProto, el tipo de transporte/proxy activo y mide la **latencia TCP 443 real hacia los DC 1–5**.
 - **Mapas con OpenStreetMap:** Visualiza y comparte ubicaciones con mosaicos de OpenStreetMap, caché local en disco, soporte de proxy SOCKS5 y modo oscuro, sin depender de Google Maps.
 
 ### Apariencia y Temas
 - **Liquid Glass y Frosted Glass:** Efectos de cristal translúcido o refracción configurables por barra (Ajustes, Búsqueda, Barra inferior y Chats) o desactivables para ahorrar batería.
 - **Estudio de Temas y Editor Flotante:** Crea o clona temas `.attheme` con vista previa en vivo, selector HSV/HEX/RGBA, contraste WCAG, deshacer/rehacer y burbuja flotante sobre cualquier pantalla.
 - **Temas Monet y Acento dinámico:** Temas *Monet Light*, *Dark* y *AMOLED* con actualización en vivo en Android 12+, más interruptor de **Acento Monet** aplicable sobre cualquier tema.
-- **Estilos, emojis e iconos:** Cambia entre **Material You**, **iOS** y **Clásico**, elige entre 6 iconos adaptativos, instala packs de **emojis intercambiables** (Apple, Sistema, Blobmoji, Twemoji, OpenMoji), ajusta el tamaño de stickers (`50%–100%`), personaliza los botones de la barra del chat y los accesos rápidos, oculta Contactos o Historias, muestra ID/DC en perfiles y disfruta de traducción nativa en **16 idiomas**.
+- **Estilos, emojis y limpieza UI:** Cambia entre **Material You**, **iOS** y **Clásico**, elige entre 6 iconos adaptativos, instala packs de **emojis intercambiables** (Apple, Sistema, Blobmoji, Twemoji, OpenMoji), ajusta el tamaño de stickers (`50%–100%`), personaliza botones del chat y accesos rápidos, oculta Contactos, Historias, los **botones flotantes de cámara de Historias / Nuevo Mensaje** y los **estados emoji y estrellas Premium**, muestra ID/DC en perfiles y disfruta de **16 idiomas**.
 
-### Chats, Carpetas y Multimedia
+### Chats, Automatización, Cámara y Multimedia
 - **Carpetas personalizables:** Iconos propios, 5 estilos de indicador, scroll infinito, carpetas locales *Favoritos* y *No leídos*, «Marcar carpeta como leída», ocultar pestaña «Todos», ordenar no leídos primero y orden persistente frente a sincronizaciones.
-- **Gestos, filtros y productividad:** Personaliza deslizamiento y doble toque, **filtros Regex de contenido** (ocultar o cubrir con spoiler), **reenvío avanzado en un paso** (sin cita o sin pie de foto), detalles extendidos del mensaje con fecha estimada de creación de cuenta, confirmaciones anti-accidentes, anclados ilimitados, «Borrar para todos» por defecto, hora con segundos e «Ir al primer mensaje».
-- **Velocidad, rendimiento, cámara y caché:** Acelerador de **descargas y subidas** sin Premium (*Rápido / Extremo*) con ajuste adaptativo para dispositivos de bajos recursos, selector manual de clase de rendimiento, controles **Camera2** (cámara por defecto para videomensajes, lente gran angular, estabilización OIS/EIS y calidad de subida de fotos), botón rápido de velocidad de vídeo (`0.5x–2x`), nombres originales de archivo, limpiador de caché global o por mensaje/álbum y **actualizador integrado** vía GitHub Releases con verificación SHA-256.
+- **Reglas Krono (Automatización Local):** Crea reglas locales por palabras clave o expresiones regulares (o usa plantillas integradas) por alcance (*Todos*, *Grupos*, *Canales*, *Privados*) para **silenciar notificaciones**, **marcar como leído** o **registrar avisos destacados**, omitiendo siempre Chats Secretos y la Bóveda Oculta.
+- **Filtros 2.0, exportación y productividad:** **Filtros Regex de contenido 2.0** con plantillas predefinidas y copia/pegado de reglas al portapapeles, **exportador local de chats** (`.txt`, `.json` y `.html`), **reenvío avanzado en un paso** (sin cita o sin pie de foto), deslizamiento/doble toque configurables, detalles extendidos con fecha estimada de registro, confirmaciones anti-accidentes, anclados ilimitados, «Borrar para todos» por defecto, hora con segundos e «Ir al primer mensaje».
+- **Velocidad, rendimiento y Cámara Pro:** Acelerador de **descargas y subidas** sin Premium (*Rápido / Extremo*) con ajuste adaptativo, selector manual de clase de rendimiento, controles **Camera2** (cámara por defecto para videomensajes, **Flash frontal de relleno Pro** cálido o brillante con intensidad ajustable, lente gran angular, estabilización OIS/EIS y calidad de fotos), velocidad rápida en vídeo (`0.5x–2x`), nombres originales de archivo, limpiador de caché y **actualizador integrado** vía GitHub Releases con verificación SHA-256.
 
-### Asistente IA, Voz Offline y Traducción
-- **Asistente IA multimodal (con tu propia clave API):** Compatible con **Groq**, **Google Gemini**, **OpenRouter**, **Mistral** o cualquier endpoint OpenAI para resumir chats/no leídos, redactar, explicar, traducir, **analizar imágenes** (describir, OCR + traducción o preguntas libres) y **analizar documentos de texto plano**. Claves cifradas localmente y bloqueo estricto en Chats Secretos y Bóveda Oculta.
-- **Transcripción offline y resumen en un toque:** Convierte notas de voz y videomensajes a texto 100 % offline mediante **Vosk** (8 idiomas) o usa **Transcribir y resumir (IA)** en un solo toque para obtener el resumen inmediato.
-- **Traducción gratuita:** Traduce mensajes y conversaciones completas sin Premium usando **Google**, **Yandex**, **Lingva** o **Telegram**, con caché local en memoria y enrutamiento por proxy SOCKS5.
+### Asistente IA, Voz Offline y Traducción 2.0
+- **Asistente IA 2.0 (Offline GGUF, LAN y nube BYOK):** Ejecuta **modelos `.gguf` 100 % offline en el dispositivo** (descargables bajo demanda o importados localmente), descubre automáticamente servidores **Ollama / LM Studio / llama.cpp** en red local o conéctate con tu clave API a **Groq**, **Google Gemini**, **OpenRouter**, **Mistral** o cualquier endpoint OpenAI. Incluye **chat de seguimiento multi-turno**, **Resumen IA diario de chats no leídos**, **análisis de imágenes** (describir, OCR + traducción o preguntas libres) y **lectura directa de PDFs y documentos de texto plano**. Claves cifradas localmente y bloqueo estricto en Chats Secretos y Bóveda Oculta.
+- **Krono Voice 2.0 (Vosk + Caché):** Convierte notas de voz y videomensajes 100 % offline mediante **Vosk** (8 idiomas), disfruta de **autotranscripción offline de notas cortas (<= 30 s)**, **caché LRU local persistente** para resultados instantáneos y acción en un toque **Transcribir y resumir (IA)**.
+- **Traducción 2.0 gratuita:** Traduce chats completos y **mensajes antes de enviar** (con memoria de idioma por chat), **modo dual** (original + traducción), **glosario de términos protegidos** para no traducir marcas o nombres, caché local y proxy SOCKS5 con **Google**, **Yandex**, **Lingva** o **Telegram**.
 
-### Copias de Seguridad y Notificaciones
-- **Copia de seguridad granular y cifrada:** Guarda y restaura ajustes, carpetas, temas `.attheme`, notificaciones y (opcionalmente) la Bóveda en la nube de Telegram (`@KronoGramCloudBot`), en *Mensajes Guardados* o en archivos `.kronogram` locales con **cifrado opcional AES-256-GCM con contraseña**. Nunca exporta sesiones, claves API ni PIN, y excluye datos sensibles de Android Auto Backup.
+### Copias de Seguridad v4 y Notificaciones
+- **Copia de seguridad v4 y cifrada:** Guarda y restaura ajustes, reglas, glosario, carpetas, temas `.attheme`, notificaciones y (opcionalmente) la Bóveda en la nube de Telegram (`@KronoGramCloudBot`), en *Mensajes Guardados* o en archivos `.kronogram` locales con **cifrado opcional AES-256-GCM con contraseña**. Nunca exporta sesiones, claves API ni PIN, y excluye datos sensibles de Android Auto Backup.
 - **Notificaciones fiables y Android Auto:** Servicio anti-cierre para capas OEM agresivas, conexión push MTProto en segundo plano, centro de diagnóstico Push integrado y soporte nativo para **Android Auto**.
 
 ---
