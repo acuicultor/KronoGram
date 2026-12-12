@@ -8491,6 +8491,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public void setReferer(String referer) {
         if (KronoConfig.isBlockTelegramTelemetry()) {
+            KronoPrivacyShieldStats.recordTelemetryBlocked();
             installReferer = null;
             mainPreferences.edit().remove("installReferer").apply();
             return;
@@ -23601,6 +23602,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public SponsoredMessagesInfo getSponsoredMessages(long dialogId) {
         if (KronoConfig.isBlockSponsoredMessages()) {
+            KronoPrivacyShieldStats.recordSponsoredBlocked();
             return null;
         }
         SponsoredMessagesInfo info = sponsoredMessages.get(dialogId);

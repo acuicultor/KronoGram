@@ -196,7 +196,11 @@ public static VideoAds make(
     private void load() {
         if (loading || loaded) return;
 
-        if (org.telegram.messenger.KronoConfig.isBlockSponsoredMessages() || (UserConfig.getInstance(currentAccount).isPremium() && MessagesController.getInstance(currentAccount).isSponsoredDisabled())) {
+        if (org.telegram.messenger.KronoConfig.isBlockSponsoredMessages()) {
+            org.telegram.messenger.KronoPrivacyShieldStats.recordSponsoredBlocked();
+            return;
+        }
+        if (UserConfig.getInstance(currentAccount).isPremium() && MessagesController.getInstance(currentAccount).isSponsoredDisabled()) {
             return;
         }
 

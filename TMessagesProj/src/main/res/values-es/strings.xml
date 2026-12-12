@@ -2287,4 +2287,40 @@
     <string name="KronoBackupDecryptMsg">Esta copia está protegida con contraseña. Introdúcela para descifrarla.</string>
     <string name="KronoBackupDecryptBtn">Descifrar</string>
     <string name="KronoBackupErrWrongPassword">Contraseña incorrecta o copia cifrada dañada.</string>
+
+    <!-- KronoGram Ola 1: Privacy Shield -->
+    <string name="KronoShieldTitle">Escudo de Privacidad</string>
+    <string name="KronoShieldSubtitle">Auditoría en vivo de rastreadores, telemetría y red</string>
+    <string name="KronoZeroTelemetryDesc">Bloquea telemetría de Telegram, analíticas de Firebase, anuncios y rastreadores en URLs</string>
+    <string name="KronoShieldOverviewHeader">Nivel de Protección</string>
+    <string name="KronoShieldMetricsHeader">Eventos Bloqueados (Tiempo Real)</string>
+    <string name="KronoShieldNetworkHeader">Auditoría de Red y Servicios</string>
+    <string name="KronoShieldActionsHeader">Acciones Rápidas</string>
+    <string name="KronoShieldOverviewInfo">El Escudo de Privacidad cuenta localmente las llamadas de telemetría bloqueadas, parámetros de rastreo eliminados de enlaces y anuncios bloqueados. No se envía nada a ningún servidor.</string>
+    <string name="KronoShieldNetworkInfo">Muestra cómo enrutan el tráfico los servicios opcionales. Si tienes un proxy SOCKS5 activo en Telegram, los mapas y traducciones lo usan automáticamente.</string>
+    <string name="KronoShieldActionsInfo">Los contadores se guardan únicamente en este dispositivo y pueden reiniciarse cuando quieras.</string>
+    <string name="KronoShieldOpenPrivacy">Abrir Ajustes de Privacidad y Telemetría</string>
+    <string name="KronoShieldResetTitle">Reiniciar Contadores</string>
+    <string name="KronoShieldResetConfirm">¿Reiniciar a cero todos los contadores del Escudo de Privacidad?</string>
+    <string name="KronoShieldResetDone">Contadores del Escudo de Privacidad reiniciados</string>
+    <string name="KronoShieldScore">Puntuación de Privacidad</string>
+    <string name="KronoShieldUrlsCleaned">Enlaces limpiados</string>
+    <string name="KronoShieldParamsStripped">Parámetros de rastreo eliminados</string>
+    <string name="KronoShieldTelemetryBlocked">Llamadas de telemetría bloqueadas</string>
+    <string name="KronoShieldSponsoredBlocked">Peticiones patrocinadas bloqueadas</string>
+    <string name="KronoShieldFallbacksBlocked">Fallbacks bloqueados por privacidad</string>
+    <string name="KronoShieldSince">Monitorizando desde</string>
+    <string name="KronoShieldProxyRow">Proxy Activo</string>
+    <string name="KronoShieldOsmRow">Mapas OpenStreetMap</string>
+    <string name="KronoShieldTranslateRow">Peticiones de Traducción</string>
+    <string name="KronoShieldAiRow">Endpoint de Krono AI</string>
+    <string name="KronoShieldProxyDirect">Conexión directa</string>
+    <string name="KronoShieldProxySocks5Active">SOCKS5 (%1$s:%2$d)</string>
+    <string name="KronoShieldProxyMtprotoOnly">Solo MTProto (HTTP directo)</string>
+    <string name="KronoShieldViaSocks5">Enrutado vía SOCKS5</string>
+    <string name="KronoShieldDirectHttps">HTTPS directo</string>
+    <string name="KronoShieldAiDisabled">Desactivado</string>
+    <string name="KronoShieldAiLocalLan">Local / LAN (Privado)</string>
+    <string name="KronoShieldAiCloudHttps">Nube HTTPS (BYOK)</string>
+    <string name="KronoShieldAiUnconfigured">Activado (sin configurar)</string>
 </resources>

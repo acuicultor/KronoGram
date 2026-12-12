@@ -1106,6 +1106,18 @@ public class KronoConfig {
         saveConfig();
     }
 
+    public static synchronized void setShowFavoritesFolder(boolean value) {
+        loadConfig();
+        showFavoritesFolder = value;
+        saveConfig();
+    }
+
+    public static synchronized void setShowUnreadFolder(boolean value) {
+        loadConfig();
+        showUnreadFolder = value;
+        saveConfig();
+    }
+
     public static synchronized void setForwardNoAuthorByDefault(boolean value) {
         loadConfig();
         forwardNoAuthorByDefault = value;

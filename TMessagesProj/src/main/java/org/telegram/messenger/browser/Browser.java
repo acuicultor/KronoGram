@@ -28,6 +28,7 @@ import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.CustomTabsCopyReceiver;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.KronoConfig;
+import org.telegram.messenger.KronoPrivacyShieldStats;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
@@ -389,17 +390,22 @@ public class Browser {
     private static String withoutTrackingQueryParams(String encoded, String host) {
         if (encoded == null) return null;
         final StringBuilder sb = new StringBuilder();
-        boolean removed = false, first = true;
+        int removedCount = 0;
+        boolean first = true;
         for (String part : encoded.split("&", -1)) {
             if (isTrackingParam(part, host)) {
-                removed = true;
+                removedCount++;
                 continue;
             }
             if (!first) sb.append('&');
             first = false;
             sb.append(part);
         }
-        return removed ? sb.toString() : null;
+        if (removedCount > 0) {
+            KronoPrivacyShieldStats.recordUrlCleaned(removedCount);
+            return sb.toString();
+        }
+        return null;
     }
 
     public static Uri withoutTrackingParams(Uri uri) {

@@ -2302,6 +2302,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 
     public static void sentShowScreenStat(String source) {
         if (org.telegram.messenger.KronoConfig.isBlockTelegramTelemetry()) {
+            org.telegram.messenger.KronoPrivacyShieldStats.recordTelemetryBlocked();
             return;
         }
         ConnectionsManager connectionsManager = ConnectionsManager.getInstance(UserConfig.selectedAccount);
@@ -2335,6 +2336,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 
     public static void sentPremiumButtonClick() {
         if (org.telegram.messenger.KronoConfig.isBlockTelegramTelemetry()) {
+            org.telegram.messenger.KronoPrivacyShieldStats.recordTelemetryBlocked();
             return;
         }
         TLRPC.TL_help_saveAppLog req = new TLRPC.TL_help_saveAppLog();
@@ -2351,6 +2353,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 
     public static void sentPremiumBuyCanceled() {
         if (org.telegram.messenger.KronoConfig.isBlockTelegramTelemetry()) {
+            org.telegram.messenger.KronoPrivacyShieldStats.recordTelemetryBlocked();
             return;
         }
         TLRPC.TL_help_saveAppLog req = new TLRPC.TL_help_saveAppLog();
@@ -2367,6 +2370,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 
     public static void sentShowFeaturePreview(int currentAccount, int type) {
         if (org.telegram.messenger.KronoConfig.isBlockTelegramTelemetry()) {
+            org.telegram.messenger.KronoPrivacyShieldStats.recordTelemetryBlocked();
             return;
         }
         TLRPC.TL_help_saveAppLog req = new TLRPC.TL_help_saveAppLog();

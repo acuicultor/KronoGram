@@ -70,7 +70,10 @@ public class PushListenerController {
                 userConfig.saveConfig(false);
                 if (userConfig.getClientUserId() != 0) {
                     final int currentAccount = a;
-                    if (sendStat && !KronoConfig.isBlockTelegramTelemetry()) {
+                    if (sendStat && KronoConfig.isBlockTelegramTelemetry()) {
+                        KronoPrivacyShieldStats.recordTelemetryBlocked();
+                        sendStat = false;
+                    } else if (sendStat) {
                         String tag = pushType == PUSH_TYPE_FIREBASE ? "fcm" : "hcm";
                         TLRPC.TL_help_saveAppLog req = new TLRPC.TL_help_saveAppLog();
                         TLRPC.TL_inputAppEvent event = new TLRPC.TL_inputAppEvent();

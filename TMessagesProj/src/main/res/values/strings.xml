@@ -12647,4 +12647,40 @@
     <string name="KronoBackupDecryptMsg">This backup is protected with a password. Enter the password to decrypt it.</string>
     <string name="KronoBackupDecryptBtn">Decrypt</string>
     <string name="KronoBackupErrWrongPassword">Incorrect password or corrupted encrypted backup.</string>
+
+    <!-- KronoGram Ola 1: Privacy Shield -->
+    <string name="KronoShieldTitle">Privacy Shield</string>
+    <string name="KronoShieldSubtitle">Live audit of blocked trackers, telemetry &amp; network routing</string>
+    <string name="KronoZeroTelemetryDesc">Block Telegram telemetry, Firebase analytics, sponsored requests &amp; URL trackers</string>
+    <string name="KronoShieldOverviewHeader">Protection Posture</string>
+    <string name="KronoShieldMetricsHeader">Blocked Events (Real-Time)</string>
+    <string name="KronoShieldNetworkHeader">Network &amp; Endpoint Audit</string>
+    <string name="KronoShieldActionsHeader">Quick Actions</string>
+    <string name="KronoShieldOverviewInfo">Privacy Shield tracks real blocked telemetry calls, stripped URL tracking parameters, and sponsored content blocks locally on your device. Nothing is sent anywhere.</string>
+    <string name="KronoShieldNetworkInfo">Shows how optional network services route traffic. When an active SOCKS5 proxy is enabled in Telegram, maps and translation requests use it automatically.</string>
+    <string name="KronoShieldActionsInfo">Counters are stored only on this device and can be reset at any time.</string>
+    <string name="KronoShieldOpenPrivacy">Open Privacy &amp; Telemetry Settings</string>
+    <string name="KronoShieldResetTitle">Reset Shield Counters</string>
+    <string name="KronoShieldResetConfirm">Reset all Privacy Shield counters back to zero?</string>
+    <string name="KronoShieldResetDone">Privacy Shield counters reset</string>
+    <string name="KronoShieldScore">Protection Score</string>
+    <string name="KronoShieldUrlsCleaned">URLs cleaned</string>
+    <string name="KronoShieldParamsStripped">Tracking parameters stripped</string>
+    <string name="KronoShieldTelemetryBlocked">Telemetry calls blocked</string>
+    <string name="KronoShieldSponsoredBlocked">Sponsored requests blocked</string>
+    <string name="KronoShieldFallbacksBlocked">Private fallbacks blocked</string>
+    <string name="KronoShieldSince">Monitoring since</string>
+    <string name="KronoShieldProxyRow">Active Proxy</string>
+    <string name="KronoShieldOsmRow">OpenStreetMap Tiles</string>
+    <string name="KronoShieldTranslateRow">Translation Requests</string>
+    <string name="KronoShieldAiRow">Krono AI Endpoint</string>
+    <string name="KronoShieldProxyDirect">Direct connection</string>
+    <string name="KronoShieldProxySocks5Active">SOCKS5 (%1$s:%2$d)</string>
+    <string name="KronoShieldProxyMtprotoOnly">MTProto only (HTTP direct)</string>
+    <string name="KronoShieldViaSocks5">Routed via SOCKS5</string>
+    <string name="KronoShieldDirectHttps">Direct HTTPS</string>
+    <string name="KronoShieldAiDisabled">Disabled</string>
+    <string name="KronoShieldAiLocalLan">Local / LAN (Private)</string>
+    <string name="KronoShieldAiCloudHttps">Cloud HTTPS (BYOK)</string>
+    <string name="KronoShieldAiUnconfigured">Enabled (no endpoint set)</string>
 </resources>

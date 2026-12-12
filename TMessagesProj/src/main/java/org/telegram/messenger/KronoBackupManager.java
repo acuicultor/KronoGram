@@ -54,7 +54,7 @@ public class KronoBackupManager {
     public static final String CLOUD_BACKUP_BOT_USERNAME = "KronoGramCloudBot";
     public static final String BACKUP_FORMAT_ID = "kronogram_backup";
     public static final String BACKUP_ENCRYPTED_FORMAT_ID = "kronogram_backup_enc";
-    public static final int BACKUP_SCHEMA_VERSION = 3;
+    public static final int BACKUP_SCHEMA_VERSION = 4;
     public static final String BACKUP_FILE_EXTENSION = ".kronogram";
 
     private static final int BACKUP_ENCRYPTED_VERSION = 1;

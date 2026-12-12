@@ -109,6 +109,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int chatsCategoryRow = -1;
     private int aiCategoryRow = -1;
     private int notificationsCategoryRow = -1;
+    private int shieldCategoryRow = -1;
     private int backupCategoryRow = -1;
     private int updatesDividerRow = -1;
     private int updatesHeaderRow = -1;
@@ -395,6 +396,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "chatsCategoryRow": return chatsCategoryRow;
             case "aiCategoryRow": return aiCategoryRow;
             case "notificationsCategoryRow": return notificationsCategoryRow;
+            case "shieldCategoryRow": return shieldCategoryRow;
             case "backupCategoryRow": return backupCategoryRow;
             case "checkUpdatesNowRow": return checkUpdatesNowRow;
             case "autoCheckUpdatesRow": return autoCheckUpdatesRow;
@@ -621,6 +623,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         chatsCategoryRow = -1;
         aiCategoryRow = -1;
         notificationsCategoryRow = -1;
+        shieldCategoryRow = -1;
         backupCategoryRow = -1;
         updatesDividerRow = -1;
         updatesHeaderRow = -1;
@@ -791,6 +794,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             chatsCategoryRow = rowCount++;
             aiCategoryRow = rowCount++;
             notificationsCategoryRow = rowCount++;
+            shieldCategoryRow = rowCount++;
             backupCategoryRow = rowCount++;
             updatesDividerRow = rowCount++;
             updatesHeaderRow = rowCount++;
@@ -1089,6 +1093,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 presentFragment(new KronoSettingsActivity(SECTION_AI));
             } else if (position == notificationsCategoryRow) {
                 presentFragment(new KronoSettingsActivity(SECTION_NOTIFICATIONS));
+            } else if (position == shieldCategoryRow) {
+                presentFragment(new KronoShieldActivity());
             } else if (position == backupCategoryRow) {
                 presentFragment(new KronoBackupActivity());
             } else if (position == checkUpdatesNowRow) {
@@ -3369,7 +3375,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 return 0; // HeaderCell
             } else if (position == privacyCategoryRow || position == appearanceCategoryRow ||
                        position == chatsCategoryRow || position == aiCategoryRow ||
-                       position == notificationsCategoryRow || position == backupCategoryRow) {
+                       position == notificationsCategoryRow || position == shieldCategoryRow ||
+                       position == backupCategoryRow) {
                 return 1; // TextCell with icon
             } else if (position == autoCheckUpdatesRow ||
                        position == ghostMasterRow || position == ghostDontReadMessagesRow ||
@@ -3526,6 +3533,9 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     settingCell.set(0xFF9663FA, 0xFF7244E6, R.drawable.settings_language, LocaleController.getString(R.string.KronoSectionAiTitle), LocaleController.getString(R.string.KronoSectionAiSubtitle), null);
                 } else if (position == notificationsCategoryRow) {
                     settingCell.set(0xFFFA5858, 0xFFE3324B, R.drawable.settings_sounds, LocaleController.getString(R.string.KronoSectionNotifTitle), LocaleController.getString(R.string.KronoSectionNotifSubtitle), null);
+                } else if (position == shieldCategoryRow) {
+                    String shieldSub = LocaleController.getString(R.string.KronoShieldSubtitle) + " · " + org.telegram.messenger.KronoPrivacyShieldStats.computePrivacyScore() + "%";
+                    settingCell.set(0xFF2ECC71, 0xFF1A9E56, R.drawable.settings_privacy, LocaleController.getString(R.string.KronoShieldTitle), shieldSub, null);
                 } else if (position == backupCategoryRow) {
                     settingCell.set(0xFF19B5C9, 0xFF0E88A6, R.drawable.settings_data, LocaleController.getString(R.string.KronoSectionBackupTitle), LocaleController.getString(R.string.KronoSectionBackupSubtitle), null);
                 }
