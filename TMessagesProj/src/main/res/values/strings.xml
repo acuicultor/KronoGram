@@ -12805,4 +12805,44 @@
     <string name="KronoVoiceCacheClear">Clear transcript cache</string>
     <string name="KronoVoiceCacheCount">%1$d saved</string>
     <string name="KronoVoiceCacheCleared">Local transcript cache cleared.</string>
+    <string name="KronoAiFollowUpHint">Ask a follow-up question…</string>
+    <string name="KronoAiFollowUpSend">Ask</string>
+    <string name="KronoAiPdfNoSelectableText">This PDF has no selectable text (it may be scanned images).</string>
+    <string name="KronoAiDigestMenu">AI Unread Digest</string>
+    <string name="KronoAiDigestTitle">Unread Digest</string>
+    <string name="KronoAiDigestScanning">Reading unread messages across %1$d chats…</string>
+    <string name="KronoAiDigestHeaderCount">Unread Digest · %1$d chats (%2$d msgs)</string>
+    <string name="KronoAiDigestNoUnread">No eligible unread messages found to summarize.</string>
+    <!-- KronoGram Local AI & LAN Discovery -->
+    <string name="KronoAiProviderOnDevice">On-device AI (Offline GGUF)</string>
+    <string name="KronoAiLocalManageModels">Offline models (.gguf)</string>
+    <string name="KronoAiLocalModelsSummary">%1$d installed · %2$s</string>
+    <string name="KronoAiLocalNoneInstalled">None downloaded — tap to manage</string>
+    <string name="KronoAiLocalDownloadHint">Downloaded on demand; adds zero APK bloat</string>
+    <string name="KronoAiLocalImportGguf">Import .gguf file from device…</string>
+    <string name="KronoAiLocalDeleteAll">Delete all offline models</string>
+    <string name="KronoAiLocalModelsDeleted">Offline models deleted</string>
+    <string name="KronoAiLocalDownloadBtn">Download (%1$s)</string>
+    <string name="KronoAiLocalDownloadedBadge">Ready · %1$s</string>
+    <string name="KronoAiLocalActiveBadge">Active</string>
+    <string name="KronoAiLocalDownloadingTitle">Downloading AI model…</string>
+    <string name="KronoAiLocalImportingTitle">Importing .gguf file…</string>
+    <string name="KronoAiLocalModelReadyToast">Offline model ready: %1$s</string>
+    <string name="KronoAiLocalErrNoModel">No offline model downloaded yet. Open AI Settings → Offline models to download or import a .gguf model.</string>
+    <string name="KronoAiLocalErrNoVision">The offline .gguf engine supports text only. Switch to Gemini / OpenRouter / Groq for vision.</string>
+    <string name="KronoAiLocalErrInvalidGguf">The file is not a valid GGUF model or is corrupted.</string>
+    <string name="KronoAiLocalErrDownloadFailed">Could not download offline model.</string>
+    <string name="KronoAiLocalErrInference">Offline inference failed: %1$s</string>
+    <string name="KronoAiCancelled">Cancelled</string>
+    <string name="KronoAiScanLanBtn">Scan local network</string>
+    <string name="KronoAiScanLanProgress">Scanning localhost and Wi-Fi LAN for Ollama / LM Studio / llama.cpp…</string>
+    <string name="KronoAiScanLanNone">No local AI server found. Ensure Ollama / LM Studio is listening on your network or switch to On-device AI (GGUF).</string>
+    <string name="KronoAiScanLanPickTitle">Detected Local Servers</string>
+    <string name="KronoAiScanLanServerItem">%1$s (%2$d ms) · %3$d models</string>
+    <string name="KronoAiLocalErrModelNotPulled">Connected to %1$s, but model "%2$s" is not installed. Available: %3$s</string>
+    <string name="KronoAiLocalErrUnreachableHelp">Could not connect to %1$s (%2$s).\n\nTips:\n• On Termux run: ollama serve\n• On PC start Ollama with OLLAMA_HOST=0.0.0.0\n• Or switch to On-device AI (GGUF) with no server needed.</string>
+    <string name="KronoAiUseOfflineOption">Use offline AI</string>
+    <string name="KronoAiQuickPresetsLabel">Local quick presets</string>
+    <string name="KronoAiChangeUrlBtn">Change URL</string>
+    <string name="KronoAiFetchRemoteModelsErrorTitle">Could not fetch models</string>
 </resources>

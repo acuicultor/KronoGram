@@ -98,21 +98,37 @@ public class KronoAiManager {
         void onResult(boolean ok, String message, long latencyMs);
     }
 
+    public static class ChatTurn {
+        public final String role;
+        public final String content;
+
+        public ChatTurn(String role, String content) {
+            this.role = role != null ? role : "user";
+            this.content = content != null ? content : "";
+        }
+    }
+
     public static class AiRequest {
         public final String systemPrompt;
         public final String userPrompt;
         public final double temperature;
         public final String imageDataUrl;
+        public final List<ChatTurn> history;
 
         public AiRequest(String systemPrompt, String userPrompt, double temperature) {
-            this(systemPrompt, userPrompt, temperature, null);
+            this(systemPrompt, userPrompt, temperature, null, null);
         }
 
         public AiRequest(String systemPrompt, String userPrompt, double temperature, String imageDataUrl) {
+            this(systemPrompt, userPrompt, temperature, imageDataUrl, null);
+        }
+
+        public AiRequest(String systemPrompt, String userPrompt, double temperature, String imageDataUrl, List<ChatTurn> history) {
             this.systemPrompt = systemPrompt != null ? systemPrompt : "";
             this.userPrompt = userPrompt != null ? userPrompt : "";
             this.temperature = temperature;
             this.imageDataUrl = !TextUtils.isEmpty(imageDataUrl) ? imageDataUrl : null;
+            this.history = history != null && !history.isEmpty() ? new ArrayList<>(history) : null;
         }
     }
 
@@ -123,8 +139,13 @@ public class KronoAiManager {
     }
 
     private static final OpenAiCompatibleProvider openAiProvider = new OpenAiCompatibleProvider();
+    private static final OnDeviceProvider onDeviceProvider = new OnDeviceProvider();
 
     public static KronoAiProvider getActiveProvider() {
+        KronoConfig.loadConfig();
+        if (KronoConfig.aiProviderPreset == KronoConfig.AI_PROVIDER_ON_DEVICE) {
+            return onDeviceProvider;
+        }
         return openAiProvider;
     }
 
@@ -298,6 +319,9 @@ public class KronoAiManager {
     public static boolean isBlockedByPrivacy(int account, long dialogId, boolean isSecretChat) {
         KronoConfig.loadConfig();
         if (!KronoConfig.aiBlockInPrivateChats) {
+            return false;
+        }
+        if (KronoConfig.isAiProviderLocal(KronoConfig.aiProviderPreset)) {
             return false;
         }
         boolean isPrivate = isSecretChat || (dialogId != 0 && KronoConfig.isDialogOrFolderHidden(account, dialogId));
@@ -506,6 +530,10 @@ public class KronoAiManager {
                 system = "You are a concise chat summarizer. Summarize the conversation below highlighting: main topics, decisions/agreements, pending questions or action items. Keep it scannable with bullet points. " + langRule;
                 user = content;
                 break;
+            case "unread_digest":
+                system = "You are a personal executive briefing assistant. Summarize these unread messages across multiple chats into a crisp, scannable digest organized by: 1) Urgent or direct requests/questions, 2) Key updates grouped by chat name, 3) Action items. Be concise and accurate. Do not invent details. " + langRule;
+                user = content;
+                break;
             case "image_describe":
                 system = "You are a helpful visual assistant. Describe the image clearly and accurately, highlighting important objects, scenes, visible text, and key details. Do not invent details. " + langRule;
                 user = !TextUtils.isEmpty(content)
@@ -580,14 +608,14 @@ public class KronoAiManager {
     private static final int MAX_VISION_IMAGE_BYTES = 512 * 1024;
     private static final int MAX_DOC_BINARY_SNIFF_BYTES = 8192;
     private static final HashSet<String> SUPPORTED_TEXT_DOC_EXTENSIONS = new HashSet<>(Arrays.asList(
-            "txt", "md", "markdown", "json", "csv", "tsv", "xml", "log",
+            "pdf", "txt", "md", "markdown", "json", "csv", "tsv", "xml", "log",
             "html", "htm", "css", "yml", "yaml", "toml", "ini", "cfg", "conf",
             "properties", "java", "kt", "kts", "py", "js", "jsx", "ts", "tsx",
             "c", "cc", "cpp", "h", "hpp", "cs", "go", "rs", "rb", "php", "swift",
             "sh", "bash", "zsh", "sql", "gradle", "tex", "srt", "vtt", "diff", "patch"
     ));
     private static final HashSet<String> SUPPORTED_TEXT_DOC_MIMES = new HashSet<>(Arrays.asList(
-            "application/json", "application/xml", "application/javascript",
+            "application/pdf", "application/json", "application/xml", "application/javascript",
             "application/x-javascript", "application/yaml", "application/x-yaml",
             "application/toml", "application/x-sh", "application/sql"
     ));
@@ -830,6 +858,18 @@ public class KronoAiManager {
             try {
                 if (file == null || !file.exists() || file.length() <= 0) {
                     error = LocaleController.getString(R.string.KronoAiDocErrRead);
+                } else if (isPdfFile(file, fileName)) {
+                    String pdfText = extractPdfText(file, MAX_INPUT_CHARS);
+                    if (TextUtils.isEmpty(pdfText)) {
+                        error = LocaleController.getString(R.string.KronoAiPdfNoSelectableText);
+                    } else {
+                        StringBuilder header = new StringBuilder();
+                        if (!TextUtils.isEmpty(fileName)) {
+                            header.append("PDF File: ").append(fileName.trim()).append("\n\n");
+                        }
+                        header.append(pdfText);
+                        resultText = header.toString();
+                    }
                 } else if (isLikelyBinaryFile(file)) {
                     error = LocaleController.getString(R.string.KronoAiDocBinaryUnsupported);
                 } else {
@@ -857,6 +897,327 @@ public class KronoAiManager {
                 }
             });
         });
+    }
+
+    private static boolean isPdfFile(File file, String fileName) {
+        if (!TextUtils.isEmpty(fileName) && fileName.toLowerCase(Locale.US).trim().endsWith(".pdf")) {
+            return true;
+        }
+        try (FileInputStream fis = new FileInputStream(file)) {
+            byte[] magic = new byte[5];
+            int n = fis.read(magic);
+            if (n >= 5 && magic[0] == '%' && magic[1] == 'P' && magic[2] == 'D' && magic[3] == 'F' && magic[4] == '-') {
+                return true;
+            }
+        } catch (Throwable ignore) {
+        }
+        return false;
+    }
+
+    /**
+     * Lightweight, zero-dependency PDF text extractor supporting uncompressed and FlateDecode streams,
+     * literal PDF strings, hex strings (including UTF-16BE BOM), and TJ/Tj text operators.
+     */
+    private static String extractPdfText(File file, int maxChars) throws IOException {
+        final int MAX_PDF_READ_BYTES = 6 * 1024 * 1024;
+        final int MAX_INFLATE_STREAM_BYTES = 512 * 1024;
+        long fileLen = file.length();
+        int toRead = (int) Math.min(fileLen, MAX_PDF_READ_BYTES);
+        byte[] raw = new byte[toRead];
+        try (FileInputStream fis = new FileInputStream(file)) {
+            int off = 0;
+            while (off < toRead) {
+                int r = fis.read(raw, off, toRead - off);
+                if (r <= 0) break;
+                off += r;
+            }
+        }
+        String latin = new String(raw, StandardCharsets.ISO_8859_1);
+        StringBuilder extracted = new StringBuilder(Math.min(maxChars, 16384));
+
+        // Extract stream blocks
+        int pos = 0;
+        int streamsProcessed = 0;
+        while (pos < latin.length() && extracted.length() < maxChars && streamsProcessed < 400) {
+            int streamIdx = latin.indexOf("stream", pos);
+            if (streamIdx < 0) {
+                break;
+            }
+            // Verify word boundary before "stream"
+            if (streamIdx > 0 && Character.isLetterOrDigit(latin.charAt(streamIdx - 1))) {
+                pos = streamIdx + 6;
+                continue;
+            }
+            int dataStart = streamIdx + 6;
+            if (dataStart < latin.length() && latin.charAt(dataStart) == '\r') {
+                dataStart++;
+            }
+            if (dataStart < latin.length() && latin.charAt(dataStart) == '\n') {
+                dataStart++;
+            } else {
+                pos = streamIdx + 6;
+                continue;
+            }
+            int endStreamIdx = latin.indexOf("endstream", dataStart);
+            if (endStreamIdx < 0) {
+                break;
+            }
+            int dataEnd = endStreamIdx;
+            while (dataEnd > dataStart && (raw[dataEnd - 1] == '\n' || raw[dataEnd - 1] == '\r')) {
+                dataEnd--;
+            }
+            int dictSearchStart = Math.max(0, streamIdx - 320);
+            String dictSnippet = latin.substring(dictSearchStart, streamIdx);
+            boolean isFlate = dictSnippet.contains("/FlateDecode") || dictSnippet.contains("/Fl");
+            boolean isImage = dictSnippet.contains("/Subtype /Image") || dictSnippet.contains("/Subtype/Image");
+            pos = endStreamIdx + 9;
+            if (isImage || dataEnd <= dataStart) {
+                continue;
+            }
+            streamsProcessed++;
+            String contentStream = null;
+            if (isFlate) {
+                byte[] inflated = inflatePdfStreamSafe(raw, dataStart, dataEnd - dataStart, MAX_INFLATE_STREAM_BYTES);
+                if (inflated != null && inflated.length > 0) {
+                    contentStream = new String(inflated, StandardCharsets.ISO_8859_1);
+                }
+            } else if (dataEnd - dataStart <= MAX_INFLATE_STREAM_BYTES) {
+                contentStream = latin.substring(dataStart, dataEnd);
+            }
+            if (!TextUtils.isEmpty(contentStream) && (contentStream.contains("BT") || contentStream.contains("Tj") || contentStream.contains("TJ"))) {
+                parsePdfTextOperators(contentStream, extracted, maxChars);
+            }
+        }
+
+        // Clean excessive whitespace
+        String cleaned = extracted.toString()
+                .replaceAll("[ \\t\\x0B\\f]+", " ")
+                .replaceAll(" ?\\n ?", "\n")
+                .replaceAll("\\n{3,}", "\n\n")
+                .trim();
+        if (cleaned.length() > maxChars) {
+            cleaned = cleaned.substring(0, maxChars) + "\n\n[Truncated at " + maxChars + " characters]";
+        }
+        return cleaned;
+    }
+
+    private static byte[] inflatePdfStreamSafe(byte[] src, int offset, int length, int maxOutBytes) {
+        java.util.zip.Inflater inflater = new java.util.zip.Inflater();
+        try {
+            inflater.setInput(src, offset, length);
+            ByteArrayOutputStream baos = new ByteArrayOutputStream(Math.min(length * 2, 32768));
+            byte[] buf = new byte[4096];
+            while (!inflater.finished() && baos.size() < maxOutBytes) {
+                int count = inflater.inflate(buf);
+                if (count == 0) {
+                    if (inflater.needsInput() || inflater.needsDictionary()) {
+                        break;
+                    }
+                    break;
+                }
+                baos.write(buf, 0, Math.min(count, maxOutBytes - baos.size()));
+            }
+            return baos.size() > 0 ? baos.toByteArray() : null;
+        } catch (Throwable ignore) {
+            return null;
+        } finally {
+            inflater.end();
+        }
+    }
+
+    private static void parsePdfTextOperators(String stream, StringBuilder out, int maxChars) {
+        int len = stream.length();
+        int i = 0;
+        boolean inTextObj = false;
+        while (i < len && out.length() < maxChars) {
+            char c = stream.charAt(i);
+            if (!inTextObj) {
+                if (c == 'B' && i + 1 < len && stream.charAt(i + 1) == 'T'
+                        && (i == 0 || Character.isWhitespace(stream.charAt(i - 1)))
+                        && (i + 2 >= len || Character.isWhitespace(stream.charAt(i + 2)))) {
+                    inTextObj = true;
+                    i += 2;
+                    continue;
+                }
+                i++;
+                continue;
+            }
+            if (c == 'E' && i + 1 < len && stream.charAt(i + 1) == 'T'
+                    && (i == 0 || Character.isWhitespace(stream.charAt(i - 1)))
+                    && (i + 2 >= len || Character.isWhitespace(stream.charAt(i + 2)))) {
+                inTextObj = false;
+                if (out.length() > 0 && out.charAt(out.length() - 1) != '\n') {
+                    out.append('\n');
+                }
+                i += 2;
+                continue;
+            }
+            if (c == '(') {
+                StringBuilder lit = new StringBuilder();
+                i = readPdfLiteralString(stream, i, lit);
+                appendPrintablePdfText(out, lit.toString(), maxChars);
+                continue;
+            }
+            if (c == '<' && i + 1 < len && stream.charAt(i + 1) != '<') {
+                int close = stream.indexOf('>', i + 1);
+                if (close > i + 1 && close - i < 4096) {
+                    String decoded = decodePdfHexString(stream.substring(i + 1, close));
+                    appendPrintablePdfText(out, decoded, maxChars);
+                    i = close + 1;
+                    continue;
+                }
+            }
+            if (c == '[') {
+                // TJ array: [(hello) -200 (world)] TJ
+                i++;
+                while (i < len && stream.charAt(i) != ']' && out.length() < maxChars) {
+                    char ac = stream.charAt(i);
+                    if (ac == '(') {
+                        StringBuilder lit = new StringBuilder();
+                        i = readPdfLiteralString(stream, i, lit);
+                        appendPrintablePdfText(out, lit.toString(), maxChars);
+                    } else if (ac == '<' && i + 1 < len && stream.charAt(i + 1) != '<') {
+                        int close = stream.indexOf('>', i + 1);
+                        if (close > i + 1 && close - i < 4096) {
+                            appendPrintablePdfText(out, decodePdfHexString(stream.substring(i + 1, close)), maxChars);
+                            i = close + 1;
+                        } else {
+                            i++;
+                        }
+                    } else if (ac == '-' || (ac >= '0' && ac <= '9')) {
+                        int numStart = i;
+                        i++;
+                        while (i < len && (Character.isDigit(stream.charAt(i)) || stream.charAt(i) == '.')) {
+                            i++;
+                        }
+                        try {
+                            double kern = Double.parseDouble(stream.substring(numStart, i));
+                            if (kern < -140.0 && out.length() > 0 && out.charAt(out.length() - 1) != ' ' && out.charAt(out.length() - 1) != '\n') {
+                                out.append(' ');
+                            }
+                        } catch (Throwable ignore) {
+                        }
+                    } else {
+                        i++;
+                    }
+                }
+                if (i < len && stream.charAt(i) == ']') {
+                    i++;
+                }
+                continue;
+            }
+            if ((c == 'T' && i + 1 < len && (stream.charAt(i + 1) == '*' || stream.charAt(i + 1) == 'd' || stream.charAt(i + 1) == 'D'))
+                    || c == '\'') {
+                if (out.length() > 0 && out.charAt(out.length() - 1) != '\n') {
+                    out.append('\n');
+                }
+                i += (c == '\'' ? 1 : 2);
+                continue;
+            }
+            i++;
+        }
+    }
+
+    private static int readPdfLiteralString(String s, int start, StringBuilder out) {
+        int i = start + 1;
+        int depth = 1;
+        int len = s.length();
+        while (i < len && depth > 0) {
+            char c = s.charAt(i);
+            if (c == '\\' && i + 1 < len) {
+                char next = s.charAt(i + 1);
+                if (next == 'n') { out.append('\n'); i += 2; }
+                else if (next == 'r') { out.append('\n'); i += 2; }
+                else if (next == 't') { out.append(' '); i += 2; }
+                else if (next == 'b' || next == 'f') { i += 2; }
+                else if (next == '\r' || next == '\n') { i += 2; }
+                else if (next >= '0' && next <= '7') {
+                    int oct = next - '0';
+                    int consumed = 1;
+                    if (i + 2 < len && s.charAt(i + 2) >= '0' && s.charAt(i + 2) <= '7') {
+                        oct = oct * 8 + (s.charAt(i + 2) - '0');
+                        consumed++;
+                        if (i + 3 < len && s.charAt(i + 3) >= '0' && s.charAt(i + 3) <= '7') {
+                            oct = oct * 8 + (s.charAt(i + 3) - '0');
+                            consumed++;
+                        }
+                    }
+                    out.append((char) (oct & 0xFF));
+                    i += 1 + consumed;
+                } else {
+                    out.append(next);
+                    i += 2;
+                }
+            } else if (c == '(') {
+                depth++;
+                out.append(c);
+                i++;
+            } else if (c == ')') {
+                depth--;
+                if (depth > 0) {
+                    out.append(c);
+                }
+                i++;
+            } else {
+                out.append(c);
+                i++;
+            }
+        }
+        return i;
+    }
+
+    private static String decodePdfHexString(String hexRaw) {
+        StringBuilder hex = new StringBuilder(hexRaw.length());
+        for (int i = 0; i < hexRaw.length(); i++) {
+            char c = hexRaw.charAt(i);
+            if ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) {
+                hex.append(c);
+            }
+        }
+        if (hex.length() < 2) {
+            return "";
+        }
+        if ((hex.length() & 1) == 1) {
+            hex.append('0');
+        }
+        byte[] bytes = new byte[hex.length() / 2];
+        for (int i = 0; i < bytes.length; i++) {
+            int hi = Character.digit(hex.charAt(i * 2), 16);
+            int lo = Character.digit(hex.charAt(i * 2 + 1), 16);
+            bytes[i] = (byte) ((hi << 4) | lo);
+        }
+        if (bytes.length >= 2 && (bytes[0] & 0xFF) == 0xFE && (bytes[1] & 0xFF) == 0xFF) {
+            return new String(bytes, 2, bytes.length - 2, StandardCharsets.UTF_16BE);
+        }
+        return new String(bytes, StandardCharsets.ISO_8859_1);
+    }
+
+    private static void appendPrintablePdfText(StringBuilder out, String text, int maxChars) {
+        if (TextUtils.isEmpty(text)) {
+            return;
+        }
+        int printable = 0;
+        StringBuilder filtered = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\n' || c == '\t' || (c >= 0x20 && c != 0x7F && !Character.isISOControl(c))) {
+                filtered.append(c);
+                if (!Character.isWhitespace(c)) {
+                    printable++;
+                }
+            }
+        }
+        if (printable == 0 && filtered.length() == 0) {
+            return;
+        }
+        if (out.length() + filtered.length() > maxChars) {
+            int remain = maxChars - out.length();
+            if (remain > 0) {
+                out.append(filtered, 0, remain);
+            }
+        } else {
+            out.append(filtered);
+        }
     }
 
     private static boolean isLikelyBinaryFile(File file) throws IOException {
@@ -947,6 +1308,9 @@ public class KronoAiManager {
                 system = "Below are chronological digests covering " + totalOriginalChunks
                         + " segments of a chat conversation. Follow the user's instruction accurately and concisely based on the full conversation. " + langRule;
                 user = (customInstruction != null ? customInstruction.trim() : "") + "\n\n---\n" + combinedDigests;
+                break;
+            case "unread_digest":
+                system = "Below are partial digests of unread messages across multiple chats. Combine them into ONE crisp executive briefing organized by: 1) Urgent or direct requests/questions, 2) Key updates grouped by chat name, 3) Action items. Avoid repetition. " + langRule;
                 break;
             case "summarize_chat":
             default:
@@ -1164,7 +1528,8 @@ public class KronoAiManager {
             };
 
             AI_EXECUTOR.execute(() -> {
-                String baseUrl = KronoConfig.getEffectiveAiBaseUrl();
+                final int preset = KronoConfig.aiProviderPreset;
+                String baseUrl = normalizeLocalBaseUrl(preset, KronoConfig.getEffectiveAiBaseUrl());
                 String urlError = validateEndpointUrl(baseUrl);
                 if (urlError != null) {
                     postError(callback, cancelled, urlError);
@@ -1176,7 +1541,7 @@ public class KronoAiManager {
                     return;
                 }
                 String apiKey = KronoConfig.getAiApiKey();
-                if (KronoConfig.isAiProviderApiKeyRequired(KronoConfig.aiProviderPreset) && TextUtils.isEmpty(apiKey)) {
+                if (KronoConfig.isAiProviderApiKeyRequired(preset) && TextUtils.isEmpty(apiKey)) {
                     postError(callback, cancelled, LocaleController.getString(R.string.KronoAiErrNoApiKey));
                     return;
                 }
@@ -1194,6 +1559,18 @@ public class KronoAiManager {
                         sys.put("role", "system");
                         sys.put("content", request.systemPrompt);
                         messages.put(sys);
+                    }
+                    if (request.history != null && !request.history.isEmpty()) {
+                        for (int hIdx = 0; hIdx < request.history.size(); hIdx++) {
+                            ChatTurn turn = request.history.get(hIdx);
+                            if (turn == null || TextUtils.isEmpty(turn.content)) {
+                                continue;
+                            }
+                            JSONObject histMsg = new JSONObject();
+                            histMsg.put("role", turn.role);
+                            histMsg.put("content", turn.content);
+                            messages.put(histMsg);
+                        }
                     }
                     JSONObject usr = new JSONObject();
                     usr.put("role", "user");
@@ -1373,7 +1750,11 @@ public class KronoAiManager {
                         if (TextUtils.isEmpty(msg)) {
                             msg = t.getClass().getSimpleName();
                         }
-                        postError(callback, cancelled, LocaleController.formatString(R.string.KronoAiErrNetwork, msg));
+                        if (preset == KronoConfig.AI_PROVIDER_LOCAL) {
+                            postError(callback, cancelled, LocaleController.formatString(R.string.KronoAiLocalErrUnreachableHelp, baseUrl, msg));
+                        } else {
+                            postError(callback, cancelled, LocaleController.formatString(R.string.KronoAiErrNetwork, msg));
+                        }
                     }
                 } finally {
                     connRef.set(null);
@@ -1391,7 +1772,8 @@ public class KronoAiManager {
         @Override
         public void fetchModels(ModelsCallback callback) {
             AI_EXECUTOR.execute(() -> {
-                String baseUrl = KronoConfig.getEffectiveAiBaseUrl();
+                final int preset = KronoConfig.aiProviderPreset;
+                String baseUrl = normalizeLocalBaseUrl(preset, KronoConfig.getEffectiveAiBaseUrl());
                 String urlError = validateEndpointUrl(baseUrl);
                 if (urlError != null) {
                     AndroidUtilities.runOnUIThread(() -> {
@@ -1400,7 +1782,7 @@ public class KronoAiManager {
                     return;
                 }
                 String apiKey = KronoConfig.getAiApiKey();
-                if (KronoConfig.isAiProviderApiKeyRequired(KronoConfig.aiProviderPreset) && TextUtils.isEmpty(apiKey)) {
+                if (KronoConfig.isAiProviderApiKeyRequired(preset) && TextUtils.isEmpty(apiKey)) {
                     AndroidUtilities.runOnUIThread(() -> {
                         if (callback != null) callback.onResult(new ArrayList<>(), LocaleController.getString(R.string.KronoAiErrNoApiKey));
                     });
@@ -1419,53 +1801,49 @@ public class KronoAiManager {
                         conn.setRequestProperty("Authorization", "Bearer " + apiKey);
                     }
                     int code = conn.getResponseCode();
-                    if (code < 200 || code >= 300) {
-                        String err = formatHttpError(code, readStreamSafe(conn.getErrorStream()));
+                    ArrayList<String> models = null;
+                    String primaryErr = null;
+                    if (code >= 200 && code < 300) {
+                        String body = readStreamSafe(conn.getInputStream(), MAX_MODELS_RESPONSE_CHARS);
+                        models = parseOpenAiModelsList(body, preset);
+                    } else {
+                        primaryErr = formatHttpError(code, readStreamSafe(conn.getErrorStream()));
+                    }
+
+                    if ((models == null || models.isEmpty()) && preset == KronoConfig.AI_PROVIDER_LOCAL) {
+                        ArrayList<String> ollamaModels = tryFetchOllamaTags(baseUrl);
+                        if (ollamaModels != null) {
+                            models = ollamaModels;
+                            primaryErr = null;
+                        }
+                    }
+
+                    if (primaryErr != null && models == null) {
+                        final String finalErr = primaryErr;
                         AndroidUtilities.runOnUIThread(() -> {
-                            if (callback != null) callback.onResult(new ArrayList<>(), err);
+                            if (callback != null) callback.onResult(new ArrayList<>(), finalErr);
                         });
                         return;
                     }
-                    String body = readStreamSafe(conn.getInputStream(), MAX_MODELS_RESPONSE_CHARS);
-                    JSONObject json = new JSONObject(body);
-                    JSONArray data = json.optJSONArray("data");
-                    final int preset = KronoConfig.aiProviderPreset;
-                    ArrayList<String> filteredModels = new ArrayList<>();
-                    ArrayList<String> allModels = new ArrayList<>();
-                    java.util.LinkedHashSet<String> seen = new java.util.LinkedHashSet<>();
-                    if (data != null) {
-                        for (int i = 0; i < data.length(); i++) {
-                            JSONObject item = data.optJSONObject(i);
-                            if (item != null) {
-                                String id = KronoConfig.stripAiModelPrefix(preset, item.optString("id", ""));
-                                if (TextUtils.isEmpty(id) || !seen.add(id)) {
-                                    continue;
-                                }
-                                allModels.add(id);
-                                if (!isLikelyChatModel(preset, id)) {
-                                    continue;
-                                }
-                                // For OpenRouter, prioritize :free models if many returned
-                                if (preset == KronoConfig.AI_PROVIDER_OPENROUTER) {
-                                    if (id.endsWith(":free") || "openrouter/free".equals(id)) {
-                                        filteredModels.add(id);
-                                    }
-                                } else {
-                                    filteredModels.add(id);
-                                }
-                            }
-                        }
-                    }
-                    ArrayList<String> models = !filteredModels.isEmpty() ? filteredModels : allModels;
-                    Collections.sort(models, String::compareToIgnoreCase);
-                    prioritizeRecommendedModels(preset, models);
+                    final ArrayList<String> finalModels = models != null ? models : new ArrayList<>();
                     AndroidUtilities.runOnUIThread(() -> {
-                        if (callback != null) callback.onResult(models, null);
+                        if (callback != null) callback.onResult(finalModels, null);
                     });
                 } catch (Throwable t) {
+                    if (preset == KronoConfig.AI_PROVIDER_LOCAL) {
+                        ArrayList<String> ollamaModels = tryFetchOllamaTags(baseUrl);
+                        if (ollamaModels != null) {
+                            AndroidUtilities.runOnUIThread(() -> {
+                                if (callback != null) callback.onResult(ollamaModels, null);
+                            });
+                            return;
+                        }
+                    }
                     String msg = t.getMessage();
                     if (TextUtils.isEmpty(msg)) msg = t.getClass().getSimpleName();
-                    final String err = LocaleController.formatString(R.string.KronoAiErrNetwork, msg);
+                    final String err = preset == KronoConfig.AI_PROVIDER_LOCAL
+                            ? LocaleController.formatString(R.string.KronoAiLocalErrUnreachableHelp, baseUrl, msg)
+                            : LocaleController.formatString(R.string.KronoAiErrNetwork, msg);
                     AndroidUtilities.runOnUIThread(() -> {
                         if (callback != null) callback.onResult(new ArrayList<>(), err);
                     });
@@ -1480,9 +1858,147 @@ public class KronoAiManager {
             });
         }
 
+        private static ArrayList<String> parseOpenAiModelsList(String body, int preset) {
+            ArrayList<String> filteredModels = new ArrayList<>();
+            ArrayList<String> allModels = new ArrayList<>();
+            try {
+                JSONObject json = new JSONObject(body);
+                JSONArray data = json.optJSONArray("data");
+                java.util.LinkedHashSet<String> seen = new java.util.LinkedHashSet<>();
+                if (data != null) {
+                    for (int i = 0; i < data.length(); i++) {
+                        JSONObject item = data.optJSONObject(i);
+                        if (item != null) {
+                            String id = KronoConfig.stripAiModelPrefix(preset, item.optString("id", ""));
+                            if (TextUtils.isEmpty(id) || !seen.add(id)) {
+                                continue;
+                            }
+                            allModels.add(id);
+                            if (!isLikelyChatModel(preset, id)) {
+                                continue;
+                            }
+                            if (preset == KronoConfig.AI_PROVIDER_OPENROUTER) {
+                                if (id.endsWith(":free") || "openrouter/free".equals(id)) {
+                                    filteredModels.add(id);
+                                }
+                            } else {
+                                filteredModels.add(id);
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable ignore) {
+                return null;
+            }
+            ArrayList<String> models = !filteredModels.isEmpty() ? filteredModels : allModels;
+            Collections.sort(models, String::compareToIgnoreCase);
+            prioritizeRecommendedModels(preset, models);
+            return models;
+        }
+
+        private static ArrayList<String> tryFetchOllamaTags(String baseUrl) {
+            HttpURLConnection conn = null;
+            try {
+                String root = baseUrl;
+                if (root.endsWith("/v1")) {
+                    root = root.substring(0, root.length() - 3);
+                }
+                while (root.endsWith("/")) {
+                    root = root.substring(0, root.length() - 1);
+                }
+                String tagsUrl = root + "/api/tags";
+                conn = (HttpURLConnection) new URL(tagsUrl).openConnection();
+                conn.setRequestMethod("GET");
+                conn.setInstanceFollowRedirects(false);
+                conn.setConnectTimeout(8000);
+                conn.setReadTimeout(10000);
+                conn.setRequestProperty("Accept", "application/json");
+                int code = conn.getResponseCode();
+                if (code < 200 || code >= 300) {
+                    return null;
+                }
+                String body = readStreamSafe(conn.getInputStream(), MAX_MODELS_RESPONSE_CHARS);
+                JSONObject json = new JSONObject(body);
+                JSONArray modelsArr = json.optJSONArray("models");
+                if (modelsArr == null) {
+                    return null;
+                }
+                ArrayList<String> out = new ArrayList<>();
+                for (int i = 0; i < modelsArr.length(); i++) {
+                    JSONObject item = modelsArr.optJSONObject(i);
+                    if (item != null) {
+                        String name = item.optString("name", "").trim();
+                        if (!TextUtils.isEmpty(name) && !out.contains(name)) {
+                            out.add(name);
+                        }
+                    }
+                }
+                Collections.sort(out, String::compareToIgnoreCase);
+                return out;
+            } catch (Throwable ignore) {
+                return null;
+            } finally {
+                if (conn != null) {
+                    try {
+                        conn.disconnect();
+                    } catch (Throwable ignore) {
+                    }
+                }
+            }
+        }
+
         @Override
         public void testConnection(TestCallback callback) {
             final long start = System.currentTimeMillis();
+            final int preset = KronoConfig.aiProviderPreset;
+            if (preset == KronoConfig.AI_PROVIDER_LOCAL) {
+                fetchModels((models, error) -> {
+                    if (error != null && (models == null || models.isEmpty())) {
+                        long elapsed = Math.max(1, System.currentTimeMillis() - start);
+                        if (callback != null) {
+                            callback.onResult(false, error, elapsed);
+                        }
+                        return;
+                    }
+                    String targetModel = KronoConfig.getEffectiveAiModel();
+                    if (models != null && !models.isEmpty() && !TextUtils.isEmpty(targetModel)) {
+                        boolean found = false;
+                        for (String m : models) {
+                            if (targetModel.equalsIgnoreCase(m)) {
+                                found = true;
+                                break;
+                            }
+                        }
+                        if (!found) {
+                            StringBuilder avail = new StringBuilder();
+                            int lim = Math.min(4, models.size());
+                            for (int i = 0; i < lim; i++) {
+                                if (i > 0) avail.append(", ");
+                                avail.append(models.get(i));
+                            }
+                            if (models.size() > lim) {
+                                avail.append("…");
+                            }
+                            long elapsed = Math.max(1, System.currentTimeMillis() - start);
+                            if (callback != null) {
+                                callback.onResult(false, LocaleController.formatString(
+                                        R.string.KronoAiLocalErrModelNotPulled,
+                                        normalizeLocalBaseUrl(preset, KronoConfig.getEffectiveAiBaseUrl()),
+                                        targetModel,
+                                        avail.toString()
+                                ), elapsed);
+                            }
+                            return;
+                        }
+                    }
+                    runPingCompletion(start, callback);
+                });
+                return;
+            }
+            runPingCompletion(start, callback);
+        }
+
+        private void runPingCompletion(long start, TestCallback callback) {
             AiRequest ping = new AiRequest("Reply with a single word: OK", "Ping", 0.0);
             streamCompletion(ping, new StreamCallback() {
                 @Override
@@ -1505,6 +2021,27 @@ public class KronoAiManager {
                     }
                 }
             });
+        }
+
+        private static String normalizeLocalBaseUrl(int preset, String rawBaseUrl) {
+            if (TextUtils.isEmpty(rawBaseUrl)) {
+                return "";
+            }
+            String clean = rawBaseUrl.trim();
+            while (clean.endsWith("/")) {
+                clean = clean.substring(0, clean.length() - 1);
+            }
+            if (preset == KronoConfig.AI_PROVIDER_LOCAL) {
+                try {
+                    Uri u = Uri.parse(clean);
+                    String path = u.getPath();
+                    if (TextUtils.isEmpty(path) || "/".equals(path)) {
+                        return clean + "/v1";
+                    }
+                } catch (Throwable ignore) {
+                }
+            }
+            return clean;
         }
 
         private static String buildEndpoint(String baseUrl, String suffix) {
@@ -1700,6 +2237,99 @@ public class KronoAiManager {
             AndroidUtilities.runOnUIThread(() -> {
                 if (!cancelled.get() && callback != null) {
                     callback.onError(message);
+                }
+            });
+        }
+    }
+
+    // ==================== On-Device Offline GGUF Provider ====================
+
+    private static class OnDeviceProvider implements KronoAiProvider {
+
+        @Override
+        public RequestHandle streamCompletion(AiRequest request, StreamCallback callback) {
+            final AtomicBoolean cancelled = new AtomicBoolean(false);
+            final RequestHandle handle = new RequestHandle() {
+                @Override
+                public void cancel() {
+                    cancelled.set(true);
+                }
+
+                @Override
+                public boolean isCancelled() {
+                    return cancelled.get();
+                }
+            };
+            AI_EXECUTOR.execute(() -> {
+                if (request != null && !TextUtils.isEmpty(request.imageDataUrl)) {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (!cancelled.get() && callback != null) {
+                            callback.onError(LocaleController.getString(R.string.KronoAiLocalErrNoVision));
+                        }
+                    });
+                    return;
+                }
+                File modelFile = KronoLocalModelManager.resolveActiveModelFile();
+                if (modelFile == null || !KronoLocalModelManager.isValidGgufFile(modelFile)) {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (!cancelled.get() && callback != null) {
+                            callback.onError(LocaleController.getString(R.string.KronoAiLocalErrNoModel));
+                        }
+                    });
+                    return;
+                }
+                KronoLocalLlmEngine.generateStreaming(modelFile, request, cancelled, callback);
+            });
+            return handle;
+        }
+
+        @Override
+        public void fetchModels(ModelsCallback callback) {
+            AI_EXECUTOR.execute(() -> {
+                ArrayList<String> out = new ArrayList<>(KronoLocalModelManager.getDownloadedModelIds());
+                for (KronoLocalModelManager.LocalModelSpec spec : KronoLocalModelManager.getCatalog()) {
+                    if (!out.contains(spec.id)) {
+                        out.add(spec.id);
+                    }
+                }
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (callback != null) {
+                        callback.onResult(out, null);
+                    }
+                });
+            });
+        }
+
+        @Override
+        public void testConnection(TestCallback callback) {
+            final long start = System.currentTimeMillis();
+            AI_EXECUTOR.execute(() -> {
+                File modelFile = KronoLocalModelManager.resolveActiveModelFile();
+                if (modelFile == null || !KronoLocalModelManager.isValidGgufFile(modelFile)) {
+                    long elapsed = Math.max(1, System.currentTimeMillis() - start);
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (callback != null) {
+                            callback.onResult(false, LocaleController.getString(R.string.KronoAiLocalErrNoModel), elapsed);
+                        }
+                    });
+                    return;
+                }
+                try {
+                    String summary = KronoLocalLlmEngine.verifyModelLoads(modelFile);
+                    long elapsed = Math.max(1, System.currentTimeMillis() - start);
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (callback != null) {
+                            callback.onResult(true, LocaleController.formatString(R.string.KronoAiTestOk, elapsed) + "\n" + summary, elapsed);
+                        }
+                    });
+                } catch (Throwable t) {
+                    long elapsed = Math.max(1, System.currentTimeMillis() - start);
+                    String msg = !TextUtils.isEmpty(t.getMessage()) ? t.getMessage() : t.getClass().getSimpleName();
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (callback != null) {
+                            callback.onResult(false, LocaleController.formatString(R.string.KronoAiLocalErrInference, msg), elapsed);
+                        }
+                    });
                 }
             });
         }

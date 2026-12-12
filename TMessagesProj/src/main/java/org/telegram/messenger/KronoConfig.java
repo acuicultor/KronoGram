@@ -281,13 +281,14 @@ public class KronoConfig {
     public static volatile String outgoingTranslateLang = "en";
     public static volatile boolean autoTranscribeShortVoice = false;
 
-    // 4b. AI Assistant (Phase 1: OpenAI-compatible Free & Local Providers)
+    // 4b. AI Assistant (Phase 1: OpenAI-compatible Free & Local Providers + Phase 2: On-Device GGUF)
     public static final int AI_PROVIDER_GROQ = 0;
     public static final int AI_PROVIDER_GEMINI = 1;
     public static final int AI_PROVIDER_OPENROUTER = 2;
     public static final int AI_PROVIDER_MISTRAL = 3;
     public static final int AI_PROVIDER_LOCAL = 4;
     public static final int AI_PROVIDER_CUSTOM = 5;
+    public static final int AI_PROVIDER_ON_DEVICE = 6;
 
     public static final int AI_TEMP_PRECISE = 0;
     public static final int AI_TEMP_BALANCED = 1;
@@ -520,11 +521,11 @@ public class KronoConfig {
         autoTranscribeShortVoice = preferences.getBoolean("autoTranscribeShortVoice", false);
         aiAssistantEnabled = preferences.getBoolean("aiAssistantEnabled", false);
         aiProviderPreset = preferences.getInt("aiProviderPreset", AI_PROVIDER_GROQ);
-        if (aiProviderPreset < AI_PROVIDER_GROQ || aiProviderPreset > AI_PROVIDER_CUSTOM) {
+        if (aiProviderPreset < AI_PROVIDER_GROQ || aiProviderPreset > AI_PROVIDER_ON_DEVICE) {
             aiProviderPreset = AI_PROVIDER_GROQ;
         }
         aiBaseUrl = preferences.getString("aiBaseUrl", getDefaultAiBaseUrl(aiProviderPreset));
-        if (TextUtils.isEmpty(aiBaseUrl)) {
+        if (TextUtils.isEmpty(aiBaseUrl) && aiProviderPreset != AI_PROVIDER_ON_DEVICE) {
             aiBaseUrl = getDefaultAiBaseUrl(aiProviderPreset);
         }
         aiModel = normalizeAiModelId(aiProviderPreset, preferences.getString("aiModel", getDefaultAiModel(aiProviderPreset)));
@@ -4041,8 +4042,9 @@ public class KronoConfig {
             case AI_PROVIDER_MISTRAL:
                 return "https://api.mistral.ai/v1";
             case AI_PROVIDER_LOCAL:
-                return "http://192.168.1.100:11434/v1";
+                return "http://127.0.0.1:11434/v1";
             case AI_PROVIDER_CUSTOM:
+            case AI_PROVIDER_ON_DEVICE:
                 return "";
             case AI_PROVIDER_GROQ:
             default:
@@ -4060,6 +4062,8 @@ public class KronoConfig {
                 return "mistral-small-latest";
             case AI_PROVIDER_LOCAL:
                 return "llama3.2";
+            case AI_PROVIDER_ON_DEVICE:
+                return "smollm2-135m-q8";
             case AI_PROVIDER_CUSTOM:
                 return "";
             case AI_PROVIDER_GROQ:
@@ -4078,6 +4082,8 @@ public class KronoConfig {
                 return new String[]{"mistral-small-latest", "ministral-8b-latest", "mistral-medium-latest"};
             case AI_PROVIDER_LOCAL:
                 return new String[]{"llama3.2", "qwen2.5:7b", "gemma3:4b", "mistral", "deepseek-r1:8b"};
+            case AI_PROVIDER_ON_DEVICE:
+                return new String[]{"smollm2-135m-q8", "smollm2-360m-q4km", "qwen2.5-0.5b-q4km"};
             case AI_PROVIDER_CUSTOM:
                 return new String[0];
             case AI_PROVIDER_GROQ:
@@ -4121,11 +4127,11 @@ public class KronoConfig {
     }
 
     public static boolean isAiProviderLocal(int preset) {
-        return preset == AI_PROVIDER_LOCAL;
+        return preset == AI_PROVIDER_LOCAL || preset == AI_PROVIDER_ON_DEVICE;
     }
 
     public static boolean isAiProviderApiKeyRequired(int preset) {
-        return preset != AI_PROVIDER_LOCAL && preset != AI_PROVIDER_CUSTOM;
+        return preset != AI_PROVIDER_LOCAL && preset != AI_PROVIDER_CUSTOM && preset != AI_PROVIDER_ON_DEVICE;
     }
 
     public static String getAiProviderName(int preset) {
@@ -4140,6 +4146,8 @@ public class KronoConfig {
                 return LocaleController.getString(R.string.KronoAiProviderLocal);
             case AI_PROVIDER_CUSTOM:
                 return LocaleController.getString(R.string.KronoAiProviderCustom);
+            case AI_PROVIDER_ON_DEVICE:
+                return LocaleController.getString(R.string.KronoAiProviderOnDevice);
             case AI_PROVIDER_GROQ:
             default:
                 return LocaleController.getString(R.string.KronoAiProviderGroq);
@@ -4164,7 +4172,7 @@ public class KronoConfig {
 
     public static synchronized void setAiProviderPreset(int preset) {
         loadConfig();
-        if (preset < AI_PROVIDER_GROQ || preset > AI_PROVIDER_CUSTOM) {
+        if (preset < AI_PROVIDER_GROQ || preset > AI_PROVIDER_ON_DEVICE) {
             preset = AI_PROVIDER_GROQ;
         }
         aiProviderPreset = preset;
@@ -4363,7 +4371,7 @@ public class KronoConfig {
         if (preferences == null) {
             return false;
         }
-        for (int p = AI_PROVIDER_GROQ; p <= AI_PROVIDER_CUSTOM; p++) {
+        for (int p = AI_PROVIDER_GROQ; p <= AI_PROVIDER_ON_DEVICE; p++) {
             if (!TextUtils.isEmpty(preferences.getString("aiApiKey_" + p, ""))) {
                 return true;
             }

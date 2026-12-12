@@ -959,7 +959,7 @@ public final class BulletinFactory {
         layout.setAnimation(R.raw.chats_infotip);
         layout.textView.setText(errorMessage);
         layout.textView.setSingleLine(false);
-        layout.textView.setMaxLines(2);
+        layout.textView.setMaxLines(3);
         return create(layout, Bulletin.DURATION_SHORT);
     }
 

@@ -13981,6 +13981,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     presentFragment(new ProxyListActivity());
                 });
             }
+            if (org.telegram.messenger.KronoConfig.isAiAssistantEnabled()) {
+                io.add(R.drawable.input_ai, LocaleController.getString(R.string.KronoAiDigestMenu), () -> {
+                    org.telegram.messenger.KronoAiDigestHelper.openUnreadDigest(DialogsActivity.this, currentAccount);
+                });
+            }
             if (org.telegram.messenger.KronoConfig.quickShortcutSettings) {
                 io.add(R.drawable.msg_customize, LocaleController.getString(R.string.KronoSettingsTitle), () -> {
                     presentFragment(new KronoSettingsActivity());

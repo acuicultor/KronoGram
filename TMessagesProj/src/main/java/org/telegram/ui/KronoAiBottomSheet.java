@@ -81,6 +81,9 @@ public class KronoAiBottomSheet extends BottomSheet {
     private TextView resultTextView;
     private NestedScrollView resultScrollView;
     private EditText composeInput;
+    private LinearLayout followUpRow;
+    private EditText followUpInput;
+    private TextView followUpSendBtn;
     private TextView stopButton;
     private TextView copyButton;
     private TextView insertButton;
@@ -89,6 +92,9 @@ public class KronoAiBottomSheet extends BottomSheet {
     private String currentActionKey;
     private String currentCustomInstruction;
     private String lastCompletedText = "";
+    private String committedTranscript = "";
+    private String lastInitialSystemPrompt = "";
+    private final ArrayList<KronoAiManager.ChatTurn> conversationTurns = new ArrayList<>();
     private boolean isStreaming = false;
     private boolean isLoadingExternal = false;
     private Runnable onCancelDeferredLoad;
@@ -213,7 +219,8 @@ public class KronoAiBottomSheet extends BottomSheet {
         subtitleView.setTextColor(getThemedColor(Theme.key_dialogTextGray3));
         String modelLabel = KronoConfig.getEffectiveAiModel();
         subtitleView.setText(KronoConfig.getAiProviderName() + (!TextUtils.isEmpty(modelLabel) ? " · " + modelLabel : ""));
-        subtitleView.setSingleLine(true);
+        subtitleView.setSingleLine(false);
+        subtitleView.setMaxLines(2);
         subtitleView.setEllipsize(TextUtils.TruncateAt.END);
         titleCol.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
 
@@ -353,8 +360,44 @@ public class KronoAiBottomSheet extends BottomSheet {
 
         resultCard.addView(resultScrollView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-        LinearLayout.LayoutParams cardLp = LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12);
+        LinearLayout.LayoutParams cardLp = LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10);
         root.addView(resultCard, cardLp);
+
+        // Multi-turn follow-up input row (shown once an initial answer completes)
+        followUpRow = new LinearLayout(context);
+        followUpRow.setOrientation(LinearLayout.HORIZONTAL);
+        followUpRow.setGravity(Gravity.CENTER_VERTICAL);
+        followUpRow.setVisibility(View.GONE);
+
+        followUpInput = new EditText(context);
+        followUpInput.setHint(LocaleController.getString(R.string.KronoAiFollowUpHint));
+        followUpInput.setTextColor(getThemedColor(Theme.key_dialogTextBlack));
+        followUpInput.setHintTextColor(getThemedColor(Theme.key_dialogTextGray3));
+        followUpInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        followUpInput.setBackground(Theme.createRoundRectDrawable(dp(10), getThemedColor(Theme.key_windowBackgroundGray)));
+        followUpInput.setPadding(dp(12), dp(9), dp(12), dp(9));
+        followUpInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        followUpInput.setHorizontallyScrolling(false);
+        followUpInput.setMaxLines(2);
+        followUpInput.setImeOptions(EditorInfo.IME_ACTION_SEND);
+        followUpInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEND
+                    || (event != null && event.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER
+                    && event.getAction() == android.view.KeyEvent.ACTION_DOWN)) {
+                sendFollowUpQuestion();
+                return true;
+            }
+            return false;
+        });
+        followUpRow.addView(followUpInput, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 8, 0));
+
+        followUpSendBtn = createPillButton(context, LocaleController.getString(R.string.KronoAiFollowUpSend), true);
+        followUpSendBtn.setMinWidth(dp(64));
+        followUpSendBtn.setPadding(dp(12), 0, dp(12), 0);
+        followUpSendBtn.setOnClickListener(v -> sendFollowUpQuestion());
+        followUpRow.addView(followUpSendBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 38));
+
+        root.addView(followUpRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
 
         // Footer buttons
         LinearLayout actionsRow = new LinearLayout(context);
@@ -681,6 +724,8 @@ public class KronoAiBottomSheet extends BottomSheet {
             }
         }
         lastCompletedText = "";
+        committedTranscript = "";
+        conversationTurns.clear();
         isStreaming = true;
         userScrolledUp = false;
         lastUiRenderMs = 0L;
@@ -727,6 +772,17 @@ public class KronoAiBottomSheet extends BottomSheet {
                         return;
                     }
                     lastCompletedText = fullText;
+                    committedTranscript = fullText;
+                    lastInitialSystemPrompt = "You are a helpful messaging assistant continuing a conversation based on a chat/digest analysis. " + KronoAiManager.getResponseLanguageDirective();
+                    conversationTurns.clear();
+                    String ctxSeed = (sourceChunks != null && !sourceChunks.isEmpty()) ? sourceChunks.get(0) : sourceContent;
+                    if (!TextUtils.isEmpty(ctxSeed)) {
+                        if (ctxSeed.length() > 10000) {
+                            ctxSeed = ctxSeed.substring(0, 10000) + "...";
+                        }
+                        conversationTurns.add(new KronoAiManager.ChatTurn("user", "Context:\n" + ctxSeed));
+                    }
+                    conversationTurns.add(new KronoAiManager.ChatTurn("assistant", fullText));
                     resultTextView.setText(formatMarkdownForDisplay(fullText));
                     progressView.setVisibility(View.GONE);
                     statusView.setText(LocaleController.getString(R.string.KronoAiDone));
@@ -775,8 +831,114 @@ public class KronoAiBottomSheet extends BottomSheet {
                 if (dismissed || !isShowing()) {
                     return;
                 }
+                    lastCompletedText = fullText;
+                    committedTranscript = fullText;
+                    lastInitialSystemPrompt = !TextUtils.isEmpty(req.systemPrompt)
+                            ? req.systemPrompt
+                            : ("You are a helpful messaging assistant. " + KronoAiManager.getResponseLanguageDirective());
+                    conversationTurns.clear();
+                    if (!TextUtils.isEmpty(req.userPrompt)) {
+                        String seed = req.userPrompt.length() > 10000 ? req.userPrompt.substring(0, 10000) + "..." : req.userPrompt;
+                        conversationTurns.add(new KronoAiManager.ChatTurn("user", seed));
+                    }
+                    conversationTurns.add(new KronoAiManager.ChatTurn("assistant", fullText));
+                    resultTextView.setText(formatMarkdownForDisplay(fullText));
+                    progressView.setVisibility(View.GONE);
+                    statusView.setText(LocaleController.getString(R.string.KronoAiDone));
+                    statusView.setTextColor(getThemedColor(Theme.key_dialogTextGray3));
+                    updateFooterState(false);
+            }
+
+            @Override
+            public void onError(String message) {
+                isStreaming = false;
+                activeHandle = null;
+                if (dismissed || !isShowing()) {
+                    return;
+                }
+                progressView.setVisibility(View.GONE);
+                statusView.setText(LocaleController.getString(R.string.KronoAiErrorTitle));
+                statusView.setTextColor(getThemedColor(Theme.key_text_RedRegular));
+                statusView.setVisibility(View.VISIBLE);
+                resultTextView.setText(!TextUtils.isEmpty(message) ? message : LocaleController.getString(R.string.KronoAiErrEmptyResponse));
+                updateFooterState(false);
+            }
+        });
+    }
+
+    private void sendFollowUpQuestion() {
+        if (followUpInput == null || isStreaming || isLoadingExternal) {
+            return;
+        }
+        final String question = followUpInput.getText().toString().trim();
+        if (TextUtils.isEmpty(question)) {
+            return;
+        }
+        followUpInput.setText("");
+        AndroidUtilities.hideKeyboard(followUpInput);
+
+        final String youLabel = LocaleController.getString(R.string.KronoAiSenderYou);
+        final String prefix = (!TextUtils.isEmpty(committedTranscript) ? committedTranscript + "\n\n───\n" : "")
+                + "**" + youLabel + ":** " + question + "\n\n";
+
+        isStreaming = true;
+        userScrolledUp = false;
+        lastUiRenderMs = 0L;
+        lastAutoScrollMs = 0L;
+        resultTextView.setText(formatMarkdownForDisplay(prefix + "…"));
+        maybeScrollToBottom(SystemClock.uptimeMillis());
+        statusView.setText(LocaleController.getString(R.string.KronoAiGenerating));
+        statusView.setTextColor(getThemedColor(Theme.key_dialogTextGray3));
+        statusView.setVisibility(View.VISIBLE);
+        progressView.setVisibility(View.VISIBLE);
+        updateFooterState(true);
+
+        // Keep conversation history bounded to the last 10 turns
+        ArrayList<KronoAiManager.ChatTurn> hist = new ArrayList<>();
+        int startIdx = Math.max(0, conversationTurns.size() - 10);
+        for (int i = startIdx; i < conversationTurns.size(); i++) {
+            hist.add(conversationTurns.get(i));
+        }
+
+        String sysPrompt = !TextUtils.isEmpty(lastInitialSystemPrompt)
+                ? lastInitialSystemPrompt
+                : ("You are a helpful messaging assistant. " + KronoAiManager.getResponseLanguageDirective());
+        KronoAiManager.AiRequest req = new KronoAiManager.AiRequest(
+                sysPrompt,
+                question,
+                KronoConfig.getAiTemperatureValue(),
+                null,
+                hist
+        );
+
+        activeHandle = KronoAiManager.getActiveProvider().streamCompletion(req, new KronoAiManager.StreamCallback() {
+            @Override
+            public void onDelta(String chunk, String fullText) {
+                if (dismissed || !isShowing()) {
+                    return;
+                }
                 lastCompletedText = fullText;
-                resultTextView.setText(formatMarkdownForDisplay(fullText));
+                long now = SystemClock.uptimeMillis();
+                if (now - lastUiRenderMs >= 60L) {
+                    lastUiRenderMs = now;
+                    resultTextView.setText(formatMarkdownForDisplay(prefix + fullText));
+                    maybeScrollToBottom(now);
+                }
+            }
+
+            @Override
+            public void onComplete(String fullText) {
+                isStreaming = false;
+                activeHandle = null;
+                if (dismissed || !isShowing()) {
+                    return;
+                }
+                lastCompletedText = fullText;
+                committedTranscript = prefix + fullText;
+                conversationTurns.add(new KronoAiManager.ChatTurn("user", question));
+                conversationTurns.add(new KronoAiManager.ChatTurn("assistant", fullText));
+                resultTextView.setText(formatMarkdownForDisplay(committedTranscript));
+                maybeScrollToBottom(SystemClock.uptimeMillis() + 200L);
                 progressView.setVisibility(View.GONE);
                 statusView.setText(LocaleController.getString(R.string.KronoAiDone));
                 statusView.setTextColor(getThemedColor(Theme.key_dialogTextGray3));
@@ -794,7 +956,8 @@ public class KronoAiBottomSheet extends BottomSheet {
                 statusView.setText(LocaleController.getString(R.string.KronoAiErrorTitle));
                 statusView.setTextColor(getThemedColor(Theme.key_text_RedRegular));
                 statusView.setVisibility(View.VISIBLE);
-                resultTextView.setText(!TextUtils.isEmpty(message) ? message : LocaleController.getString(R.string.KronoAiErrEmptyResponse));
+                String err = !TextUtils.isEmpty(message) ? message : LocaleController.getString(R.string.KronoAiErrEmptyResponse);
+                resultTextView.setText(formatMarkdownForDisplay(prefix + err));
                 updateFooterState(false);
             }
         });
@@ -949,6 +1112,10 @@ public class KronoAiBottomSheet extends BottomSheet {
             insertButton.setVisibility(streaming ? View.GONE : View.VISIBLE);
             insertButton.setEnabled(hasText);
             insertButton.setAlpha(hasText ? 1f : 0.45f);
+        }
+        if (followUpRow != null) {
+            boolean showFollowUp = !streaming && !isLoadingExternal && hasText && !conversationTurns.isEmpty();
+            followUpRow.setVisibility(showFollowUp ? View.VISIBLE : View.GONE);
         }
     }
 
