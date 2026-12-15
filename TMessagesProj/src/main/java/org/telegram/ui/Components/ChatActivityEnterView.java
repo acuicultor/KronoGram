@@ -3189,6 +3189,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                         return true;
                     }
 
+                    if (getParent() != null) {
+                        getParent().requestDisallowInterceptTouchEvent(true);
+                    }
                     if (hasRecordVideo) {
                         calledRecordRunnable = false;
                         recordAudioVideoRunnableStarted = true;
@@ -7568,6 +7571,18 @@ public class ChatActivityEnterView extends FrameLayout implements
                 if (playing != null && playing == audioToSendMessageObject) {
                     MediaController.getInstance().cleanupPlayer(true, true);
                 }
+                final File initialAudioFile = audioToSendPath != null ? new File(audioToSendPath) : null;
+                if (initialAudioFile == null || !initialAudioFile.isFile() || initialAudioFile.length() <= 0) {
+                    if (BuildVars.LOGS_ENABLED) {
+                        FileLog.e("refusing to send missing or empty voice draft: " + audioToSendPath);
+                    }
+                    MediaController.getInstance().cleanRecording(true);
+                    MediaDataController.getInstance(currentAccount).pushDraftVoiceMessage(dialog_id, parentFragment != null && parentFragment.isTopic ? parentFragment.getTopicId() : 0, null);
+                    hideRecordedAudioPanel(true);
+                    checkSendButton(true);
+                    millisecondsRecorded = 0;
+                    return;
+                }
                 MediaController.getInstance().cleanRecording(false);
                 MediaDataController.getInstance(currentAccount).pushDraftVoiceMessage(dialog_id, parentFragment != null && parentFragment.isTopic ? parentFragment.getTopicId() : 0, null);
                 if (audioTimelineView != null && audioTimelineView.needsCut()) {
@@ -7593,6 +7608,16 @@ public class ChatActivityEnterView extends FrameLayout implements
                             }
                         }
                     }
+                }
+                final File finalAudioFile = new File(audioToSendPath);
+                if (!finalAudioFile.isFile() || finalAudioFile.length() <= 0) {
+                    if (BuildVars.LOGS_ENABLED) {
+                        FileLog.e("refusing to send missing or empty voice file after cut: " + audioToSendPath);
+                    }
+                    hideRecordedAudioPanel(true);
+                    checkSendButton(true);
+                    millisecondsRecorded = 0;
+                    return;
                 }
                 SendMessagesHelper.SendMessageParams params = SendMessagesHelper.SendMessageParams.of(audioToSend, null, audioToSendPath, dialog_id, replyingMessageObject, getThreadMessage(), null, null, null, null, notify, scheduleDate, 0, voiceOnce ? 0x7FFFFFFF : 0, null, null, false);
                 params.sendMessageChatArguments = parentFragment != null ? parentFragment.getMessageChatSendParams() : null;
@@ -13053,11 +13078,16 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
     }
 
+    private AlertDialog kronoVoiceConfirmDialog;
+
     private void showKronoVoiceConfirmDialog() {
         showKronoVoiceConfirmDialog(null);
     }
 
     private void showKronoVoiceConfirmDialog(Runnable onReviewConfirm) {
+        if (kronoVoiceConfirmDialog != null && kronoVoiceConfirmDialog.isShowing()) {
+            return;
+        }
         final boolean isReviewMode = onReviewConfirm != null || videoToSendMessageObject != null || audioToSend != null;
         final Runnable performSend = () -> {
             if (slideText != null) {
@@ -13104,8 +13134,15 @@ public class ChatActivityEnterView extends FrameLayout implements
                 sendButton.setEffect(effectId = 0);
             } else {
                 delegate.needStartRecordAudio(0);
+                if (audioToSendPath != null) {
+                    try {
+                        new File(audioToSendPath).delete();
+                    } catch (Exception ignore) {
+                    }
+                }
                 MediaController.getInstance().stopRecording(0, false, 0, voiceOnce, 0);
                 MediaController.getInstance().cleanRecording(true);
+                MediaDataController.getInstance(currentAccount).pushDraftVoiceMessage(dialog_id, parentFragment != null && parentFragment.isTopic ? parentFragment.getTopicId() : 0, null);
             }
             hideRecordedAudioPanel(true);
             checkSendButton(true);
@@ -13127,8 +13164,15 @@ public class ChatActivityEnterView extends FrameLayout implements
                     .setNegativeButton(LocaleController.getString(R.string.Cancel), (d, w) -> performCancel.run())
                     .create();
             dialog.setOnCancelListener(d -> performCancel.run());
+            dialog.setOnDismissListener(d -> {
+                if (kronoVoiceConfirmDialog == dialog) {
+                    kronoVoiceConfirmDialog = null;
+                }
+            });
+            kronoVoiceConfirmDialog = dialog;
             dialog.show();
         } catch (Exception e) {
+            kronoVoiceConfirmDialog = null;
             FileLog.e(e);
             performSend.run();
         }

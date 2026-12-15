@@ -65,7 +65,8 @@ final class AudioCapture {
     private volatile boolean stopRequested;
     private volatile boolean captureStopped;
 
-    // Capture thread.
+    // Synchronizes AudioRecord start/stop/release across captureThread and external stop() callers.
+    private final Object recordLock = new Object();
     private AudioRecord audioRecord;
     private long capturedSamples;
     private long lastProgressMs;
@@ -119,12 +120,23 @@ final class AudioCapture {
 
     void stop() {
         stopRequested = true;
+        synchronized (recordLock) {
+            if (audioRecord != null) {
+                try {
+                    if (audioRecord.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
+                        audioRecord.stop();
+                    }
+                } catch (Throwable ignore) {
+                }
+            }
+        }
         if (!captureStopped) {
             captureHandler.postAtFrontOfQueue(() -> stopCapture(null));
         }
     }
 
     private void startCapture() {
+        AudioRecord createdRecord = null;
         try {
             if (stopRequested) {
                 stopCapture(null);
@@ -139,19 +151,29 @@ final class AudioCapture {
                 minimumBufferSize = FRAME_BYTES * 4;
             }
             int audioRecordBufferSize = Math.max(minimumBufferSize * 2, FRAME_BYTES * 4);
-            audioRecord = new AudioRecord(
+            createdRecord = new AudioRecord(
                     MediaRecorder.AudioSource.DEFAULT,
                     SAMPLE_RATE,
                     AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT,
                     audioRecordBufferSize
             );
-            if (audioRecord.getState() != AudioRecord.STATE_INITIALIZED) {
+            if (createdRecord.getState() != AudioRecord.STATE_INITIALIZED) {
                 throw new IllegalStateException("Unable to initialize AudioRecord");
             }
-            audioRecord.startRecording();
-            if (audioRecord.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
-                throw new IllegalStateException("Unable to start AudioRecord");
+            synchronized (recordLock) {
+                if (stopRequested) {
+                    createdRecord.release();
+                    createdRecord = null;
+                    stopCapture(null);
+                    return;
+                }
+                createdRecord.startRecording();
+                if (createdRecord.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+                    throw new IllegalStateException("Unable to start AudioRecord");
+                }
+                audioRecord = createdRecord;
+                createdRecord = null;
             }
             diagnostics.log("AudioRecord started: minBufferBytes=" + minimumBufferSize
                     + ", bufferBytes=" + audioRecordBufferSize
@@ -160,6 +182,12 @@ final class AudioCapture {
             callback.onStarted();
             captureHandler.post(this::readOnce);
         } catch (Throwable error) {
+            if (createdRecord != null) {
+                try {
+                    createdRecord.release();
+                } catch (Throwable ignore) {
+                }
+            }
             stopCapture(asException(error));
         }
     }
@@ -170,11 +198,24 @@ final class AudioCapture {
             stopCapture(null);
             return;
         }
+        final AudioRecord record;
+        synchronized (recordLock) {
+            record = audioRecord;
+        }
+        if (record == null) {
+            stopCapture(null);
+            return;
+        }
         ByteBuffer chunk = obtainChunk();
         boolean queued = false;
         try {
-            int bytesRead = audioRecord.read(chunk, chunk.capacity());
+            int bytesRead = record.read(chunk, chunk.capacity());
             if (bytesRead <= 0) {
+                if (stopRequested) {
+                    recycleChunk(chunk);
+                    stopCapture(null);
+                    return;
+                }
                 throw new IllegalStateException("AudioRecord read failed: " + bytesRead);
             }
             chunk.limit(bytesRead);
@@ -209,16 +250,18 @@ final class AudioCapture {
         if (failure != null) {
             diagnostics.error("capture failed", failure);
         }
-        if (audioRecord != null) {
-            try {
-                if (audioRecord.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
-                    audioRecord.stop();
+        synchronized (recordLock) {
+            if (audioRecord != null) {
+                try {
+                    if (audioRecord.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
+                        audioRecord.stop();
+                    }
+                } catch (Throwable error) {
+                    if (failure == null) failure = asException(error);
+                } finally {
+                    audioRecord.release();
+                    audioRecord = null;
                 }
-            } catch (Throwable error) {
-                if (failure == null) failure = asException(error);
-            } finally {
-                audioRecord.release();
-                audioRecord = null;
             }
         }
         long samples = capturedSamples;
@@ -290,7 +333,7 @@ final class AudioCapture {
         if (encoderFailure != null) return;
         diagnostics.error("encoding failed", error);
         encoderFailure = asException(error);
-        stopRequested = true;
+        stop();
     }
 
     private void copyAndEncode(@NonNull ByteBuffer chunk) {

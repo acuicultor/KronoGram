@@ -1190,8 +1190,10 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
 
     private AudioRecorderV2Controller audioRecorderV2Controller;
     private Runnable audioRecorderV2StartRunnable;
+    private Runnable audioRecorderV2StopTimeoutRunnable;
     private boolean audioRecorderV2Active;
     private boolean audioRecorderV2Stopping;
+    private boolean audioRecorderV2PendingPause;
     private boolean audioRecorderV2VoiceOnce;
     private AudioRecordingSession.Result audioRecorderV2PendingResult;
 
@@ -2314,7 +2316,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             }
         }
         if (proximityTouched && wakelockAllowed) {
-            if (allowRecording && recordStartRunnable == null) {
+            if (allowRecording && recordStartRunnable == null && audioRecorderV2StartRunnable == null) {
                 if (!raiseToEarRecord) {
                     if (BuildVars.LOGS_ENABLED) {
                         FileLog.d("start record");
@@ -4591,8 +4593,10 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             long monoForumPeerId,
             MessageSuggestionParams suggestionParams
     ) {
+        cancelAudioRecorderV2StopTimeout();
         audioRecorderV2Active = true;
         audioRecorderV2Stopping = false;
+        audioRecorderV2PendingPause = false;
         audioRecorderV2VoiceOnce = false;
         recordingCurrentAccount = currentAccount;
         recordingGuid = guid;
@@ -4634,6 +4638,10 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 );
                 if (!audioRecorderV2Controller.start()) {
                     throw new IllegalStateException("Unable to start AudioRecorderV2");
+                }
+                if (audioRecorderV2PendingPause) {
+                    audioRecorderV2PendingPause = false;
+                    audioRecorderV2Controller.togglePause();
                 }
                 if (BuildVars.LOGS_ENABLED) {
                     FileLog.d("AudioRecorderV2 selected: account=" + currentAccount
@@ -4696,6 +4704,10 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
 
             @Override
             public void onPreviewReady(long durationMs, File file, byte[] waveform) {
+                if (file == null || !file.isFile() || file.length() <= 0) {
+                    onAudioRecorderV2Error(new IllegalStateException("AudioRecorderV2 preview file is missing or empty"));
+                    return;
+                }
                 recordingAudioFile = file;
                 recordTimeCount = durationMs;
                 updateAudioRecorderV2Document(file, durationMs, waveform);
@@ -4766,7 +4778,12 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
     }
 
     private void completeAudioRecordingV2(AudioRecordingSession.Result result) {
+        cancelAudioRecorderV2StopTimeout();
         File file = result.getFile();
+        if (file == null || !file.isFile() || file.length() <= 0) {
+            onAudioRecorderV2Error(new IllegalStateException("AudioRecorderV2 output file is missing or empty"));
+            return;
+        }
         recordingAudioFile = file;
         recordTimeCount = result.getDurationMs();
         updateAudioRecorderV2Document(file, result.getDurationMs(), result.getWaveform());
@@ -4833,9 +4850,28 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         finishAudioRecorderV2Lifecycle(false);
     }
 
+    private void cancelAudioRecorderV2StopTimeout() {
+        if (audioRecorderV2StopTimeoutRunnable != null) {
+            AndroidUtilities.cancelRunOnUIThread(audioRecorderV2StopTimeoutRunnable);
+            audioRecorderV2StopTimeoutRunnable = null;
+        }
+    }
+
     private void finishAudioRecorderV2Lifecycle(boolean keepOutput) {
+        cancelAudioRecorderV2StopTimeout();
+        if (audioRecorderV2StartRunnable != null) {
+            AndroidUtilities.cancelRunOnUIThread(audioRecorderV2StartRunnable);
+            audioRecorderV2StartRunnable = null;
+        }
         requestRecordAudioFocus(false);
         setBluetoothScoOn(false);
+        if (!keepOutput && recordingAudioFile != null) {
+            MediaDataController mediaDataController = MediaDataController.getInstance(recordingCurrentAccount);
+            MediaDataController.DraftVoice existingDraft = mediaDataController.getDraftVoice(recordDialogId, recordTopicId);
+            if (existingDraft != null && recordingAudioFile.getAbsolutePath().equals(existingDraft.path)) {
+                mediaDataController.pushDraftVoiceMessage(recordDialogId, recordTopicId, null);
+            }
+        }
         if (audioRecorderV2Controller != null) {
             audioRecorderV2Controller.release();
             audioRecorderV2Controller = null;
@@ -4856,6 +4892,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         recordingAudioFile = null;
         audioRecorderV2Active = false;
         audioRecorderV2Stopping = false;
+        audioRecorderV2PendingPause = false;
         audioRecorderV2VoiceOnce = false;
         audioRecorderV2PendingResult = null;
         sendAfterDone = 0;
@@ -4913,9 +4950,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             return;
         }
         if (audioRecorderV2Stopping) {
-            // Only the schedule date picker may change a stop that is still finishing; any other
-            // late stop (a call, lowering the phone) must not turn a send into a preview.
-            if (sendAfterDone == 3) {
+            // Only the schedule date picker or an explicit cancel may alter a stop already in flight.
+            if (sendAfterDone == 3 || send == 0) {
                 setSendAfterDone(send, notify, scheduleDate, once, payStars);
                 if (send == 0) {
                     if (audioRecorderV2Controller != null) {
@@ -4937,6 +4973,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             AndroidUtilities.cancelRunOnUIThread(audioRecorderV2StartRunnable);
             audioRecorderV2StartRunnable = null;
         }
+        audioRecorderV2PendingPause = false;
         audioRecorderV2Stopping = true;
         setSendAfterDone(send, notify, scheduleDate, once, payStars);
 
@@ -4946,6 +4983,19 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             audioRecorderV2Controller.cancel();
             finishAudioRecorderV2Lifecycle(false);
         } else {
+            cancelAudioRecorderV2StopTimeout();
+            audioRecorderV2StopTimeoutRunnable = () -> {
+                audioRecorderV2StopTimeoutRunnable = null;
+                if (!audioRecorderV2Active || !audioRecorderV2Stopping) {
+                    return;
+                }
+                FileLog.e("AudioRecorderV2 stop timed out; forcing recovery");
+                if (audioRecorderV2Controller != null) {
+                    audioRecorderV2Controller.cancel();
+                }
+                onAudioRecorderV2Error(new IllegalStateException("AudioRecorderV2 stop timed out"));
+            };
+            AndroidUtilities.runOnUIThread(audioRecorderV2StopTimeoutRunnable, 4000L);
             audioRecorderV2Controller.finishWhenReady();
         }
         try {
@@ -5044,7 +5094,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 recordReplyingMsg = replyToMsg;
                 recordReplyingTopMsg = replyToTopMsg;
                 recordReplyingStory = replyStory;
-                recordSendMessageChatArguments = recordSendMessageChatArguments;
+                recordSendMessageChatArguments = sendMessageChatArguments;
             } catch (Exception e) {
                 FileLog.e(e);
                 recordingAudio = null;
@@ -5068,14 +5118,40 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
 
             final TLRPC.TL_document audioToSend = recordingAudio;
             final File recordingAudioFileToSend = recordingAudioFile;
+            final boolean fileValid = recordingAudioFileToSend != null
+                    && recordingAudioFileToSend.isFile()
+                    && recordingAudioFileToSend.length() > 0;
+            if (!fileValid) {
+                if (BuildVars.LOGS_ENABLED) {
+                    FileLog.e("voice draft file missing or empty: " + (recordingAudioFileToSend == null ? "null" : recordingAudioFileToSend.getAbsolutePath()));
+                }
+                recordingAudio = null;
+                audioRecorderPaused = false;
+                if (recordingAudioFileToSend != null) {
+                    AutoDeleteMediaTask.unlockFile(recordingAudioFileToSend);
+                    recordingAudioFileToSend.delete();
+                }
+                recordingAudioFile = null;
+                setBluetoothScoOn(false);
+                AndroidUtilities.runOnUIThread(() -> {
+                    requestRecordAudioFocus(false);
+                    MediaDataController.getInstance(currentAccount).pushDraftVoiceMessage(dialogId, recordTopicId, null);
+                });
+                return;
+            }
             // Drafts written by the V2 recorder carry no recordSamples, so the file is the source of truth.
-            final byte[] fileWaveform = recordingAudioFileToSend.exists()
-                    ? getWaveform(recordingAudioFileToSend.getAbsolutePath())
-                    : null;
+            final byte[] fileWaveform = getWaveform(recordingAudioFileToSend.getAbsolutePath());
             AndroidUtilities.runOnUIThread(() -> {
-                boolean fileExist = recordingAudioFileToSend.exists();
-                if (!fileExist && BuildVars.DEBUG_VERSION) {
-                    FileLog.e(new RuntimeException("file not found :( recordTimeCount " + recordTimeCount + " writedFrames" + writtenFrame));
+                if (!recordingAudioFileToSend.isFile() || recordingAudioFileToSend.length() <= 0) {
+                    recordingAudio = null;
+                    audioRecorderPaused = false;
+                    AutoDeleteMediaTask.unlockFile(recordingAudioFileToSend);
+                    recordingAudioFileToSend.delete();
+                    recordingAudioFile = null;
+                    setBluetoothScoOn(false);
+                    requestRecordAudioFocus(false);
+                    MediaDataController.getInstance(currentAccount).pushDraftVoiceMessage(dialogId, recordTopicId, null);
+                    return;
                 }
                 audioToSend.date = ConnectionsManager.getInstance(recordingCurrentAccount).getCurrentTime();
                 audioToSend.size = (int) recordingAudioFileToSend.length();
@@ -5185,6 +5261,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                     setBluetoothScoOn(true);
                 }
                 audioRecorderV2Controller.togglePause();
+            } else if (audioRecorderV2StartRunnable != null) {
+                audioRecorderV2PendingPause = true;
             }
             return;
         }
@@ -5464,6 +5542,10 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             boolean detachedPreview = false;
             if (!delete && audioRecorderV2Controller != null) {
                 detachedPreview = audioRecorderV2Controller.detachPreviewOutput();
+                if (!detachedPreview && audioRecorderV2Controller.isPreviewing() && recordTimeCount > 0) {
+                    audioRecorderV2Controller.setTrimRange(0L, recordTimeCount);
+                    detachedPreview = audioRecorderV2Controller.detachPreviewOutput();
+                }
             }
             if (!detachedPreview && audioRecorderV2Controller != null) {
                 audioRecorderV2Controller.cancel();

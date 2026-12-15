@@ -10120,17 +10120,44 @@ public class MediaDataController extends BaseController {
 
     private boolean draftVoicesLoaded = false;
     public LongSparseArray<DraftVoice> draftVoices = new LongSparseArray<>();
+    private static boolean isValidDraftVoiceFile(DraftVoice draft) {
+        if (draft == null || TextUtils.isEmpty(draft.path)) {
+            return false;
+        }
+        File file = new File(draft.path);
+        return file.isFile() && file.length() > 0;
+    }
     private void loadDraftVoiceMessages() {
         if (draftVoicesLoaded) return;
         SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences("2voicedrafts_" + currentAccount, Context.MODE_PRIVATE);
         Set<? extends Map.Entry<String, ?>> entries = prefs.getAll().entrySet();
         draftVoices.clear();
+        SharedPreferences.Editor cleanupEditor = null;
         for (Map.Entry<String, ?> entry : entries) {
             String key = entry.getKey();
-            String value = (String) entry.getValue();
-            DraftVoice draft = DraftVoice.fromString(value);
-            if (draft == null) continue;
-            draftVoices.put(Long.parseLong(key), draft);
+            Object rawValue = entry.getValue();
+            if (!(rawValue instanceof String)) {
+                continue;
+            }
+            DraftVoice draft = DraftVoice.fromString((String) rawValue);
+            if (!isValidDraftVoiceFile(draft)) {
+                if (cleanupEditor == null) {
+                    cleanupEditor = prefs.edit();
+                }
+                cleanupEditor.remove(key);
+                continue;
+            }
+            try {
+                draftVoices.put(Long.parseLong(key), draft);
+            } catch (NumberFormatException ignore) {
+                if (cleanupEditor == null) {
+                    cleanupEditor = prefs.edit();
+                }
+                cleanupEditor.remove(key);
+            }
+        }
+        if (cleanupEditor != null) {
+            cleanupEditor.apply();
         }
         draftVoicesLoaded = true;
     }
@@ -10165,7 +10192,12 @@ public class MediaDataController extends BaseController {
     }
     public DraftVoice getDraftVoice(long dialog_id, long topic_id) {
         loadDraftVoiceMessages();
-        return draftVoices.get(Objects.hash(dialog_id, topic_id));
+        DraftVoice draft = draftVoices.get(Objects.hash(dialog_id, topic_id));
+        if (draft != null && !isValidDraftVoiceFile(draft)) {
+            pushDraftVoiceMessage(dialog_id, topic_id, null);
+            return null;
+        }
+        return draft;
     }
 
     public static class DraftVoice {

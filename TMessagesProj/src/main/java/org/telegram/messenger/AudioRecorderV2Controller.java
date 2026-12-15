@@ -50,6 +50,7 @@ final class AudioRecorderV2Controller {
 
     private AudioRecordingSession.State previousState = AudioRecordingSession.State.IDLE;
     private boolean finishRequested;
+    private boolean pauseRequested;
     private boolean released;
 
     AudioRecorderV2Controller(
@@ -78,7 +79,9 @@ final class AudioRecorderV2Controller {
                                     && previous == AudioRecordingSession.State.RESUMING) {
                                 listener.onRecordingResumed();
                             }
-                            completePendingFinish(state);
+                            if (!completePendingFinish(state)) {
+                                completePendingPause(state);
+                            }
                         }
                     }
 
@@ -188,10 +191,20 @@ final class AudioRecorderV2Controller {
     boolean togglePause() {
         AudioRecordingSession.State state = session.getStateInfo().getState();
         if (state == AudioRecordingSession.State.RECORDING) {
+            pauseRequested = false;
             return session.pauseRecording();
         }
         if (state == AudioRecordingSession.State.PREVIEWING) {
+            pauseRequested = false;
             return session.resumeRecording();
+        }
+        if (state == AudioRecordingSession.State.STARTING
+                || state == AudioRecordingSession.State.RESUMING) {
+            pauseRequested = true;
+            return true;
+        }
+        if (state == AudioRecordingSession.State.PAUSING) {
+            return true;
         }
         return false;
     }
@@ -201,16 +214,29 @@ final class AudioRecorderV2Controller {
     }
 
     void finishWhenReady() {
+        pauseRequested = false;
         finishRequested = true;
-        completePendingFinish(session.getStateInfo().getState());
+        AudioRecordingSession.State state = session.getStateInfo().getState();
+        if (completePendingFinish(state)) {
+            return;
+        }
+        if (state == AudioRecordingSession.State.IDLE
+                || state == AudioRecordingSession.State.ERROR
+                || state == AudioRecordingSession.State.RELEASED) {
+            finishRequested = false;
+            listener.onError(new IllegalStateException("AudioRecorderV2 cannot finish in state " + state));
+        }
     }
 
     void cancel() {
         finishRequested = false;
+        pauseRequested = false;
         session.cancel();
     }
 
     void release() {
+        finishRequested = false;
+        pauseRequested = false;
         session.release();
         released = true;
     }
@@ -218,6 +244,8 @@ final class AudioRecorderV2Controller {
     boolean detachPreviewOutput() {
         AudioRecordingSession.Result result = session.detachPreviewOutput();
         if (result == null) return false;
+        finishRequested = false;
+        pauseRequested = false;
         session.release();
         released = true;
         return true;
@@ -227,12 +255,22 @@ final class AudioRecorderV2Controller {
         return session.getStateInfo().getState() == AudioRecordingSession.State.PREVIEWING;
     }
 
-    private void completePendingFinish(@NonNull AudioRecordingSession.State state) {
-        if (!finishRequested) return;
+    private boolean completePendingFinish(@NonNull AudioRecordingSession.State state) {
+        if (!finishRequested) return false;
         if (state == AudioRecordingSession.State.RECORDING
                 || state == AudioRecordingSession.State.PREVIEWING) {
             finishRequested = false;
-            session.finish();
+            pauseRequested = false;
+            return session.finish();
+        }
+        return false;
+    }
+
+    private void completePendingPause(@NonNull AudioRecordingSession.State state) {
+        if (!pauseRequested || finishRequested) return;
+        if (state == AudioRecordingSession.State.RECORDING) {
+            pauseRequested = false;
+            session.pauseRecording();
         }
     }
 }
