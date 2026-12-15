@@ -827,7 +827,7 @@
     <string name="KronoVoiceErrDecodeTimeout">Превышено время декодирования аудио.</string>
 
     <string name="KronoAutoCheckUpdates">Автопроверка обновлений на GitHub</string>
-    <string name="KronoAutoCheckUpdatesDesc">Проверять GitHub Releases раз в день (отключается при режиме «Ноль телеметрии»).</string>
+    <string name="KronoAutoCheckUpdatesDesc">Проверяет GitHub Releases в фоне каждые 12 часов и отправляет уведомление при выходе новой версии.</string>
     <string name="KronoCheckUpdatesNow">Проверить обновления</string>
     <string name="KronoConfirmBeforeCall">Подтверждать звонок</string>
     <string name="KronoConfirmBeforeCallDesc">Запрашивать подтверждение перед началом голосового или видеозвонка.</string>

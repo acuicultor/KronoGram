@@ -96,7 +96,7 @@ public class KronoConfig {
     public static volatile boolean confirmBeforeCall = false;
     public static volatile boolean confirmSendStickersGifs = false;
     public static volatile boolean confirmSendVoice = false;
-    public static volatile boolean autoCheckUpdates = false;
+    public static volatile boolean autoCheckUpdates = true;
     private static final ConcurrentHashMap<Long, Long> manualMarkAsReadUntilByDialog = new ConcurrentHashMap<>();
 
     // 2. Chats, Folders & Files
@@ -373,7 +373,15 @@ public class KronoConfig {
         confirmBeforeCall = preferences.getBoolean("confirmBeforeCall", false);
         confirmSendStickersGifs = preferences.getBoolean("confirmSendStickersGifs", false);
         confirmSendVoice = preferences.getBoolean("confirmSendVoice", false);
-        autoCheckUpdates = !isPlayBuild() && preferences.getBoolean("autoCheckUpdates", false);
+        if (!preferences.getBoolean("autoCheckUpdatesDefaultV2", false)) {
+            autoCheckUpdates = !isPlayBuild();
+            preferences.edit()
+                    .putBoolean("autoCheckUpdatesDefaultV2", true)
+                    .putBoolean("autoCheckUpdates", autoCheckUpdates)
+                    .apply();
+        } else {
+            autoCheckUpdates = !isPlayBuild() && preferences.getBoolean("autoCheckUpdates", true);
+        }
 
         keepOriginalFilename = preferences.getBoolean("keepOriginalFilename", false);
         downloadSpeedBoost = preferences.getInt("downloadSpeedBoost", DOWNLOAD_SPEED_BOOST_OFF);
@@ -1630,6 +1638,7 @@ public class KronoConfig {
         loadConfig();
         autoCheckUpdates = !isPlayBuild() && value;
         saveConfig();
+        KronoUpdater.syncBackgroundCheckSchedule(ApplicationLoader.applicationContext);
     }
 
     public static synchronized void setGlassMode(int mode) {

@@ -121,6 +121,7 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.FingerprintController;
 import org.telegram.messenger.FlagSecureReason;
 import org.telegram.messenger.KronoConfig;
+import org.telegram.messenger.KronoUpdater;
 import org.telegram.messenger.GenericProvider;
 import org.telegram.messenger.GiftAuctionController;
 import org.telegram.messenger.LiteMode;
@@ -1612,6 +1613,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 return false;
             }
         }
+        final boolean openKronoUpdate = (flags & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0 && !restore && KronoUpdater.ACTION_OPEN_UPDATE.equals(action);
         boolean pushOpened = false;
         long push_user_id = 0;
         long push_chat_id = 0;
@@ -3469,6 +3471,17 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
         if (!showGroupVoip && (intent == null || !Intent.ACTION_MAIN.equals(intent.getAction())) && GroupCallActivity.groupCallInstance != null) {
             GroupCallActivity.groupCallInstance.dismiss();
+        }
+
+        if (openKronoUpdate) {
+            AndroidUtilities.runOnUIThread(() -> {
+                if (actionBarLayout != null) {
+                    BaseFragment lastFragment = actionBarLayout.getLastFragment();
+                    if (lastFragment != null) {
+                        KronoUpdater.handleUpdateNotificationTap(lastFragment);
+                    }
+                }
+            }, 150);
         }
 
         intent.setAction(null);

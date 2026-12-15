@@ -1909,7 +1909,7 @@
     <string name="KronoBackupErrThemeTooLarge">Tema personalizado demasiado grande: %1$s</string>
 
     <string name="KronoAutoCheckUpdates">Comprobar actualizaciones en GitHub</string>
-    <string name="KronoAutoCheckUpdatesDesc">Consulta GitHub Releases una vez al día (se desactiva automáticamente con Telemetría Cero).</string>
+    <string name="KronoAutoCheckUpdatesDesc">Consulta GitHub Releases cada 12 horas en segundo plano y envía una notificación cuando haya una nueva versión.</string>
     <string name="KronoCheckUpdatesNow">Buscar actualizaciones</string>
     <string name="KronoConfirmBeforeCall">Confirmar antes de llamar</string>
     <string name="KronoConfirmBeforeCallDesc">Pide confirmación antes de iniciar llamadas de voz o videollamadas.</string>
@@ -1993,6 +1993,8 @@
     <string name="KronoUpdaterNewVersionMsg">Nueva versión %1$s disponible (instalada: %2$s).</string>
     <string name="KronoUpdaterNewVersionTitle">Actualización disponible</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s está actualizado</string>
+    <string name="KronoUpdaterChannelName">Actualizaciones de KronoGram</string>
+    <string name="KronoUpdaterChannelDesc">Notificaciones cuando hay una nueva versión de KronoGram disponible en GitHub.</string>
     <string name="KronoUpdatesInfo">Descarga las versiones oficiales de KronoGram directamente desde GitHub sin rastreadores de terceros.</string>
     <!-- KronoGram AI Assistant -->
     <string name="KronoHeaderAiAssistant">Asistente IA</string>

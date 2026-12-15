@@ -840,7 +840,7 @@
     <string name="KronoVoiceErrDecodeTimeout">Час декодування аудіо вичерпано.</string>
 
     <string name="KronoAutoCheckUpdates">Автоперевірка оновлень на GitHub</string>
-    <string name="KronoAutoCheckUpdatesDesc">Перевіряє GitHub Releases раз на день (призупинено за «Нуль телеметрії»).</string>
+    <string name="KronoAutoCheckUpdatesDesc">Перевіряє GitHub Releases у фоні кожні 12 годин і надсилає сповіщення, коли доступна нова версія.</string>
     <string name="KronoCheckUpdatesNow">Перевірити оновлення</string>
     <string name="KronoConfirmBeforeCall">Підтверджувати дзвінок</string>
     <string name="KronoConfirmBeforeCallDesc">Запитувати підтвердження перед початком голосового або відеодзвінка.</string>

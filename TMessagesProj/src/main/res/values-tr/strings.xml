@@ -563,7 +563,7 @@
     <string name="KronoVoiceErrDecodeTimeout">Ses çözme zaman aşımına uğradı.</string>
 
     <string name="KronoAutoCheckUpdates">GitHub güncellemelerini otomatik kontrol et</string>
-    <string name="KronoAutoCheckUpdatesDesc">Günde bir kez GitHub Releases\'ı kontrol eder (Sıfır Telemetri etkinken duraklar).</string>
+    <string name="KronoAutoCheckUpdatesDesc">Her 12 saatte bir arka planda GitHub Releases\'ı kontrol eder ve yeni bir sürüm olduğunda bildirim gönderir.</string>
     <string name="KronoCheckUpdatesNow">Güncellemeleri kontrol et</string>
     <string name="KronoConfirmBeforeCall">Aramadan önce onayla</string>
     <string name="KronoConfirmBeforeCallDesc">Sesli veya görüntülü arama başlatmadan önce onay ister.</string>

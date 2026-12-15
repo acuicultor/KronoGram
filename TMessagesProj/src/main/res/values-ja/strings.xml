@@ -563,7 +563,7 @@
     <string name="KronoVoiceErrDecodeTimeout">音声のデコードがタイムアウトしました。</string>
 
     <string name="KronoAutoCheckUpdates">GitHubで自動確認</string>
-    <string name="KronoAutoCheckUpdatesDesc">1日1回GitHub Releasesを確認します（ゼロテレメトリ有効時は停止）。</string>
+    <string name="KronoAutoCheckUpdatesDesc">12時間ごとにバックグラウンドでGitHub Releasesを確認し、新しいバージョンがある場合に通知します。</string>
     <string name="KronoCheckUpdatesNow">アップデートを確認</string>
     <string name="KronoConfirmBeforeCall">通話前に確認</string>
     <string name="KronoConfirmBeforeCallDesc">音声通話やビデオ通話を開始する前に確認ダイアログを表示します。</string>

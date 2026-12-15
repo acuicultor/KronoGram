@@ -34,6 +34,7 @@ public class AppStartReceiver extends BroadcastReceiver {
                 }
                 ApplicationLoader.postInitApplication();
                 ApplicationLoader.startPushService();
+                KronoUpdater.syncBackgroundCheckSchedule(context);
             });
         }
     }

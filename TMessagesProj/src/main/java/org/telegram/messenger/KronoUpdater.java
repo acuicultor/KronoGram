@@ -1,8 +1,16 @@
 package org.telegram.messenger;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.job.JobInfo;
+import android.app.job.JobScheduler;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
@@ -10,12 +18,15 @@ import android.content.pm.SigningInfo;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.StyleSpan;
 
+import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 
 import org.json.JSONArray;
@@ -24,6 +35,7 @@ import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.LaunchActivity;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -46,29 +58,56 @@ import java.util.regex.Pattern;
 
 /**
  * Privacy-respecting GitHub Releases updater for KronoGram.
- * Sends zero device identifiers, respects Zero Telemetry for automatic checks,
- * picks the right ABI (arm64-v8a / armeabi-v7a / universal), and downloads APKs
- * strictly on explicit user confirmation with cancellable progress UI.
+ * Sends zero device identifiers, periodically checks every 12 hours in the background
+ * via JobScheduler with system notifications, picks the right ABI (arm64-v8a / armeabi-v7a / universal),
+ * and downloads APKs strictly on explicit user confirmation with cancellable progress UI.
  */
 public final class KronoUpdater {
 
+    public static final String ACTION_OPEN_UPDATE = "org.telegram.messenger.ACTION_KRONO_UPDATE_AVAILABLE";
+    public static final int UPDATE_JOB_ID = 49102;
+    public static final int UPDATE_NOTIFICATION_ID = 49102;
+
+    private static final String UPDATE_CHANNEL_ID = "kronogram_updates";
+    private static final String PREFS_NAME = "krono_updater_prefs";
+    private static final String PREF_LAST_AUTO_CHECK_MS = "last_auto_check_ms";
+    private static final String PREF_LAST_NOTIFIED_TAG = "last_notified_tag";
+    private static final String PREF_CACHED_TAG = "cached_tag";
+    private static final String PREF_CACHED_TITLE = "cached_title";
+    private static final String PREF_CACHED_BODY = "cached_body";
+    private static final String PREF_CACHED_HTML_URL = "cached_html_url";
+    private static final String PREF_CACHED_APK_URL = "cached_apk_url";
+    private static final String PREF_CACHED_APK_NAME = "cached_apk_name";
+
     private static final String LATEST_RELEASE_API = "https://api.github.com/repos/acuicultor/KronoGram/releases/latest";
     private static final String RELEASES_PAGE_URL = "https://github.com/acuicultor/KronoGram/releases";
-    private static final long AUTO_CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L;
+    private static final long AUTO_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L;
+    private static final long JOB_FLEX_MS = 2L * 60L * 60L * 1000L;
+    private static final long RETRY_COOLDOWN_MS = 15L * 60L * 1000L;
     private static final int MAX_REDIRECTS = 5;
     private static final long MAX_APK_BYTES = 250L * 1024L * 1024L;
     private static final int MAX_RELEASE_JSON_CHARS = 512 * 1024;
     private static final int MAX_CHANGELOG_CHARS = 2500;
+    private static final int MAX_NOTIF_NOTES_CHARS = 360;
     private static final Pattern MARKDOWN_LINK_PATTERN = Pattern.compile("\\[([^\\]]+)]\\(([^)]+)\\)");
 
     private static final AtomicBoolean checking = new AtomicBoolean(false);
     private static final AtomicBoolean downloading = new AtomicBoolean(false);
-    private static volatile long lastAutoCheckMs = 0L;
+    private static volatile long lastForegroundAttemptElapsedMs = 0L;
+    private static final ExecutorService CHECK_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "KronoUpdaterCheck");
+        t.setDaemon(true);
+        return t;
+    });
     private static final ExecutorService DOWNLOAD_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "KronoUpdaterDownload");
         t.setDaemon(true);
         return t;
     });
+
+    public interface BackgroundCheckCallback {
+        void onComplete(boolean needsReschedule);
+    }
 
     private KronoUpdater() {
     }
@@ -91,15 +130,377 @@ public final class KronoUpdater {
         }
     }
 
+    public static boolean isAutoCheckEnabled() {
+        KronoConfig.loadConfig();
+        return !KronoConfig.isPlayBuild() && KronoConfig.autoCheckUpdates;
+    }
+
+    private static Context resolveAppContext(Context context) {
+        if (context != null) {
+            Context app = context.getApplicationContext();
+            return app != null ? app : context;
+        }
+        return ApplicationLoader.applicationContext;
+    }
+
+    private static SharedPreferences getPrefs(Context context) {
+        Context app = resolveAppContext(context);
+        if (app == null) {
+            return null;
+        }
+        return app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    private static long getLastAutoCheckMs(Context context) {
+        SharedPreferences prefs = getPrefs(context);
+        return prefs != null ? prefs.getLong(PREF_LAST_AUTO_CHECK_MS, 0L) : 0L;
+    }
+
+    private static void setLastAutoCheckMs(Context context, long timestampMs) {
+        SharedPreferences prefs = getPrefs(context);
+        if (prefs != null) {
+            prefs.edit().putLong(PREF_LAST_AUTO_CHECK_MS, timestampMs).apply();
+        }
+    }
+
+    private static String getLastNotifiedTag(Context context) {
+        SharedPreferences prefs = getPrefs(context);
+        return prefs != null ? prefs.getString(PREF_LAST_NOTIFIED_TAG, "") : "";
+    }
+
+    private static void setLastNotifiedTag(Context context, String tag) {
+        SharedPreferences prefs = getPrefs(context);
+        if (prefs != null) {
+            prefs.edit().putString(PREF_LAST_NOTIFIED_TAG, tag != null ? tag : "").apply();
+        }
+    }
+
+    private static void saveCachedRelease(Context context, ReleaseInfo info) {
+        SharedPreferences prefs = getPrefs(context);
+        if (prefs == null || info == null) {
+            return;
+        }
+        prefs.edit()
+                .putString(PREF_CACHED_TAG, info.tagName != null ? info.tagName : "")
+                .putString(PREF_CACHED_TITLE, info.title != null ? info.title : "")
+                .putString(PREF_CACHED_BODY, info.body != null ? info.body : "")
+                .putString(PREF_CACHED_HTML_URL, info.htmlUrl != null ? info.htmlUrl : RELEASES_PAGE_URL)
+                .putString(PREF_CACHED_APK_URL, info.apkDownloadUrl != null ? info.apkDownloadUrl : "")
+                .putString(PREF_CACHED_APK_NAME, info.apkFileName != null ? info.apkFileName : "")
+                .apply();
+    }
+
+    private static ReleaseInfo loadCachedRelease(Context context) {
+        SharedPreferences prefs = getPrefs(context);
+        if (prefs == null) {
+            return null;
+        }
+        String tag = prefs.getString(PREF_CACHED_TAG, "");
+        if (TextUtils.isEmpty(tag)) {
+            return null;
+        }
+        String title = prefs.getString(PREF_CACHED_TITLE, tag);
+        String body = prefs.getString(PREF_CACHED_BODY, "");
+        String htmlUrl = prefs.getString(PREF_CACHED_HTML_URL, RELEASES_PAGE_URL);
+        if (!isAllowedGithubHttpsUrl(htmlUrl, false)) {
+            htmlUrl = RELEASES_PAGE_URL;
+        }
+        String apkUrl = prefs.getString(PREF_CACHED_APK_URL, "");
+        if (!TextUtils.isEmpty(apkUrl) && !isAllowedGithubHttpsUrl(apkUrl, true)) {
+            apkUrl = "";
+        }
+        String apkName = prefs.getString(PREF_CACHED_APK_NAME, "");
+        return new ReleaseInfo(tag, title, body, htmlUrl, apkUrl, apkName);
+    }
+
+    private static void clearCachedRelease(Context context) {
+        SharedPreferences prefs = getPrefs(context);
+        if (prefs == null) {
+            return;
+        }
+        prefs.edit()
+                .remove(PREF_CACHED_TAG)
+                .remove(PREF_CACHED_TITLE)
+                .remove(PREF_CACHED_BODY)
+                .remove(PREF_CACHED_HTML_URL)
+                .remove(PREF_CACHED_APK_URL)
+                .remove(PREF_CACHED_APK_NAME)
+                .apply();
+    }
+
+    public static void syncBackgroundCheckSchedule(Context context) {
+        Context appContext = resolveAppContext(context);
+        if (appContext == null) {
+            return;
+        }
+        try {
+            JobScheduler scheduler = (JobScheduler) appContext.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            if (scheduler == null) {
+                return;
+            }
+            if (!isAutoCheckEnabled()) {
+                scheduler.cancel(UPDATE_JOB_ID);
+                cancelUpdateNotification(appContext);
+                return;
+            }
+            if (Build.VERSION.SDK_INT >= 24) {
+                JobInfo existing = scheduler.getPendingJob(UPDATE_JOB_ID);
+                if (existing != null && existing.isPeriodic() && existing.getIntervalMillis() == AUTO_CHECK_INTERVAL_MS) {
+                    return;
+                }
+            }
+            ComponentName component = new ComponentName(appContext, KronoUpdateCheckJobService.class);
+            JobInfo.Builder builder = new JobInfo.Builder(UPDATE_JOB_ID, component)
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setPersisted(true);
+            if (Build.VERSION.SDK_INT >= 24) {
+                builder.setPeriodic(AUTO_CHECK_INTERVAL_MS, JOB_FLEX_MS);
+            } else {
+                builder.setPeriodic(AUTO_CHECK_INTERVAL_MS);
+            }
+            try {
+                scheduler.schedule(builder.build());
+            } catch (SecurityException e) {
+                // Fallback if RECEIVE_BOOT_COMPLETED is restricted by OEM ROM
+                JobInfo.Builder fallback = new JobInfo.Builder(UPDATE_JOB_ID, component)
+                        .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                        .setPersisted(false);
+                if (Build.VERSION.SDK_INT >= 24) {
+                    fallback.setPeriodic(AUTO_CHECK_INTERVAL_MS, JOB_FLEX_MS);
+                } else {
+                    fallback.setPeriodic(AUTO_CHECK_INTERVAL_MS);
+                }
+                scheduler.schedule(fallback.build());
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    public static void runBackgroundUpdateCheck(Context context, AtomicBoolean cancelled, BackgroundCheckCallback callback) {
+        final Context appContext = resolveAppContext(context);
+        if (appContext == null || !isAutoCheckEnabled()) {
+            if (appContext != null) {
+                syncBackgroundCheckSchedule(appContext);
+            }
+            if (callback != null) {
+                callback.onComplete(false);
+            }
+            return;
+        }
+        if (!checking.compareAndSet(false, true)) {
+            if (callback != null) {
+                callback.onComplete(false);
+            }
+            return;
+        }
+        CHECK_EXECUTOR.execute(() -> {
+            boolean needsReschedule = false;
+            try {
+                if (cancelled != null && cancelled.get()) {
+                    return;
+                }
+                ReleaseInfo info = fetchLatestRelease();
+                if (cancelled != null && cancelled.get()) {
+                    return;
+                }
+                if (info == null) {
+                    needsReschedule = true;
+                    return;
+                }
+                setLastAutoCheckMs(appContext, System.currentTimeMillis());
+                String currentVersion = BuildConfig.BUILD_VERSION_STRING_KRONO;
+                if (compareVersions(info.tagName, currentVersion) > 0) {
+                    saveCachedRelease(appContext, info);
+                    String lastNotified = getLastNotifiedTag(appContext);
+                    if (!info.tagName.equalsIgnoreCase(lastNotified)) {
+                        if (showUpdateNotification(appContext, info, currentVersion)) {
+                            setLastNotifiedTag(appContext, info.tagName);
+                        }
+                    }
+                } else {
+                    clearCachedRelease(appContext);
+                    cancelUpdateNotification(appContext);
+                }
+            } catch (Throwable e) {
+                FileLog.e(e);
+                needsReschedule = true;
+            } finally {
+                checking.set(false);
+                if (callback != null) {
+                    callback.onComplete(needsReschedule);
+                }
+            }
+        });
+    }
+
+    public static void handleUpdateNotificationTap(BaseFragment fragment) {
+        if (fragment == null || isActivityInvalid(fragment.getParentActivity())) {
+            return;
+        }
+        Context appContext = resolveAppContext(fragment.getParentActivity());
+        cancelUpdateNotification(appContext);
+        if (KronoConfig.isPlayBuild()) {
+            Browser.openUrl(fragment.getParentActivity(), BuildVars.PLAYSTORE_APP_URL);
+            return;
+        }
+        String currentVersion = BuildConfig.BUILD_VERSION_STRING_KRONO;
+        ReleaseInfo cached = loadCachedRelease(appContext);
+        if (cached != null && compareVersions(cached.tagName, currentVersion) > 0) {
+            showUpdateAvailableDialog(fragment, cached, currentVersion);
+        } else {
+            checkForUpdates(fragment, true);
+        }
+    }
+
+    public static void cancelUpdateNotification(Context context) {
+        Context appContext = resolveAppContext(context);
+        if (appContext == null) {
+            return;
+        }
+        try {
+            NotificationManager nm = (NotificationManager) appContext.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                nm.cancel(UPDATE_NOTIFICATION_ID);
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    private static void ensureUpdateNotificationChannel(Context appContext, NotificationManager nm) {
+        if (Build.VERSION.SDK_INT >= 26 && nm != null) {
+            try {
+                NotificationChannel channel = new NotificationChannel(
+                        UPDATE_CHANNEL_ID,
+                        getLocalizedString(appContext, R.string.KronoUpdaterChannelName),
+                        NotificationManager.IMPORTANCE_DEFAULT
+                );
+                channel.setDescription(getLocalizedString(appContext, R.string.KronoUpdaterChannelDesc));
+                channel.setShowBadge(true);
+                nm.createNotificationChannel(channel);
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+        }
+    }
+
+    private static String getLocalizedString(Context appContext, int resId) {
+        try {
+            String value = LocaleController.getString(resId);
+            if (!TextUtils.isEmpty(value) && !value.startsWith("LOC_ERR")) {
+                return value;
+            }
+        } catch (Throwable ignore) {
+        }
+        try {
+            return appContext.getString(resId);
+        } catch (Throwable ignore) {
+            return "";
+        }
+    }
+
+    private static String formatLocalizedString(Context appContext, int resId, Object... args) {
+        try {
+            String value = LocaleController.formatString(resId, args);
+            if (!TextUtils.isEmpty(value) && !value.startsWith("LOC_ERR")) {
+                return value;
+            }
+        } catch (Throwable ignore) {
+        }
+        try {
+            return appContext.getString(resId, args);
+        } catch (Throwable ignore) {
+            return "";
+        }
+    }
+
+    private static boolean showUpdateNotification(Context appContext, ReleaseInfo info, String currentVersion) {
+        if (appContext == null || info == null) {
+            return false;
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                return false;
+            }
+        }
+        try {
+            NotificationManager nm = (NotificationManager) appContext.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) {
+                return false;
+            }
+            ensureUpdateNotificationChannel(appContext, nm);
+
+            Intent launchIntent = new Intent(appContext, LaunchActivity.class);
+            launchIntent.setAction(ACTION_OPEN_UPDATE);
+            launchIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= 23) {
+                pendingFlags |= PendingIntent.FLAG_IMMUTABLE;
+            }
+            PendingIntent contentIntent = PendingIntent.getActivity(appContext, UPDATE_NOTIFICATION_ID, launchIntent, pendingFlags);
+
+            String title = getLocalizedString(appContext, R.string.KronoUpdaterNewVersionTitle) + " · " + info.tagName;
+            String shortText = formatLocalizedString(appContext, R.string.KronoUpdaterNewVersionMsg, info.tagName, currentVersion);
+            StringBuilder expanded = new StringBuilder(shortText);
+            if (!TextUtils.isEmpty(info.body)) {
+                CharSequence formatted = formatReleaseNotesForDialog(info.body);
+                if (!TextUtils.isEmpty(formatted)) {
+                    String notes = formatted.toString().trim();
+                    if (notes.length() > MAX_NOTIF_NOTES_CHARS) {
+                        int cut = notes.lastIndexOf('\n', MAX_NOTIF_NOTES_CHARS);
+                        if (cut < MAX_NOTIF_NOTES_CHARS / 2) {
+                            cut = notes.lastIndexOf(' ', MAX_NOTIF_NOTES_CHARS);
+                        }
+                        if (cut <= 0) {
+                            cut = MAX_NOTIF_NOTES_CHARS;
+                        }
+                        notes = notes.substring(0, cut).trim() + "…";
+                    }
+                    if (!TextUtils.isEmpty(notes)) {
+                        expanded.append("\n\n").append(notes);
+                    }
+                }
+            }
+
+            NotificationCompat.Builder builder = new NotificationCompat.Builder(appContext, UPDATE_CHANNEL_ID)
+                    .setSmallIcon(R.drawable.notification)
+                    .setContentTitle(title)
+                    .setContentText(shortText)
+                    .setStyle(new NotificationCompat.BigTextStyle().bigText(expanded.toString()))
+                    .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                    .setCategory(NotificationCompat.CATEGORY_STATUS)
+                    .setAutoCancel(true)
+                    .setOnlyAlertOnce(true)
+                    .setContentIntent(contentIntent);
+
+            nm.notify(UPDATE_NOTIFICATION_ID, builder.build());
+            return true;
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return false;
+        }
+    }
+
     public static void maybeAutoCheck(BaseFragment fragment) {
-        if (KronoConfig.isPlayBuild() || !KronoConfig.autoCheckUpdates || KronoConfig.areAllTelemetryBlockersEnabled()) {
+        if (fragment == null || isActivityInvalid(fragment.getParentActivity())) {
+            return;
+        }
+        Context appContext = resolveAppContext(fragment.getParentActivity());
+        syncBackgroundCheckSchedule(appContext);
+        if (!isAutoCheckEnabled()) {
             return;
         }
         long now = System.currentTimeMillis();
-        if (now - lastAutoCheckMs < AUTO_CHECK_INTERVAL_MS) {
+        long lastCheckMs = getLastAutoCheckMs(appContext);
+        if (now - lastCheckMs < AUTO_CHECK_INTERVAL_MS) {
             return;
         }
-        lastAutoCheckMs = now;
+        long elapsed = SystemClock.elapsedRealtime();
+        if (lastForegroundAttemptElapsedMs > 0L && elapsed - lastForegroundAttemptElapsedMs < RETRY_COOLDOWN_MS) {
+            return;
+        }
+        lastForegroundAttemptElapsedMs = elapsed;
         checkForUpdates(fragment, false);
     }
 
@@ -122,12 +523,27 @@ public final class KronoUpdater {
         if (manual) {
             BulletinFactory.of(fragment).createSimpleBulletin(R.raw.info, LocaleController.getString(R.string.KronoUpdaterChecking)).show();
         }
-        Utilities.globalQueue.postRunnable(() -> {
+        final Context appContext = resolveAppContext(fragment.getParentActivity());
+        CHECK_EXECUTOR.execute(() -> {
             try {
                 ReleaseInfo info = fetchLatestRelease();
                 AndroidUtilities.runOnUIThread(() -> {
                     checking.set(false);
+                    if (info != null) {
+                        setLastAutoCheckMs(appContext, System.currentTimeMillis());
+                    }
                     if (isActivityInvalid(fragment.getParentActivity())) {
+                        if (info != null) {
+                            String currentVersion = BuildConfig.BUILD_VERSION_STRING_KRONO;
+                            if (compareVersions(info.tagName, currentVersion) > 0) {
+                                saveCachedRelease(appContext, info);
+                                if (!info.tagName.equalsIgnoreCase(getLastNotifiedTag(appContext))) {
+                                    if (showUpdateNotification(appContext, info, currentVersion)) {
+                                        setLastNotifiedTag(appContext, info.tagName);
+                                    }
+                                }
+                            }
+                        }
                         return;
                     }
                     if (info == null) {
@@ -138,9 +554,16 @@ public final class KronoUpdater {
                     }
                     String currentVersion = BuildConfig.BUILD_VERSION_STRING_KRONO;
                     if (compareVersions(info.tagName, currentVersion) > 0) {
+                        saveCachedRelease(appContext, info);
+                        setLastNotifiedTag(appContext, info.tagName);
+                        cancelUpdateNotification(appContext);
                         showUpdateAvailableDialog(fragment, info, currentVersion);
-                    } else if (manual) {
-                        BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, LocaleController.formatString(R.string.KronoUpdaterUpToDate, currentVersion)).show();
+                    } else {
+                        clearCachedRelease(appContext);
+                        cancelUpdateNotification(appContext);
+                        if (manual) {
+                            BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, LocaleController.formatString(R.string.KronoUpdaterUpToDate, currentVersion)).show();
+                        }
                     }
                 });
             } catch (Throwable e) {

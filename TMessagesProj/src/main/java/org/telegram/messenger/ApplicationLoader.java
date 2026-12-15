@@ -381,6 +381,7 @@ public class ApplicationLoader extends Application {
         applicationHandler = new Handler(applicationContext.getMainLooper());
 
         AndroidUtilities.runOnUIThread(ApplicationLoader::startPushService);
+        KronoUpdater.syncBackgroundCheckSchedule(applicationContext);
 
         LauncherIconController.tryFixLauncherIconIfNeeded();
         ProxyRotationController.init();
