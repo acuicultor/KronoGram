@@ -329,6 +329,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
                 presentFragment(new KronoHiddenVaultActivity(filter.id));
             } else if (which == 1) {
                 KronoConfig.setFilterHidden(currentAccount, filter.id, false);
+                getMessagesStorage().recalcUnreadCounters();
                 getNotificationCenter().postNotificationName(NotificationCenter.dialogFiltersUpdated);
                 getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
                 BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_archive_show, LocaleController.getString(R.string.KronoVaultFolderRestored)).show();
@@ -366,6 +367,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
             labels.add(LocaleController.getString(R.string.KronoVaultUnhideChat));
             actions.add(() -> {
                 KronoConfig.setDialogHidden(currentAccount, dialog.id, false);
+                getMessagesStorage().recalcUnreadCounters();
                 getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
                 BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_archive_show, LocaleController.getString(R.string.KronoVaultChatRestored)).show();
                 rebuildData();

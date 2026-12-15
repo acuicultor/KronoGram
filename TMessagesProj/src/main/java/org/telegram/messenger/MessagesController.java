@@ -3775,14 +3775,23 @@ public class MessagesController extends BaseController implements NotificationCe
                 dialogFiltersById.put(fav.id, fav);
                 newlyAdded = true;
             }
+            java.util.Set<Long> favoriteDialogs = KronoConfig.getFavoriteDialogs(currentAccount);
+            boolean membershipChanged = newlyAdded
+                    || !fav.neverShow.isEmpty()
+                    || fav.alwaysShow.size() != favoriteDialogs.size()
+                    || !new java.util.HashSet<>(fav.alwaysShow).equals(favoriteDialogs);
             fav.name = LocaleController.getString(R.string.KronoFavoritesFolderName);
             fav.emoticon = "⭐";
             fav.locked = false;
-            fav.alwaysShow.clear();
-            fav.alwaysShow.addAll(KronoConfig.getFavoriteDialogs(currentAccount));
-            fav.neverShow.clear();
-            fav.pendingUnreadCount = -1;
-            if (notify || newlyAdded) {
+            if (membershipChanged) {
+                fav.alwaysShow.clear();
+                fav.alwaysShow.addAll(favoriteDialogs);
+                fav.neverShow.clear();
+            }
+            if (notify || membershipChanged) {
+                fav.pendingUnreadCount = -1;
+                getMessagesStorage().saveDialogFilter(fav, false, true);
+            } else if (fav.pendingUnreadCount < 0) {
                 getMessagesStorage().saveDialogFilter(fav, false, true);
             }
         } else {
@@ -3840,12 +3849,16 @@ public class MessagesController extends BaseController implements NotificationCe
                 dialogFiltersById.put(unread.id, unread);
                 newlyAdded = true;
             }
+            int expectedFlags = DIALOG_FILTER_FLAG_ALL_CHATS | DIALOG_FILTER_FLAG_EXCLUDE_READ | DIALOG_FILTER_FLAG_EXCLUDE_ARCHIVED;
+            boolean flagsChanged = newlyAdded || unread.flags != expectedFlags;
             unread.name = LocaleController.getString(R.string.KronoUnreadFolderName);
             unread.emoticon = "\uD83D\uDCE9";
             unread.locked = false;
-            unread.flags = DIALOG_FILTER_FLAG_ALL_CHATS | DIALOG_FILTER_FLAG_EXCLUDE_READ | DIALOG_FILTER_FLAG_EXCLUDE_ARCHIVED;
-            unread.pendingUnreadCount = -1;
-            if (notify || newlyAdded) {
+            unread.flags = expectedFlags;
+            if (notify || flagsChanged) {
+                unread.pendingUnreadCount = -1;
+                getMessagesStorage().saveDialogFilter(unread, false, true);
+            } else if (unread.pendingUnreadCount < 0) {
                 getMessagesStorage().saveDialogFilter(unread, false, true);
             }
         } else {

@@ -3675,22 +3675,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         return 0;
                     }
                     if (tabId == filterTabsView.getDefaultTabId()) {
-                        int count = getMessagesStorage().getMainUnreadCount();
-                        if (count > 0 && org.telegram.messenger.KronoConfig.hasAnyHiddenItems(currentAccount)) {
-                            ArrayList<TLRPC.Dialog> all = getMessagesController().getDialogs(folderId);
-                            int hiddenUnread = 0;
-                            for (int i = 0, n = all.size(); i < n; i++) {
-                                TLRPC.Dialog d = all.get(i);
-                                if (d != null && !(d instanceof TLRPC.TL_dialogFolder)
-                                        && (d.unread_count > 0 || d.unread_mark)
-                                        && !getMessagesController().isDialogMuted(d.id, d.folder_id)
-                                        && org.telegram.messenger.KronoConfig.isDialogOrFolderHidden(currentAccount, d.id)) {
-                                    hiddenUnread++;
-                                }
-                            }
-                            count = Math.max(0, count - hiddenUnread);
-                        }
-                        return count;
+                        return getMessagesStorage().getMainUnreadCount();
                     }
                     ArrayList<MessagesController.DialogFilter> dialogFilters = getMessagesController().getDialogFilters();
                     if (tabId < 0 || tabId >= dialogFilters.size()) {
@@ -3845,6 +3830,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             .addIf(!defaultTab && !isVirtualTab && !org.telegram.messenger.KronoConfig.isFilterHidden(currentAccount, dialogFilter.id), R.drawable.msg_archive_hide, LocaleController.getString(R.string.KronoHideFolder), () -> {
                                 KronoHiddenLockHelper.ensureProtectionConfigured(DialogsActivity.this, () -> {
                                     org.telegram.messenger.KronoConfig.setFilterHidden(currentAccount, dialogFilter.id, true);
+                                    getMessagesStorage().recalcUnreadCounters();
                                     updateFilterTabs(true, true);
                                     getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
                                     BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(
@@ -4119,6 +4105,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         for (int a = 0; a < toHide.size(); a++) {
                             org.telegram.messenger.KronoConfig.setDialogHidden(currentAccount, toHide.get(a), true);
                         }
+                        getMessagesStorage().recalcUnreadCounters();
                         getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
                         BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(
                                 R.drawable.msg_archive_hide,
@@ -8983,11 +8970,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 finishPreviewFragment();
                 if (isHidden) {
                     org.telegram.messenger.KronoConfig.setDialogHidden(currentAccount, dialogId, false);
+                    getMessagesStorage().recalcUnreadCounters();
                     getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
                     BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(R.drawable.msg_archive_show, LocaleController.getString(R.string.KronoVaultChatRestored)).show();
                 } else {
                     KronoHiddenLockHelper.ensureProtectionConfigured(DialogsActivity.this, () -> {
                         org.telegram.messenger.KronoConfig.setDialogHidden(currentAccount, dialogId, true);
+                        getMessagesStorage().recalcUnreadCounters();
                         getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
                         BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(
                                 R.drawable.msg_archive_hide,
