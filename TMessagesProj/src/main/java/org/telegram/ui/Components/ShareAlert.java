@@ -1163,7 +1163,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
 
             @Override
             protected boolean allowSelectChildAtPosition(float x, float y) {
-                return y >= dp(darkTheme && linkToCopy[1] != null ? 111 : 58) + systemInsets.top;
+                return y >= getHeaderBottomInList(this);
             }
 
             @Override
@@ -1243,7 +1243,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
 
             @Override
             protected boolean allowSelectChildAtPosition(float x, float y) {
-                return y >= dp(darkTheme && linkToCopy[1] != null ? 111 : 58) + systemInsets.top;
+                return y >= getHeaderBottomInList(this);
             }
 
             @Override
@@ -2670,6 +2670,13 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
 
     private RecyclerListView getMainGridView() {
         return searchIsVisible || searchWasVisibleBeforeTopics ? searchGridView : gridView;
+    }
+
+    private float getHeaderBottomInList(View listView) {
+        if (frameLayout != null && frameLayout.getVisibility() == View.VISIBLE && frameLayout.getMeasuredHeight() > 0) {
+            return (frameLayout.getY() + frameLayout.getMeasuredHeight()) - listView.getY();
+        }
+        return dp(darkTheme && linkToCopy[1] != null ? 111 : 58);
     }
 
     public void setDelegate(ShareAlertDelegate shareAlertDelegate) {
