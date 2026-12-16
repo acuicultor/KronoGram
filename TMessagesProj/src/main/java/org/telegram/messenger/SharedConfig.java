@@ -576,16 +576,13 @@ public class SharedConfig {
                     try {
                         PackageInfo packageInfo = ApplicationLoader.applicationContext.getPackageManager().getPackageInfo(ApplicationLoader.applicationContext.getPackageName(), 0);
                         updateVersion = packageInfo.versionCode;
-                        updateVersionString = packageInfo.versionName;
                     } catch (Exception e) {
                         FileLog.e(e);
                     }
                     if (updateVersion == 0) {
                         updateVersion = buildVersion();
                     }
-                    if (updateVersionString == null) {
-                        updateVersionString = BuildVars.BUILD_VERSION_STRING;
-                    }
+                    updateVersionString = BuildVars.BUILD_VERSION_STRING;
                     if (pendingAppUpdateBuildVersion != updateVersion || pendingAppUpdate.version == null || updateVersionString.compareTo(pendingAppUpdate.version) >= 0 || BuildVars.DEBUG_PRIVATE_VERSION) {
                         pendingAppUpdate = null;
                         AndroidUtilities.runOnUIThread(SharedConfig::saveConfig);
@@ -812,16 +809,13 @@ public class SharedConfig {
         try {
             PackageInfo packageInfo = ApplicationLoader.applicationContext.getPackageManager().getPackageInfo(ApplicationLoader.applicationContext.getPackageName(), 0);
             versionCode = packageInfo.versionCode;
-            updateVersionString = packageInfo.versionName;
         } catch (Exception e) {
             FileLog.e(e);
         }
         if (versionCode == 0) {
             versionCode = buildVersion();
         }
-        if (updateVersionString == null) {
-            updateVersionString = BuildVars.BUILD_VERSION_STRING;
-        }
+        updateVersionString = BuildVars.BUILD_VERSION_STRING;
         if (update.version == null || versionBiggerOrEqual(updateVersionString, update.version)) {
             return false;
         }

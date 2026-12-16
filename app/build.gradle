@@ -134,7 +134,8 @@ androidComponents {
             def baseVersionCode = output.versionCode.get()
             def abiOffset = abiCodes.getOrDefault(abiName, 0)
             def kronoVersion = project.property("APP_VERSION_NAME_KRONO")
-            output.outputFileName.set("KronoGram-${kronoVersion}-TG-${output.versionName.get()}-${abiName}.apk")
+            def tgVersion = project.property("TG_APP_VERSION_NAME")
+            output.outputFileName.set("KronoGram-${kronoVersion}-TG-${tgVersion}-${abiName}.apk")
             output.versionCode.set(baseVersionCode * 10 + abiOffset)
         }
     }

@@ -12350,8 +12350,11 @@
     <string name="KronoUpdaterAllowInstallPermission">Allow installing unknown apps for KronoGram to finish updating</string>
     <string name="KronoUpdaterCheckFailed">Could not check for updates</string>
     <string name="KronoUpdaterChecking">Checking for updates...</string>
+    <string name="KronoUpdaterConnecting">Connecting...</string>
     <string name="KronoUpdaterDownloadFailed">Could not download the update</string>
     <string name="KronoUpdaterDownloadInstall">Download &amp; install</string>
+    <string name="KronoUpdaterDownloadingTitle">Downloading update</string>
+    <string name="KronoUpdaterVerifying">Verifying package...</string>
     <string name="KronoUpdaterNewVersionMsg">New version %1$s available (installed: %2$s).</string>
     <string name="KronoUpdaterNewVersionTitle">Update available</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s is up to date</string>

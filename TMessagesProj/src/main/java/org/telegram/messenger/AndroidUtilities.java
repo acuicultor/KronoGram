@@ -6881,7 +6881,7 @@ public class AndroidUtilities {
                     }
                     break;
             }
-            return formatString("TelegramVersion", R.string.TelegramVersion, String.format(Locale.US, "v%s [TG v%s] (%d) %s", BuildVars.KRONO_VERSION_STRING, pInfo.versionName, code, abi));
+            return formatString("TelegramVersion", R.string.TelegramVersion, String.format(Locale.US, "v%s [TG v%s] (%d) %s", BuildVars.KRONO_VERSION_STRING, BuildVars.BUILD_VERSION_STRING, code, abi));
         } catch (Exception e) {
             FileLog.e(e);
         }

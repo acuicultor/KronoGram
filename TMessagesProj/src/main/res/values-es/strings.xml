@@ -1990,8 +1990,11 @@
     <string name="KronoUpdaterAllowInstallPermission">Permite instalar aplicaciones desconocidas para KronoGram y completa la actualización</string>
     <string name="KronoUpdaterCheckFailed">No se pudieron comprobar las actualizaciones</string>
     <string name="KronoUpdaterChecking">Buscando actualizaciones...</string>
+    <string name="KronoUpdaterConnecting">Conectando...</string>
     <string name="KronoUpdaterDownloadFailed">No se pudo descargar la actualización</string>
     <string name="KronoUpdaterDownloadInstall">Descargar e instalar</string>
+    <string name="KronoUpdaterDownloadingTitle">Descargando actualización</string>
+    <string name="KronoUpdaterVerifying">Verificando paquete...</string>
     <string name="KronoUpdaterNewVersionMsg">Nueva versión %1$s disponible (instalada: %2$s).</string>
     <string name="KronoUpdaterNewVersionTitle">Actualización disponible</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s está actualizado</string>

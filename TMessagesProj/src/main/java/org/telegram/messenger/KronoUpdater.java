@@ -24,6 +24,10 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.StyleSpan;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
@@ -34,7 +38,10 @@ import org.json.JSONObject;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.LineProgressView;
 import org.telegram.ui.LaunchActivity;
 
 import java.io.File;
@@ -1163,10 +1170,64 @@ public final class KronoUpdater {
 
         final Context appContext = activity.getApplicationContext();
         final AtomicBoolean cancelled = new AtomicBoolean(false);
-        final AlertDialog progressDialog = new AlertDialog(activity, AlertDialog.ALERT_TYPE_LOADING);
-        progressDialog.setCanCancel(true);
+        final Theme.ResourcesProvider resourcesProvider = fragment.getResourceProvider();
+
+        LinearLayout content = new LinearLayout(activity);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(6), AndroidUtilities.dp(24), AndroidUtilities.dp(12));
+
+        TextView subtitleView = new TextView(activity);
+        subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        subtitleView.setTextColor(Theme.getColor(Theme.key_dialogTextGray3, resourcesProvider));
+        subtitleView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
+        subtitleView.setSingleLine(true);
+        subtitleView.setEllipsize(TextUtils.TruncateAt.END);
+        String releaseLabel = !TextUtils.isEmpty(info.tagName) ? "KronoGram " + info.tagName : "KronoGram";
+        subtitleView.setText(releaseLabel);
+        content.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 14));
+
+        final LineProgressView progressBar = new LineProgressView(activity);
+        progressBar.setProgress(0f, false);
+        progressBar.setProgressColor(Theme.getColor(Theme.key_dialogLineProgress, resourcesProvider));
+        progressBar.setBackColor(Theme.getColor(Theme.key_dialogLineProgressBackground, resourcesProvider));
+        content.addView(progressBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 6, Gravity.CENTER_VERTICAL, 0, 0, 0, 10));
+
+        LinearLayout statusRow = new LinearLayout(activity);
+        statusRow.setOrientation(LinearLayout.HORIZONTAL);
+        statusRow.setGravity(Gravity.CENTER_VERTICAL);
+        content.addView(statusRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        final TextView sizeView = new TextView(activity);
+        sizeView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        sizeView.setTextColor(Theme.getColor(Theme.key_dialogTextGray2, resourcesProvider));
+        sizeView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
+        sizeView.setSingleLine(true);
+        sizeView.setText(LocaleController.getString(R.string.KronoUpdaterConnecting));
+
+        final TextView percentView = new TextView(activity);
+        percentView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        percentView.setTypeface(AndroidUtilities.bold());
+        percentView.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
+        percentView.setGravity((LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL);
+        percentView.setSingleLine(true);
+        percentView.setText("0%");
+
+        if (LocaleController.isRTL) {
+            statusRow.addView(percentView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 12, 0));
+            statusRow.addView(sizeView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+        } else {
+            statusRow.addView(sizeView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 12, 0));
+            statusRow.addView(percentView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+        }
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity, resourcesProvider);
+        builder.setTitle(LocaleController.getString(R.string.KronoUpdaterDownloadingTitle));
+        builder.setView(content);
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), (d, w) -> cancelled.set(true));
+        final AlertDialog progressDialog = builder.create();
+        progressDialog.setCancelable(true);
+        progressDialog.setCanceledOnTouchOutside(false);
         progressDialog.setOnCancelListener(d -> cancelled.set(true));
-        progressDialog.setProgress(0);
         fragment.showDialog(progressDialog);
 
         DOWNLOAD_EXECUTOR.execute(() -> {
@@ -1202,6 +1263,7 @@ public final class KronoUpdater {
                 }
                 long downloadedBytes = 0L;
                 int lastPercent = -1;
+                long lastUiUpdateMs = 0L;
                 try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(outFile)) {
                     byte[] buf = new byte[32768];
                     int n;
@@ -1214,20 +1276,38 @@ public final class KronoUpdater {
                             throw new SecurityException("APK exceeds maximum allowed size");
                         }
                         out.write(buf, 0, n);
+                        long nowMs = SystemClock.elapsedRealtime();
                         if (totalBytes > 0) {
                             int percent = (int) Math.min(100, (downloadedBytes * 100L) / totalBytes);
-                            if (percent != lastPercent) {
+                            if (percent != lastPercent || nowMs - lastUiUpdateMs >= 150L) {
                                 lastPercent = percent;
+                                lastUiUpdateMs = nowMs;
                                 final int p = percent;
+                                final long dl = downloadedBytes;
+                                final long tot = totalBytes;
                                 AndroidUtilities.runOnUIThread(() -> {
                                     if (!cancelled.get()) {
                                         try {
-                                            progressDialog.setProgress(p);
+                                            progressBar.setProgress(p / 100.0f, true);
+                                            percentView.setText(String.format(Locale.US, "%d%%", p));
+                                            sizeView.setText(AndroidUtilities.formatFileSize(dl) + " / " + AndroidUtilities.formatFileSize(tot));
                                         } catch (Throwable ignore) {
                                         }
                                     }
                                 });
                             }
+                        } else if (nowMs - lastUiUpdateMs >= 150L) {
+                            lastUiUpdateMs = nowMs;
+                            final long dl = downloadedBytes;
+                            AndroidUtilities.runOnUIThread(() -> {
+                                if (!cancelled.get()) {
+                                    try {
+                                        percentView.setText("...");
+                                        sizeView.setText(AndroidUtilities.formatFileSize(dl));
+                                    } catch (Throwable ignore) {
+                                    }
+                                }
+                            });
                         }
                     }
                 }
@@ -1247,6 +1327,16 @@ public final class KronoUpdater {
                 if (outFile.length() <= 0) {
                     throw new RuntimeException("Empty APK file");
                 }
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (!cancelled.get()) {
+                        try {
+                            progressBar.setProgress(1f, true);
+                            percentView.setText("100%");
+                            sizeView.setText(LocaleController.getString(R.string.KronoUpdaterVerifying));
+                        } catch (Throwable ignore) {
+                        }
+                    }
+                });
                 if (!verifyDownloadedApkMatchesInstalled(appContext, outFile)) {
                     throw new SecurityException("Downloaded APK signature or package mismatch");
                 }
