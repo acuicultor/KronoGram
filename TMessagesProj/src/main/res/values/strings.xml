@@ -12271,7 +12271,9 @@
     <string name="KronoBackupErrThemeTooLarge">Custom theme is too large: %1$s</string>
 
     <string name="KronoAutoCheckUpdates">Auto-check updates on GitHub</string>
-    <string name="KronoAutoCheckUpdatesDesc">Check GitHub Releases every 12 hours in the background and notify when a new version is available.</string>
+    <string name="KronoAutoCheckUpdatesDesc">Check GitHub Releases every 6 hours in the background and notify when a new version is available.</string>
+    <string name="KronoAutoCheckUpdatesDescInterval">Check GitHub Releases every %1$s in the background and notify when a new version is available.</string>
+    <string name="KronoCheckUpdatesInterval">Check interval</string>
     <string name="KronoCheckUpdatesNow">Check for updates</string>
     <string name="KronoConfirmBeforeCall">Confirm before calling</string>
     <string name="KronoConfirmBeforeCallDesc">Ask for confirmation before starting voice or video calls.</string>
@@ -12360,6 +12362,14 @@
     <string name="KronoUpdaterUpToDate">KronoGram %1$s is up to date</string>
     <string name="KronoUpdaterChannelName">KronoGram Updates</string>
     <string name="KronoUpdaterChannelDesc">Notifications when a new KronoGram version is available on GitHub.</string>
+    <string name="KronoUpdaterEveryHour">Every 1 hour</string>
+    <string name="KronoUpdaterEveryHours">Every %1$d hours</string>
+    <string name="KronoUpdaterEveryHourShort">1 hour</string>
+    <string name="KronoUpdaterEveryHoursShort">%1$d hours</string>
+    <string name="KronoUpdaterLastCheck">Last check: %1$s</string>
+    <string name="KronoUpdaterLastCheckNever">Never</string>
+    <string name="KronoUpdaterNewVersionBadge">New: v%1$s</string>
+    <string name="KronoUpdaterNotifPermWarning">Enable notification permission for KronoGram so background update alerts can appear.</string>
     <string name="KronoUpdatesInfo">Downloads official KronoGram releases directly from GitHub without third-party trackers.</string>
     <!-- KronoGram AI Assistant -->
     <string name="KronoHeaderAiAssistant">AI Assistant</string>

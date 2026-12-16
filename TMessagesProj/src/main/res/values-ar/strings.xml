@@ -1807,7 +1807,7 @@
     <string name="KronoVoiceErrDecodeTimeout">انتهت مهلة فك ترميز الصوت.</string>
 
     <string name="KronoAutoCheckUpdates">التحقق التلقائي من التحديثات عبر GitHub</string>
-    <string name="KronoAutoCheckUpdatesDesc">يتحقق من إصدارات GitHub في الخلفية كل 12 ساعة ويرسل إشعاراً عند توفر إصدار جديد.</string>
+    <string name="KronoAutoCheckUpdatesDesc">يتحقق من إصدارات GitHub في الخلفية كل 6 ساعات ويرسل إشعاراً عند توفر إصدار جديد.</string>
     <string name="KronoCheckUpdatesNow">التحقق من التحديثات</string>
     <string name="KronoConfirmBeforeCall">التأكيد قبل الاتصال</string>
     <string name="KronoConfirmBeforeCallDesc">طلب التأكيد قبل بدء المكالمات الصوتية أو مكالمات الفيديو.</string>

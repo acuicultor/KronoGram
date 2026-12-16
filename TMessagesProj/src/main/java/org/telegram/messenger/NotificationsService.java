@@ -18,7 +18,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.SystemClock;
 
 import androidx.core.app.NotificationCompat;
@@ -34,6 +36,17 @@ public class NotificationsService extends Service {
     private volatile boolean stoppedByTimeout = false;
     public static final int KEEP_ALIVE_NOTIFICATION_ID = 49101;
     private static final String KEEP_ALIVE_CHANNEL_ID = "kronogram_keepalive_service";
+    private static final long UPDATE_POLL_INITIAL_DELAY_MS = 30L * 1000L;
+    private static final long UPDATE_POLL_INTERVAL_MS = 30L * 60L * 1000L;
+    private final Handler serviceHandler = new Handler(Looper.getMainLooper());
+    private final Runnable updateCheckPollRunnable = new Runnable() {
+        @Override
+        public void run() {
+            KronoUpdater.maybeBackgroundCheckFromService(getApplicationContext());
+            serviceHandler.removeCallbacks(this);
+            serviceHandler.postDelayed(this, UPDATE_POLL_INTERVAL_MS);
+        }
+    };
 
     public static boolean isInTimeoutCooldown() {
         long t = lastTimeoutElapsedMs;
@@ -60,6 +73,7 @@ public class NotificationsService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         stoppedByTimeout = false;
+        scheduleUpdateCheckPoll();
         boolean canPromoteNow = !isInTimeoutCooldown()
                 && (!ApplicationLoader.mainInterfacePaused || isRunningInForeground || Build.VERSION.SDK_INT < 31);
         boolean requestedForeground;
@@ -198,6 +212,7 @@ public class NotificationsService extends Service {
     @Override
     public void onTimeout(int startId, int fgsType) {
         stoppedByTimeout = true;
+        serviceHandler.removeCallbacks(updateCheckPollRunnable);
         isRunningInForeground = false;
         lastTimeoutElapsedMs = SystemClock.elapsedRealtime();
         try {
@@ -228,6 +243,7 @@ public class NotificationsService extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        serviceHandler.removeCallbacks(updateCheckPollRunnable);
         isRunningInForeground = false;
         if (stoppedByTimeout) {
             if (KronoConfig.isPersistentForegroundService() || KronoConfig.isDisableFirebasePush()) {
@@ -236,6 +252,13 @@ public class NotificationsService extends Service {
             return;
         }
         sendRestartBroadcastIfEnabled();
+    }
+
+    private void scheduleUpdateCheckPoll() {
+        serviceHandler.removeCallbacks(updateCheckPollRunnable);
+        if (!KronoConfig.isPlayBuild() && KronoConfig.autoCheckUpdates) {
+            serviceHandler.postDelayed(updateCheckPollRunnable, UPDATE_POLL_INITIAL_DELAY_MS);
+        }
     }
 
     private void sendRestartBroadcastIfEnabled() {

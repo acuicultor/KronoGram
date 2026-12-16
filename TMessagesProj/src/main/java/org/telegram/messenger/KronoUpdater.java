@@ -2,11 +2,13 @@ package org.telegram.messenger;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlarmManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -18,18 +20,22 @@ import android.content.pm.SigningInfo;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.StyleSpan;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 
@@ -65,20 +71,28 @@ import java.util.regex.Pattern;
 
 /**
  * Privacy-respecting GitHub Releases updater for KronoGram.
- * Sends zero device identifiers, periodically checks every 12 hours in the background
- * via JobScheduler with system notifications, picks the right ABI (arm64-v8a / armeabi-v7a / universal),
+ * Sends zero device identifiers, periodically checks at the configured interval (default 6h)
+ * via JobScheduler (periodic + catch-up), inexact AlarmManager wakeup, and foreground/service hooks,
+ * picks the right ABI (arm64-v8a / armeabi-v7a / universal),
  * and downloads APKs strictly on explicit user confirmation with cancellable progress UI.
  */
 public final class KronoUpdater {
 
+    private static final String LOG_TAG = "KronoUpdater";
+
     public static final String ACTION_OPEN_UPDATE = "org.telegram.messenger.ACTION_KRONO_UPDATE_AVAILABLE";
+    public static final String ACTION_ALARM_CHECK = "org.telegram.messenger.ACTION_KRONO_UPDATE_ALARM";
     public static final int UPDATE_JOB_ID = 49102;
+    public static final int UPDATE_CATCHUP_JOB_ID = 49103;
+    public static final int UPDATE_ALARM_REQUEST_CODE = 49104;
     public static final int UPDATE_NOTIFICATION_ID = 49102;
 
     private static final String UPDATE_CHANNEL_ID = "kronogram_updates";
     private static final String PREFS_NAME = "krono_updater_prefs";
     private static final String PREF_LAST_AUTO_CHECK_MS = "last_auto_check_ms";
     private static final String PREF_LAST_NOTIFIED_TAG = "last_notified_tag";
+    private static final String PREF_LAST_CHECKED_APP_VERSION = "last_checked_app_version";
+    private static final String PREF_LAST_CHECK_STATUS = "last_check_status";
     private static final String PREF_CACHED_TAG = "cached_tag";
     private static final String PREF_CACHED_TITLE = "cached_title";
     private static final String PREF_CACHED_BODY = "cached_body";
@@ -88,8 +102,6 @@ public final class KronoUpdater {
 
     private static final String LATEST_RELEASE_API = "https://api.github.com/repos/acuicultor/KronoGram/releases/latest";
     private static final String RELEASES_PAGE_URL = "https://github.com/acuicultor/KronoGram/releases";
-    private static final long AUTO_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L;
-    private static final long JOB_FLEX_MS = 2L * 60L * 60L * 1000L;
     private static final long RETRY_COOLDOWN_MS = 15L * 60L * 1000L;
     private static final int MAX_REDIRECTS = 5;
     private static final long MAX_APK_BYTES = 250L * 1024L * 1024L;
@@ -101,6 +113,9 @@ public final class KronoUpdater {
     private static final AtomicBoolean checking = new AtomicBoolean(false);
     private static final AtomicBoolean downloading = new AtomicBoolean(false);
     private static volatile long lastForegroundAttemptElapsedMs = 0L;
+    private static volatile long lastServiceAttemptElapsedMs = 0L;
+    private static volatile String lastDialogShownInSessionTag = "";
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static final ExecutorService CHECK_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "KronoUpdaterCheck");
         t.setDaemon(true);
@@ -142,6 +157,18 @@ public final class KronoUpdater {
         return !KronoConfig.isPlayBuild() && KronoConfig.autoCheckUpdates;
     }
 
+    public static int getAutoCheckIntervalHours() {
+        return KronoConfig.getAutoCheckUpdateIntervalHours();
+    }
+
+    public static long getAutoCheckIntervalMs() {
+        return getAutoCheckIntervalHours() * 60L * 60L * 1000L;
+    }
+
+    private static long computeFlexMs(long intervalMs) {
+        return Math.max(15L * 60L * 1000L, Math.min(60L * 60L * 1000L, intervalMs / 4L));
+    }
+
     private static Context resolveAppContext(Context context) {
         if (context != null) {
             Context app = context.getApplicationContext();
@@ -158,6 +185,10 @@ public final class KronoUpdater {
         return app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
+    public static long getLastCheckMs(Context context) {
+        return getLastAutoCheckMs(resolveAppContext(context));
+    }
+
     private static long getLastAutoCheckMs(Context context) {
         SharedPreferences prefs = getPrefs(context);
         return prefs != null ? prefs.getLong(PREF_LAST_AUTO_CHECK_MS, 0L) : 0L;
@@ -167,6 +198,13 @@ public final class KronoUpdater {
         SharedPreferences prefs = getPrefs(context);
         if (prefs != null) {
             prefs.edit().putLong(PREF_LAST_AUTO_CHECK_MS, timestampMs).apply();
+        }
+    }
+
+    private static void setLastCheckStatus(Context context, String status) {
+        SharedPreferences prefs = getPrefs(context);
+        if (prefs != null) {
+            prefs.edit().putString(PREF_LAST_CHECK_STATUS, status != null ? status : "").apply();
         }
     }
 
@@ -180,6 +218,85 @@ public final class KronoUpdater {
         if (prefs != null) {
             prefs.edit().putString(PREF_LAST_NOTIFIED_TAG, tag != null ? tag : "").apply();
         }
+    }
+
+    private static void syncInstalledVersionState(Context appContext) {
+        if (appContext == null) {
+            return;
+        }
+        SharedPreferences prefs = getPrefs(appContext);
+        if (prefs == null) {
+            return;
+        }
+        String currentVersion = BuildConfig.BUILD_VERSION_STRING_KRONO;
+        String lastKnownVersion = prefs.getString(PREF_LAST_CHECKED_APP_VERSION, "");
+        if (!currentVersion.equals(lastKnownVersion)) {
+            SharedPreferences.Editor editor = prefs.edit();
+            editor.putString(PREF_LAST_CHECKED_APP_VERSION, currentVersion);
+            if (!TextUtils.isEmpty(lastKnownVersion) || prefs.getLong(PREF_LAST_AUTO_CHECK_MS, 0L) > 0L) {
+                editor.putLong(PREF_LAST_AUTO_CHECK_MS, 0L);
+            }
+            String cachedTag = prefs.getString(PREF_CACHED_TAG, "");
+            if (!TextUtils.isEmpty(cachedTag) && compareVersions(cachedTag, currentVersion) <= 0) {
+                editor.remove(PREF_CACHED_TAG)
+                        .remove(PREF_CACHED_TITLE)
+                        .remove(PREF_CACHED_BODY)
+                        .remove(PREF_CACHED_HTML_URL)
+                        .remove(PREF_CACHED_APK_URL)
+                        .remove(PREF_CACHED_APK_NAME);
+            }
+            String lastNotified = prefs.getString(PREF_LAST_NOTIFIED_TAG, "");
+            if (!TextUtils.isEmpty(lastNotified) && compareVersions(lastNotified, currentVersion) <= 0) {
+                editor.remove(PREF_LAST_NOTIFIED_TAG);
+                cancelUpdateNotification(appContext);
+            }
+            editor.apply();
+            lastDialogShownInSessionTag = "";
+            lastForegroundAttemptElapsedMs = 0L;
+            lastServiceAttemptElapsedMs = 0L;
+            Log.i(LOG_TAG, "Installed version changed (" + lastKnownVersion + " -> " + currentVersion + "), reset check cooldown");
+        }
+    }
+
+    public static ReleaseInfo getCachedAvailableRelease(Context context) {
+        Context appContext = resolveAppContext(context);
+        if (appContext == null || KronoConfig.isPlayBuild()) {
+            return null;
+        }
+        syncInstalledVersionState(appContext);
+        ReleaseInfo cached = loadCachedRelease(appContext);
+        if (cached != null && compareVersions(cached.tagName, BuildConfig.BUILD_VERSION_STRING_KRONO) > 0) {
+            return cached;
+        }
+        return null;
+    }
+
+    public static boolean hasUpdateNotificationPermission(Context context) {
+        Context appContext = resolveAppContext(context);
+        if (appContext == null) {
+            return false;
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                return false;
+            }
+        }
+        try {
+            if (!NotificationManagerCompat.from(appContext).areNotificationsEnabled()) {
+                return false;
+            }
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationManager nm = (NotificationManager) appContext.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null) {
+                    NotificationChannel channel = nm.getNotificationChannel(UPDATE_CHANNEL_ID);
+                    if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) {
+                        return false;
+                    }
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+        return true;
     }
 
     private static void saveCachedRelease(Context context, ReleaseInfo info) {
@@ -235,56 +352,202 @@ public final class KronoUpdater {
                 .apply();
     }
 
-    public static void syncBackgroundCheckSchedule(Context context) {
-        Context appContext = resolveAppContext(context);
-        if (appContext == null) {
-            return;
+    private static PendingIntent buildAlarmPendingIntent(Context appContext) {
+        Intent intent = new Intent(appContext, KronoUpdateAlarmReceiver.class);
+        intent.setAction(ACTION_ALARM_CHECK);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
         }
+        return PendingIntent.getBroadcast(appContext, UPDATE_ALARM_REQUEST_CODE, intent, flags);
+    }
+
+    private static void cancelBackgroundAlarm(Context appContext) {
         try {
-            JobScheduler scheduler = (JobScheduler) appContext.getSystemService(Context.JOB_SCHEDULER_SERVICE);
-            if (scheduler == null) {
-                return;
-            }
-            if (!isAutoCheckEnabled()) {
-                scheduler.cancel(UPDATE_JOB_ID);
-                cancelUpdateNotification(appContext);
-                return;
-            }
-            if (Build.VERSION.SDK_INT >= 24) {
-                JobInfo existing = scheduler.getPendingJob(UPDATE_JOB_ID);
-                if (existing != null && existing.isPeriodic() && existing.getIntervalMillis() == AUTO_CHECK_INTERVAL_MS) {
-                    return;
-                }
-            }
-            ComponentName component = new ComponentName(appContext, KronoUpdateCheckJobService.class);
-            JobInfo.Builder builder = new JobInfo.Builder(UPDATE_JOB_ID, component)
-                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                    .setPersisted(true);
-            if (Build.VERSION.SDK_INT >= 24) {
-                builder.setPeriodic(AUTO_CHECK_INTERVAL_MS, JOB_FLEX_MS);
-            } else {
-                builder.setPeriodic(AUTO_CHECK_INTERVAL_MS);
-            }
-            try {
-                scheduler.schedule(builder.build());
-            } catch (SecurityException e) {
-                // Fallback if RECEIVE_BOOT_COMPLETED is restricted by OEM ROM
-                JobInfo.Builder fallback = new JobInfo.Builder(UPDATE_JOB_ID, component)
-                        .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                        .setPersisted(false);
-                if (Build.VERSION.SDK_INT >= 24) {
-                    fallback.setPeriodic(AUTO_CHECK_INTERVAL_MS, JOB_FLEX_MS);
-                } else {
-                    fallback.setPeriodic(AUTO_CHECK_INTERVAL_MS);
-                }
-                scheduler.schedule(fallback.build());
+            AlarmManager am = (AlarmManager) appContext.getSystemService(Context.ALARM_SERVICE);
+            if (am != null) {
+                am.cancel(buildAlarmPendingIntent(appContext));
             }
         } catch (Throwable e) {
             FileLog.e(e);
         }
     }
 
+    public static void syncBackgroundCheckSchedule(Context context) {
+        Context appContext = resolveAppContext(context);
+        if (appContext == null) {
+            return;
+        }
+        try {
+            syncInstalledVersionState(appContext);
+            JobScheduler scheduler = (JobScheduler) appContext.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            if (!isAutoCheckEnabled()) {
+                if (scheduler != null) {
+                    scheduler.cancel(UPDATE_JOB_ID);
+                    scheduler.cancel(UPDATE_CATCHUP_JOB_ID);
+                }
+                cancelBackgroundAlarm(appContext);
+                cancelUpdateNotification(appContext);
+                Log.i(LOG_TAG, "syncSchedule: auto-check disabled, cancelled jobs & alarm");
+                return;
+            }
+
+            long intervalMs = getAutoCheckIntervalMs();
+            long flexMs = computeFlexMs(intervalMs);
+            long now = System.currentTimeMillis();
+            long lastCheckMs = getLastAutoCheckMs(appContext);
+            long elapsedSinceCheckMs = lastCheckMs > 0L ? Math.max(0L, now - lastCheckMs) : intervalMs;
+            long remainingMs = lastCheckMs > 0L ? Math.max(0L, intervalMs - elapsedSinceCheckMs) : 0L;
+
+            if (scheduler != null) {
+                ComponentName component = new ComponentName(appContext, KronoUpdateCheckJobService.class);
+                boolean needsPeriodicSchedule = true;
+                if (Build.VERSION.SDK_INT >= 24) {
+                    JobInfo existing = scheduler.getPendingJob(UPDATE_JOB_ID);
+                    if (existing != null && existing.isPeriodic() && existing.getIntervalMillis() == intervalMs) {
+                        needsPeriodicSchedule = false;
+                    }
+                }
+                if (needsPeriodicSchedule) {
+                    JobInfo.Builder builder = new JobInfo.Builder(UPDATE_JOB_ID, component)
+                            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                            .setPersisted(true);
+                    if (Build.VERSION.SDK_INT >= 24) {
+                        builder.setPeriodic(intervalMs, flexMs);
+                    } else {
+                        builder.setPeriodic(intervalMs);
+                    }
+                    try {
+                        scheduler.schedule(builder.build());
+                    } catch (SecurityException e) {
+                        JobInfo.Builder fallback = new JobInfo.Builder(UPDATE_JOB_ID, component)
+                                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                                .setPersisted(false);
+                        if (Build.VERSION.SDK_INT >= 24) {
+                            fallback.setPeriodic(intervalMs, flexMs);
+                        } else {
+                            fallback.setPeriodic(intervalMs);
+                        }
+                        scheduler.schedule(fallback.build());
+                    }
+                }
+
+                // Schedule a one-shot catch-up job when overdue or due before the periodic window fires
+                long firstPeriodicWindowStart = Math.max(0L, intervalMs - flexMs);
+                if (lastCheckMs <= 0L || remainingMs < firstPeriodicWindowStart) {
+                    boolean scheduleCatchup = true;
+                    if (Build.VERSION.SDK_INT >= 24) {
+                        JobInfo existingCatchup = scheduler.getPendingJob(UPDATE_CATCHUP_JOB_ID);
+                        if (existingCatchup != null && !existingCatchup.isPeriodic()) {
+                            if (remainingMs == 0L && existingCatchup.getMinLatencyMillis() > 60_000L) {
+                                scheduleCatchup = true;
+                            } else {
+                                scheduleCatchup = false;
+                            }
+                        }
+                    }
+                    if (scheduleCatchup) {
+                        long minLatency = remainingMs == 0L ? 3_000L : remainingMs;
+                        long maxDeadline = remainingMs + 30L * 60L * 1000L;
+                        JobInfo.Builder catchup = new JobInfo.Builder(UPDATE_CATCHUP_JOB_ID, component)
+                                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                                .setMinimumLatency(minLatency)
+                                .setOverrideDeadline(maxDeadline)
+                                .setPersisted(true);
+                        try {
+                            scheduler.schedule(catchup.build());
+                        } catch (SecurityException e) {
+                            catchup.setPersisted(false);
+                            scheduler.schedule(catchup.build());
+                        }
+                    }
+                } else {
+                    scheduler.cancel(UPDATE_CATCHUP_JOB_ID);
+                }
+            }
+
+            try {
+                AlarmManager am = (AlarmManager) appContext.getSystemService(Context.ALARM_SERVICE);
+                if (am != null) {
+                    long alarmDelayMs = Math.max(15_000L, remainingMs);
+                    long triggerAtElapsed = SystemClock.elapsedRealtime() + alarmDelayMs;
+                    PendingIntent pi = buildAlarmPendingIntent(appContext);
+                    if (Build.VERSION.SDK_INT >= 23) {
+                        am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAtElapsed, pi);
+                    } else {
+                        am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAtElapsed, pi);
+                    }
+                }
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+
+            Log.i(LOG_TAG, "syncSchedule: interval=" + getAutoCheckIntervalHours() + "h remainingMin=" + (remainingMs / 60_000L) + " notifPerm=" + hasUpdateNotificationPermission(appContext));
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    public static void onAlarmWakeup(Context context, BroadcastReceiver.PendingResult pendingResult) {
+        final Context appContext = resolveAppContext(context);
+        final AtomicBoolean finished = new AtomicBoolean(false);
+        Runnable finishSafe = () -> {
+            if (pendingResult != null && finished.compareAndSet(false, true)) {
+                try {
+                    pendingResult.finish();
+                } catch (Throwable ignore) {
+                }
+            }
+        };
+        if (appContext == null || !isAutoCheckEnabled()) {
+            if (appContext != null) {
+                syncBackgroundCheckSchedule(appContext);
+            }
+            finishSafe.run();
+            return;
+        }
+        syncInstalledVersionState(appContext);
+        long now = System.currentTimeMillis();
+        long lastCheckMs = getLastAutoCheckMs(appContext);
+        long intervalMs = getAutoCheckIntervalMs();
+        if (lastCheckMs > 0L && (now - lastCheckMs) < (intervalMs - 60_000L)) {
+            Log.i(LOG_TAG, "alarmWakeup: not due yet, rescheduling remaining=" + ((intervalMs - (now - lastCheckMs)) / 60_000L) + "m");
+            syncBackgroundCheckSchedule(appContext);
+            finishSafe.run();
+            return;
+        }
+        MAIN_HANDLER.postDelayed(finishSafe, 9_000L);
+        runBackgroundUpdateCheck(appContext, "alarm", null, needsReschedule -> {
+            syncBackgroundCheckSchedule(appContext);
+            finishSafe.run();
+        });
+    }
+
+    public static void maybeBackgroundCheckFromService(Context context) {
+        final Context appContext = resolveAppContext(context);
+        if (appContext == null || !isAutoCheckEnabled()) {
+            return;
+        }
+        syncInstalledVersionState(appContext);
+        long now = System.currentTimeMillis();
+        long lastCheckMs = getLastAutoCheckMs(appContext);
+        long intervalMs = getAutoCheckIntervalMs();
+        if (lastCheckMs > 0L && (now - lastCheckMs) < intervalMs) {
+            return;
+        }
+        long elapsed = SystemClock.elapsedRealtime();
+        if (lastServiceAttemptElapsedMs > 0L && (elapsed - lastServiceAttemptElapsedMs) < RETRY_COOLDOWN_MS) {
+            return;
+        }
+        lastServiceAttemptElapsedMs = elapsed;
+        runBackgroundUpdateCheck(appContext, "service", null, needsReschedule -> syncBackgroundCheckSchedule(appContext));
+    }
+
     public static void runBackgroundUpdateCheck(Context context, AtomicBoolean cancelled, BackgroundCheckCallback callback) {
+        runBackgroundUpdateCheck(context, "job", cancelled, callback);
+    }
+
+    public static void runBackgroundUpdateCheck(Context context, String source, AtomicBoolean cancelled, BackgroundCheckCallback callback) {
         final Context appContext = resolveAppContext(context);
         if (appContext == null || !isAutoCheckEnabled()) {
             if (appContext != null) {
@@ -295,12 +558,15 @@ public final class KronoUpdater {
             }
             return;
         }
+        syncInstalledVersionState(appContext);
         if (!checking.compareAndSet(false, true)) {
+            Log.i(LOG_TAG, "bgCheck(" + source + "): skipped, check already running");
             if (callback != null) {
                 callback.onComplete(false);
             }
             return;
         }
+        Log.i(LOG_TAG, "bgCheck(" + source + "): starting");
         CHECK_EXECUTOR.execute(() -> {
             boolean needsReschedule = false;
             try {
@@ -312,18 +578,25 @@ public final class KronoUpdater {
                     return;
                 }
                 if (info == null) {
+                    setLastCheckStatus(appContext, "failed");
                     needsReschedule = true;
+                    Log.i(LOG_TAG, "bgCheck(" + source + "): failed to fetch release metadata");
                     return;
                 }
                 setLastAutoCheckMs(appContext, System.currentTimeMillis());
+                setLastCheckStatus(appContext, "ok");
                 String currentVersion = BuildConfig.BUILD_VERSION_STRING_KRONO;
-                if (compareVersions(info.tagName, currentVersion) > 0) {
+                int cmp = compareVersions(info.tagName, currentVersion);
+                Log.i(LOG_TAG, "bgCheck(" + source + "): remote=" + info.tagName + " current=" + currentVersion + " cmp=" + cmp);
+                if (cmp > 0) {
                     saveCachedRelease(appContext, info);
                     String lastNotified = getLastNotifiedTag(appContext);
                     if (!info.tagName.equalsIgnoreCase(lastNotified)) {
                         if (showUpdateNotification(appContext, info, currentVersion)) {
                             setLastNotifiedTag(appContext, info.tagName);
                         }
+                    } else {
+                        Log.i(LOG_TAG, "bgCheck(" + source + "): already notified for " + info.tagName);
                     }
                 } else {
                     clearCachedRelease(appContext);
@@ -331,9 +604,12 @@ public final class KronoUpdater {
                 }
             } catch (Throwable e) {
                 FileLog.e(e);
+                setLastCheckStatus(appContext, "error");
                 needsReschedule = true;
+                Log.i(LOG_TAG, "bgCheck(" + source + "): exception=" + e.getClass().getSimpleName());
             } finally {
                 checking.set(false);
+                syncBackgroundCheckSchedule(appContext);
                 if (callback != null) {
                     callback.onComplete(needsReschedule);
                 }
@@ -428,15 +704,27 @@ public final class KronoUpdater {
         }
         if (Build.VERSION.SDK_INT >= 33) {
             if (ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                Log.i(LOG_TAG, "notify: skipped (POST_NOTIFICATIONS not granted)");
                 return false;
             }
         }
         try {
+            if (!NotificationManagerCompat.from(appContext).areNotificationsEnabled()) {
+                Log.i(LOG_TAG, "notify: skipped (app notifications disabled by user)");
+                return false;
+            }
             NotificationManager nm = (NotificationManager) appContext.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) {
                 return false;
             }
             ensureUpdateNotificationChannel(appContext, nm);
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel channel = nm.getNotificationChannel(UPDATE_CHANNEL_ID);
+                if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) {
+                    Log.i(LOG_TAG, "notify: skipped (channel kronogram_updates disabled)");
+                    return false;
+                }
+            }
 
             Intent launchIntent = new Intent(appContext, LaunchActivity.class);
             launchIntent.setAction(ACTION_OPEN_UPDATE);
@@ -482,9 +770,11 @@ public final class KronoUpdater {
                     .setContentIntent(contentIntent);
 
             nm.notify(UPDATE_NOTIFICATION_ID, builder.build());
+            Log.i(LOG_TAG, "notify: posted for " + info.tagName);
             return true;
         } catch (Throwable e) {
             FileLog.e(e);
+            Log.i(LOG_TAG, "notify: failed (" + e.getClass().getSimpleName() + ")");
             return false;
         }
     }
@@ -495,16 +785,32 @@ public final class KronoUpdater {
         }
         Context appContext = resolveAppContext(fragment.getParentActivity());
         syncBackgroundCheckSchedule(appContext);
+
+        // If a newer cached update was already detected (e.g. from background notification),
+        // present it on app open once per process session unless the user already dismissed it here.
+        ReleaseInfo cached = getCachedAvailableRelease(appContext);
+        String currentVersion = BuildConfig.BUILD_VERSION_STRING_KRONO;
+        if (cached != null && !cached.tagName.equalsIgnoreCase(lastDialogShownInSessionTag)) {
+            lastDialogShownInSessionTag = cached.tagName;
+            cancelUpdateNotification(appContext);
+            Log.i(LOG_TAG, "maybeAutoCheck: showing cached update dialog for " + cached.tagName);
+            showUpdateAvailableDialog(fragment, cached, currentVersion);
+        }
+
         if (!isAutoCheckEnabled()) {
             return;
         }
         long now = System.currentTimeMillis();
         long lastCheckMs = getLastAutoCheckMs(appContext);
-        if (now - lastCheckMs < AUTO_CHECK_INTERVAL_MS) {
+        long intervalMs = getAutoCheckIntervalMs();
+        long ageMs = lastCheckMs > 0L ? Math.max(0L, now - lastCheckMs) : intervalMs;
+        if (lastCheckMs > 0L && ageMs < intervalMs) {
+            Log.i(LOG_TAG, "maybeAutoCheck: cooldown active, remaining=" + ((intervalMs - ageMs) / 60_000L) + "m");
             return;
         }
         long elapsed = SystemClock.elapsedRealtime();
         if (lastForegroundAttemptElapsedMs > 0L && elapsed - lastForegroundAttemptElapsedMs < RETRY_COOLDOWN_MS) {
+            Log.i(LOG_TAG, "maybeAutoCheck: retry cooldown active");
             return;
         }
         lastForegroundAttemptElapsedMs = elapsed;
@@ -512,15 +818,27 @@ public final class KronoUpdater {
     }
 
     public static void checkForUpdates(BaseFragment fragment, boolean manual) {
+        checkForUpdates(fragment, manual, null);
+    }
+
+    public static void checkForUpdates(BaseFragment fragment, boolean manual, Runnable onFinished) {
         if (fragment == null || isActivityInvalid(fragment.getParentActivity())) {
+            if (onFinished != null) {
+                onFinished.run();
+            }
             return;
         }
         if (KronoConfig.isPlayBuild()) {
             if (manual) {
                 Browser.openUrl(fragment.getParentActivity(), BuildVars.PLAYSTORE_APP_URL);
             }
+            if (onFinished != null) {
+                onFinished.run();
+            }
             return;
         }
+        final Context appContext = resolveAppContext(fragment.getParentActivity());
+        syncInstalledVersionState(appContext);
         if (!checking.compareAndSet(false, true)) {
             if (manual) {
                 BulletinFactory.of(fragment).createSimpleBulletin(R.raw.info, LocaleController.getString(R.string.KronoUpdaterChecking)).show();
@@ -530,7 +848,7 @@ public final class KronoUpdater {
         if (manual) {
             BulletinFactory.of(fragment).createSimpleBulletin(R.raw.info, LocaleController.getString(R.string.KronoUpdaterChecking)).show();
         }
-        final Context appContext = resolveAppContext(fragment.getParentActivity());
+        Log.i(LOG_TAG, "checkForUpdates(manual=" + manual + "): starting");
         CHECK_EXECUTOR.execute(() -> {
             try {
                 ReleaseInfo info = fetchLatestRelease();
@@ -538,33 +856,53 @@ public final class KronoUpdater {
                     checking.set(false);
                     if (info != null) {
                         setLastAutoCheckMs(appContext, System.currentTimeMillis());
+                        setLastCheckStatus(appContext, "ok");
+                    } else {
+                        setLastCheckStatus(appContext, "failed");
                     }
+                    syncBackgroundCheckSchedule(appContext);
+                    String currentVersion = BuildConfig.BUILD_VERSION_STRING_KRONO;
                     if (isActivityInvalid(fragment.getParentActivity())) {
                         if (info != null) {
-                            String currentVersion = BuildConfig.BUILD_VERSION_STRING_KRONO;
-                            if (compareVersions(info.tagName, currentVersion) > 0) {
+                            int cmp = compareVersions(info.tagName, currentVersion);
+                            Log.i(LOG_TAG, "checkForUpdates(detached): remote=" + info.tagName + " current=" + currentVersion + " cmp=" + cmp);
+                            if (cmp > 0) {
                                 saveCachedRelease(appContext, info);
                                 if (!info.tagName.equalsIgnoreCase(getLastNotifiedTag(appContext))) {
                                     if (showUpdateNotification(appContext, info, currentVersion)) {
                                         setLastNotifiedTag(appContext, info.tagName);
                                     }
                                 }
+                            } else {
+                                clearCachedRelease(appContext);
+                                cancelUpdateNotification(appContext);
                             }
+                        }
+                        if (onFinished != null) {
+                            onFinished.run();
                         }
                         return;
                     }
                     if (info == null) {
+                        Log.i(LOG_TAG, "checkForUpdates(manual=" + manual + "): fetch failed");
                         if (manual) {
                             BulletinFactory.of(fragment).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.KronoUpdaterCheckFailed)).show();
                         }
+                        if (onFinished != null) {
+                            onFinished.run();
+                        }
                         return;
                     }
-                    String currentVersion = BuildConfig.BUILD_VERSION_STRING_KRONO;
-                    if (compareVersions(info.tagName, currentVersion) > 0) {
+                    int cmp = compareVersions(info.tagName, currentVersion);
+                    Log.i(LOG_TAG, "checkForUpdates(manual=" + manual + "): remote=" + info.tagName + " current=" + currentVersion + " cmp=" + cmp);
+                    if (cmp > 0) {
                         saveCachedRelease(appContext, info);
                         setLastNotifiedTag(appContext, info.tagName);
                         cancelUpdateNotification(appContext);
-                        showUpdateAvailableDialog(fragment, info, currentVersion);
+                        if (manual || !info.tagName.equalsIgnoreCase(lastDialogShownInSessionTag)) {
+                            lastDialogShownInSessionTag = info.tagName;
+                            showUpdateAvailableDialog(fragment, info, currentVersion);
+                        }
                     } else {
                         clearCachedRelease(appContext);
                         cancelUpdateNotification(appContext);
@@ -572,13 +910,21 @@ public final class KronoUpdater {
                             BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, LocaleController.formatString(R.string.KronoUpdaterUpToDate, currentVersion)).show();
                         }
                     }
+                    if (onFinished != null) {
+                        onFinished.run();
+                    }
                 });
             } catch (Throwable e) {
                 FileLog.e(e);
+                setLastCheckStatus(appContext, "error");
+                Log.i(LOG_TAG, "checkForUpdates(manual=" + manual + "): exception=" + e.getClass().getSimpleName());
                 AndroidUtilities.runOnUIThread(() -> {
                     checking.set(false);
                     if (manual && !isActivityInvalid(fragment.getParentActivity())) {
                         BulletinFactory.of(fragment).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.KronoUpdaterCheckFailed)).show();
+                    }
+                    if (onFinished != null) {
+                        onFinished.run();
                     }
                 });
             }

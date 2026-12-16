@@ -7,8 +7,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Native JobScheduler background service that periodically checks GitHub Releases
- * for new KronoGram versions (every 12 hours when network is available) and posts
- * a system notification even if the user has not opened the app.
+ * for new KronoGram versions (configurable, default 6 hours, when network is available)
+ * and posts a system notification even if the user has not opened the app.
  */
 public class KronoUpdateCheckJobService extends JobService {
 
@@ -21,8 +21,12 @@ public class KronoUpdateCheckJobService extends JobService {
             jobFinished(params, false);
             return false;
         }
+        final String source = params != null && params.getJobId() == KronoUpdater.UPDATE_CATCHUP_JOB_ID
+                ? "job_catchup"
+                : "job_periodic";
         KronoUpdater.runBackgroundUpdateCheck(
                 getApplicationContext(),
+                source,
                 stopped,
                 needsReschedule -> {
                     try {

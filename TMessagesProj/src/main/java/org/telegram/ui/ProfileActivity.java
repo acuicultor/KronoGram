@@ -15688,6 +15688,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             list.add(kronoRowItem(f, 1123, R.string.KronoCheckUpdatesNow, "checkUpdatesNowRow", R.string.KronoSettingsTitle, KronoSettingsActivity.SECTION_MAIN, "kronogram update github release apk actualizar version"));
             if (!org.telegram.messenger.KronoConfig.isPlayBuild()) {
                 list.add(kronoRowItem(f, 1124, R.string.KronoAutoCheckUpdates, "autoCheckUpdatesRow", R.string.KronoSettingsTitle, KronoSettingsActivity.SECTION_MAIN, "kronogram auto update github comprobar actualizaciones"));
+                list.add(kronoRowItem(f, 1125, R.string.KronoCheckUpdatesInterval, "autoCheckIntervalRow", R.string.KronoSettingsTitle, KronoSettingsActivity.SECTION_MAIN, "kronogram update interval frecuencia horas comprobar"));
             }
             list.add(kronoRowItem(f, 1165, R.string.KronoPrivacyPolicy, "privacyPolicyRow", R.string.KronoSettingsTitle, KronoSettingsActivity.SECTION_MAIN, "kronogram privacy policy politica privacidad legal gdpr"));
             return list.toArray(new SearchResult[0]);

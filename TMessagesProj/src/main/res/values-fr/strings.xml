@@ -563,7 +563,7 @@
     <string name="KronoVoiceErrDecodeTimeout">Délai dépassé lors du décodage audio.</string>
 
     <string name="KronoAutoCheckUpdates">Vérification auto sur GitHub</string>
-    <string name="KronoAutoCheckUpdatesDesc">Vérifie GitHub Releases toutes les 12 heures en arrière-plan et notifie les nouvelles versions.</string>
+    <string name="KronoAutoCheckUpdatesDesc">Vérifie GitHub Releases toutes les 6 heures en arrière-plan et notifie les nouvelles versions.</string>
     <string name="KronoCheckUpdatesNow">Vérifier les mises à jour</string>
     <string name="KronoConfirmBeforeCall">Confirmer avant d\'appeler</string>
     <string name="KronoConfirmBeforeCallDesc">Demande confirmation avant de lancer un appel vocal ou vidéo.</string>

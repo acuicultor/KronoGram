@@ -118,6 +118,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int updatesHeaderRow = -1;
     private int checkUpdatesNowRow = -1;
     private int autoCheckUpdatesRow = -1;
+    private int autoCheckIntervalRow = -1;
     private int privacyPolicyRow = -1;
     private int updatesInfoRow = -1;
 
@@ -362,7 +363,9 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     @Override
     public void onResume() {
         super.onResume();
-        if ((currentSection == SECTION_NOTIFICATIONS || currentSection == SECTION_PRIVACY || currentSection == SECTION_APPEARANCE) && listAdapter != null) {
+        if (currentSection == SECTION_MAIN) {
+            refreshUpdatesRows();
+        } else if ((currentSection == SECTION_NOTIFICATIONS || currentSection == SECTION_PRIVACY || currentSection == SECTION_APPEARANCE) && listAdapter != null) {
             listAdapter.notifyDataSetChanged();
             if (!TextUtils.isEmpty(pendingScrollRowKey) && !pendingScrollExecuted && listView != null) {
                 listView.post(this::scrollToPendingRowPositionImmediate);
@@ -474,6 +477,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "backupCategoryRow": return backupCategoryRow;
             case "checkUpdatesNowRow": return checkUpdatesNowRow;
             case "autoCheckUpdatesRow": return autoCheckUpdatesRow;
+            case "autoCheckIntervalRow": return autoCheckIntervalRow;
             case "privacyPolicyRow": return privacyPolicyRow;
             // Privacy section
             case "ghostMasterRow": return ghostMasterRow;
@@ -727,6 +731,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         updatesHeaderRow = -1;
         checkUpdatesNowRow = -1;
         autoCheckUpdatesRow = -1;
+        autoCheckIntervalRow = -1;
         privacyPolicyRow = -1;
         updatesInfoRow = -1;
 
@@ -923,6 +928,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             checkUpdatesNowRow = rowCount++;
             if (!KronoConfig.isPlayBuild()) {
                 autoCheckUpdatesRow = rowCount++;
+                autoCheckIntervalRow = rowCount++;
             }
             privacyPolicyRow = rowCount++;
             updatesInfoRow = rowCount++;
@@ -1261,11 +1267,20 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             } else if (position == backupCategoryRow) {
                 presentFragment(new KronoBackupActivity());
             } else if (position == checkUpdatesNowRow) {
-                org.telegram.messenger.KronoUpdater.checkForUpdates(this, true);
+                org.telegram.messenger.KronoUpdater.checkForUpdates(this, true, this::refreshUpdatesRows);
             } else if (position == autoCheckUpdatesRow) {
-                KronoConfig.setAutoCheckUpdates(!KronoConfig.autoCheckUpdates);
+                boolean next = !KronoConfig.autoCheckUpdates;
+                KronoConfig.setAutoCheckUpdates(next);
                 if (view instanceof TextCheckCell) {
                     ((TextCheckCell) view).setChecked(KronoConfig.autoCheckUpdates);
+                }
+                refreshUpdatesRows();
+                if (next && !org.telegram.messenger.KronoUpdater.hasUpdateNotificationPermission(getParentActivity())) {
+                    requestUpdateNotificationPermissionIfNeeded();
+                }
+            } else if (position == autoCheckIntervalRow) {
+                if (KronoConfig.autoCheckUpdates) {
+                    showUpdateCheckIntervalDialog();
                 }
             } else if (position == privacyPolicyRow) {
                 if (getParentActivity() != null) {
@@ -3250,8 +3265,79 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             dialog.dismiss();
             BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_theme, LocaleController.formatString(R.string.KronoTabStyleApplied, KronoConfig.getTabStyleName())).show();
         });
+            builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private String formatUpdateCheckIntervalLabel(int hours) {
+        if (hours == 1) {
+            return LocaleController.getString(R.string.KronoUpdaterEveryHour);
+        }
+        return LocaleController.formatString(R.string.KronoUpdaterEveryHours, hours);
+    }
+
+    private String formatUpdateCheckIntervalShort(int hours) {
+        if (hours == 1) {
+            return LocaleController.getString(R.string.KronoUpdaterEveryHourShort);
+        }
+        return LocaleController.formatString(R.string.KronoUpdaterEveryHoursShort, hours);
+    }
+
+    private void showUpdateCheckIntervalDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final int[] hoursOptions = new int[]{1, 3, 6, 12, 24};
+        final int currentHours = org.telegram.messenger.KronoUpdater.getAutoCheckIntervalHours();
+        final CharSequence[] items = new CharSequence[hoursOptions.length];
+        for (int i = 0; i < hoursOptions.length; i++) {
+            int h = hoursOptions[i];
+            items[i] = (currentHours == h ? "✓ " : "") + formatUpdateCheckIntervalLabel(h);
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoCheckUpdatesInterval));
+        builder.setItems(items, (dialog, which) -> {
+            if (which >= 0 && which < hoursOptions.length) {
+                KronoConfig.setAutoCheckUpdateIntervalHours(hoursOptions[which]);
+                refreshUpdatesRows();
+            }
+            dialog.dismiss();
+        });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         showDialog(builder.create());
+    }
+
+    private void refreshUpdatesRows() {
+        if (listAdapter == null || currentSection != SECTION_MAIN) {
+            return;
+        }
+        if (checkUpdatesNowRow >= 0) {
+            listAdapter.notifyItemChanged(checkUpdatesNowRow);
+        }
+        if (autoCheckUpdatesRow >= 0) {
+            listAdapter.notifyItemChanged(autoCheckUpdatesRow);
+        }
+        if (autoCheckIntervalRow >= 0) {
+            listAdapter.notifyItemChanged(autoCheckIntervalRow);
+        }
+        if (updatesInfoRow >= 0) {
+            listAdapter.notifyItemChanged(updatesInfoRow);
+        }
+    }
+
+    private void requestUpdateNotificationPermissionIfNeeded() {
+        Activity activity = getParentActivity();
+        if (activity == null) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 33
+                && ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            if (org.telegram.ui.Components.PermissionRequest.canAskPermission(Manifest.permission.POST_NOTIFICATIONS)) {
+                org.telegram.ui.Components.PermissionRequest.requestPermission(Manifest.permission.POST_NOTIFICATIONS, granted -> refreshUpdatesRows());
+                return;
+            }
+        }
+        openAppNotificationSettings();
     }
 
     private void applyUnreadFirstSortAcrossAccounts() {
@@ -4225,7 +4311,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == hideEmojiStatusesRow || position == showIdAndDcRow ||
                        position == disableTitleMarqueeRow || position == smoothSplashAnimationRow) {
                 return 2; // TextCheckCell
-            } else if (position == checkUpdatesNowRow || position == privacyPolicyRow ||
+            } else if (position == checkUpdatesNowRow || position == autoCheckIntervalRow || position == privacyPolicyRow ||
                        position == ghostExceptionsModeRow || position == ghostExceptionsManageRow ||
                        position == hiddenVaultOpenRow || position == hiddenVaultLockMethodRow ||
                        position == hiddenDecoyPasscodeRow || position == hiddenPanicPasscodeRow ||
@@ -4364,7 +4450,9 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             } else if (type == 2) {
                 TextCheckCell checkCell = (TextCheckCell) holder.itemView;
                 if (position == autoCheckUpdatesRow) {
-                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoAutoCheckUpdates), LocaleController.getString(R.string.KronoAutoCheckUpdatesDesc), KronoConfig.autoCheckUpdates, true, true);
+                    int hours = org.telegram.messenger.KronoUpdater.getAutoCheckIntervalHours();
+                    String desc = LocaleController.formatString(R.string.KronoAutoCheckUpdatesDescInterval, formatUpdateCheckIntervalShort(hours));
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoAutoCheckUpdates), desc, KronoConfig.autoCheckUpdates, true, true);
                 } else if (position == ghostMasterRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoGhostMaster), LocaleController.getString(R.string.KronoGhostMasterDesc), KronoConfig.ghostMode, true, true);
                 } else if (position == ghostDontReadMessagesRow) {
@@ -4556,7 +4644,15 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 TextSettingsCell settingsCell = (TextSettingsCell) holder.itemView;
                 settingsCell.setAlpha(1.0f);
                 if (position == checkUpdatesNowRow) {
-                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoCheckUpdatesNow), "v" + org.telegram.messenger.BuildConfig.BUILD_VERSION_STRING_KRONO, true);
+                    org.telegram.messenger.KronoUpdater.ReleaseInfo cachedUpdate = org.telegram.messenger.KronoUpdater.getCachedAvailableRelease(getParentActivity());
+                    String badge = cachedUpdate != null
+                            ? LocaleController.formatString(R.string.KronoUpdaterNewVersionBadge, cachedUpdate.tagName)
+                            : ("v" + org.telegram.messenger.BuildConfig.BUILD_VERSION_STRING_KRONO);
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoCheckUpdatesNow), badge, true);
+                } else if (position == autoCheckIntervalRow) {
+                    int hours = org.telegram.messenger.KronoUpdater.getAutoCheckIntervalHours();
+                    settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoCheckUpdatesInterval), formatUpdateCheckIntervalLabel(hours), true);
+                    settingsCell.setAlpha(KronoConfig.autoCheckUpdates ? 1.0f : 0.5f);
                 } else if (position == privacyPolicyRow) {
                     settingsCell.setText(LocaleController.getString(R.string.KronoPrivacyPolicy), false);
                 } else if (position == ghostExceptionsModeRow) {
@@ -4803,7 +4899,21 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             } else if (type == 4) {
                 TextInfoPrivacyCell infoCell = (TextInfoPrivacyCell) holder.itemView;
                 if (position == updatesInfoRow) {
-                    infoCell.setText(LocaleController.getString(KronoConfig.isPlayBuild() ? R.string.KronoUpdatesInfoPlay : R.string.KronoUpdatesInfo));
+                    if (KronoConfig.isPlayBuild()) {
+                        infoCell.setText(LocaleController.getString(R.string.KronoUpdatesInfoPlay));
+                    } else {
+                        StringBuilder info = new StringBuilder();
+                        info.append(LocaleController.getString(R.string.KronoUpdatesInfo));
+                        long lastCheckMs = org.telegram.messenger.KronoUpdater.getLastCheckMs(getParentActivity());
+                        String lastCheckText = lastCheckMs > 0L
+                                ? LocaleController.formatDateTime(lastCheckMs / 1000L, true)
+                                : LocaleController.getString(R.string.KronoUpdaterLastCheckNever);
+                        info.append("\n").append(LocaleController.formatString(R.string.KronoUpdaterLastCheck, lastCheckText));
+                        if (KronoConfig.autoCheckUpdates && !org.telegram.messenger.KronoUpdater.hasUpdateNotificationPermission(getParentActivity())) {
+                            info.append("\n").append(LocaleController.getString(R.string.KronoUpdaterNotifPermWarning));
+                        }
+                        infoCell.setText(info.toString());
+                    }
                 } else if (position == ghostInfoRow) {
                     infoCell.setText(LocaleController.getString(R.string.KronoGhostInfo));
                 } else if (position == hiddenVaultInfoRow) {

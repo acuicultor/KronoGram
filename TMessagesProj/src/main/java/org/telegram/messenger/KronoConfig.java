@@ -97,6 +97,7 @@ public class KronoConfig {
     public static volatile boolean confirmSendStickersGifs = false;
     public static volatile boolean confirmSendVoice = false;
     public static volatile boolean autoCheckUpdates = true;
+    public static volatile int autoCheckUpdateIntervalHours = 6;
     private static final ConcurrentHashMap<Long, Long> manualMarkAsReadUntilByDialog = new ConcurrentHashMap<>();
 
     // 2. Chats, Folders & Files
@@ -383,6 +384,7 @@ public class KronoConfig {
         } else {
             autoCheckUpdates = !isPlayBuild() && preferences.getBoolean("autoCheckUpdates", true);
         }
+        autoCheckUpdateIntervalHours = sanitizeAutoCheckIntervalHours(preferences.getInt("autoCheckUpdateIntervalHours", 6));
 
         keepOriginalFilename = preferences.getBoolean("keepOriginalFilename", false);
         saveSentMediaToGallery = preferences.getBoolean("saveSentMediaToGallery", false);
@@ -915,6 +917,7 @@ public class KronoConfig {
         changed |= putBoolIfChanged(prefs, editor, "confirmSendStickersGifs", confirmSendStickersGifs);
         changed |= putBoolIfChanged(prefs, editor, "confirmSendVoice", confirmSendVoice);
         changed |= putBoolIfChanged(prefs, editor, "autoCheckUpdates", autoCheckUpdates);
+        changed |= putIntIfChanged(prefs, editor, "autoCheckUpdateIntervalHours", autoCheckUpdateIntervalHours);
         changed |= putBoolIfChanged(prefs, editor, "keepOriginalFilename", keepOriginalFilename);
         changed |= putBoolIfChanged(prefs, editor, "saveSentMediaToGallery", saveSentMediaToGallery);
         changed |= putIntIfChanged(prefs, editor, "downloadSpeedBoost", downloadSpeedBoost);
@@ -1066,6 +1069,7 @@ public class KronoConfig {
         map.put("confirmSendStickersGifs", confirmSendStickersGifs);
         map.put("confirmSendVoice", confirmSendVoice);
         map.put("autoCheckUpdates", autoCheckUpdates);
+        map.put("autoCheckUpdateIntervalHours", autoCheckUpdateIntervalHours);
         map.put("keepOriginalFilename", keepOriginalFilename);
         map.put("saveSentMediaToGallery", saveSentMediaToGallery);
         map.put("downloadSpeedBoost", downloadSpeedBoost);
@@ -1641,6 +1645,25 @@ public class KronoConfig {
     public static synchronized void setAutoCheckUpdates(boolean value) {
         loadConfig();
         autoCheckUpdates = !isPlayBuild() && value;
+        saveConfig();
+        KronoUpdater.syncBackgroundCheckSchedule(ApplicationLoader.applicationContext);
+    }
+
+    public static int sanitizeAutoCheckIntervalHours(int hours) {
+        if (hours == 1 || hours == 3 || hours == 6 || hours == 12 || hours == 24) {
+            return hours;
+        }
+        return 6;
+    }
+
+    public static int getAutoCheckUpdateIntervalHours() {
+        loadConfig();
+        return sanitizeAutoCheckIntervalHours(autoCheckUpdateIntervalHours);
+    }
+
+    public static synchronized void setAutoCheckUpdateIntervalHours(int hours) {
+        loadConfig();
+        autoCheckUpdateIntervalHours = sanitizeAutoCheckIntervalHours(hours);
         saveConfig();
         KronoUpdater.syncBackgroundCheckSchedule(ApplicationLoader.applicationContext);
     }

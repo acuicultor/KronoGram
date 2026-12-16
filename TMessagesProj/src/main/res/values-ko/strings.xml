@@ -1700,7 +1700,7 @@
     <string name="KronoVoiceErrDecodeTimeout">오디오 디코딩 시간이 초과되었습니다.</string>
 
     <string name="KronoAutoCheckUpdates">GitHub 업데이트 자동 확인</string>
-    <string name="KronoAutoCheckUpdatesDesc">12시간마다 백그라운드에서 GitHub Releases를 확인하고 새 버전이 있을 때 알림을 보냅니다.</string>
+    <string name="KronoAutoCheckUpdatesDesc">6시간마다 백그라운드에서 GitHub Releases를 확인하고 새 버전이 있을 때 알림을 보냅니다.</string>
     <string name="KronoCheckUpdatesNow">업데이트 확인</string>
     <string name="KronoConfirmBeforeCall">통화 전 확인</string>
     <string name="KronoConfirmBeforeCallDesc">음성 또는 영상 통화를 시작하기 전에 확인을 요청합니다.</string>

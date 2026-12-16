@@ -1911,7 +1911,9 @@
     <string name="KronoBackupErrThemeTooLarge">Tema personalizado demasiado grande: %1$s</string>
 
     <string name="KronoAutoCheckUpdates">Comprobar actualizaciones en GitHub</string>
-    <string name="KronoAutoCheckUpdatesDesc">Consulta GitHub Releases cada 12 horas en segundo plano y envía una notificación cuando haya una nueva versión.</string>
+    <string name="KronoAutoCheckUpdatesDesc">Consulta GitHub Releases cada 6 horas en segundo plano y envía una notificación cuando haya una nueva versión.</string>
+    <string name="KronoAutoCheckUpdatesDescInterval">Consulta GitHub Releases cada %1$s en segundo plano y envía una notificación cuando haya una nueva versión.</string>
+    <string name="KronoCheckUpdatesInterval">Frecuencia de comprobación</string>
     <string name="KronoCheckUpdatesNow">Buscar actualizaciones</string>
     <string name="KronoConfirmBeforeCall">Confirmar antes de llamar</string>
     <string name="KronoConfirmBeforeCallDesc">Pide confirmación antes de iniciar llamadas de voz o videollamadas.</string>
@@ -2000,6 +2002,14 @@
     <string name="KronoUpdaterUpToDate">KronoGram %1$s está actualizado</string>
     <string name="KronoUpdaterChannelName">Actualizaciones de KronoGram</string>
     <string name="KronoUpdaterChannelDesc">Notificaciones cuando hay una nueva versión de KronoGram disponible en GitHub.</string>
+    <string name="KronoUpdaterEveryHour">Cada 1 hora</string>
+    <string name="KronoUpdaterEveryHours">Cada %1$d horas</string>
+    <string name="KronoUpdaterEveryHourShort">1 hora</string>
+    <string name="KronoUpdaterEveryHoursShort">%1$d horas</string>
+    <string name="KronoUpdaterLastCheck">Última comprobación: %1$s</string>
+    <string name="KronoUpdaterLastCheckNever">Nunca</string>
+    <string name="KronoUpdaterNewVersionBadge">Nueva: v%1$s</string>
+    <string name="KronoUpdaterNotifPermWarning">Activa el permiso de notificaciones para KronoGram si quieres recibir avisos en segundo plano.</string>
     <string name="KronoUpdatesInfo">Descarga las versiones oficiales de KronoGram directamente desde GitHub sin rastreadores de terceros.</string>
     <!-- KronoGram AI Assistant -->
     <string name="KronoHeaderAiAssistant">Asistente IA</string>

@@ -2101,7 +2101,7 @@
     <string name="KronoVoiceErrDecodeTimeout">Timeout durante la decodifica audio.</string>
 
     <string name="KronoAutoCheckUpdates">Controllo automatico su GitHub</string>
-    <string name="KronoAutoCheckUpdatesDesc">Controlla GitHub Releases ogni 12 ore in background e invia una notifica per le nuove versioni.</string>
+    <string name="KronoAutoCheckUpdatesDesc">Controlla GitHub Releases ogni 6 ore in background e invia una notifica per le nuove versioni.</string>
     <string name="KronoCheckUpdatesNow">Cerca aggiornamenti</string>
     <string name="KronoConfirmBeforeCall">Conferma prima di chiamare</string>
     <string name="KronoConfirmBeforeCallDesc">Chiedi conferma prima di avviare chiamate vocali o videochiamate.</string>

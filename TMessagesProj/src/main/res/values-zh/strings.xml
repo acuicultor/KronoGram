@@ -563,7 +563,7 @@
     <string name="KronoVoiceErrDecodeTimeout">音频解码超时。</string>
 
     <string name="KronoAutoCheckUpdates">自动检查 GitHub 更新</string>
-    <string name="KronoAutoCheckUpdatesDesc">每 12 小时在后台检查一次 GitHub Releases，并在有新版本时发送通知。</string>
+    <string name="KronoAutoCheckUpdatesDesc">每 6 小时在后台检查一次 GitHub Releases，并在有新版本时发送通知。</string>
     <string name="KronoCheckUpdatesNow">检查更新</string>
     <string name="KronoConfirmBeforeCall">通话前确认</string>
     <string name="KronoConfirmBeforeCallDesc">发起语音或视频通话前请求确认。</string>
