@@ -1516,6 +1516,8 @@
     <string name="KronoSpoilerWordsSaved">Palabras guardadas (activa el filtro arriba para aplicarlas)</string>
     <string name="KronoKeepOriginalFilename">Guardar archivos con nombre original</string>
     <string name="KronoKeepOriginalFilenameDesc">Evita prefijos numéricos al guardar documentos</string>
+    <string name="KronoSaveSentMediaToGallery">Guardar fotos enviadas y de cámara en la galería</string>
+    <string name="KronoSaveSentMediaToGalleryDesc">Guarda copias de fotos enviadas o tomadas con la cámara interna en la galería del dispositivo (desactivado para evitar duplicados)</string>
     <string name="KronoDownloadSpeedBoost">Acelerar descargas</string>
     <string name="KronoDownloadSpeedBoostFast">Rápido</string>
     <string name="KronoDownloadSpeedBoostExtreme">Extremo</string>

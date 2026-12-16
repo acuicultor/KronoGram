@@ -101,6 +101,7 @@ public class KronoConfig {
 
     // 2. Chats, Folders & Files
     public static volatile boolean keepOriginalFilename = false;
+    public static volatile boolean saveSentMediaToGallery = false;
     public static final int DOWNLOAD_SPEED_BOOST_OFF = 0;
     public static final int DOWNLOAD_SPEED_BOOST_FAST = 1;
     public static final int DOWNLOAD_SPEED_BOOST_EXTREME = 2;
@@ -384,6 +385,7 @@ public class KronoConfig {
         }
 
         keepOriginalFilename = preferences.getBoolean("keepOriginalFilename", false);
+        saveSentMediaToGallery = preferences.getBoolean("saveSentMediaToGallery", false);
         downloadSpeedBoost = preferences.getInt("downloadSpeedBoost", DOWNLOAD_SPEED_BOOST_OFF);
         if (downloadSpeedBoost < DOWNLOAD_SPEED_BOOST_OFF || downloadSpeedBoost > DOWNLOAD_SPEED_BOOST_EXTREME) {
             downloadSpeedBoost = DOWNLOAD_SPEED_BOOST_OFF;
@@ -914,6 +916,7 @@ public class KronoConfig {
         changed |= putBoolIfChanged(prefs, editor, "confirmSendVoice", confirmSendVoice);
         changed |= putBoolIfChanged(prefs, editor, "autoCheckUpdates", autoCheckUpdates);
         changed |= putBoolIfChanged(prefs, editor, "keepOriginalFilename", keepOriginalFilename);
+        changed |= putBoolIfChanged(prefs, editor, "saveSentMediaToGallery", saveSentMediaToGallery);
         changed |= putIntIfChanged(prefs, editor, "downloadSpeedBoost", downloadSpeedBoost);
         changed |= putIntIfChanged(prefs, editor, "uploadSpeedBoost", uploadSpeedBoost);
         changed |= putIntIfChanged(prefs, editor, "devicePerformanceClassOverride", devicePerformanceClassOverride);
@@ -1064,6 +1067,7 @@ public class KronoConfig {
         map.put("confirmSendVoice", confirmSendVoice);
         map.put("autoCheckUpdates", autoCheckUpdates);
         map.put("keepOriginalFilename", keepOriginalFilename);
+        map.put("saveSentMediaToGallery", saveSentMediaToGallery);
         map.put("downloadSpeedBoost", downloadSpeedBoost);
         map.put("uploadSpeedBoost", uploadSpeedBoost);
         map.put("devicePerformanceClassOverride", devicePerformanceClassOverride);
@@ -1860,6 +1864,12 @@ public class KronoConfig {
     public static synchronized void setKeepOriginalFilename(boolean value) {
         loadConfig();
         keepOriginalFilename = value;
+        saveConfig();
+    }
+
+    public static synchronized void setSaveSentMediaToGallery(boolean value) {
+        loadConfig();
+        saveSentMediaToGallery = value;
         saveConfig();
     }
 

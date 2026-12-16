@@ -1173,6 +1173,9 @@ public class FileLoader extends BaseController {
         if (BuildVars.NO_SCOPED_STORAGE) {
             return false;
         }
+        if (parentObject instanceof String && ((String) parentObject).startsWith("sent_") && !KronoConfig.saveSentMediaToGallery) {
+            return false;
+        }
         FilePathDatabase.FileMeta metadata = getFileMetadataFromParent(currentAccount, parentObject);
         MessageObject messageObject = null;
         if (metadata != null) {

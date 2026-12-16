@@ -11876,6 +11876,8 @@
     <string name="KronoSpoilerWordsSaved">Words saved (enable the filter above to apply)</string>
     <string name="KronoKeepOriginalFilename">Save files with original name</string>
     <string name="KronoKeepOriginalFilenameDesc">Avoids numeric prefixes when saving documents</string>
+    <string name="KronoSaveSentMediaToGallery">Save sent &amp; camera photos to gallery</string>
+    <string name="KronoSaveSentMediaToGalleryDesc">Save copies of in-app camera and self-sent photos to your device gallery (off by default to avoid duplicates)</string>
     <string name="KronoDownloadSpeedBoost">Download speed boost</string>
     <string name="KronoDownloadSpeedBoostFast">Fast</string>
     <string name="KronoDownloadSpeedBoostExtreme">Extreme</string>

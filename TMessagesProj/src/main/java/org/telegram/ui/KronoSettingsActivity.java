@@ -244,6 +244,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int downloadSpeedBoostRow = -1;
     private int uploadSpeedBoostRow = -1;
     private int keepOriginalFilenameRow = -1;
+    private int saveSentMediaToGalleryRow = -1;
     private int clearCacheNowRow = -1;
     private int openStorageUsageRow = -1;
     private int storageInfoRow = -1;
@@ -580,6 +581,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "downloadSpeedBoostRow": return downloadSpeedBoostRow;
             case "uploadSpeedBoostRow": return uploadSpeedBoostRow;
             case "keepOriginalFilenameRow": return keepOriginalFilenameRow;
+            case "saveSentMediaToGalleryRow": return saveSentMediaToGalleryRow;
             case "clearCacheNowRow": return clearCacheNowRow;
             case "openStorageUsageRow": return openStorageUsageRow;
             // AI & Translation section
@@ -848,6 +850,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         downloadSpeedBoostRow = -1;
         uploadSpeedBoostRow = -1;
         keepOriginalFilenameRow = -1;
+        saveSentMediaToGalleryRow = -1;
         clearCacheNowRow = -1;
         openStorageUsageRow = -1;
         storageInfoRow = -1;
@@ -1048,6 +1051,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             downloadSpeedBoostRow = rowCount++;
             uploadSpeedBoostRow = rowCount++;
             keepOriginalFilenameRow = rowCount++;
+            saveSentMediaToGalleryRow = rowCount++;
             clearCacheNowRow = rowCount++;
             openStorageUsageRow = rowCount++;
             storageInfoRow = rowCount++;
@@ -1933,6 +1937,11 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 KronoConfig.setKeepOriginalFilename(!KronoConfig.keepOriginalFilename);
                 if (view instanceof TextCheckCell) {
                     ((TextCheckCell) view).setChecked(KronoConfig.keepOriginalFilename);
+                }
+            } else if (position == saveSentMediaToGalleryRow) {
+                KronoConfig.setSaveSentMediaToGallery(!KronoConfig.saveSentMediaToGallery);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.saveSentMediaToGallery);
                 }
             } else if (position == clearCacheNowRow) {
                 clearCacheWithConfirmation();
@@ -4204,7 +4213,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == unlimitedPinnedChatsRow || position == quickGoToMessageRow ||
                        position == longClickMediaMenuRow || disablePullToNextChannelRow == position ||
                        position == showFavoritesFolderRow || position == showUnreadFolderRow || position == hideAllChatsTabRow || position == autoSendFolderLogsRow || position == spoilerWordsToggleRow ||
-                       position == keepOriginalFilenameRow || position == freeVoiceTranscriptionRow || position == autoTranscribeShortVoiceRow || position == freeChatTranslationRow || position == translationDualModeRow ||
+                       position == keepOriginalFilenameRow || position == saveSentMediaToGalleryRow || position == freeVoiceTranscriptionRow || position == autoTranscribeShortVoiceRow || position == freeChatTranslationRow || position == translationDualModeRow ||
                        position == aiAssistantEnabledRow || position == aiBlockPrivateChatsRow || position == aiAnonymizeSendersRow ||
                        position == persistentForegroundServiceRow || position == backgroundPushConnectionRow ||
                        position == smartBatteryOptimizationRow ||
@@ -4469,6 +4478,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     checkCell.setTextAndCheck(LocaleController.getString(R.string.KronoSpoilerWordsToggle), KronoConfig.spoilerWordsEnabled, true);
                 } else if (position == keepOriginalFilenameRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoKeepOriginalFilename), LocaleController.getString(R.string.KronoKeepOriginalFilenameDesc), KronoConfig.keepOriginalFilename, true, true);
+                } else if (position == saveSentMediaToGalleryRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoSaveSentMediaToGallery), LocaleController.getString(R.string.KronoSaveSentMediaToGalleryDesc), KronoConfig.saveSentMediaToGallery, true, true);
                 } else if (position == freeVoiceTranscriptionRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoFreeVoice), LocaleController.getString(R.string.KronoFreeVoiceDesc), KronoConfig.freeVoiceTranscription, true, true);
                 } else if (position == autoTranscribeShortVoiceRow) {

@@ -15222,7 +15222,7 @@ public class ChatActivity extends BaseFragment implements
             }
             try {
                 Intent takePictureIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-                File image = AndroidUtilities.generatePicturePath();
+                File image = AndroidUtilities.generatePicturePath(isSecretChat() || !org.telegram.messenger.KronoConfig.saveSentMediaToGallery, null);
                 if (image != null) {
                     if (Build.VERSION.SDK_INT >= 24) {
                         takePictureIntent.putExtra(MediaStore.EXTRA_OUTPUT, FileProvider.getUriForFile(getParentActivity(), ApplicationLoader.getApplicationId() + ".provider", image));
@@ -21338,7 +21338,7 @@ public class ChatActivity extends BaseFragment implements
 //                path = AndroidUtilities.getPath(photoInfo.uri);
                 if (path == null) {
                     try {
-                        final File file = AndroidUtilities.generatePicturePath(isSecretChat, "");
+                        final File file = AndroidUtilities.generatePicturePath(isSecretChat || !org.telegram.messenger.KronoConfig.saveSentMediaToGallery, "");
                         InputStream in = ApplicationLoader.applicationContext.getContentResolver().openInputStream(photoInfo.uri);
                         FileOutputStream fos = new FileOutputStream(file);
                         byte[] buffer = new byte[8 * 1024];

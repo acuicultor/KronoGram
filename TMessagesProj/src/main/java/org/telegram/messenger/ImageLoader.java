@@ -2226,25 +2226,27 @@ public class ImageLoader {
                     fileProgresses.remove(location);
                     AndroidUtilities.runOnUIThread(() -> {
                         if (finalFile != null && (location.endsWith(".mp4") || location.endsWith(".jpg"))) {
-                            FilePathDatabase.FileMeta meta = FileLoader.getFileMetadataFromParent(currentAccount, parentObject);
-                            if (meta != null) {
-                                MessageObject messageObject = null;
-                                if (parentObject instanceof MessageObject) {
-                                    messageObject = (MessageObject) parentObject;
-                                }
-                                long dialogId = meta.dialogId;
-                                int flag;
-                                if (dialogId >= 0) {
-                                    flag = SharedConfig.SAVE_TO_GALLERY_FLAG_PEER;
-                                } else {
-                                    if (ChatObject.isChannelAndNotMegaGroup(MessagesController.getInstance(currentAccount).getChat(-dialogId))) {
-                                        flag = SharedConfig.SAVE_TO_GALLERY_FLAG_CHANNELS;
-                                    } else {
-                                        flag = SharedConfig.SAVE_TO_GALLERY_FLAG_GROUP;
+                            if (!(parentObject instanceof String && ((String) parentObject).startsWith("sent_") && !KronoConfig.saveSentMediaToGallery)) {
+                                FilePathDatabase.FileMeta meta = FileLoader.getFileMetadataFromParent(currentAccount, parentObject);
+                                if (meta != null) {
+                                    MessageObject messageObject = null;
+                                    if (parentObject instanceof MessageObject) {
+                                        messageObject = (MessageObject) parentObject;
                                     }
-                                }
-                                if (SaveToGallerySettingsHelper.needSave(flag, meta, messageObject, currentAccount)) {
-                                    AndroidUtilities.addMediaToGallery(finalFile.toString());
+                                    long dialogId = meta.dialogId;
+                                    int flag;
+                                    if (dialogId >= 0) {
+                                        flag = SharedConfig.SAVE_TO_GALLERY_FLAG_PEER;
+                                    } else {
+                                        if (ChatObject.isChannelAndNotMegaGroup(MessagesController.getInstance(currentAccount).getChat(-dialogId))) {
+                                            flag = SharedConfig.SAVE_TO_GALLERY_FLAG_CHANNELS;
+                                        } else {
+                                            flag = SharedConfig.SAVE_TO_GALLERY_FLAG_GROUP;
+                                        }
+                                    }
+                                    if (SaveToGallerySettingsHelper.needSave(flag, meta, messageObject, currentAccount)) {
+                                        AndroidUtilities.addMediaToGallery(finalFile.toString());
+                                    }
                                 }
                             }
                         }

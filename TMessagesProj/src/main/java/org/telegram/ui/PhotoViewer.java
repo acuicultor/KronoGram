@@ -3140,7 +3140,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 } else if (child == paintingOverlay) {
                     int width;
                     int height;
-                    if (aspectRatioFrameLayout != null && aspectRatioFrameLayout.getVisibility() == VISIBLE) {
+                    if (aspectRatioFrameLayout != null && aspectRatioFrameLayout.getVisibility() == VISIBLE && !isStillLivePhoto()) {
                         View view = usedSurfaceView ? videoSurfaceView : videoTextureView;
                         width = view.getMeasuredWidth();
                         height = view.getMeasuredHeight();
@@ -6836,6 +6836,15 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (isUnalivePhoto() && videoPlayer != null) {
                 videoPlayer.pause();
             }
+            if (customTitle == null) {
+                if (isStillLivePhoto()) {
+                    final CharSequence customSub = placeProvider != null ? placeProvider.getSubtitleFor(currentIndex) : null;
+                    actionBarContainer.setSubtitle(customSub != null ? customSub : "");
+                } else if (videoConvertSupported && isCurrentVideo) {
+                    updateVideoInfo();
+                }
+            }
+            containerView.requestLayout();
             containerView.invalidate();
 
             if (muteHints == null) {
@@ -11781,7 +11790,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 Bitmap resultBitmap = Bitmap.createBitmap(entry.cropState.width, entry.cropState.height, Bitmap.Config.ARGB_8888);
                 Canvas canvas = new Canvas(resultBitmap);
                 int w, h;
-                if (isCurrentVideo) {
+                if (isCurrentVideo && !isStillLivePhoto() && videoTextureView instanceof VideoEditTextureView) {
                     VideoEditTextureView videoEditTextureView = (VideoEditTextureView) videoTextureView;
                     w = videoEditTextureView.getVideoWidth();
                     h = videoEditTextureView.getVideoHeight();
@@ -12476,7 +12485,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
                         @Override
                         public void onAnimationEnd(Animator animation) {
-                            if (videoConvertSupported && isCurrentVideo) updateVideoInfo();
+                            if (videoConvertSupported && isCurrentVideo && !isStillLivePhoto()) {
+                                updateVideoInfo();
+                            } else if (isStillLivePhoto() && customTitle == null) {
+                                final CharSequence customSub = placeProvider != null ? placeProvider.getSubtitleFor(currentIndex) : null;
+                                actionBarContainer.setSubtitle(customSub != null ? customSub : "");
+                            }
                             if (fromEditMode == EDIT_MODE_PAINT) {
                                 setIsAboutToSwitchToIndex(currentIndex, false, true, true);
                             }
@@ -13068,7 +13082,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (photoPaintView == null) {
             int w;
             int h;
-            if (videoTextureView != null) {
+            if (videoTextureView != null && !isStillLivePhoto()) {
                 VideoEditTextureView textureView = (VideoEditTextureView) videoTextureView;
                 w = textureView.getVideoWidth();
                 h = textureView.getVideoHeight();
@@ -13121,7 +13135,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 photoPaintView.updatePlusEmojiKeyboardButton();
             }).useInsets().useMinusNavbar();
             paintKeyboardNotifier.ignore(currentEditMode != EDIT_MODE_PAINT);
-            photoPaintView = new LPhotoPaintView(parentActivity, parentActivity, currentAccount, bitmap, isCurrentVideo ? null : centerImage.getBitmap(), centerImage.getOrientation(), editState.mediaEntities, state, () -> paintingOverlay.hideBitmap(), resourcesProvider) {
+            photoPaintView = new LPhotoPaintView(parentActivity, parentActivity, currentAccount, bitmap, (isCurrentVideo && !isStillLivePhoto()) ? null : centerImage.getBitmap(), centerImage.getOrientation(), editState.mediaEntities, state, () -> paintingOverlay.hideBitmap(), resourcesProvider) {
                 @Override
                 protected void onOpenCloseStickersAlert(boolean open) {
                     if (videoPlayer == null) {
@@ -20398,10 +20412,19 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 }
             }
             if (paintingOverlay.getVisibility() == View.VISIBLE && (isCurrentVideo || currentEditMode != EDIT_MODE_FILTER || switchingToMode != -1)) {
-                if (sendPhotoType != SELECT_TYPE_STICKER) {
-                    canvas.clipRect(0, 0, paintingOverlay.getMeasuredWidth(), paintingOverlay.getMeasuredHeight());
+                int overlayWidth = paintingOverlay.getMeasuredWidth();
+                int overlayHeight = paintingOverlay.getMeasuredHeight();
+                if (overlayWidth > 0 && overlayHeight > 0) {
+                    canvas.save();
+                    if ((overlayWidth != originalWidth || overlayHeight != originalHeight) && originalWidth > 0 && originalHeight > 0) {
+                        canvas.scale(originalWidth / (float) overlayWidth, originalHeight / (float) overlayHeight);
+                    }
+                    if (sendPhotoType != SELECT_TYPE_STICKER) {
+                        canvas.clipRect(0, 0, overlayWidth, overlayHeight);
+                    }
+                    paintingOverlay.draw(canvas);
+                    canvas.restore();
                 }
-                paintingOverlay.draw(canvas);
             }
             canvas.restore();
 
@@ -21580,7 +21603,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         currentSubtitle = String.format("%s, %s", videoDimension, videoTimeSize);
         actionBar.beginDelayedTransition();
         if (customTitle == null) {
-            actionBarContainer.setSubtitle(muteVideo ? getString("SoundMuted", R.string.SoundMuted) : currentSubtitle);
+            if (isStillLivePhoto()) {
+                final CharSequence customSub = placeProvider != null ? placeProvider.getSubtitleFor(currentIndex) : null;
+                actionBarContainer.setSubtitle(customSub != null ? customSub : "");
+            } else {
+                actionBarContainer.setSubtitle(muteVideo ? getString("SoundMuted", R.string.SoundMuted) : currentSubtitle);
+            }
         }
     }
 

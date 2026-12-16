@@ -5770,7 +5770,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
 
         private void editPhoto(Uri uri, String mime) {
-            final File file = AndroidUtilities.generatePicturePath(parentFragment != null && parentFragment.isSecretChat(), MimeTypeMap.getSingleton().getExtensionFromMimeType(mime));
+            final File file = AndroidUtilities.generatePicturePath((parentFragment != null && parentFragment.isSecretChat()) || !org.telegram.messenger.KronoConfig.saveSentMediaToGallery, MimeTypeMap.getSingleton().getExtensionFromMimeType(mime));
             Utilities.globalQueue.postRunnable(() -> {
                 try {
                     InputStream in = getContext().getContentResolver().openInputStream(uri);
