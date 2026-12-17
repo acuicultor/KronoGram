@@ -27,6 +27,26 @@
         --code-bg: #1e293b;
       }
     }
+    html[data-theme="light"] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --border: #e2e8f0;
+      --code-bg: #f1f5f9;
+    }
+    html[data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: #0c4a6e;
+      --border: #1e293b;
+      --code-bg: #1e293b;
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -348,6 +368,10 @@
     }
     (function () {
       var params = new URLSearchParams(window.location.search);
+      var t = (params.get('theme') || '').toLowerCase();
+      if (t === 'dark' || t === 'light') {
+        document.documentElement.setAttribute('data-theme', t);
+      }
       var q = (params.get('lang') || '').toLowerCase();
       if (q === 'en' || q === 'es') {
         setLang(q);

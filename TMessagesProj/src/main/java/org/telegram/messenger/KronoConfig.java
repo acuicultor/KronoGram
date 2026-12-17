@@ -48,6 +48,31 @@ import javax.crypto.spec.PBEKeySpec;
 public class KronoConfig {
 
     public static final String PRIVACY_POLICY_URL = "https://acuicultor.github.io/KronoGram/privacy-policy.html";
+    public static final String PRIVACY_POLICY_GITHUB_ES_URL = "https://github.com/acuicultor/KronoGram/blob/HEAD/PRIVACY_POLICY.md";
+    public static final String PRIVACY_POLICY_GITHUB_EN_URL = "https://github.com/acuicultor/KronoGram/blob/HEAD/PRIVACY_POLICY.en.md";
+
+    public static String getPrivacyPolicyLanguageCode() {
+        String lang = null;
+        try {
+            Locale locale = LocaleController.getInstance().getCurrentLocale();
+            if (locale != null) {
+                lang = locale.getLanguage();
+            }
+        } catch (Throwable ignored) {
+        }
+        if (TextUtils.isEmpty(lang)) {
+            lang = Locale.getDefault().getLanguage();
+        }
+        return "es".equalsIgnoreCase(lang) ? "es" : "en";
+    }
+
+    public static String getPrivacyPolicyWebUrl() {
+        return PRIVACY_POLICY_URL + "?lang=" + getPrivacyPolicyLanguageCode();
+    }
+
+    public static String getPrivacyPolicyGitHubUrl() {
+        return "es".equals(getPrivacyPolicyLanguageCode()) ? PRIVACY_POLICY_GITHUB_ES_URL : PRIVACY_POLICY_GITHUB_EN_URL;
+    }
 
     public static boolean isPlayBuild() {
         return BuildConfig.IS_PLAY_BUILD;

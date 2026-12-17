@@ -1283,9 +1283,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     showUpdateCheckIntervalDialog();
                 }
             } else if (position == privacyPolicyRow) {
-                if (getParentActivity() != null) {
-                    Browser.openUrl(getParentActivity(), KronoConfig.PRIVACY_POLICY_URL);
-                }
+                presentFragment(new KronoPrivacyPolicyActivity());
             } else if (position == ghostMasterRow) {
                 boolean newState = !KronoConfig.ghostMode;
                 KronoConfig.setGhostMode(newState);
