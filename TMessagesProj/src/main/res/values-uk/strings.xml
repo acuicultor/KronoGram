@@ -924,6 +924,9 @@
     <string name="KronoUpdaterNewVersionMsg">Доступна нова версія %1$s (встановлено: %2$s).</string>
     <string name="KronoUpdaterNewVersionTitle">Доступне оновлення</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s актуальний</string>
+    <string name="KronoUpdaterCurrentChangelogTitle">Що нового у v%1$s</string>
+    <string name="KronoUpdaterNoChangelog">Для цієї версії немає опублікованих приміток до випуску.</string>
+    <string name="KronoUpdaterUnreleasedBuild">Встановлена версія (%1$s) новіша за останній опублікований реліз (%2$s).</string>
     <string name="KronoUpdatesInfo">Завантажує офіційні релізи KronoGram напряму з GitHub без трекерів.</string>
     <string name="KronoKeepAliveChannelName">Фонова служба</string>
     <string name="KronoKeepAliveChannelDesc">Підтримує роботу KronoGram у фоні для отримання повідомлень без затримок</string>

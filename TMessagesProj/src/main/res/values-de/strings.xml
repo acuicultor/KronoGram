@@ -2023,6 +2023,9 @@
     <string name="KronoUpdaterNewVersionMsg">Neue Version %1$s verfügbar (installiert: %2$s).</string>
     <string name="KronoUpdaterNewVersionTitle">Update verfügbar</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s ist aktuell</string>
+    <string name="KronoUpdaterCurrentChangelogTitle">Neuigkeiten in v%1$s</string>
+    <string name="KronoUpdaterNoChangelog">Für diese Version wurden keine Versionshinweise veröffentlicht.</string>
+    <string name="KronoUpdaterUnreleasedBuild">Deine installierte Version (%1$s) ist neuer als das zuletzt veröffentlichte Release (%2$s).</string>
     <string name="KronoUpdatesInfo">Lädt offizielle KronoGram-Releases direkt von GitHub ohne Tracker herunter.</string>
     <string name="KronoKeepAliveChannelName">Hintergrunddienst</string>
     <string name="KronoKeepAliveChannelDesc">Hält KronoGram im Hintergrund aktiv, um Nachrichten ohne Verzögerung zu empfangen</string>

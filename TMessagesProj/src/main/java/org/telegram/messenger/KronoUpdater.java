@@ -101,6 +101,7 @@ public final class KronoUpdater {
     private static final String PREF_CACHED_APK_NAME = "cached_apk_name";
 
     private static final String LATEST_RELEASE_API = "https://api.github.com/repos/acuicultor/KronoGram/releases/latest";
+    private static final String RELEASE_TAG_API_PREFIX = "https://api.github.com/repos/acuicultor/KronoGram/releases/tags/";
     private static final String RELEASES_PAGE_URL = "https://github.com/acuicultor/KronoGram/releases";
     private static final long RETRY_COOLDOWN_MS = 15L * 60L * 1000L;
     private static final int MAX_REDIRECTS = 5;
@@ -851,7 +852,18 @@ public final class KronoUpdater {
         Log.i(LOG_TAG, "checkForUpdates(manual=" + manual + "): starting");
         CHECK_EXECUTOR.execute(() -> {
             try {
-                ReleaseInfo info = fetchLatestRelease();
+                final ReleaseInfo info = fetchLatestRelease();
+                final String currentVersion = BuildConfig.BUILD_VERSION_STRING_KRONO;
+                ReleaseInfo currentRelease = null;
+                if (manual && info != null) {
+                    int bgCmp = compareVersions(info.tagName, currentVersion);
+                    if (bgCmp == 0) {
+                        currentRelease = info;
+                    } else if (bgCmp < 0) {
+                        currentRelease = fetchReleaseForVersion(currentVersion);
+                    }
+                }
+                final ReleaseInfo resolvedCurrentRelease = currentRelease;
                 AndroidUtilities.runOnUIThread(() -> {
                     checking.set(false);
                     if (info != null) {
@@ -861,7 +873,6 @@ public final class KronoUpdater {
                         setLastCheckStatus(appContext, "failed");
                     }
                     syncBackgroundCheckSchedule(appContext);
-                    String currentVersion = BuildConfig.BUILD_VERSION_STRING_KRONO;
                     if (isActivityInvalid(fragment.getParentActivity())) {
                         if (info != null) {
                             int cmp = compareVersions(info.tagName, currentVersion);
@@ -908,6 +919,7 @@ public final class KronoUpdater {
                         cancelUpdateNotification(appContext);
                         if (manual) {
                             BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, LocaleController.formatString(R.string.KronoUpdaterUpToDate, currentVersion)).show();
+                            showCurrentVersionChangelogDialog(fragment, currentVersion, resolvedCurrentRelease, info);
                         }
                     }
                     if (onFinished != null) {
@@ -936,9 +948,35 @@ public final class KronoUpdater {
     }
 
     private static ReleaseInfo fetchLatestRelease() throws Exception {
+        return fetchReleaseByUrl(LATEST_RELEASE_API);
+    }
+
+    private static ReleaseInfo fetchReleaseForVersion(String currentVersion) {
+        if (TextUtils.isEmpty(currentVersion)) {
+            return null;
+        }
+        String trimmed = currentVersion.trim();
+        if (trimmed.startsWith("v") || trimmed.startsWith("V")) {
+            trimmed = trimmed.substring(1);
+        }
+        String[] candidateTags = new String[]{"v" + trimmed, trimmed};
+        for (String tag : candidateTags) {
+            try {
+                ReleaseInfo info = fetchReleaseByUrl(RELEASE_TAG_API_PREFIX + Uri.encode(tag));
+                if (info != null) {
+                    return info;
+                }
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+        }
+        return null;
+    }
+
+    private static ReleaseInfo fetchReleaseByUrl(String apiUrl) throws Exception {
         HttpURLConnection conn = null;
         try {
-            conn = openWithRedirects(LATEST_RELEASE_API, 10000, 10000, "application/vnd.github+json", false);
+            conn = openWithRedirects(apiUrl, 10000, 10000, "application/vnd.github+json", false);
             int code = conn.getResponseCode();
             if (code != 200) {
                 return null;
@@ -1241,6 +1279,51 @@ public final class KronoUpdater {
             builder.setPositiveButton(LocaleController.getString(R.string.KronoGitHub), (d, w) -> Browser.openUrl(activity, info.htmlUrl));
         }
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        fragment.showDialog(builder.create());
+    }
+
+    private static void showCurrentVersionChangelogDialog(BaseFragment fragment, String currentVersion, ReleaseInfo currentRelease, ReleaseInfo latestRelease) {
+        Activity activity = fragment.getParentActivity();
+        if (isActivityInvalid(activity)) {
+            return;
+        }
+        SpannableStringBuilder message = new SpannableStringBuilder();
+        String targetUrl = RELEASES_PAGE_URL;
+
+        if (currentRelease != null) {
+            if (!TextUtils.isEmpty(currentRelease.htmlUrl)) {
+                targetUrl = currentRelease.htmlUrl;
+            }
+            CharSequence formattedNotes = !TextUtils.isEmpty(currentRelease.body) ? formatReleaseNotesForDialog(currentRelease.body) : "";
+            if (!TextUtils.isEmpty(formattedNotes)) {
+                message.append(formattedNotes);
+            } else {
+                message.append(LocaleController.getString(R.string.KronoUpdaterNoChangelog));
+            }
+        } else {
+            String latestTag = latestRelease != null && !TextUtils.isEmpty(latestRelease.tagName) ? latestRelease.tagName : "-";
+            if (latestRelease != null && !TextUtils.isEmpty(latestRelease.htmlUrl)) {
+                targetUrl = latestRelease.htmlUrl;
+            }
+            message.append(LocaleController.formatString(R.string.KronoUpdaterUnreleasedBuild, currentVersion, latestTag));
+            if (latestRelease != null && !TextUtils.isEmpty(latestRelease.body)) {
+                CharSequence formattedLatest = formatReleaseNotesForDialog(latestRelease.body);
+                if (!TextUtils.isEmpty(formattedLatest)) {
+                    message.append("\n\n");
+                    int headerStart = message.length();
+                    message.append(latestTag);
+                    message.setSpan(new StyleSpan(Typeface.BOLD), headerStart, message.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    message.append("\n").append(formattedLatest);
+                }
+            }
+        }
+
+        final String githubUrl = targetUrl;
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity, fragment.getResourceProvider());
+        builder.setTitle(LocaleController.formatString(R.string.KronoUpdaterCurrentChangelogTitle, currentVersion));
+        builder.setMessage(message);
+        builder.setPositiveButton(LocaleController.getString(R.string.OK), null);
+        builder.setNeutralButton(LocaleController.getString(R.string.KronoGitHub), (d, w) -> Browser.openUrl(activity, githubUrl));
         fragment.showDialog(builder.create());
     }
 

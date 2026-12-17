@@ -1784,6 +1784,9 @@
     <string name="KronoUpdaterNewVersionMsg">새 버전 %1$s을(를) 사용할 수 있습니다(설치됨: %2$s).</string>
     <string name="KronoUpdaterNewVersionTitle">업데이트 사용 가능</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s은(는) 최신 버전입니다</string>
+    <string name="KronoUpdaterCurrentChangelogTitle">v%1$s의 새로운 기능</string>
+    <string name="KronoUpdaterNoChangelog">이 버전에 대한 릴리스 노트가 게시되지 않았습니다.</string>
+    <string name="KronoUpdaterUnreleasedBuild">설치된 버전(%1$s)이 최신 공개 릴리스(%2$s)보다 새 버전입니다.</string>
     <string name="KronoUpdatesInfo">추적기 없이 GitHub에서 공식 KronoGram 릴리스를 직접 다운로드합니다.</string>
     <string name="KronoKeepAliveChannelName">백그라운드 서비스</string>
     <string name="KronoKeepAliveChannelDesc">지연 없이 메시지를 받기 위해 KronoGram을 백그라운드에서 활성 상태로 유지합니다</string>

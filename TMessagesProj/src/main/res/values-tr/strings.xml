@@ -647,6 +647,9 @@
     <string name="KronoUpdaterNewVersionMsg">Yeni sürüm %1$s mevcut (yüklü: %2$s).</string>
     <string name="KronoUpdaterNewVersionTitle">Güncelleme mevcut</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s güncel</string>
+    <string name="KronoUpdaterCurrentChangelogTitle">v%1$s sürümündeki yenilikler</string>
+    <string name="KronoUpdaterNoChangelog">Bu sürüm için yayınlanmış sürüm notu bulunmuyor.</string>
+    <string name="KronoUpdaterUnreleasedBuild">Yüklü sürümünüz (%1$s), yayınlanan en son sürümden (%2$s) daha yeni.</string>
     <string name="KronoUpdatesInfo">Resmi KronoGram sürümlerini izleyici olmadan doğrudan GitHub\'dan indirir.</string>
     <string name="KronoKeepAliveChannelName">Arka Plan Hizmeti</string>
     <string name="KronoKeepAliveChannelDesc">Mesajları gecikmeden almak için KronoGram\'ı arka planda aktif tutar</string>

@@ -1891,6 +1891,9 @@
     <string name="KronoUpdaterNewVersionMsg">الإصدار الجديد %1$s متاح (المثبّت: %2$s).</string>
     <string name="KronoUpdaterNewVersionTitle">تحديث متاح</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s محدّث</string>
+    <string name="KronoUpdaterCurrentChangelogTitle">ما الجديد في v%1$s</string>
+    <string name="KronoUpdaterNoChangelog">لم يتم نشر ملاحظات إصدار لهذا الإصدار.</string>
+    <string name="KronoUpdaterUnreleasedBuild">الإصدار المثبّت (%1$s) أحدث من آخر إصدار منشور (%2$s).</string>
     <string name="KronoUpdatesInfo">تنزيل إصدارات KronoGram الرسمية مباشرة من GitHub بدون أدوات تتبع.</string>
     <string name="KronoKeepAliveChannelName">خدمة الخلفية</string>
     <string name="KronoKeepAliveChannelDesc">تُبقي KronoGram نشطًا في الخلفية لتلقي الرسائل دون تأخير</string>

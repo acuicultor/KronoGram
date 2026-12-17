@@ -647,6 +647,9 @@
     <string name="KronoUpdaterNewVersionMsg">新バージョン %1$s が利用可能です（現在: %2$s）。</string>
     <string name="KronoUpdaterNewVersionTitle">アップデートが利用可能</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s は最新です</string>
+    <string name="KronoUpdaterCurrentChangelogTitle">v%1$s の新機能</string>
+    <string name="KronoUpdaterNoChangelog">このバージョンのリリースノートは公開されていません。</string>
+    <string name="KronoUpdaterUnreleasedBuild">インストールされているバージョン（%1$s）は最新の公開リリース（%2$s）より新しいです。</string>
     <string name="KronoUpdatesInfo">トラッカーなしでGitHubから公式KronoGramリリースを直接ダウンロードします。</string>
     <string name="KronoKeepAliveChannelName">バックグラウンドサービス</string>
     <string name="KronoKeepAliveChannelDesc">メッセージを遅延なく受信するため、KronoGramをバックグラウンドで維持します</string>

@@ -12360,6 +12360,9 @@
     <string name="KronoUpdaterNewVersionMsg">New version %1$s available (installed: %2$s).</string>
     <string name="KronoUpdaterNewVersionTitle">Update available</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s is up to date</string>
+    <string name="KronoUpdaterCurrentChangelogTitle">What\'s new in v%1$s</string>
+    <string name="KronoUpdaterNoChangelog">No release notes were published for this version.</string>
+    <string name="KronoUpdaterUnreleasedBuild">Your installed version (%1$s) is newer than the latest published release (%2$s).</string>
     <string name="KronoUpdaterChannelName">KronoGram Updates</string>
     <string name="KronoUpdaterChannelDesc">Notifications when a new KronoGram version is available on GitHub.</string>
     <string name="KronoUpdaterEveryHour">Every 1 hour</string>

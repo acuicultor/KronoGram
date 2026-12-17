@@ -1732,6 +1732,9 @@
     <string name="KronoUpdaterNewVersionMsg">Nieuwe versie %1$s beschikbaar (geïnstalleerd: %2$s).</string>
     <string name="KronoUpdaterNewVersionTitle">Update beschikbaar</string>
     <string name="KronoUpdaterUpToDate">KronoGram %1$s is up-to-date</string>
+    <string name="KronoUpdaterCurrentChangelogTitle">Wat is er nieuw in v%1$s</string>
+    <string name="KronoUpdaterNoChangelog">Er zijn geen release-opmerkingen gepubliceerd voor deze versie.</string>
+    <string name="KronoUpdaterUnreleasedBuild">Je geïnstalleerde versie (%1$s) is nieuwer dan de laatst gepubliceerde release (%2$s).</string>
     <string name="KronoUpdatesInfo">Downloadt officiële KronoGram-releases direct van GitHub zonder trackers.</string>
     <string name="KronoKeepAliveChannelName">Achtergrondservice</string>
     <string name="KronoKeepAliveChannelDesc">Houdt KronoGram actief op de achtergrond om berichten zonder vertraging te ontvangen</string>
