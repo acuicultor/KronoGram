@@ -422,7 +422,8 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
                 }
                 Theme.ResourcesProvider rp = fragment.getResourceProvider();
                 Context context = fragment.getParentActivity();
-                SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
+                Locale appLoc = LocaleController.getInstance().getCurrentLocale();
+                SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", appLoc != null ? appLoc : Locale.getDefault());
 
                 ScrollView scrollView = new ScrollView(context);
                 LinearLayout container = new LinearLayout(context);

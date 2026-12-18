@@ -4,11 +4,9 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.text.TextUtils;
+import android.util.JsonWriter;
 
 import androidx.core.content.FileProvider;
-
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.telegram.SQLite.SQLiteCursor;
 import org.telegram.SQLite.SQLiteDatabase;
 import org.telegram.tgnet.NativeByteBuffer;
@@ -70,7 +68,8 @@ public final class KronoChatExporter {
         if (fragment == null || fragment.getParentActivity() == null || dialogId == 0) {
             return;
         }
-        if (KronoConfig.isDialogOrFolderHidden(account, dialogId) && !KronoConfig.isHiddenVaultUnlocked()) {
+        if ((KronoConfig.isDialogOrFolderHidden(account, dialogId) && !KronoConfig.isHiddenVaultUnlocked())
+                || (KronoConfig.isDialogLocked(account, dialogId) && !KronoConfig.isDialogSessionUnlocked(account, dialogId))) {
             return;
         }
         Activity activity = fragment.getParentActivity();
@@ -226,7 +225,8 @@ public final class KronoChatExporter {
             String ext = getExtension(format);
             File file = new File(exportDir, "KronoGram_" + safeName + "_" + stamp + "." + ext);
 
-            SimpleDateFormat tsFmt = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
+            Locale appLocale = LocaleController.getInstance().getCurrentLocale();
+            SimpleDateFormat tsFmt = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", appLocale != null ? appLocale : Locale.getDefault());
             try (BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8))) {
                 if (format == FORMAT_HTML) {
                     writeHtml(writer, chatTitle, dialogId, messages, tsFmt);
@@ -246,9 +246,11 @@ public final class KronoChatExporter {
     }
 
     private static void writeHtml(BufferedWriter w, String chatTitle, long dialogId, ArrayList<ExportMessage> messages, SimpleDateFormat tsFmt) throws Exception {
-        w.write("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\">");
+        String deletedBadge = LocaleController.getString(R.string.KronoExportDeletedBadge);
+        String metaLine = LocaleController.formatString(R.string.KronoExportMessagesMeta, String.valueOf(dialogId), messages.size());
+        w.write("<!DOCTYPE html><html><head><meta charset=\"UTF-8\">");
         w.write("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
-        w.write("<title>" + escapeHtml(chatTitle) + " - KronoGram Export</title>");
+        w.write("<title>" + escapeHtml(chatTitle) + " - KronoGram</title>");
         w.write("<style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;background:#f5f6fa;color:#1b1f23;}");
         w.write("@media(prefers-color-scheme:dark){body{background:#121417;color:#e6edf3;}.msg{background:#1c2128;border-color:#30363d;}.msg.out{background:#17324d;}.meta{color:#8b949e;}}");
         w.write("h1{font-size:20px;margin-bottom:4px;}.sub{color:#6e7781;font-size:13px;margin-bottom:20px;}");
@@ -256,13 +258,13 @@ public final class KronoChatExporter {
         w.write(".sender{font-weight:600;font-size:13px;color:#0969da;}.meta{font-size:11px;color:#6e7781;margin-left:8px;}.del{color:#cf222e;font-weight:600;margin-left:6px;}");
         w.write(".body{white-space:pre-wrap;word-wrap:break-word;margin-top:4px;font-size:14px;line-height:1.45;}.media{font-style:italic;color:#57606a;font-size:13px;}</style></head><body>");
         w.write("<h1>" + escapeHtml(chatTitle) + "</h1>");
-        w.write("<div class=\"sub\">Chat ID: " + dialogId + " &middot; " + messages.size() + " messages &middot; Exported with KronoGram</div>");
+        w.write("<div class=\"sub\">" + escapeHtml(metaLine) + "</div>");
         for (ExportMessage m : messages) {
             w.write("<div class=\"msg" + (m.out ? " out" : "") + "\">");
             w.write("<div><span class=\"sender\">" + escapeHtml(m.senderName) + "</span>");
             w.write("<span class=\"meta\">" + escapeHtml(tsFmt.format(new Date(m.date * 1000L))) + "</span>");
             if (m.deleted) {
-                w.write("<span class=\"del\">[Deleted]</span>");
+                w.write("<span class=\"del\">[" + escapeHtml(deletedBadge) + "]</span>");
             }
             w.write("</div>");
             if (!TextUtils.isEmpty(m.mediaLabel)) {
@@ -277,12 +279,14 @@ public final class KronoChatExporter {
     }
 
     private static void writeMarkdown(BufferedWriter w, String chatTitle, long dialogId, ArrayList<ExportMessage> messages, SimpleDateFormat tsFmt) throws Exception {
+        String deletedBadge = LocaleController.getString(R.string.KronoExportDeletedBadge);
+        String metaLine = LocaleController.formatString(R.string.KronoExportMessagesMeta, String.valueOf(dialogId), messages.size());
         w.write("# " + chatTitle + "\n\n");
-        w.write("_Chat ID: `" + dialogId + "` · Messages: " + messages.size() + " · Exported with KronoGram_\n\n---\n\n");
+        w.write("_" + metaLine + "_\n\n---\n\n");
         for (ExportMessage m : messages) {
             w.write("**" + m.senderName + "** `" + tsFmt.format(new Date(m.date * 1000L)) + "`");
             if (m.deleted) {
-                w.write(" `[Deleted]`");
+                w.write(" `[" + deletedBadge + "]`");
             }
             w.write("\n");
             if (!TextUtils.isEmpty(m.mediaLabel)) {
@@ -296,42 +300,48 @@ public final class KronoChatExporter {
     }
 
     private static void writeJson(BufferedWriter w, String chatTitle, long dialogId, ArrayList<ExportMessage> messages, SimpleDateFormat tsFmt) throws Exception {
-        JSONObject root = new JSONObject();
-        root.put("exporter", "KronoGram");
-        root.put("chatTitle", chatTitle);
-        root.put("dialogId", dialogId);
-        root.put("messageCount", messages.size());
-        root.put("exportedAt", tsFmt.format(new Date()));
-        JSONArray arr = new JSONArray();
+        JsonWriter jw = new JsonWriter(w);
+        jw.setIndent("  ");
+        jw.beginObject();
+        jw.name("exporter").value("KronoGram");
+        jw.name("chatTitle").value(chatTitle != null ? chatTitle : "");
+        jw.name("dialogId").value(dialogId);
+        jw.name("messageCount").value(messages.size());
+        jw.name("exportedAt").value(tsFmt.format(new Date()));
+        jw.name("messages");
+        jw.beginArray();
         for (ExportMessage m : messages) {
-            JSONObject obj = new JSONObject();
-            obj.put("id", m.id);
-            obj.put("date", m.date);
-            obj.put("dateFormatted", tsFmt.format(new Date(m.date * 1000L)));
-            obj.put("senderId", m.senderId);
-            obj.put("sender", m.senderName);
-            obj.put("outgoing", m.out);
+            jw.beginObject();
+            jw.name("id").value(m.id);
+            jw.name("date").value(m.date);
+            jw.name("dateFormatted").value(tsFmt.format(new Date(m.date * 1000L)));
+            jw.name("senderId").value(m.senderId);
+            jw.name("sender").value(m.senderName != null ? m.senderName : "");
+            jw.name("outgoing").value(m.out);
             if (m.deleted) {
-                obj.put("deleted", true);
+                jw.name("deleted").value(true);
             }
             if (!TextUtils.isEmpty(m.mediaLabel)) {
-                obj.put("media", m.mediaLabel);
+                jw.name("media").value(m.mediaLabel);
             }
-            obj.put("text", m.text);
-            arr.put(obj);
+            jw.name("text").value(m.text != null ? m.text : "");
+            jw.endObject();
         }
-        root.put("messages", arr);
-        w.write(root.toString(2));
+        jw.endArray();
+        jw.endObject();
+        jw.flush();
     }
 
     private static void writeTxt(BufferedWriter w, String chatTitle, long dialogId, ArrayList<ExportMessage> messages, SimpleDateFormat tsFmt) throws Exception {
-        w.write(chatTitle + " (ID: " + dialogId + ")\n");
-        w.write("Messages: " + messages.size() + " | Exported with KronoGram\n");
+        String deletedBadge = LocaleController.getString(R.string.KronoExportDeletedBadge);
+        String metaLine = LocaleController.formatString(R.string.KronoExportMessagesMeta, String.valueOf(dialogId), messages.size());
+        w.write(chatTitle + "\n");
+        w.write(metaLine + "\n");
         w.write("========================================\n\n");
         for (ExportMessage m : messages) {
             w.write("[" + tsFmt.format(new Date(m.date * 1000L)) + "] " + m.senderName);
             if (m.deleted) {
-                w.write(" [Deleted]");
+                w.write(" [" + deletedBadge + "]");
             }
             w.write(":\n");
             if (!TextUtils.isEmpty(m.mediaLabel)) {
@@ -414,26 +424,35 @@ public final class KronoChatExporter {
         if (msg == null || msg.media == null || msg.media instanceof TLRPC.TL_messageMediaEmpty) {
             return "";
         }
-        if (msg.media instanceof TLRPC.TL_messageMediaPhoto) return "Photo";
+        if (msg.media instanceof TLRPC.TL_messageMediaPhoto) {
+            return LocaleController.getString(R.string.KronoMediaPhoto);
+        }
         if (msg.media instanceof TLRPC.TL_messageMediaDocument) {
             TLRPC.Document doc = msg.media.document;
             if (doc != null) {
-                if (MessageObject.isVoiceDocument(doc)) return "Voice";
-                if (MessageObject.isRoundVideoDocument(doc)) return "Video Note";
-                if (MessageObject.isVideoDocument(doc)) return "Video";
-                if (MessageObject.isStickerDocument(doc)) return "Sticker";
-                if (MessageObject.isGifDocument(doc)) return "GIF";
+                if (MessageObject.isVoiceDocument(doc)) return LocaleController.getString(R.string.KronoMediaVoice);
+                if (MessageObject.isRoundVideoDocument(doc)) return LocaleController.getString(R.string.KronoMediaVideoNote);
+                if (MessageObject.isVideoDocument(doc)) return LocaleController.getString(R.string.KronoMediaVideo);
+                if (MessageObject.isStickerDocument(doc)) return LocaleController.getString(R.string.KronoMediaSticker);
+                if (MessageObject.isGifDocument(doc)) return LocaleController.getString(R.string.KronoMediaGif);
+                if (MessageObject.isMusicDocument(doc)) return LocaleController.getString(R.string.KronoMediaAudio);
                 String name = FileLoader.getDocumentFileName(doc);
-                return !TextUtils.isEmpty(name) ? "Document: " + name : "Document";
+                return !TextUtils.isEmpty(name)
+                        ? LocaleController.formatString(R.string.KronoMediaFileNamed, name)
+                        : LocaleController.getString(R.string.KronoMediaDocument);
             }
-            return "Document";
+            return LocaleController.getString(R.string.KronoMediaDocument);
         }
         if (msg.media instanceof TLRPC.TL_messageMediaGeo || msg.media instanceof TLRPC.TL_messageMediaGeoLive || msg.media instanceof TLRPC.TL_messageMediaVenue) {
-            return "Location";
+            return LocaleController.getString(R.string.KronoMediaLocation);
         }
-        if (msg.media instanceof TLRPC.TL_messageMediaContact) return "Contact";
-        if (msg.media instanceof TLRPC.TL_messageMediaPoll) return "Poll";
-        return "Media";
+        if (msg.media instanceof TLRPC.TL_messageMediaContact) {
+            return LocaleController.getString(R.string.KronoMediaContact);
+        }
+        if (msg.media instanceof TLRPC.TL_messageMediaPoll) {
+            return LocaleController.getString(R.string.KronoMediaPoll);
+        }
+        return LocaleController.getString(R.string.KronoMediaGeneric);
     }
 
     private static void dismissQuietly(AlertDialog d) {

@@ -137,7 +137,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
                 listAdapter.notifyDataSetChanged();
             }
             KronoConfig.loadConfig();
-            boolean noLockEnabled = !KronoConfig.hasHiddenPasscode() && !KronoConfig.hiddenUseBiometric;
+            boolean noLockEnabled = !KronoConfig.hasHiddenPasscode() && !KronoConfig.isBiometricVaultProtectionActive();
             if (activity != null && noLockEnabled) {
                 KronoConfig.setHiddenVaultUnlocked(true);
             } else if (!authPromptInFlight) {

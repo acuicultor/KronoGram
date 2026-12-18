@@ -1164,7 +1164,8 @@ public class KronoThemeLivePreviewView extends View {
 
         // Row 2 (muted / pinned chat + FAB)
         String newsTitle = LocaleController.getString(R.string.KronoPreviewNewsTitle);
-        String newsInitial = TextUtils.isEmpty(newsTitle) ? "N" : newsTitle.substring(0, 1).toUpperCase(Locale.getDefault());
+        Locale appLoc = LocaleController.getInstance().getCurrentLocale();
+        String newsInitial = TextUtils.isEmpty(newsTitle) ? "N" : newsTitle.substring(0, 1).toUpperCase(appLoc != null ? appLoc : Locale.getDefault());
         paint.setColor(colorFor(Theme.key_avatar_backgroundGreen, 0xFF56B870));
         canvas.drawCircle(pad + avR, row2Y, avR, paint);
         boldPaint.setTextSize(AndroidUtilities.dp(13));

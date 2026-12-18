@@ -114,7 +114,7 @@ public class KronoAiPromptsActivity extends BaseFragment {
         listView.setSections();
         listView.setSectionsDrawBackground(true);
         listView.setClipToPadding(false);
-        listView.setPadding(0, AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight(), 0, 0);
+        listView.setPadding(0, AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight(), 0, AndroidUtilities.navigationBarHeight);
         listView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
         listAdapter = new ListAdapter(context);
         listView.setAdapter(listAdapter);

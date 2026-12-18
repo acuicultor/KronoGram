@@ -38,6 +38,7 @@ import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.Locale;
 
 /**
@@ -51,11 +52,20 @@ public class KronoDeletedMessagesActivity extends BaseFragment {
     private final long filterDialogId;
     private final String filterChatTitle;
     private final ArrayList<KronoAntiDeleteStore.DeletedEntry> entries = new ArrayList<>();
-    private final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault());
+    private final HashSet<Long> existingMediaEntryIds = new HashSet<>();
+    private SimpleDateFormat dateFormat;
 
     private RecyclerListView listView;
     private ListAdapter listAdapter;
     private TextView emptyView;
+
+    private SimpleDateFormat getDateFormat() {
+        if (dateFormat == null) {
+            Locale loc = LocaleController.getInstance().getCurrentLocale();
+            dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm", loc != null ? loc : Locale.getDefault());
+        }
+        return dateFormat;
+    }
 
     public KronoDeletedMessagesActivity() {
         this(0L, null);
@@ -94,7 +104,7 @@ public class KronoDeletedMessagesActivity extends BaseFragment {
         listView = new RecyclerListView(context);
         listView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
         listView.setClipToPadding(false);
-        listView.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(12), AndroidUtilities.dp(12), AndroidUtilities.dp(24));
+        listView.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(12), AndroidUtilities.dp(12), AndroidUtilities.dp(24) + AndroidUtilities.navigationBarHeight);
         listAdapter = new ListAdapter(context);
         listView.setAdapter(listAdapter);
         listView.setOnItemClickListener((view, position) -> {
@@ -121,9 +131,18 @@ public class KronoDeletedMessagesActivity extends BaseFragment {
     private void loadEntries() {
         Utilities.globalQueue.postRunnable(() -> {
             ArrayList<KronoAntiDeleteStore.DeletedEntry> loaded = KronoAntiDeleteStore.getDeletedMessages(currentAccount, filterDialogId, 500);
+            HashSet<Long> mediaPresentIds = new HashSet<>();
+            for (int i = 0; i < loaded.size(); i++) {
+                KronoAntiDeleteStore.DeletedEntry e = loaded.get(i);
+                if (!TextUtils.isEmpty(e.mediaPath) && new File(e.mediaPath).exists()) {
+                    mediaPresentIds.add(e.id);
+                }
+            }
             AndroidUtilities.runOnUIThread(() -> {
                 entries.clear();
                 entries.addAll(loaded);
+                existingMediaEntryIds.clear();
+                existingMediaEntryIds.addAll(mediaPresentIds);
                 if (listAdapter != null) {
                     listAdapter.notifyDataSetChanged();
                 }
@@ -299,13 +318,15 @@ public class KronoDeletedMessagesActivity extends BaseFragment {
                 titleView.setText(sender);
             }
 
-            String sentStr = item.msgDate > 0 ? dateFormat.format(new Date(item.msgDate * 1000L)) : "?";
-            String delStr = item.deletedAt > 0 ? dateFormat.format(new Date(item.deletedAt)) : "?";
+            SimpleDateFormat fmt = getDateFormat();
+            String sentStr = item.msgDate > 0 ? fmt.format(new Date(item.msgDate * 1000L)) : "?";
+            String delStr = item.deletedAt > 0 ? fmt.format(new Date(item.deletedAt)) : "?";
+            String mediaLabel = KronoAntiDeleteStore.getLocalizedMediaLabel(item.mediaType);
             StringBuilder meta = new StringBuilder();
             meta.append(LocaleController.formatString(R.string.KronoDeletedMetaLine, sentStr, delStr));
-            if (!TextUtils.isEmpty(item.mediaType)) {
-                meta.append(" · [").append(item.mediaType);
-                if (!TextUtils.isEmpty(item.mediaPath) && new File(item.mediaPath).exists()) {
+            if (!TextUtils.isEmpty(mediaLabel)) {
+                meta.append(" · [").append(mediaLabel);
+                if (existingMediaEntryIds.contains(item.id)) {
                     meta.append(" ✓");
                 }
                 meta.append("]");
@@ -314,8 +335,8 @@ public class KronoDeletedMessagesActivity extends BaseFragment {
 
             if (!TextUtils.isEmpty(item.text)) {
                 bodyView.setText(item.text);
-            } else if (!TextUtils.isEmpty(item.mediaType)) {
-                bodyView.setText("[" + item.mediaType + "]");
+            } else if (!TextUtils.isEmpty(mediaLabel)) {
+                bodyView.setText("[" + mediaLabel + "]");
             } else {
                 bodyView.setText("—");
             }

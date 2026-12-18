@@ -68,9 +68,18 @@ public final class KronoContentFilterManager {
         }
     }
 
+    private static final class FilterSnapshot {
+        final String rawSource;
+        final List<Rule> rules;
+
+        FilterSnapshot(String rawSource, List<Rule> rules) {
+            this.rawSource = rawSource;
+            this.rules = rules;
+        }
+    }
+
     private static final int MAX_REVEALED_CACHE = 512;
-    private static volatile String cachedRawSource = null;
-    private static volatile List<Rule> cachedRules = Collections.emptyList();
+    private static volatile FilterSnapshot cachedSnapshot = new FilterSnapshot(null, Collections.emptyList());
     private static final java.util.concurrent.atomic.AtomicInteger sessionMatchCounter = new java.util.concurrent.atomic.AtomicInteger(0);
     private static final java.util.LinkedHashMap<String, Boolean> revealedCollapsedMessages =
             new java.util.LinkedHashMap<String, Boolean>(64, 0.75f, true) {
@@ -122,8 +131,7 @@ public final class KronoContentFilterManager {
     }
 
     public static void invalidateCache() {
-        cachedRawSource = null;
-        cachedRules = Collections.emptyList();
+        cachedSnapshot = new FilterSnapshot(null, Collections.emptyList());
     }
 
     public static void clearRevealedMessages() {
@@ -157,17 +165,18 @@ public final class KronoContentFilterManager {
         KronoConfig.loadConfig();
         String raw = KronoConfig.spoilerWordsRaw;
         if (TextUtils.isEmpty(raw)) {
-            cachedRawSource = "";
-            cachedRules = Collections.emptyList();
-            return cachedRules;
+            FilterSnapshot empty = new FilterSnapshot("", Collections.emptyList());
+            cachedSnapshot = empty;
+            return empty.rules;
         }
-        if (raw.equals(cachedRawSource)) {
-            return cachedRules;
+        FilterSnapshot snapshot = cachedSnapshot;
+        if (snapshot != null && raw.equals(snapshot.rawSource)) {
+            return snapshot.rules;
         }
         ArrayList<Rule> parsed = parseRulesInternal(raw, null);
-        cachedRawSource = raw;
-        cachedRules = Collections.unmodifiableList(parsed);
-        return cachedRules;
+        List<Rule> unmodifiable = Collections.unmodifiableList(parsed);
+        cachedSnapshot = new FilterSnapshot(raw, unmodifiable);
+        return unmodifiable;
     }
 
     public static int getActiveRuleCount() {

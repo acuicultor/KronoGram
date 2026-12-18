@@ -1,6 +1,6 @@
 # Política de Privacidad de KronoGram
 
-**Última actualización:** 4 de diciembre de 2026  
+**Última actualización:** 18 de diciembre de 2026  
 **Aplicación:** KronoGram (`com.rcuenca.kronogram`)  
 **Desarrollador:** Ramón Cuenca (`acuicultor`)  
 **Correo de contacto:** [ramoncuenca4@gmail.com](mailto:ramoncuenca4@gmail.com)  
@@ -29,11 +29,11 @@ El desarrollador de KronoGram **no recopila, almacena ni recibe** en servidores 
 ### 2.2. Datos almacenados únicamente de forma local en tu dispositivo
 Para ofrecer las funciones exclusivas de KronoGram, la aplicación guarda localmente en el almacenamiento privado de Android:
 
-- **Preferencias de la aplicación** (interfaz, temas `.attheme`, carpetas personalizadas, favoritos, ajustes de privacidad).
-- **Baúl Oculto:** la lista de IDs de chats/carpetas ocultos y el método de bloqueo elegido. El PIN o contraseña del Baúl se almacena únicamente como un derivado criptográfico seguro (**PBKDF2-HMAC-SHA256** con sal aleatoria), nunca en texto plano.
+- **Preferencias y automatizaciones locales:** temas `.attheme`, carpetas personalizadas, favoritos, glosario de traducción, filtros de contenido, Reglas Krono y ajustes de privacidad (evaluados al 100 % en el dispositivo).
+- **Baúl Oculto 2.0 y bloqueo de privacidad:** la lista de IDs de chats/carpetas ocultos, chats bloqueados y el método de bloqueo elegido. Los códigos principal, **señuelo** y **de pánico** se almacenan únicamente como derivados criptográficos seguros (**PBKDF2-HMAC-SHA256** con sal aleatoria), nunca en texto plano.
 - **Claves API del Asistente de IA (si decides configurarlas):** se cifran en reposo mediante **Android Keystore (AES-256-GCM)** antes de guardarse en el dispositivo y se excluyen automáticamente de cualquier copia de seguridad.
-- **Historial de ediciones local (opcional, desactivado por defecto):** se guarda en una base de datos SQLite local (`krono_edit_history.db`) excluyendo automáticamente chats secretos y chats del Baúl Oculto.
-- **Modelos de transcripción de voz offline (Vosk):** archivos de idioma descargados bajo demanda en la memoria privada de la app.
+- **Archivo Anti-Borrado e Historial de ediciones (opcionales, desactivados por defecto):** se guardan en bases SQLite locales aisladas (`krono_anti_delete.db` con multimedia conservado en `krono_antidelete_media/` y `krono_edit_history.db`) excluyendo automáticamente chats secretos y chats del Baúl Oculto, y pueden vaciarse en cualquier momento.
+- **Modelos offline de IA (`.gguf`) y voz (Vosk):** modelos descargados bajo demanda o importados por el usuario en el almacenamiento privado de la app para ejecutarse 100 % sin conexión.
 
 ---
 
@@ -48,13 +48,14 @@ Para iniciar sesión, enviar/recibir mensajes, sincronizar contactos, realizar l
 
 ### 3.2. Asistente de IA (100 % opcional, desactivado por defecto)
 KronoGram incluye un asistente opcional para resumir mensajes, redactar o corregir texto. Esta función **no envía ningún dato** a menos que tú la actives explícitamente, configures un proveedor y pulses una acción de IA.
-- **Proveedores en la nube compatibles (con tu propia clave API):** Groq ([Política](https://groq.com/privacy-policy/)), Google Gemini ([Política](https://policies.google.com/privacy)), OpenRouter ([Política](https://openrouter.ai/privacy)) o Mistral AI ([Política](https://mistral.ai/terms/#privacy-policy)).
+- **IA en dispositivo (100 % offline `.gguf`):** puedes importar tus propios archivos `.gguf` o descargar modelos verificados bajo demanda por HTTPS (`huggingface.co` / `github.com`). La inferencia se realiza íntegramente en tu dispositivo con cero tráfico de red.
 - **Servidores locales privados (recomendado para máxima privacidad):** puedes conectar tu propio servidor local (como Ollama o LM Studio en tu red local), sin que los datos salgan de tu red.
+- **Proveedores en la nube compatibles (con tu propia clave API):** Groq ([Política](https://groq.com/privacy-policy/)), Google Gemini ([Política](https://policies.google.com/privacy)), OpenRouter ([Política](https://openrouter.ai/privacy)) o Mistral AI ([Política](https://mistral.ai/terms/#privacy-policy)).
 - **Protecciones integradas:** los chats secretos y los chats del Baúl Oculto están bloqueados por defecto frente a proveedores remotos de IA, y puedes activar la anonimización de nombres de remitentes antes de enviar cualquier texto.
 - **Aviso sobre contenido generado por IA:** las respuestas generadas por modelos de IA son automáticas y pueden contener imprecisiones. El usuario es responsable de revisar cualquier texto antes de enviarlo.
 
 ### 3.3. Traducción de mensajes (opcional)
-Solo cuando solicitas manualmente traducir un mensaje o chat, el texto seleccionado se envía al motor que hayas elegido en Ajustes:
+Solo cuando solicitas manualmente traducir un mensaje o chat, el texto seleccionado se envía al motor que hayas elegido en Ajustes (sin redirección automática silenciosa a Google si seleccionas Lingva o Yandex):
 - **Telegram** (servicio nativo de Telegram)
 - **Google Translate** (`translate.googleapis.com`) — [Política de Google](https://policies.google.com/privacy)
 - **Yandex Translate** (`translate.yandex.net`) — [Política de Yandex](https://yandex.com/legal/confidential/)
@@ -97,10 +98,10 @@ KronoGram solicita los permisos de Android únicamente cuando utilizas la funci�
 ## 5. Seguridad de los datos
 
 KronoGram aplica múltiples capas de seguridad técnica:
-- **Cifrado en tránsito:** todas las comunicaciones con Telegram utilizan MTProto cifrado y todas las conexiones a servicios remotos de IA, traducción o modelos exigen **HTTPS/TLS** (con bloqueo de redirecciones inseguras).
+- **Cifrado en tránsito y enrutado por proxy:** todas las comunicaciones con Telegram utilizan MTProto cifrado y todas las conexiones a servicios remotos de IA, traducción, mapas, actualizaciones o modelos exigen **HTTPS/TLS** (con bloqueo de redirecciones inseguras y soporte automático de proxy **SOCKS5** cuando está activo en Telegram).
 - **Protección en reposo:** claves API de IA cifradas mediante **Android Keystore (AES-256-GCM)** y contraseñas del Baúl derivadas con **PBKDF2-HMAC-SHA256**.
-- **Privacidad en pantalla y portapapeles:** protección contra capturas (`FLAG_SECURE`) en el Baúl Oculto, exclusión de chats ocultos en la hoja de compartir y accesos directos de Android, marca de contenido sensible en portapapeles (Android 13+) y limpieza automática de caché temporal al pasar a segundo plano.
-- **Copias de seguridad portables:** el sistema de copia de seguridad de KronoGram excluye expresamente contraseñas/hashes del Baúl y claves API.
+- **Privacidad en pantalla y portapapeles:** protección contra capturas (`FLAG_SECURE`) en el Baúl Oculto y Modo Público, exclusión de chats ocultos en la hoja de compartir y accesos directos de Android, marca de contenido sensible en portapapeles (Android 13+) y limpieza automática de caché temporal al pasar a segundo plano.
+- **Exclusión en copias de seguridad y transferencia:** tanto las copias portables `.kronogram` como las reglas de **Android Auto Backup / migración de dispositivo** (`krono_backup_rules.xml`, `krono_data_extraction_rules.xml`) excluyen expresamente hashes/códigos del Baúl, claves API cifradas, archivo Anti-Borrado e historial de ediciones local. Además, puedes configurar un PIN de pánico para vaciado de emergencia.
 
 ---
 

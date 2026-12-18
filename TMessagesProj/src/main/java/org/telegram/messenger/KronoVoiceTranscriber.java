@@ -514,15 +514,15 @@ public final class KronoVoiceTranscriber {
         if (TextUtils.isEmpty(key)) {
             return;
         }
+        // Only auto-transcribe if transcript is cached OR the Vosk model is already downloaded on disk
+        String cached = getCachedTranscript(messageObject);
+        if (TextUtils.isEmpty(cached) && !isModelDownloaded(KronoConfig.voiceTranscriptionLanguage)) {
+            return;
+        }
         if (AUTO_ATTEMPTED_KEYS.size() > 512) {
             AUTO_ATTEMPTED_KEYS.clear();
         }
         if (!AUTO_ATTEMPTED_KEYS.add(key)) {
-            return;
-        }
-        // Only auto-transcribe if transcript is cached OR the Vosk model is already downloaded on disk
-        String cached = getCachedTranscript(messageObject);
-        if (TextUtils.isEmpty(cached) && !isModelDownloaded(KronoConfig.voiceTranscriptionLanguage)) {
             return;
         }
         transcribe(messageObject, null, (success, text, errorMessage) -> {
@@ -785,9 +785,9 @@ public final class KronoVoiceTranscriber {
             for (int hop = 0; hop <= MAX_MODEL_REDIRECTS; hop++) {
                 URL url = new URL(currentUrl);
                 if (!"https".equalsIgnoreCase(url.getProtocol()) || !isAllowedModelDownloadHost(url.getHost())) {
-                    throw new IOException("Blocked untrusted URL for voice model download");
+                    throw new IOException(LocaleController.getString(R.string.KronoVoiceErrUntrustedUrl));
                 }
-                conn = (HttpURLConnection) url.openConnection();
+                conn = KronoTranslateManager.openProxiedConnection(currentUrl);
                 conn.setConnectTimeout(15000);
                 conn.setReadTimeout(45000);
                 conn.setInstanceFollowRedirects(false);
@@ -802,15 +802,15 @@ public final class KronoVoiceTranscriber {
                     conn.disconnect();
                     conn = null;
                     if (TextUtils.isEmpty(location)) {
-                        throw new IOException("Redirect without Location header");
+                        throw new IOException(LocaleController.getString(R.string.KronoVoiceErrInvalidRedirect));
                     }
                     URL nextUrl = new URL(url, location);
                     if (!"https".equalsIgnoreCase(nextUrl.getProtocol()) || !isAllowedModelDownloadHost(nextUrl.getHost())) {
-                        throw new IOException("Blocked untrusted redirect during voice model download");
+                        throw new IOException(LocaleController.getString(R.string.KronoVoiceErrUntrustedUrl));
                     }
                     currentUrl = nextUrl.toString();
                     if (hop == MAX_MODEL_REDIRECTS) {
-                        throw new IOException("Too many redirects during voice model download");
+                        throw new IOException(LocaleController.getString(R.string.KronoVoiceErrTooManyRedirects));
                     }
                     continue;
                 }
@@ -820,11 +820,11 @@ public final class KronoVoiceTranscriber {
                 break;
             }
             if (conn == null) {
-                throw new IOException("Failed to establish HTTPS connection for voice model");
+                throw new IOException(LocaleController.getString(R.string.KronoVoiceErrConnFailed));
             }
             long contentLength = conn.getContentLengthLong();
             if (contentLength > MAX_MODEL_ZIP_BYTES) {
-                throw new IOException("Voice model archive exceeds maximum allowed size");
+                throw new IOException(LocaleController.getString(R.string.KronoVoiceErrSizeLimit));
             }
             long downloadedBytes = 0L;
             try (InputStream in = new BufferedInputStream(conn.getInputStream(), 32768);
@@ -834,7 +834,7 @@ public final class KronoVoiceTranscriber {
                 while ((n = in.read(buf)) != -1) {
                     downloadedBytes += n;
                     if (downloadedBytes > MAX_MODEL_ZIP_BYTES) {
-                        throw new IOException("Voice model archive exceeds maximum allowed size");
+                        throw new IOException(LocaleController.getString(R.string.KronoVoiceErrSizeLimit));
                     }
                     out.write(buf, 0, n);
                 }

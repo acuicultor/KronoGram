@@ -62,6 +62,7 @@ public final class KronoAiDigestHelper {
         }
 
         final boolean blockPrivate = KronoConfig.aiBlockInPrivateChats
+                && !KronoConfig.isAiProviderLocal(KronoConfig.aiProviderPreset)
                 && !KronoAiManager.isEndpointLocal(KronoConfig.getEffectiveAiBaseUrl());
         final boolean anonymize = KronoConfig.aiAnonymizeSenders;
 

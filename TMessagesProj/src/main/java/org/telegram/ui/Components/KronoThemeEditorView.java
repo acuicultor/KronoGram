@@ -753,19 +753,30 @@ public class KronoThemeEditorView {
         }
 
         if (!animators.isEmpty()) {
-            AnimatorSet animatorSet = new AnimatorSet();
+            if (bubbleAnimator != null) {
+                bubbleAnimator.cancel();
+                bubbleAnimator = null;
+            }
+            final AnimatorSet animatorSet = new AnimatorSet();
             animatorSet.setInterpolator(decelerateInterpolator);
             animatorSet.setDuration(150);
-            if (slideOut) {
-                animators.add(ObjectAnimator.ofFloat(windowView, View.ALPHA, 0.0f));
-                animatorSet.addListener(new AnimatorListenerAdapter() {
-                    @Override
-                    public void onAnimationEnd(Animator animation) {
+            final boolean isSlideOut = slideOut;
+            animatorSet.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(Animator animation) {
+                    if (bubbleAnimator == animation) {
+                        bubbleAnimator = null;
+                    }
+                    if (isSlideOut && !hidingBubble && windowAttached && parentActivity != null) {
                         saveAndClose();
                     }
-                });
+                }
+            });
+            if (slideOut) {
+                animators.add(ObjectAnimator.ofFloat(windowView, View.ALPHA, 0.0f));
             }
             animatorSet.playTogether(animators);
+            bubbleAnimator = animatorSet;
             animatorSet.start();
         }
     }

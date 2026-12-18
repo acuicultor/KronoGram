@@ -90,6 +90,9 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     public static final int SECTION_NOTIFICATIONS = 5;
 
     private final int currentSection;
+    private final boolean privacyPreAuthorized;
+    private boolean privacySectionUnlocked;
+    private boolean privacyAuthInFlight;
     private RecyclerListView listView;
     private ListAdapter listAdapter;
     private RecyclerListView searchListView;
@@ -317,15 +320,27 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     }
 
     public KronoSettingsActivity(int section, String targetRowKey) {
+        this(section, targetRowKey, false);
+    }
+
+    KronoSettingsActivity(int section, String targetRowKey, boolean privacyPreAuthorized) {
         super();
         this.currentSection = section;
         this.pendingScrollRowKey = targetRowKey;
+        this.privacyPreAuthorized = privacyPreAuthorized;
     }
 
     @Override
     public boolean onFragmentCreate() {
         super.onFragmentCreate();
         KronoConfig.loadConfig();
+        if (currentSection == SECTION_PRIVACY) {
+            privacySectionUnlocked = privacyPreAuthorized
+                    || !KronoConfig.lockPrivacySettings
+                    || !KronoHiddenLockHelper.isProtectionConfigured(getParentActivity());
+        } else {
+            privacySectionUnlocked = true;
+        }
         updateRows();
         if (currentSection == SECTION_CHATS) {
             getNotificationCenter().addObserver(this, NotificationCenter.reactionsDidLoad);
@@ -363,6 +378,46 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     @Override
     public void onResume() {
         super.onResume();
+        if (currentSection == SECTION_PRIVACY && !privacySectionUnlocked) {
+            if (listView != null) {
+                listView.setVisibility(View.INVISIBLE);
+            }
+            if (searchItem != null) {
+                searchItem.setVisibility(View.GONE);
+            }
+            if (!privacyAuthInFlight && getParentActivity() != null) {
+                privacyAuthInFlight = true;
+                KronoHiddenLockHelper.authenticate(
+                        this,
+                        LocaleController.getString(R.string.KronoSectionPrivacyTitle),
+                        LocaleController.getString(R.string.KronoLockPrivacySettings),
+                        true,
+                        () -> {
+                            privacyAuthInFlight = false;
+                            privacySectionUnlocked = true;
+                            if (listView != null) {
+                                listView.setVisibility(View.VISIBLE);
+                            }
+                            if (searchItem != null) {
+                                searchItem.setVisibility(View.VISIBLE);
+                            }
+                            if (listAdapter != null) {
+                                listAdapter.notifyDataSetChanged();
+                            }
+                            if (!TextUtils.isEmpty(pendingScrollRowKey) && !pendingScrollExecuted) {
+                                schedulePendingRowScroll(false);
+                            }
+                        },
+                        () -> {
+                            privacyAuthInFlight = false;
+                            if (!privacySectionUnlocked && !isFinishing()) {
+                                finishFragment(false);
+                            }
+                        }
+                );
+            }
+            return;
+        }
         if (currentSection == SECTION_MAIN) {
             refreshUpdatesRows();
         } else if ((currentSection == SECTION_NOTIFICATIONS || currentSection == SECTION_PRIVACY || currentSection == SECTION_APPEARANCE) && listAdapter != null) {
@@ -456,7 +511,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     @Override
     public void onTransitionAnimationEnd(boolean isOpen, boolean backward) {
         super.onTransitionAnimationEnd(isOpen, backward);
-        if (isOpen && !TextUtils.isEmpty(pendingScrollRowKey) && !pendingScrollExecuted) {
+        if (privacySectionUnlocked && isOpen && !TextUtils.isEmpty(pendingScrollRowKey) && !pendingScrollExecuted) {
             performPendingRowScrollAndHighlight();
         }
     }
@@ -1222,6 +1277,9 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 });
         searchItem.setSearchFieldHint(LocaleController.getString(R.string.Search));
         searchItem.setContentDescription(LocaleController.getString(R.string.Search));
+        if (currentSection == SECTION_PRIVACY && !privacySectionUnlocked) {
+            searchItem.setVisibility(View.GONE);
+        }
 
         FrameLayout frameLayout = new FrameLayout(context);
         frameLayout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
@@ -1231,9 +1289,12 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         listView.setSections();
         listView.setSectionsDrawBackground(true);
         listView.setClipToPadding(false);
-        listView.setPadding(0, AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight(), 0, 0);
+        listView.setPadding(0, AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight(), 0, AndroidUtilities.navigationBarHeight);
         listView.setVerticalScrollBarEnabled(false);
         listView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
+        if (currentSection == SECTION_PRIVACY && !privacySectionUnlocked) {
+            listView.setVisibility(View.INVISIBLE);
+        }
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT));
 
         listAdapter = new ListAdapter(context);
@@ -1246,11 +1307,11 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                             LocaleController.getString(R.string.KronoSectionPrivacyTitle),
                             LocaleController.getString(R.string.KronoLockPrivacySettings),
                             true,
-                            () -> presentFragment(new KronoSettingsActivity(SECTION_PRIVACY)),
+                            () -> presentFragment(new KronoSettingsActivity(SECTION_PRIVACY, null, true)),
                             null
                     );
                 } else {
-                    presentFragment(new KronoSettingsActivity(SECTION_PRIVACY));
+                    presentFragment(new KronoSettingsActivity(SECTION_PRIVACY, null, true));
                 }
             } else if (position == appearanceCategoryRow) {
                 presentFragment(new KronoSettingsActivity(SECTION_APPEARANCE));
@@ -2114,7 +2175,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         searchListView.setSections();
         searchListView.setSectionsDrawBackground(true);
         searchListView.setClipToPadding(false);
-        searchListView.setPadding(0, AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight(), 0, 0);
+        searchListView.setPadding(0, AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight(), 0, AndroidUtilities.navigationBarHeight);
         searchListView.setVerticalScrollBarEnabled(false);
         searchListView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
         searchListView.setAdapter(searchAdapter);
@@ -2153,7 +2214,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         searchEmptyView.setVisibility(View.GONE);
         frameLayout.addView(searchEmptyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
 
-        if (!TextUtils.isEmpty(pendingScrollRowKey)) {
+        if (privacySectionUnlocked && !TextUtils.isEmpty(pendingScrollRowKey)) {
             schedulePendingRowScroll(true);
         }
 
@@ -4202,7 +4263,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         sb.append("• ").append(LocaleController.getString(R.string.KronoDiagServiceRunning)).append(": ").append(LocaleController.getString(NotificationsService.isRunningInForeground ? R.string.KronoRunningFg : R.string.KronoInactive)).append("\n");
         sb.append("• ").append(LocaleController.getString(R.string.KronoDiagDetailBatteryUnrestricted)).append(": ").append(LocaleController.getString(isBatteryOptimizationIgnored() ? R.string.KronoYes : R.string.KronoDiagDetailNoOptimized)).append("\n");
         if (PushListenerController.lastPushReceiveTime > 0) {
-            String ts = new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date(PushListenerController.lastPushReceiveTime));
+            Locale appLoc = LocaleController.getInstance().getCurrentLocale();
+            String ts = new SimpleDateFormat("HH:mm:ss", appLoc != null ? appLoc : Locale.getDefault()).format(new Date(PushListenerController.lastPushReceiveTime));
             sb.append("• ").append(LocaleController.getString(R.string.KronoDiagLastPush)).append(": ").append(PushListenerController.lastPushType).append(" · ").append(ts);
         } else {
             sb.append("• ").append(LocaleController.getString(R.string.KronoDiagLastPush)).append(": ").append(LocaleController.getString(R.string.KronoDiagDetailNoneThisSession));
@@ -4875,7 +4937,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 } else if (position == diagLastPushRow) {
                     String lastPush;
                     if (PushListenerController.lastPushReceiveTime > 0) {
-                        String ts = new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date(PushListenerController.lastPushReceiveTime));
+                        Locale appLoc = LocaleController.getInstance().getCurrentLocale();
+                        String ts = new SimpleDateFormat("HH:mm:ss", appLoc != null ? appLoc : Locale.getDefault()).format(new Date(PushListenerController.lastPushReceiveTime));
                         lastPush = PushListenerController.lastPushType + " · " + ts;
                     } else {
                         lastPush = LocaleController.getString(R.string.KronoNoneSession);

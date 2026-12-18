@@ -490,19 +490,25 @@ public class KronoBackupManager {
             putTypedEntry(vaultObj, "hiddenMuteNotifications", kronoPrefs.getBoolean("hiddenMuteNotifications", true));
             putTypedEntry(vaultObj, "hiddenHideFolderChatsEverywhere", kronoPrefs.getBoolean("hiddenHideFolderChatsEverywhere", true));
             putTypedEntry(vaultObj, "hiddenAutoLockOnBackground", kronoPrefs.getBoolean("hiddenAutoLockOnBackground", true));
+            putTypedEntry(vaultObj, "hiddenPanicAction", kronoPrefs.getInt("hiddenPanicAction", KronoConfig.PANIC_ACTION_WIPE_VAULT));
+            putTypedEntry(vaultObj, "lockPrivacySettings", kronoPrefs.getBoolean("lockPrivacySettings", false));
             String hiddenDialogs = kronoPrefs.getString("hiddenDialogs_" + account, "");
             String hiddenFilters = kronoPrefs.getString("hiddenFilters_" + account, "");
+            String lockedDialogs = kronoPrefs.getString("lockedDialogs_" + account, "");
             putTypedEntry(vaultObj, "hiddenDialogs", hiddenDialogs);
             putTypedEntry(vaultObj, "hiddenFilters", hiddenFilters);
+            putTypedEntry(vaultObj, "lockedDialogs", lockedDialogs);
             JSONObject vaultMulti = new JSONObject();
             for (int acc = 0; acc < UserConfig.MAX_ACCOUNT_COUNT; acc++) {
                 if (acc == account) continue;
                 String d = kronoPrefs.getString("hiddenDialogs_" + acc, "");
                 String f = kronoPrefs.getString("hiddenFilters_" + acc, "");
-                if (!TextUtils.isEmpty(d) || !TextUtils.isEmpty(f)) {
+                String l = kronoPrefs.getString("lockedDialogs_" + acc, "");
+                if (!TextUtils.isEmpty(d) || !TextUtils.isEmpty(f) || !TextUtils.isEmpty(l)) {
                     JSONObject accVault = new JSONObject();
                     putTypedEntry(accVault, "hiddenDialogs", d);
                     putTypedEntry(accVault, "hiddenFilters", f);
+                    putTypedEntry(accVault, "lockedDialogs", l);
                     vaultMulti.put(String.valueOf(acc), accVault);
                 }
             }
@@ -945,7 +951,8 @@ public class KronoBackupManager {
             String[] vaultKeys = new String[]{
                     "hiddenUseBiometric", "hiddenMuteNotifications",
                     "hiddenHideFolderChatsEverywhere", "hiddenAutoLockOnBackground",
-                    "hiddenDialogs", "hiddenFilters"
+                    "hiddenPanicAction", "lockPrivacySettings",
+                    "hiddenDialogs", "hiddenFilters", "lockedDialogs"
             };
             for (String vk : vaultKeys) {
                 if (vault.has(vk)) {
@@ -965,6 +972,9 @@ public class KronoBackupManager {
                     }
                     if (accVault.has("hiddenFilters")) {
                         validateTypedEntry("vault.multi." + accStr + ".hiddenFilters", accVault.optJSONObject("hiddenFilters"));
+                    }
+                    if (accVault.has("lockedDialogs")) {
+                        validateTypedEntry("vault.multi." + accStr + ".lockedDialogs", accVault.optJSONObject("lockedDialogs"));
                     }
                 }
             }
@@ -1288,6 +1298,12 @@ public class KronoBackupManager {
                     if (vaultObj.has("hiddenAutoLockOnBackground")) {
                         count += applyTypedEntry(editor, "hiddenAutoLockOnBackground", vaultObj.optJSONObject("hiddenAutoLockOnBackground"));
                     }
+                    if (vaultObj.has("hiddenPanicAction")) {
+                        count += applyTypedEntry(editor, "hiddenPanicAction", vaultObj.optJSONObject("hiddenPanicAction"));
+                    }
+                    if (vaultObj.has("lockPrivacySettings")) {
+                        count += applyTypedEntry(editor, "lockPrivacySettings", vaultObj.optJSONObject("lockPrivacySettings"));
+                    }
                     JSONObject vaultMulti = vaultObj.optJSONObject("multi");
                     int srcAcc = backup.root.optInt("sourceAccount", -1);
                     final boolean mapVaultToOwnSlot = srcAcc >= 0
@@ -1302,6 +1318,9 @@ public class KronoBackupManager {
                     }
                     if (vaultObj.has("hiddenFilters")) {
                         count += applyTypedEntry(editor, "hiddenFilters_" + primaryVaultAccount, vaultObj.optJSONObject("hiddenFilters"));
+                    }
+                    if (vaultObj.has("lockedDialogs")) {
+                        count += applyTypedEntry(editor, "lockedDialogs_" + primaryVaultAccount, vaultObj.optJSONObject("lockedDialogs"));
                     }
                     if (vaultMulti != null) {
                         Iterator<String> accKeys = vaultMulti.keys();
@@ -1324,6 +1343,9 @@ public class KronoBackupManager {
                             }
                             if (accVault.has("hiddenFilters")) {
                                 count += applyTypedEntry(editor, "hiddenFilters_" + targetAcc, accVault.optJSONObject("hiddenFilters"));
+                            }
+                            if (accVault.has("lockedDialogs")) {
+                                count += applyTypedEntry(editor, "lockedDialogs_" + targetAcc, accVault.optJSONObject("lockedDialogs"));
                             }
                         }
                     }
@@ -2062,7 +2084,15 @@ public class KronoBackupManager {
                         && !existingKey.startsWith("localPinnedDialogs_")
                         && !existingKey.startsWith("favoriteDialogs_")
                         && !existingKey.equals("localPinnedDialogs")
-                        && !existingKey.equals("favoriteDialogs")) {
+                        && !existingKey.equals("favoriteDialogs")
+                        && !existingKey.startsWith("ghostExceptionDialogs_")
+                        && !existingKey.startsWith("outgoingLang_")) {
+                    editor.remove(existingKey);
+                } else if (!TextUtils.isEmpty(existingKey)
+                        && (existingKey.equals("ghostExceptionDialogs_" + targetAccount)
+                        || existingKey.startsWith("outgoingLang_" + targetAccount + "_")
+                        || (sourceAccount == targetAccount
+                        && (existingKey.startsWith("ghostExceptionDialogs_") || existingKey.startsWith("outgoingLang_"))))) {
                     editor.remove(existingKey);
                 }
             }
@@ -2132,6 +2162,44 @@ public class KronoBackupManager {
                 }
             } else if (key.startsWith("customFilterOrder_")) {
                 destKey = "customFilterOrder_" + targetAccount;
+            } else if (key.startsWith("ghostExceptionDialogs_")) {
+                String suffix = key.substring("ghostExceptionDialogs_".length());
+                int keyAcc;
+                try {
+                    keyAcc = Integer.parseInt(suffix);
+                } catch (Exception ignore) {
+                    continue;
+                }
+                if (keyAcc < 0 || keyAcc >= UserConfig.MAX_ACCOUNT_COUNT) {
+                    continue;
+                }
+                if (sourceAccount >= 0 && sourceAccount != targetAccount) {
+                    if (keyAcc != sourceAccount) {
+                        continue;
+                    }
+                    destKey = "ghostExceptionDialogs_" + targetAccount;
+                }
+            } else if (key.startsWith("outgoingLang_")) {
+                int firstSep = "outgoingLang_".length();
+                int secondSep = key.indexOf('_', firstSep);
+                if (secondSep <= firstSep || secondSep >= key.length() - 1) {
+                    continue;
+                }
+                int keyAcc;
+                try {
+                    keyAcc = Integer.parseInt(key.substring(firstSep, secondSep));
+                } catch (Exception ignore) {
+                    continue;
+                }
+                if (keyAcc < 0 || keyAcc >= UserConfig.MAX_ACCOUNT_COUNT) {
+                    continue;
+                }
+                if (sourceAccount >= 0 && sourceAccount != targetAccount) {
+                    if (keyAcc != sourceAccount) {
+                        continue;
+                    }
+                    destKey = "outgoingLang_" + targetAccount + "_" + key.substring(secondSep + 1);
+                }
             }
             JSONObject entry = source.optJSONObject(key);
             count += applyTypedEntry(editor, destKey, entry);
@@ -2198,18 +2266,25 @@ public class KronoBackupManager {
                 || key.equals("hiddenMuteNotifications")
                 || key.equals("hiddenHideFolderChatsEverywhere")
                 || key.equals("hiddenAutoLockOnBackground")
+                || key.equals("hiddenPanicAction")
+                || key.equals("lockPrivacySettings")
                 || key.startsWith("hiddenDialogs_")
-                || key.startsWith("hiddenFilters_");
+                || key.startsWith("hiddenFilters_")
+                || key.startsWith("lockedDialogs_");
     }
 
     private static boolean isExcludedKronoKey(String key) {
         if (TextUtils.isEmpty(key)) return true;
         return key.equals("hiddenLockHash")
                 || key.equals("hiddenLockType")
+                || key.equals("hiddenDecoyLockHash")
+                || key.equals("hiddenPanicLockHash")
                 || key.equals("hiddenLockFailCount")
                 || key.equals("hiddenLockUntilMs")
                 || key.equals("hiddenLockUntilElapsedMs")
                 || key.equals("hiddenBiometricConfirmed")
+                || key.equals("kronoRulesMatchLogJson")
+                || key.equals("kronoRulesMatchCountsJson")
                 || key.equals("aiApiKey")
                 || key.startsWith("aiApiKey_")
                 || isVaultKronoKey(key)
@@ -4136,6 +4211,7 @@ public class KronoBackupManager {
         if (timestampMs <= 0L) {
             return LocaleController.getString(R.string.KronoBackupNever);
         }
-        return new SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(new Date(timestampMs));
+        Locale appLoc = LocaleController.getInstance().getCurrentLocale();
+        return new SimpleDateFormat("dd MMM yyyy, HH:mm", appLoc != null ? appLoc : Locale.getDefault()).format(new Date(timestampMs));
     }
 }

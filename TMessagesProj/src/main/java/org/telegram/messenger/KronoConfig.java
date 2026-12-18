@@ -283,6 +283,7 @@ public class KronoConfig {
     public static volatile int roundVideoFrontFlashIntensity = 1; // 0=Soft, 1=Balanced, 2=Max
     public static volatile String kronoRulesJson = "";
     public static volatile String kronoRulesMatchLogJson = "";
+    public static volatile String kronoRulesMatchCountsJson = "";
 
     public static final int PHOTO_QUALITY_STANDARD = 0;
     public static final int PHOTO_QUALITY_HIGH = 1;
@@ -527,6 +528,7 @@ public class KronoConfig {
         }
         kronoRulesJson = preferences.getString("kronoRulesJson", "");
         kronoRulesMatchLogJson = preferences.getString("kronoRulesMatchLogJson", "");
+        kronoRulesMatchCountsJson = preferences.getString("kronoRulesMatchCountsJson", "");
         photoCompressionPreset = preferences.getInt("photoCompressionPreset", PHOTO_QUALITY_STANDARD);
         if (photoCompressionPreset < PHOTO_QUALITY_STANDARD || photoCompressionPreset > PHOTO_QUALITY_MAX) {
             photoCompressionPreset = PHOTO_QUALITY_STANDARD;
@@ -682,6 +684,10 @@ public class KronoConfig {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
             int savedLockType = hiddenLockType;
             String savedLockHash = hiddenLockHash;
+            String savedDecoyHash = hiddenDecoyLockHash;
+            String savedPanicHash = hiddenPanicLockHash;
+            int savedPanicAction = hiddenPanicAction;
+            boolean savedLockPrivacySettings = lockPrivacySettings;
             boolean savedUseBio = hiddenUseBiometric;
             boolean savedBioConfirmed = hiddenBiometricConfirmed;
             boolean savedMuteNotif = hiddenMuteNotifications;
@@ -700,6 +706,10 @@ public class KronoConfig {
             if (preserveVault) {
                 editor.putInt("hiddenLockType", savedLockType);
                 editor.putString("hiddenLockHash", savedLockHash != null ? savedLockHash : "");
+                editor.putString("hiddenDecoyLockHash", savedDecoyHash != null ? savedDecoyHash : "");
+                editor.putString("hiddenPanicLockHash", savedPanicHash != null ? savedPanicHash : "");
+                editor.putInt("hiddenPanicAction", savedPanicAction);
+                editor.putBoolean("lockPrivacySettings", savedLockPrivacySettings);
                 editor.putBoolean("hiddenUseBiometric", savedUseBio);
                 editor.putBoolean("hiddenBiometricConfirmed", savedBioConfirmed);
                 editor.putBoolean("hiddenMuteNotifications", savedMuteNotif);
@@ -717,7 +727,7 @@ public class KronoConfig {
                 if (all != null) {
                     for (java.util.Map.Entry<String, ?> entry : all.entrySet()) {
                         String k = entry.getKey();
-                        if (k != null && (k.startsWith("hiddenDialogs_") || k.startsWith("hiddenFilters_")) && entry.getValue() instanceof String) {
+                        if (k != null && (k.startsWith("hiddenDialogs_") || k.startsWith("hiddenFilters_") || k.startsWith("lockedDialogs_")) && entry.getValue() instanceof String) {
                             editor.putString(k, (String) entry.getValue());
                         }
                     }
@@ -1005,6 +1015,7 @@ public class KronoConfig {
         changed |= putIntIfChanged(prefs, editor, "roundVideoFrontFlashIntensity", roundVideoFrontFlashIntensity);
         changed |= putStringIfChanged(prefs, editor, "kronoRulesJson", kronoRulesJson != null ? kronoRulesJson : "");
         changed |= putStringIfChanged(prefs, editor, "kronoRulesMatchLogJson", kronoRulesMatchLogJson != null ? kronoRulesMatchLogJson : "");
+        changed |= putStringIfChanged(prefs, editor, "kronoRulesMatchCountsJson", kronoRulesMatchCountsJson != null ? kronoRulesMatchCountsJson : "");
         changed |= putIntIfChanged(prefs, editor, "photoCompressionPreset", photoCompressionPreset);
         changed |= putIntIfChanged(prefs, editor, "glassMode", glassMode);
         changed |= putBoolIfChanged(prefs, editor, "glassOnSettingsBar", glassOnSettingsBar);
@@ -1072,7 +1083,6 @@ public class KronoConfig {
         map.put("ghostForceOfflineAfterSend", ghostForceOfflineAfterSend);
         map.put("ghostBlockReadMediaContents", ghostBlockReadMediaContents);
         map.put("publicPrivacyMode", publicPrivacyMode);
-        map.put("lockPrivacySettings", lockPrivacySettings);
         map.put("hidePhoneNumber", hidePhoneNumber);
         map.put("hideChatListNamesAvatars", hideChatListNamesAvatars);
         map.put("blockSecretChats", blockSecretChats);
@@ -1157,7 +1167,6 @@ public class KronoConfig {
         map.put("roundVideoFrontFlashMode", roundVideoFrontFlashMode);
         map.put("roundVideoFrontFlashIntensity", roundVideoFrontFlashIntensity);
         map.put("kronoRulesJson", kronoRulesJson != null ? kronoRulesJson : "");
-        map.put("kronoRulesMatchLogJson", kronoRulesMatchLogJson != null ? kronoRulesMatchLogJson : "");
         map.put("glassMode", glassMode);
         map.put("glassOnSettingsBar", glassOnSettingsBar);
         map.put("glassOnSearchBars", glassOnSearchBars);
@@ -2129,6 +2138,17 @@ public class KronoConfig {
         saveConfig();
     }
 
+    public static synchronized String getKronoRulesMatchCountsJson() {
+        loadConfig();
+        return kronoRulesMatchCountsJson != null ? kronoRulesMatchCountsJson : "";
+    }
+
+    public static synchronized void setKronoRulesMatchCountsJson(String json) {
+        loadConfig();
+        kronoRulesMatchCountsJson = json != null ? json : "";
+        saveConfig();
+    }
+
     private static Set<Long> getOrLoadFavoriteDialogs(int account) {
         if (loaded) {
             Set<Long> cached = favoriteDialogsByAccount.get(account);
@@ -2404,6 +2424,9 @@ public class KronoConfig {
             if (type == HIDDEN_LOCK_NONE || TextUtils.isEmpty(rawSecret)) {
                 hiddenLockType = HIDDEN_LOCK_NONE;
                 hiddenLockHash = "";
+                hiddenDecoyLockHash = "";
+                hiddenPanicLockHash = "";
+                lockPrivacySettings = false;
                 resetHiddenVaultFailedAttempts();
                 saveConfig();
                 return;
@@ -2444,6 +2467,9 @@ public class KronoConfig {
         synchronized (VAULT_CRYPTO_LOCK) {
             hiddenLockType = HIDDEN_LOCK_NONE;
             hiddenLockHash = "";
+            hiddenDecoyLockHash = "";
+            hiddenPanicLockHash = "";
+            lockPrivacySettings = false;
             resetHiddenVaultFailedAttempts();
             saveConfig();
         }
@@ -4617,10 +4643,14 @@ public class KronoConfig {
             return LocaleController.getString(R.string.KronoAiLangAuto);
         }
         try {
+            Locale appLocale = LocaleController.getInstance().getCurrentLocale();
+            if (appLocale == null) {
+                appLocale = Locale.getDefault();
+            }
             Locale loc = Locale.forLanguageTag(aiResponseLanguage);
-            String display = loc.getDisplayLanguage(Locale.getDefault());
+            String display = loc.getDisplayLanguage(appLocale);
             if (!TextUtils.isEmpty(display)) {
-                return display.substring(0, 1).toUpperCase(Locale.getDefault()) + display.substring(1);
+                return display.substring(0, 1).toUpperCase(appLocale) + display.substring(1);
             }
         } catch (Throwable ignore) {
         }

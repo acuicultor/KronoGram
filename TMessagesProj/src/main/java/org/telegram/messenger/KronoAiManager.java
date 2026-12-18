@@ -1597,7 +1597,9 @@ public class KronoAiManager {
 
                     byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
 
-                    conn = (HttpURLConnection) new URL(endpoint).openConnection();
+                    conn = !isEndpointLocal(endpoint)
+                            ? KronoTranslateManager.openProxiedConnection(endpoint)
+                            : (HttpURLConnection) new URL(endpoint).openConnection();
                     connRef.set(conn);
                     if (cancelled.get()) {
                         return;
@@ -1791,7 +1793,9 @@ public class KronoAiManager {
                 HttpURLConnection conn = null;
                 try {
                     String endpoint = buildEndpoint(baseUrl, "/models");
-                    conn = (HttpURLConnection) new URL(endpoint).openConnection();
+                    conn = !isEndpointLocal(endpoint)
+                            ? KronoTranslateManager.openProxiedConnection(endpoint)
+                            : (HttpURLConnection) new URL(endpoint).openConnection();
                     conn.setRequestMethod("GET");
                     conn.setInstanceFollowRedirects(false);
                     conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
@@ -1907,7 +1911,9 @@ public class KronoAiManager {
                     root = root.substring(0, root.length() - 1);
                 }
                 String tagsUrl = root + "/api/tags";
-                conn = (HttpURLConnection) new URL(tagsUrl).openConnection();
+                conn = !isEndpointLocal(tagsUrl)
+                        ? KronoTranslateManager.openProxiedConnection(tagsUrl)
+                        : (HttpURLConnection) new URL(tagsUrl).openConnection();
                 conn.setRequestMethod("GET");
                 conn.setInstanceFollowRedirects(false);
                 conn.setConnectTimeout(8000);

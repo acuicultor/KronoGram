@@ -157,6 +157,7 @@ public final class KronoHiddenLockHelper {
 
         if (!isProtectionConfigured(activity)) {
             ensureProtectionConfigured(fragment, () -> {
+                KronoConfig.setHiddenVaultDecoyActive(false);
                 KronoConfig.setHiddenVaultUnlocked(true);
                 if (onSuccess != null) {
                     onSuccess.run();
@@ -179,6 +180,7 @@ public final class KronoHiddenLockHelper {
             showBiometricPrompt((FragmentActivity) activity, title, subtitle, hasPass, () -> {
                 KronoConfig.markHiddenBiometricConfirmed();
                 KronoConfig.resetHiddenVaultFailedAttempts();
+                KronoConfig.setHiddenVaultDecoyActive(false);
                 KronoConfig.setHiddenVaultUnlocked(true);
                 if (onSuccess != null) {
                     onSuccess.run();
@@ -198,6 +200,7 @@ public final class KronoHiddenLockHelper {
             if (activity instanceof FragmentActivity && canUseDeviceCredential(activity)) {
                 showDeviceCredentialPrompt((FragmentActivity) activity, title, subtitle, () -> {
                     KronoConfig.resetHiddenVaultFailedAttempts();
+                    KronoConfig.setHiddenVaultDecoyActive(false);
                     KronoConfig.setHiddenVaultUnlocked(true);
                     if (onSuccess != null) {
                         onSuccess.run();
@@ -790,7 +793,7 @@ public final class KronoHiddenLockHelper {
         int action = KronoConfig.hiddenPanicAction;
         int currentAcc = org.telegram.messenger.UserConfig.selectedAccount;
         KronoConfig.clearAllHiddenVaultItems();
-        if (action == KronoConfig.PANIC_ACTION_WIPE_LOCAL) {
+        if (action == KronoConfig.PANIC_ACTION_WIPE_LOCAL || action == KronoConfig.PANIC_ACTION_LOGOUT) {
             Utilities.globalQueue.postRunnable(() -> {
                 try {
                     org.telegram.messenger.KronoEditHistoryStore.clearAllHistory();
@@ -804,13 +807,26 @@ public final class KronoHiddenLockHelper {
                     org.telegram.messenger.KronoPrivacyShieldStats.resetAll();
                 } catch (Throwable ignore) {
                 }
+                try {
+                    org.telegram.messenger.KronoRulesManager.clearMatchLog();
+                } catch (Throwable ignore) {
+                }
+                try {
+                    org.telegram.messenger.KronoVoiceTranscriber.clearTranscriptCache(null);
+                } catch (Throwable ignore) {
+                }
             });
             KronoConfig.setPublicPrivacyMode(true);
-        } else if (action == KronoConfig.PANIC_ACTION_LOGOUT) {
-            try {
-                org.telegram.messenger.MessagesController.getInstance(currentAcc).performLogout(1);
-            } catch (Throwable t) {
-                FileLog.e(t);
+        }
+        if (action == KronoConfig.PANIC_ACTION_LOGOUT) {
+            for (int acc = 0; acc < org.telegram.messenger.UserConfig.MAX_ACCOUNT_COUNT; acc++) {
+                try {
+                    if (org.telegram.messenger.UserConfig.getInstance(acc).isClientActivated()) {
+                        org.telegram.messenger.MessagesController.getInstance(acc).performLogout(1);
+                    }
+                } catch (Throwable t) {
+                    FileLog.e(t);
+                }
             }
             return;
         }

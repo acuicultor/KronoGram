@@ -218,7 +218,7 @@ public final class KronoForwardHelper {
                 int res = helper.sendMessage(
                         new ArrayList<>(passthroughBatch),
                         peer,
-                        true,
+                        forwardFromMyName,
                         hideCaption,
                         notify,
                         scheduleDate,
@@ -321,7 +321,7 @@ public final class KronoForwardHelper {
             int res = helper.sendMessage(
                     passthroughBatch,
                     peer,
-                    true,
+                    forwardFromMyName,
                     hideCaption,
                     notify,
                     scheduleDate,

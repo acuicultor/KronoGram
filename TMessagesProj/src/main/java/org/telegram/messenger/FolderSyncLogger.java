@@ -471,20 +471,20 @@ public final class FolderSyncLogger {
             int state = ConnectionsManager.getInstance(account).getConnectionState();
             switch (state) {
                 case ConnectionsManager.ConnectionStateConnecting:
-                    return "Connecting";
+                    return LocaleController.getString(R.string.KronoDcConnConnecting);
                 case ConnectionsManager.ConnectionStateWaitingForNetwork:
-                    return "WaitingForNetwork";
+                    return LocaleController.getString(R.string.KronoDcConnWaitingNetwork);
                 case ConnectionsManager.ConnectionStateConnected:
-                    return "Connected";
+                    return LocaleController.getString(R.string.KronoDcConnConnected);
                 case ConnectionsManager.ConnectionStateConnectingToProxy:
-                    return "ConnectingToProxy";
+                    return LocaleController.getString(R.string.KronoDcConnConnectingProxy);
                 case ConnectionsManager.ConnectionStateUpdating:
-                    return "Updating";
+                    return LocaleController.getString(R.string.KronoDcConnUpdating);
                 default:
-                    return "State(" + state + ")";
+                    return String.valueOf(state);
             }
         } catch (Throwable e) {
-            return "Unknown";
+            return LocaleController.getString(R.string.KronoDcConnUnknown);
         }
     }
 

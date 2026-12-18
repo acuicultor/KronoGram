@@ -277,11 +277,15 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
         if (store == null) {
             return result;
         }
-        if (dialogId != 0 && KronoConfig.isDialogOrFolderHidden(account, dialogId) && !KronoConfig.isHiddenVaultUnlocked()) {
-            return result;
+        boolean vaultUnlocked = KronoConfig.isHiddenVaultUnlocked();
+        if (dialogId != 0) {
+            if ((KronoConfig.isDialogOrFolderHidden(account, dialogId) && !vaultUnlocked)
+                    || (KronoConfig.isDialogLocked(account, dialogId) && !KronoConfig.isDialogSessionUnlocked(account, dialogId))) {
+                return result;
+            }
         }
         int safeLimit = Math.max(1, Math.min(limit, 500));
-        boolean vaultUnlocked = KronoConfig.isHiddenVaultUnlocked();
+        int queryLimit = dialogId != 0 ? safeLimit : Math.max(safeLimit, Math.min(safeLimit * 4, 2000));
         synchronized (store) {
             Cursor c = null;
             try {
@@ -289,19 +293,22 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
                 if (dialogId != 0) {
                     c = db.rawQuery(
                             "SELECT id, account, dialog_id, msg_id, sender_id, sender_name, msg_date, deleted_at, text, media_type, media_path " +
-                                    "FROM " + TABLE_DELETED + " WHERE account=? AND dialog_id=? ORDER BY deleted_at DESC, id DESC LIMIT " + safeLimit,
+                                    "FROM " + TABLE_DELETED + " WHERE account=? AND dialog_id=? ORDER BY deleted_at DESC, id DESC LIMIT " + queryLimit,
                             new String[]{String.valueOf(account), String.valueOf(dialogId)}
                     );
                 } else {
                     c = db.rawQuery(
                             "SELECT id, account, dialog_id, msg_id, sender_id, sender_name, msg_date, deleted_at, text, media_type, media_path " +
-                                    "FROM " + TABLE_DELETED + " WHERE account=? ORDER BY deleted_at DESC, id DESC LIMIT " + safeLimit,
+                                    "FROM " + TABLE_DELETED + " WHERE account=? ORDER BY deleted_at DESC, id DESC LIMIT " + queryLimit,
                             new String[]{String.valueOf(account)}
                     );
                 }
-                while (c.moveToNext()) {
+                while (c.moveToNext() && result.size() < safeLimit) {
                     long did = c.getLong(2);
                     if (!vaultUnlocked && KronoConfig.isDialogOrFolderHidden(account, did)) {
+                        continue;
+                    }
+                    if (KronoConfig.isDialogLocked(account, did) && !KronoConfig.isDialogSessionUnlocked(account, did)) {
                         continue;
                     }
                     result.add(new DeletedEntry(
@@ -337,6 +344,13 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
         if (store == null) {
             return 0;
         }
+        boolean vaultUnlocked = KronoConfig.isHiddenVaultUnlocked();
+        if (dialogId != 0) {
+            if ((!vaultUnlocked && KronoConfig.isDialogOrFolderHidden(account, dialogId))
+                    || (KronoConfig.isDialogLocked(account, dialogId) && !KronoConfig.isDialogSessionUnlocked(account, dialogId))) {
+                return 0;
+            }
+        }
         synchronized (store) {
             Cursor c = null;
             try {
@@ -346,14 +360,26 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
                             "SELECT COUNT(*) FROM " + TABLE_DELETED + " WHERE account=? AND dialog_id=?",
                             new String[]{String.valueOf(account), String.valueOf(dialogId)}
                     );
+                    if (c.moveToFirst()) {
+                        return c.getInt(0);
+                    }
                 } else {
                     c = db.rawQuery(
-                            "SELECT COUNT(*) FROM " + TABLE_DELETED + " WHERE account=?",
+                            "SELECT dialog_id, COUNT(*) FROM " + TABLE_DELETED + " WHERE account=? GROUP BY dialog_id",
                             new String[]{String.valueOf(account)}
                     );
-                }
-                if (c.moveToFirst()) {
-                    return c.getInt(0);
+                    int total = 0;
+                    while (c.moveToNext()) {
+                        long did = c.getLong(0);
+                        if (!vaultUnlocked && KronoConfig.isDialogOrFolderHidden(account, did)) {
+                            continue;
+                        }
+                        if (KronoConfig.isDialogLocked(account, did) && !KronoConfig.isDialogSessionUnlocked(account, did)) {
+                            continue;
+                        }
+                        total += c.getInt(1);
+                    }
+                    return total;
                 }
             } catch (Throwable e) {
                 FileLog.e(e);
@@ -561,5 +587,42 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
             return "Poll";
         }
         return "Media";
+    }
+
+    public static String getLocalizedMediaLabel(String rawMediaType) {
+        if (TextUtils.isEmpty(rawMediaType)) {
+            return "";
+        }
+        switch (rawMediaType) {
+            case "Photo":
+                return LocaleController.getString(R.string.KronoMediaPhoto);
+            case "Voice":
+                return LocaleController.getString(R.string.KronoMediaVoice);
+            case "RoundVideo":
+                return LocaleController.getString(R.string.KronoMediaVideoNote);
+            case "Video":
+                return LocaleController.getString(R.string.KronoMediaVideo);
+            case "Sticker":
+                return LocaleController.getString(R.string.KronoMediaSticker);
+            case "GIF":
+                return LocaleController.getString(R.string.KronoMediaGif);
+            case "Audio":
+                return LocaleController.getString(R.string.KronoMediaAudio);
+            case "Document":
+                return LocaleController.getString(R.string.KronoMediaDocument);
+            case "Location":
+                return LocaleController.getString(R.string.KronoMediaLocation);
+            case "Contact":
+                return LocaleController.getString(R.string.KronoMediaContact);
+            case "Poll":
+                return LocaleController.getString(R.string.KronoMediaPoll);
+            case "Media":
+                return LocaleController.getString(R.string.KronoMediaGeneric);
+            default:
+                if (rawMediaType.startsWith("File: ")) {
+                    return LocaleController.formatString(R.string.KronoMediaFileNamed, rawMediaType.substring(6));
+                }
+                return rawMediaType;
+        }
     }
 }

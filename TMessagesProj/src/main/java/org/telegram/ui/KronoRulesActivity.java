@@ -358,28 +358,7 @@ public class KronoRulesActivity extends BaseFragment implements NotificationCent
         AlertDialog.Builder b = new AlertDialog.Builder(ctx);
         b.setTitle(LocaleController.getString(existing == null ? R.string.KronoRulesAddRow : R.string.KronoRulesEditTitle));
         b.setView(box);
-        b.setPositiveButton(LocaleController.getString(R.string.Save), (dialog, which) -> {
-            String pat = patternInput.getText() != null ? patternInput.getText().toString().trim() : "";
-            if (TextUtils.isEmpty(pat)) {
-                return;
-            }
-            String nm = nameInput.getText() != null ? nameInput.getText().toString().trim() : "";
-            if (TextUtils.isEmpty(nm)) {
-                nm = pat;
-            }
-            KronoRulesManager.KronoRule updated = new KronoRulesManager.KronoRule(
-                    existing != null ? existing.id : null,
-                    nm,
-                    existing == null || existing.enabled,
-                    selectedScope[0],
-                    pat,
-                    selectedAction[0],
-                    existing != null ? existing.matchCount : 0
-            );
-            KronoRulesManager.addOrUpdateRule(updated);
-            reloadData();
-            BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_info, LocaleController.getString(R.string.KronoRulesSavedToast)).show();
-        });
+        b.setPositiveButton(LocaleController.getString(R.string.Save), null);
         if (existing != null) {
             b.setNeutralButton(LocaleController.getString(R.string.Delete), (dialog, which) -> {
                 KronoRulesManager.deleteRule(existing.id);
@@ -387,7 +366,38 @@ public class KronoRulesActivity extends BaseFragment implements NotificationCent
             });
         }
         b.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
-        showDialog(b.create());
+        final AlertDialog dialog = b.create();
+        showDialog(dialog);
+        final View positiveBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (positiveBtn != null) {
+            positiveBtn.setOnClickListener(v -> {
+                String pat = patternInput.getText() != null ? patternInput.getText().toString().trim() : "";
+                String err = KronoRulesManager.validatePattern(pat);
+                if (err != null) {
+                    patternInput.setError(err);
+                    patternInput.requestFocus();
+                    return;
+                }
+                patternInput.setError(null);
+                String nm = nameInput.getText() != null ? nameInput.getText().toString().trim() : "";
+                if (TextUtils.isEmpty(nm)) {
+                    nm = pat;
+                }
+                KronoRulesManager.KronoRule updated = new KronoRulesManager.KronoRule(
+                        existing != null ? existing.id : null,
+                        nm,
+                        existing == null || existing.enabled,
+                        selectedScope[0],
+                        pat,
+                        selectedAction[0],
+                        existing != null ? existing.matchCount : 0
+                );
+                KronoRulesManager.addOrUpdateRule(updated);
+                reloadData();
+                dialog.dismiss();
+                BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_info, LocaleController.getString(R.string.KronoRulesSavedToast)).show();
+            });
+        }
     }
 
     private static final class RuleCell extends LinearLayout {
@@ -515,10 +525,12 @@ public class KronoRulesActivity extends BaseFragment implements NotificationCent
 
     private class ListAdapter extends RecyclerListView.SelectionAdapter {
         private final Context mContext;
-        private final SimpleDateFormat timeFmt = new SimpleDateFormat("dd/MM HH:mm:ss", Locale.getDefault());
+        private final SimpleDateFormat timeFmt;
 
         ListAdapter(Context context) {
             this.mContext = context;
+            Locale loc = LocaleController.getInstance().getCurrentLocale();
+            this.timeFmt = new SimpleDateFormat("dd/MM HH:mm:ss", loc != null ? loc : Locale.getDefault());
         }
 
         @Override

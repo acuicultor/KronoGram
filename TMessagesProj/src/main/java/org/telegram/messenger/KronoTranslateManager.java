@@ -21,6 +21,7 @@ import java.net.Proxy;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -88,7 +89,7 @@ public final class KronoTranslateManager {
         return (HttpURLConnection) url.openConnection();
     }
 
-    private static void ensureSocksAuthenticatorInstalled() {
+    public static void ensureSocksAuthenticatorInstalled() {
         if (socksAuthenticatorInstalled) {
             return;
         }
@@ -164,7 +165,7 @@ public final class KronoTranslateManager {
         boolean useDual = allowDual && KronoConfig.translationDualMode;
         String glossary = KronoConfig.translationGlossaryTerms != null ? KronoConfig.translationGlossaryTerms : "";
         String cacheKey = text.length() <= MAX_CACHEABLE_TEXT_LENGTH
-                ? (provider + "|" + sl + "|" + tl + "|" + (useDual ? "1" : "0") + "|" + glossary.hashCode() + "|" + text)
+                ? (provider + "|" + sl + "|" + tl + "|" + (useDual ? "1" : "0") + "|" + hashGlossary(glossary) + "|" + text)
                 : null;
         if (cacheKey != null) {
             String cached = TRANSLATION_CACHE.get(cacheKey);
@@ -181,8 +182,7 @@ public final class KronoTranslateManager {
                 result = translateWithLingvaChunked(prepared, sl, tl);
             } else if (provider == KronoConfig.TRANSLATE_PROVIDER_YANDEX) {
                 result = translateWithYandex(prepared, sl, tl);
-            }
-            if (TextUtils.isEmpty(result)) {
+            } else {
                 result = translateWithGoogleGtx(prepared, sl, tl);
             }
             if (!TextUtils.isEmpty(result)) {
@@ -199,6 +199,22 @@ public final class KronoTranslateManager {
             FileLog.e(e);
         }
         return null;
+    }
+
+    private static String hashGlossary(String glossary) {
+        if (TextUtils.isEmpty(glossary)) {
+            return "0";
+        }
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(glossary.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(16);
+            for (int i = 0; i < 8 && i < digest.length; i++) {
+                sb.append(String.format(Locale.US, "%02x", digest[i] & 0xFF));
+            }
+            return sb.toString();
+        } catch (Throwable t) {
+            return String.valueOf(glossary.hashCode());
+        }
     }
 
     private static String protectGlossaryTerms(String input, String glossaryRaw, List<String> outOriginals) {

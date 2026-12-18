@@ -508,7 +508,7 @@ public final class KronoEmojiManager {
     public static void downloadPack(int packId, DownloadCallback callback) {
         if (!isDownloadablePack(packId)) {
             if (callback != null) {
-                AndroidUtilities.runOnUIThread(() -> callback.onComplete(false, "Invalid pack"));
+                AndroidUtilities.runOnUIThread(() -> callback.onComplete(false, LocaleController.getString(R.string.KronoEmojiErrInvalidPack)));
             }
             return;
         }
@@ -525,7 +525,7 @@ public final class KronoEmojiManager {
             try {
                 File target = getPackFile(packId);
                 if (target == null) {
-                    throw new IllegalStateException("Storage unavailable");
+                    throw new IllegalStateException(LocaleController.getString(R.string.KronoVoiceErrStorage));
                 }
                 File tmp = new File(target.getParentFile(), target.getName() + ".tmp");
                 String[] urls = getPackDownloadUrls(packId);
@@ -537,25 +537,25 @@ public final class KronoEmojiManager {
                         downloadFileFromUrl(rawUrl, tmp, callback);
                         if (!isValidColorEmojiFont(tmp)) {
                             tmp.delete();
-                            lastError = "Invalid color emoji font file";
+                            lastError = LocaleController.getString(R.string.KronoEmojiErrInvalidFont);
                             continue;
                         }
                         Typeface probe = loadTypefaceFromFile(tmp);
                         if (probe == null) {
                             tmp.delete();
-                            lastError = "Unable to decode font";
+                            lastError = LocaleController.getString(R.string.KronoEmojiErrDecodeFont);
                             continue;
                         }
                         if (target.exists()) {
                             target.delete();
                         }
                         if (!tmp.renameTo(target)) {
-                            throw new IllegalStateException("Failed to finalize font file");
+                            throw new IllegalStateException(LocaleController.getString(R.string.KronoEmojiErrSaveFont));
                         }
                         Typeface loaded = loadTypefaceFromFile(target);
                         if (loaded == null) {
                             target.delete();
-                            lastError = "Unable to load saved font";
+                            lastError = LocaleController.getString(R.string.KronoEmojiErrDecodeFont);
                             continue;
                         }
                         typefaceCache.put(packId, loaded);
@@ -596,7 +596,7 @@ public final class KronoEmojiManager {
         try {
             for (int redirect = 0; redirect < MAX_REDIRECTS; redirect++) {
                 if (!isAllowedHost(currentUrl)) {
-                    throw new SecurityException("Blocked untrusted redirect host");
+                    throw new SecurityException(LocaleController.getString(R.string.KronoAiLocalErrUntrustedRedirect));
                 }
                 URL url = new URL(currentUrl);
                 conn = KronoTranslateManager.openProxiedConnection(currentUrl);
@@ -614,22 +614,22 @@ public final class KronoEmojiManager {
                     conn.disconnect();
                     conn = null;
                     if (TextUtils.isEmpty(location)) {
-                        throw new IllegalStateException("Empty redirect");
+                        throw new IllegalStateException(LocaleController.getString(R.string.KronoAiLocalErrInvalidRedirect));
                     }
                     currentUrl = new URL(url, location).toString();
                     continue;
                 }
                 if (code != HttpURLConnection.HTTP_OK) {
-                    throw new IllegalStateException("HTTP " + code);
+                    throw new IllegalStateException(LocaleController.formatString(R.string.KronoAiLocalErrHttp, code));
                 }
                 break;
             }
             if (conn == null) {
-                throw new IllegalStateException("Too many redirects");
+                throw new IllegalStateException(LocaleController.getString(R.string.KronoAiLocalErrTooManyRedirects));
             }
             long totalLen = conn.getContentLengthLong();
             if (totalLen > MAX_FONT_BYTES) {
-                throw new IllegalStateException("Font exceeds size limit");
+                throw new IllegalStateException(LocaleController.getString(R.string.KronoEmojiErrTooLarge));
             }
             if (outFile.exists()) {
                 outFile.delete();
@@ -643,7 +643,7 @@ public final class KronoEmojiManager {
                 while ((n = in.read(buf)) != -1) {
                     downloaded += n;
                     if (downloaded > MAX_FONT_BYTES) {
-                        throw new IllegalStateException("Font exceeds size limit");
+                        throw new IllegalStateException(LocaleController.getString(R.string.KronoEmojiErrTooLarge));
                     }
                     out.write(buf, 0, n);
                     if (callback != null && totalLen > 0) {
@@ -658,7 +658,7 @@ public final class KronoEmojiManager {
                 out.flush();
             }
             if (downloaded < MIN_VALID_FONT_BYTES) {
-                throw new IllegalStateException("Downloaded file too small");
+                throw new IllegalStateException(LocaleController.getString(R.string.KronoEmojiErrTooSmall));
             }
         } finally {
             if (conn != null) {

@@ -336,7 +336,8 @@ public class KronoShieldActivity extends BaseFragment {
                 } else if (position == fallbackBlockedRow) {
                     cell.setTextAndValue(LocaleController.getString(R.string.KronoShieldFallbacksBlocked), String.valueOf(KronoPrivacyShieldStats.getPrivateFallbackBlocked()), true);
                 } else if (position == monitoringSinceRow) {
-                    SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault());
+                    Locale appLoc = LocaleController.getInstance().getCurrentLocale();
+                    SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm", appLoc != null ? appLoc : Locale.getDefault());
                     String dateStr = fmt.format(new Date(KronoPrivacyShieldStats.getSinceTimestampMs()));
                     cell.setTextAndValue(LocaleController.getString(R.string.KronoShieldSince), dateStr, false);
                 } else if (position == proxyStatusRow) {

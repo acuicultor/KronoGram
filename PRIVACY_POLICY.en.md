@@ -1,6 +1,6 @@
 # KronoGram Privacy Policy
 
-**Last updated:** December 4, 2026  
+**Last updated:** December 18, 2026  
 **Application:** KronoGram (`com.rcuenca.kronogram`)  
 **Developer:** Ramón Cuenca (`acuicultor`)  
 **Contact Email:** [ramoncuenca4@gmail.com](mailto:ramoncuenca4@gmail.com)  
@@ -29,11 +29,11 @@ The developer of KronoGram **does not collect, receive, or store** any of your p
 ### 2.2. Data Stored Strictly Locally on Your Device
 To provide KronoGram's custom features, the app stores the following data solely within Android's private application storage on your device:
 
-- **App Preferences:** appearance settings, custom `.attheme` themes, custom folder configuration, favorites, and privacy toggles.
-- **Hidden Vault:** the list of hidden chat/folder IDs and lock preferences. Your Hidden Vault PIN or password is stored exclusively as a salted cryptographic hash (**PBKDF2-HMAC-SHA256**), never in plaintext.
+- **Preferences & Local Automations:** appearance settings, custom `.attheme` themes, custom folder configuration, favorites, translation glossary, content filters, Krono Rules, and privacy toggles (evaluated 100% on-device).
+- **Hidden Vault 2.0 & Privacy Lock:** the local list of hidden chat/folder IDs, locked chats, and lock preferences. Primary, **Decoy**, and **Panic** passcodes are stored exclusively as salted cryptographic hashes (**PBKDF2-HMAC-SHA256**), never in plaintext.
 - **AI Assistant API Keys (optional, only if configured by you):** encrypted at rest using **Android Keystore (AES-256-GCM)** and strictly excluded from backups.
-- **Local Edit History (optional, disabled by default):** stored in an isolated local SQLite database (`krono_edit_history.db`), automatically excluding Secret Chats and Hidden Vault chats.
-- **Offline Voice Transcription Models (Vosk):** language data packages downloaded on demand into private app storage.
+- **Anti-Delete Archive & Local Edit History (optional, disabled by default):** stored in isolated local SQLite databases (`krono_anti_delete.db` with preserved media in `krono_antidelete_media/`, and `krono_edit_history.db`), automatically excluding Secret Chats and Hidden Vault chats, and clearable at any time.
+- **Offline AI (`.gguf`) & Voice (Vosk) Models:** on-device model packages downloaded on demand or imported locally into private app storage so inference runs 100% offline.
 
 ---
 
@@ -48,13 +48,14 @@ To sign in, send and receive messages, sync contacts, place VoIP calls, and acce
 
 ### 3.2. AI Assistant (100% Optional, Disabled by Default)
 KronoGram includes an optional AI assistant for summarizing unread messages, drafting replies, and proofreading text. **No message content is ever sent** unless you explicitly enable the feature, configure a provider, and tap an AI action.
-- **Supported Cloud Providers (using your own API key):** Groq ([Policy](https://groq.com/privacy-policy/)), Google Gemini ([Policy](https://policies.google.com/privacy)), OpenRouter ([Policy](https://openrouter.ai/privacy)), or Mistral AI ([Policy](https://mistral.ai/terms/#privacy-policy)).
+- **On-Device AI (100% Offline `.gguf`):** you may import local `.gguf` files or download verified models on demand over HTTPS (`huggingface.co` / `github.com`). Inference runs entirely on your device with zero network traffic.
 - **Private Local Servers (recommended for maximum privacy):** you may connect to your own local server (such as Ollama or LM Studio on your local network) so no data ever leaves your network.
+- **Supported Cloud Providers (using your own API key):** Groq ([Policy](https://groq.com/privacy-policy/)), Google Gemini ([Policy](https://policies.google.com/privacy)), OpenRouter ([Policy](https://openrouter.ai/privacy)), or Mistral AI ([Policy](https://mistral.ai/terms/#privacy-policy)).
 - **Built-in Safeguards:** Secret Chats and Hidden Vault chats are blocked by default from being sent to remote AI endpoints, and sender names can be anonymized before dispatch.
 - **AI-Generated Content Notice:** AI responses are automatically generated and may contain inaccuracies. Users are responsible for reviewing generated content before sending or relying on it.
 
 ### 3.3. Message Translation (Optional)
-Only when you explicitly tap to translate a message or chat is the selected text sent to the provider you chose in Settings:
+Only when you explicitly tap to translate a message or chat is the selected text sent to the provider you chose in Settings (with zero silent fallback to Google if Lingva or Yandex is selected and fails):
 - **Telegram** (native Telegram translation)
 - **Google Translate** (`translate.googleapis.com`) — [Google Privacy Policy](https://policies.google.com/privacy)
 - **Yandex Translate** (`translate.yandex.net`) — [Yandex Privacy Policy](https://yandex.com/legal/confidential/)
@@ -97,10 +98,10 @@ KronoGram requests Android permissions strictly in context when you use the corr
 ## 5. Data Security
 
 KronoGram applies defense-in-depth security measures:
-- **Encryption in transit:** Telegram communications use encrypted MTProto, and all remote AI, translation, and model connections enforce **HTTPS/TLS** (with insecure redirects blocked).
+- **Encryption in transit & proxy routing:** Telegram communications use encrypted MTProto, and all remote AI, translation, map, update, and model connections enforce **HTTPS/TLS** (with insecure redirects blocked and automatic **SOCKS5** proxy routing when enabled in Telegram).
 - **Encryption at rest:** AI API keys are encrypted with **Android Keystore (AES-256-GCM)**, and Hidden Vault credentials are hashed with salted **PBKDF2-HMAC-SHA256**.
-- **Screen & clipboard privacy:** Screenshot/recents protection (`FLAG_SECURE`) inside the Hidden Vault, exclusion of hidden chats from Android share sheets and launcher shortcuts, sensitive clipboard tagging (`EXTRA_IS_SENSITIVE`) on Android 13+, and automatic temporary clipboard cache cleanup when moving to the background.
-- **Safe backups:** KronoGram configuration backups explicitly exclude Hidden Vault hashes/passcodes and AI API keys.
+- **Screen & clipboard privacy:** Screenshot/recents protection (`FLAG_SECURE`) in Hidden Vault and Public Mode, exclusion of hidden chats from Android share sheets and launcher shortcuts, sensitive clipboard tagging (`EXTRA_IS_SENSITIVE`) on Android 13+, and automatic temporary clipboard cache cleanup when moving to the background.
+- **Backup & transfer exclusions:** both portable `.kronogram` backups and **Android Auto Backup / device-to-device transfer rules** (`krono_backup_rules.xml`, `krono_data_extraction_rules.xml`) strictly exclude Hidden Vault hashes/passcodes, encrypted AI API keys, the Anti-Delete archive, and local edit history. A configurable Panic PIN also supports immediate emergency wipe or logout.
 
 ---
 

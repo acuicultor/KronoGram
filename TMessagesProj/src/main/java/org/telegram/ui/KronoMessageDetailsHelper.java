@@ -70,7 +70,9 @@ public final class KronoMessageDetailsHelper {
     }
 
     private static boolean isSensitiveDialog(int account, long dialogId) {
-        return dialogId != 0 && (DialogObject.isEncryptedDialog(dialogId) || KronoConfig.isDialogOrFolderHidden(account, dialogId));
+        return dialogId != 0 && (DialogObject.isEncryptedDialog(dialogId)
+                || KronoConfig.isDialogOrFolderHidden(account, dialogId)
+                || KronoConfig.isDialogLocked(account, dialogId));
     }
 
     private static void markClipSensitiveIfNeeded(ClipData clip, boolean isSensitive) {
@@ -91,7 +93,8 @@ public final class KronoMessageDetailsHelper {
         Context context = fragment.getParentActivity();
         Theme.ResourcesProvider rp = fragment.getResourceProvider();
         TLRPC.Message msg = messageObject.messageOwner;
-        SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
+        Locale appLoc = LocaleController.getInstance().getCurrentLocale();
+        SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", appLoc != null ? appLoc : Locale.getDefault());
 
         StringBuilder sb = new StringBuilder();
         appendLine(sb, LocaleController.getString(R.string.KronoDetailsMessageId), String.valueOf(msg.id));

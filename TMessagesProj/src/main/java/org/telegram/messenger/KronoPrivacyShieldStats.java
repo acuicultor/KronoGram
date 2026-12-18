@@ -209,6 +209,9 @@ public final class KronoPrivacyShieldStats {
         if (!KronoConfig.aiAssistantEnabled) {
             return LocaleController.getString(R.string.KronoShieldAiDisabled);
         }
+        if (KronoConfig.aiProviderPreset == KronoConfig.AI_PROVIDER_ON_DEVICE) {
+            return LocaleController.getString(R.string.KronoShieldAiOnDevice);
+        }
         String url = KronoConfig.getEffectiveAiBaseUrl();
         if (KronoAiManager.isEndpointLocal(url)) {
             return LocaleController.getString(R.string.KronoShieldAiLocalLan);
@@ -233,7 +236,9 @@ public final class KronoPrivacyShieldStats {
         if (KronoConfig.hidePhoneNumber) score += 5;
         if (KronoConfig.confirmBeforeCall) score += 5;
         if (KronoConfig.hasHiddenPasscode() || KronoConfig.isBiometricVaultProtectionActive()) score += 5;
-        if (!KronoConfig.aiAssistantEnabled || (KronoConfig.aiBlockInPrivateChats && KronoConfig.aiAnonymizeSenders)) score += 5;
+        if (!KronoConfig.aiAssistantEnabled
+                || KronoConfig.aiProviderPreset == KronoConfig.AI_PROVIDER_ON_DEVICE
+                || (KronoConfig.aiBlockInPrivateChats && KronoConfig.aiAnonymizeSenders)) score += 5;
         if (isSocks5ProxyActive()) score += 5;
         return Math.min(100, score);
     }

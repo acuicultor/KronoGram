@@ -844,6 +844,9 @@ public final class KronoUpdater {
             if (manual) {
                 BulletinFactory.of(fragment).createSimpleBulletin(R.raw.info, LocaleController.getString(R.string.KronoUpdaterChecking)).show();
             }
+            if (onFinished != null) {
+                onFinished.run();
+            }
             return;
         }
         if (manual) {
@@ -1114,7 +1117,7 @@ public final class KronoUpdater {
             if (!isAllowedGithubHttpsUrl(currentUrl, allowReleaseAssets)) {
                 throw new SecurityException("Blocked untrusted update URL");
             }
-            HttpURLConnection conn = (HttpURLConnection) new URL(currentUrl).openConnection();
+            HttpURLConnection conn = KronoTranslateManager.openProxiedConnection(currentUrl);
             conn.setRequestMethod("GET");
             conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(connectTimeoutMs);

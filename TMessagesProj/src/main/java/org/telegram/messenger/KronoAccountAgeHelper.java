@@ -60,7 +60,8 @@ public final class KronoAccountAgeHelper {
         if (userId <= 0) {
             return null;
         }
-        SimpleDateFormat monthYear = new SimpleDateFormat("MMM yyyy", Locale.getDefault());
+        Locale appLoc = LocaleController.getInstance().getCurrentLocale();
+        SimpleDateFormat monthYear = new SimpleDateFormat("MMM yyyy", appLoc != null ? appLoc : Locale.getDefault());
         long firstId = ANCHORS[0][0];
         long firstTs = ANCHORS[0][1];
         if (userId < firstId) {

@@ -20,10 +20,10 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FolderSyncLogger;
 import org.telegram.messenger.KronoConfig;
+import org.telegram.messenger.KronoTranslateManager;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
-import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -34,10 +34,14 @@ import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.Cells.TextSettingsCell;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
+import org.telegram.utils.proxy.ProxySettings;
 
 import java.net.InetSocketAddress;
+import java.net.Proxy;
 import java.net.Socket;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -73,6 +77,11 @@ public class KronoDcMonitorActivity extends BaseFragment {
 
     private volatile long proxyLatencyMs = -2;
     private final AtomicInteger pingGeneration = new AtomicInteger(0);
+    private final ExecutorService pingExecutor = Executors.newFixedThreadPool(6, r -> {
+        Thread t = new Thread(r, "KronoDcPing");
+        t.setDaemon(true);
+        return t;
+    });
 
     private RecyclerListView listView;
     private ListAdapter listAdapter;
@@ -154,6 +163,13 @@ public class KronoDcMonitorActivity extends BaseFragment {
         return fragmentView;
     }
 
+    @Override
+    public void onFragmentDestroy() {
+        super.onFragmentDestroy();
+        pingGeneration.incrementAndGet();
+        pingExecutor.shutdownNow();
+    }
+
     private void updateRows() {
         rowCount = 0;
         statusHeaderRow = rowCount++;
@@ -176,6 +192,9 @@ public class KronoDcMonitorActivity extends BaseFragment {
     }
 
     private void startPings() {
+        if (pingExecutor.isShutdown()) {
+            return;
+        }
         final int gen = pingGeneration.incrementAndGet();
         for (DcInfo dc : datacenters) {
             dc.latencyMs = -2;
@@ -188,8 +207,8 @@ public class KronoDcMonitorActivity extends BaseFragment {
         for (int i = 0; i < datacenters.length; i++) {
             final int index = i;
             final DcInfo dc = datacenters[i];
-            Utilities.globalQueue.postRunnable(() -> {
-                long ms = tcpPing(dc.host, dc.port, 2500);
+            pingExecutor.execute(() -> {
+                long ms = tcpPing(dc.host, dc.port, 2500, true);
                 if (pingGeneration.get() != gen) {
                     return;
                 }
@@ -206,8 +225,8 @@ public class KronoDcMonitorActivity extends BaseFragment {
         if (proxy != null && proxy.settings != null && !TextUtils.isEmpty(proxy.settings.getAddress()) && proxy.settings.getPort() > 0) {
             final String proxyHost = proxy.settings.getAddress();
             final int proxyPort = proxy.settings.getPort();
-            Utilities.globalQueue.postRunnable(() -> {
-                long ms = tcpPing(proxyHost, proxyPort, 2500);
+            pingExecutor.execute(() -> {
+                long ms = tcpPing(proxyHost, proxyPort, 2500, false);
                 if (pingGeneration.get() != gen) {
                     return;
                 }
@@ -221,10 +240,28 @@ public class KronoDcMonitorActivity extends BaseFragment {
         }
     }
 
-    private static long tcpPing(String host, int port, int timeoutMs) {
+    private static long tcpPing(String host, int port, int timeoutMs, boolean allowSocks5Proxy) {
         long start = SystemClock.elapsedRealtime();
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), timeoutMs);
+        Proxy socksProxy = null;
+        if (allowSocks5Proxy && SharedConfig.isProxyEnabled()) {
+            SharedConfig.ProxyInfo info = SharedConfig.currentProxy;
+            if (info != null && info.settings != null
+                    && info.settings.getType() == ProxySettings.Type.SOCKS5
+                    && info.settings.isValid()) {
+                if (!TextUtils.isEmpty(info.settings.getUser()) || !TextUtils.isEmpty(info.settings.getPassword())) {
+                    KronoTranslateManager.ensureSocksAuthenticatorInstalled();
+                }
+                socksProxy = new Proxy(
+                        Proxy.Type.SOCKS,
+                        InetSocketAddress.createUnresolved(info.settings.getAddress(), info.settings.getPort())
+                );
+            }
+        }
+        try (Socket socket = socksProxy != null ? new Socket(socksProxy) : new Socket()) {
+            InetSocketAddress target = socksProxy != null
+                    ? InetSocketAddress.createUnresolved(host, port)
+                    : new InetSocketAddress(host, port);
+            socket.connect(target, timeoutMs);
             return Math.max(1L, SystemClock.elapsedRealtime() - start);
         } catch (Throwable t) {
             return -1L;
@@ -249,22 +286,22 @@ public class KronoDcMonitorActivity extends BaseFragment {
                 }
                 StringBuilder sb = new StringBuilder();
                 if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
-                    sb.append("Wi-Fi");
+                    sb.append(LocaleController.getString(R.string.KronoDcNetWifi));
                 } else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) {
-                    sb.append("Cellular");
+                    sb.append(LocaleController.getString(R.string.KronoDcNetCellular));
                 } else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) {
-                    sb.append("Ethernet");
+                    sb.append(LocaleController.getString(R.string.KronoDcNetEthernet));
                 } else {
-                    sb.append("Online");
+                    sb.append(LocaleController.getString(R.string.KronoDcNetOnline));
                 }
                 if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
-                    sb.append(" + VPN");
+                    sb.append(' ').append(LocaleController.getString(R.string.KronoDcNetVpnSuffix));
                 }
                 return sb.toString();
             }
         } catch (Throwable ignore) {
         }
-        return "Online";
+        return LocaleController.getString(R.string.KronoDcNetOnline);
     }
 
     private String formatLatency(long ms) {

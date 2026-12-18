@@ -7,12 +7,15 @@ import org.json.JSONObject;
 import org.telegram.tgnet.TLRPC;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 /**
  * Lightweight, 100% local automation rules engine for incoming messages &amp; notifications.
@@ -33,6 +36,9 @@ public final class KronoRulesManager {
     private static final int MAX_RULES = 40;
     private static final int MAX_MATCH_LOG = 60;
     private static final int MAX_DEDUP_CACHE = 512;
+    private static final int MAX_PATTERN_LENGTH = 256;
+    private static final int MAX_SCAN_TEXT_LENGTH = 4096;
+    private static final Pattern DANGEROUS_NESTED_QUANTIFIER = Pattern.compile("\\([^)]*[+*?][^)]*\\)[+*?]|\\([^)]*\\{[^}]*\\}[^)]*\\)[+*?]");
 
     public static final class KronoRule {
         public String id;
@@ -99,6 +105,8 @@ public final class KronoRulesManager {
     private static final Object LOCK = new Object();
     private static ArrayList<KronoRule> cachedRules;
     private static String cachedRawJson;
+    private static final HashMap<String, Integer> matchCountsMap = new HashMap<>();
+    private static boolean matchCountsLoaded = false;
     private static final LinkedList<MatchLogEntry> recentMatches = new LinkedList<>();
     private static boolean matchLogLoaded = false;
     private static final LinkedHashMap<String, EvaluationResult> recentEvaluated = new LinkedHashMap<String, EvaluationResult>(128, 0.75f, true) {
@@ -111,23 +119,68 @@ public final class KronoRulesManager {
     private KronoRulesManager() {
     }
 
+    private static boolean isExplicitRegex(String trimmed) {
+        if (TextUtils.isEmpty(trimmed)) {
+            return false;
+        }
+        if (trimmed.startsWith("/") && trimmed.endsWith("/") && trimmed.length() > 2) {
+            return true;
+        }
+        return trimmed.contains("|") || trimmed.contains(".*") || trimmed.contains("\\");
+    }
+
+    public static String validatePattern(String rawPattern) {
+        if (TextUtils.isEmpty(rawPattern) || TextUtils.isEmpty(rawPattern.trim())) {
+            return LocaleController.getString(R.string.KronoRulesErrPatternEmpty);
+        }
+        String trimmed = rawPattern.trim();
+        if (trimmed.length() > MAX_PATTERN_LENGTH) {
+            return LocaleController.formatString(R.string.KronoRulesErrPatternTooLong, MAX_PATTERN_LENGTH);
+        }
+        if (isExplicitRegex(trimmed)) {
+            String expr = (trimmed.startsWith("/") && trimmed.endsWith("/") && trimmed.length() > 2)
+                    ? trimmed.substring(1, trimmed.length() - 1)
+                    : trimmed;
+            if (TextUtils.isEmpty(expr.trim())) {
+                return LocaleController.getString(R.string.KronoRulesErrPatternEmpty);
+            }
+            if (DANGEROUS_NESTED_QUANTIFIER.matcher(expr).find()) {
+                return LocaleController.getString(R.string.KronoRulesErrUnsafeRegex);
+            }
+            try {
+                Pattern.compile(expr, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+            } catch (PatternSyntaxException e) {
+                String desc = !TextUtils.isEmpty(e.getDescription()) ? e.getDescription() : e.getMessage();
+                return LocaleController.formatString(R.string.KronoRulesErrInvalidRegex, desc != null ? desc : "");
+            }
+        }
+        return null;
+    }
+
     private static Pattern compileRulePattern(String rawPattern) {
         if (TextUtils.isEmpty(rawPattern)) {
             return null;
         }
         String trimmed = rawPattern.trim();
-        if (TextUtils.isEmpty(trimmed)) {
+        if (TextUtils.isEmpty(trimmed) || trimmed.length() > MAX_PATTERN_LENGTH) {
             return null;
         }
         try {
+            boolean explicitRegex = isExplicitRegex(trimmed);
             String expr = trimmed;
-            if (expr.startsWith("/") && expr.endsWith("/") && expr.length() > 2) {
-                expr = expr.substring(1, expr.length() - 1);
-            } else if (!expr.contains("|") && !expr.contains(".*") && !expr.contains("\\")) {
-                expr = Pattern.quote(expr);
+            if (trimmed.startsWith("/") && trimmed.endsWith("/") && trimmed.length() > 2) {
+                expr = trimmed.substring(1, trimmed.length() - 1);
+            } else if (!explicitRegex) {
+                expr = Pattern.quote(trimmed);
+            }
+            if (explicitRegex && DANGEROUS_NESTED_QUANTIFIER.matcher(expr).find()) {
+                return null;
             }
             return Pattern.compile(expr, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
         } catch (Throwable t) {
+            if (isExplicitRegex(trimmed)) {
+                return null;
+            }
             try {
                 return Pattern.compile(Pattern.quote(trimmed), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
             } catch (Throwable ignore) {
@@ -145,20 +198,81 @@ public final class KronoRulesManager {
             return false;
         }
         try {
-            return p.matcher(sampleText).find();
+            CharSequence bounded = sampleText.length() > MAX_SCAN_TEXT_LENGTH
+                    ? sampleText.subSequence(0, MAX_SCAN_TEXT_LENGTH)
+                    : sampleText;
+            return p.matcher(bounded).find();
         } catch (Throwable ignore) {
             return false;
+        }
+    }
+
+    private static void ensureMatchCountsLoadedLocked() {
+        if (matchCountsLoaded) {
+            return;
+        }
+        matchCountsLoaded = true;
+        matchCountsMap.clear();
+        String raw = KronoConfig.getKronoRulesMatchCountsJson();
+        if (TextUtils.isEmpty(raw)) {
+            return;
+        }
+        try {
+            JSONObject obj = new JSONObject(raw);
+            Iterator<String> keys = obj.keys();
+            while (keys.hasNext()) {
+                String k = keys.next();
+                int count = obj.optInt(k, 0);
+                if (!TextUtils.isEmpty(k) && count > 0) {
+                    matchCountsMap.put(k, count);
+                }
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    private static void saveMatchCountsLocked() {
+        try {
+            if (matchCountsMap.isEmpty()) {
+                KronoConfig.setKronoRulesMatchCountsJson("");
+                return;
+            }
+            JSONObject obj = new JSONObject();
+            for (Map.Entry<String, Integer> entry : matchCountsMap.entrySet()) {
+                if (!TextUtils.isEmpty(entry.getKey()) && entry.getValue() != null && entry.getValue() > 0) {
+                    obj.put(entry.getKey(), entry.getValue());
+                }
+            }
+            KronoConfig.setKronoRulesMatchCountsJson(obj.length() > 0 ? obj.toString() : "");
+        } catch (Throwable e) {
+            FileLog.e(e);
         }
     }
 
     public static ArrayList<KronoRule> getRules() {
         KronoConfig.loadConfig();
         synchronized (LOCK) {
+            ensureMatchCountsLoadedLocked();
             String raw = KronoConfig.kronoRulesJson != null ? KronoConfig.kronoRulesJson : "";
             if (cachedRules != null && raw.equals(cachedRawJson)) {
                 return new ArrayList<>(cachedRules);
             }
             ArrayList<KronoRule> parsed = parseJson(raw);
+            boolean countsDirty = false;
+            for (int i = 0; i < parsed.size(); i++) {
+                KronoRule r = parsed.get(i);
+                Integer stored = matchCountsMap.get(r.id);
+                if (stored != null && stored > 0) {
+                    r.matchCount = Math.max(r.matchCount, stored);
+                } else if (r.matchCount > 0) {
+                    matchCountsMap.put(r.id, r.matchCount);
+                    countsDirty = true;
+                }
+            }
+            if (countsDirty) {
+                saveMatchCountsLocked();
+            }
             cachedRules = parsed;
             cachedRawJson = raw;
             return new ArrayList<>(parsed);
@@ -182,15 +296,27 @@ public final class KronoRulesManager {
 
     private static void saveRulesInternal(List<KronoRule> rules, boolean clearDedupCache) {
         synchronized (LOCK) {
+            ensureMatchCountsLoadedLocked();
             ArrayList<KronoRule> copy = new ArrayList<>();
+            HashMap<String, Integer> nextCounts = new HashMap<>();
             if (rules != null) {
                 for (int i = 0; i < rules.size() && copy.size() < MAX_RULES; i++) {
                     KronoRule r = rules.get(i);
                     if (r != null && !TextUtils.isEmpty(r.pattern)) {
+                        Integer existingCount = matchCountsMap.get(r.id);
+                        int count = Math.max(r.matchCount, existingCount != null ? existingCount : 0);
+                        r.matchCount = count;
+                        if (count > 0) {
+                            nextCounts.put(r.id, count);
+                        }
                         copy.add(r);
                     }
                 }
             }
+            matchCountsMap.clear();
+            matchCountsMap.putAll(nextCounts);
+            saveMatchCountsLocked();
+
             String json = serializeJson(copy);
             cachedRules = copy;
             cachedRawJson = json;
@@ -203,7 +329,7 @@ public final class KronoRulesManager {
     }
 
     public static void addOrUpdateRule(KronoRule rule) {
-        if (rule == null || TextUtils.isEmpty(rule.pattern)) {
+        if (rule == null || TextUtils.isEmpty(rule.pattern) || validatePattern(rule.pattern) != null) {
             return;
         }
         ArrayList<KronoRule> list = getRules();
@@ -341,6 +467,24 @@ public final class KronoRulesManager {
         notifyRulesUpdated();
     }
 
+    public static void clearMatchLog() {
+        synchronized (LOCK) {
+            matchLogLoaded = true;
+            recentMatches.clear();
+            KronoConfig.setKronoRulesMatchLogJson("");
+            matchCountsLoaded = true;
+            matchCountsMap.clear();
+            KronoConfig.setKronoRulesMatchCountsJson("");
+            if (cachedRules != null) {
+                for (int i = 0; i < cachedRules.size(); i++) {
+                    cachedRules.get(i).matchCount = 0;
+                }
+            }
+            recentEvaluated.clear();
+        }
+        notifyRulesUpdated();
+    }
+
     public static EvaluationResult evaluateIncomingMessage(int account, MessageObject messageObject) {
         if (messageObject == null || messageObject.messageOwner == null || messageObject.isOut() || messageObject.isOutOwner() || messageObject.isSending() || messageObject.isSponsored()) {
             return null;
@@ -391,7 +535,10 @@ public final class KronoRulesManager {
         boolean suppress = false;
         boolean markRead = false;
         String firstMatchedName = null;
-        boolean countsChanged = false;
+        ArrayList<String> matchedRuleIds = null;
+        CharSequence boundedText = text.length() > MAX_SCAN_TEXT_LENGTH
+                ? text.subSequence(0, MAX_SCAN_TEXT_LENGTH)
+                : text;
 
         for (int i = 0; i < rules.size(); i++) {
             KronoRule rule = rules.get(i);
@@ -407,9 +554,11 @@ public final class KronoRulesManager {
                 continue;
             }
             try {
-                if (p.matcher(text).find()) {
-                    rule.matchCount++;
-                    countsChanged = true;
+                if (p.matcher(boundedText).find()) {
+                    if (matchedRuleIds == null) {
+                        matchedRuleIds = new ArrayList<>(2);
+                    }
+                    matchedRuleIds.add(rule.id);
                     if (firstMatchedName == null) {
                         firstMatchedName = rule.name;
                     }
@@ -435,13 +584,30 @@ public final class KronoRulesManager {
         }
 
         EvaluationResult result = firstMatchedName == null ? null : new EvaluationResult(suppress, markRead, firstMatchedName);
-        if (dedupKey != null) {
-            synchronized (LOCK) {
+        synchronized (LOCK) {
+            if (dedupKey != null) {
                 recentEvaluated.put(dedupKey, result != null ? result : NO_MATCH_SENTINEL);
             }
+            if (matchedRuleIds != null) {
+                ensureMatchCountsLoadedLocked();
+                for (int i = 0; i < matchedRuleIds.size(); i++) {
+                    String matchedId = matchedRuleIds.get(i);
+                    int next = (matchCountsMap.get(matchedId) != null ? matchCountsMap.get(matchedId) : 0) + 1;
+                    matchCountsMap.put(matchedId, next);
+                    if (cachedRules != null) {
+                        for (int j = 0; j < cachedRules.size(); j++) {
+                            if (TextUtils.equals(cachedRules.get(j).id, matchedId)) {
+                                cachedRules.get(j).matchCount = next;
+                                break;
+                            }
+                        }
+                    }
+                }
+                saveMatchCountsLocked();
+            }
         }
-        if (countsChanged) {
-            saveRulesInternal(rules, false);
+        if (matchedRuleIds != null) {
+            notifyRulesUpdated();
         }
         return result;
     }
@@ -522,7 +688,6 @@ public final class KronoRulesManager {
                 obj.put("scope", r.scope);
                 obj.put("pattern", r.pattern);
                 obj.put("action", r.action);
-                obj.put("matchCount", r.matchCount);
                 arr.put(obj);
             }
             return arr.toString();

@@ -36,7 +36,13 @@ public final class KronoLocalModelManager {
     private static final long MAX_DOWNLOAD_BYTES = 2L * 1024L * 1024L * 1024L; // 2 GB safety cap
     private static final int MAX_REDIRECTS = 8;
 
-    private static final ExecutorService IO_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+    private static final ExecutorService DOWNLOAD_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "KronoLocalModelDownload");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private static final ExecutorService IO_EXECUTOR = Executors.newFixedThreadPool(2, r -> {
         Thread t = new Thread(r, "KronoLocalModelIO");
         t.setDaemon(true);
         return t;
@@ -307,7 +313,7 @@ public final class KronoLocalModelManager {
             }
         };
 
-        IO_EXECUTOR.execute(() -> {
+        DOWNLOAD_EXECUTOR.execute(() -> {
             LocalModelSpec spec = findCatalogSpec(modelId);
             if (spec == null) {
                 postDownloadResult(listener, false, modelId, LocaleController.getString(R.string.KronoAiErrNoModel));
@@ -339,12 +345,12 @@ public final class KronoLocalModelManager {
                     }
                     URL url = new URL(currentUrl);
                     if (!"https".equalsIgnoreCase(url.getProtocol())) {
-                        throw new IOException("HTTPS required");
+                        throw new IOException(LocaleController.getString(R.string.KronoAiLocalErrHttpsRequired));
                     }
                     if (hop == 0 && !isTrustedInitialHost(url.getHost())) {
-                        throw new IOException("Untrusted model host");
+                        throw new IOException(LocaleController.getString(R.string.KronoAiLocalErrUntrustedHost));
                     }
-                    conn = (HttpURLConnection) url.openConnection();
+                    conn = KronoTranslateManager.openProxiedConnection(currentUrl);
                     activeConn[0] = conn;
                     conn.setConnectTimeout(15000);
                     conn.setReadTimeout(60000);
@@ -360,29 +366,29 @@ public final class KronoLocalModelManager {
                         conn = null;
                         activeConn[0] = null;
                         if (TextUtils.isEmpty(location)) {
-                            throw new IOException("Redirect without Location");
+                            throw new IOException(LocaleController.getString(R.string.KronoAiLocalErrInvalidRedirect));
                         }
                         URL nextUrl = new URL(url, location);
                         if (!"https".equalsIgnoreCase(nextUrl.getProtocol()) || !isTrustedRedirectHost(nextUrl.getHost())) {
-                            throw new IOException("Blocked untrusted redirect host");
+                            throw new IOException(LocaleController.getString(R.string.KronoAiLocalErrUntrustedRedirect));
                         }
                         currentUrl = nextUrl.toString();
                         if (hop == MAX_REDIRECTS) {
-                            throw new IOException("Too many redirects");
+                            throw new IOException(LocaleController.getString(R.string.KronoAiLocalErrTooManyRedirects));
                         }
                         continue;
                     }
                     if (code != HttpURLConnection.HTTP_OK) {
-                        throw new IOException("HTTP " + code);
+                        throw new IOException(LocaleController.formatString(R.string.KronoAiLocalErrHttp, code));
                     }
                     break;
                 }
                 if (conn == null) {
-                    throw new IOException("Connection failed");
+                    throw new IOException(LocaleController.getString(R.string.KronoAiLocalErrConnectionFailed));
                 }
                 long totalBytes = conn.getContentLengthLong();
                 if (totalBytes > MAX_DOWNLOAD_BYTES) {
-                    throw new IOException("Model exceeds maximum allowed size");
+                    throw new IOException(LocaleController.getString(R.string.KronoAiLocalErrSizeLimit));
                 }
 
                 long downloaded = 0L;
@@ -398,7 +404,7 @@ public final class KronoLocalModelManager {
                         }
                         downloaded += n;
                         if (downloaded > MAX_DOWNLOAD_BYTES) {
-                            throw new IOException("Model exceeds maximum allowed size");
+                            throw new IOException(LocaleController.getString(R.string.KronoAiLocalErrSizeLimit));
                         }
                         out.write(buf, 0, n);
                         long now = System.currentTimeMillis();
@@ -450,13 +456,14 @@ public final class KronoLocalModelManager {
     }
 
     public static void importGgufFromUriAsync(@NonNull Context context, @NonNull Uri uri, @Nullable DownloadListener listener) {
+        final Context appContext = context.getApplicationContext();
         IO_EXECUTOR.execute(() -> {
             File dir = getModelsDir();
             if (dir == null) {
                 postDownloadResult(listener, false, null, LocaleController.getString(R.string.KronoVoiceErrStorage));
                 return;
             }
-            ContentResolver cr = context.getContentResolver();
+            ContentResolver cr = appContext.getContentResolver();
             String displayName = resolveUriDisplayName(cr, uri);
             String cleanName = sanitizeFileName(displayName);
             if (TextUtils.isEmpty(cleanName)) {
@@ -483,7 +490,7 @@ public final class KronoLocalModelManager {
                     while ((n = is.read(buf)) != -1) {
                         copied += n;
                         if (copied > MAX_DOWNLOAD_BYTES) {
-                            throw new IOException("Model exceeds maximum allowed size");
+                            throw new IOException(LocaleController.getString(R.string.KronoAiLocalErrSizeLimit));
                         }
                         os.write(buf, 0, n);
                         long now = System.currentTimeMillis();
