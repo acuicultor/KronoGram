@@ -348,6 +348,15 @@ public class LiteMode {
         savePreference();
     }
 
+    public static void applyFlagsWithUpdate(int flags) {
+        int old = getValue(true);
+        value = flags;
+        savePreference();
+        if (old != value) {
+            onFlagsUpdate(old, value);
+        }
+    }
+
     public static void updatePresets(TLRPC.TL_jsonObject json) {
         for (int i = 0; i < json.value.size(); ++i) {
             TLRPC.TL_jsonObjectValue kv = json.value.get(i);

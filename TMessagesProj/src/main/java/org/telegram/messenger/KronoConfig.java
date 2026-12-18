@@ -118,6 +118,7 @@ public class KronoConfig {
     public static volatile boolean disableFirebasePush = false;
     public static volatile boolean persistentForegroundService = false;
     public static volatile boolean smartBatteryOptimization = true;
+    public static volatile boolean performanceAdvisorAlerts = true;
     public static volatile boolean confirmBeforeCall = false;
     public static volatile boolean confirmSendStickersGifs = false;
     public static volatile boolean confirmSendVoice = false;
@@ -398,6 +399,7 @@ public class KronoConfig {
         disableFirebasePush = preferences.getBoolean("disableFirebasePush", false);
         persistentForegroundService = preferences.getBoolean("persistentForegroundService", false);
         smartBatteryOptimization = preferences.getBoolean("smartBatteryOptimization", true);
+        performanceAdvisorAlerts = preferences.getBoolean("performanceAdvisorAlerts", true);
         confirmBeforeCall = preferences.getBoolean("confirmBeforeCall", false);
         confirmSendStickersGifs = preferences.getBoolean("confirmSendStickersGifs", false);
         confirmSendVoice = preferences.getBoolean("confirmSendVoice", false);
@@ -948,6 +950,7 @@ public class KronoConfig {
         changed |= putBoolIfChanged(prefs, editor, "disableFirebasePush", disableFirebasePush);
         changed |= putBoolIfChanged(prefs, editor, "persistentForegroundService", persistentForegroundService);
         changed |= putBoolIfChanged(prefs, editor, "smartBatteryOptimization", smartBatteryOptimization);
+        changed |= putBoolIfChanged(prefs, editor, "performanceAdvisorAlerts", performanceAdvisorAlerts);
         changed |= putBoolIfChanged(prefs, editor, "confirmBeforeCall", confirmBeforeCall);
         changed |= putBoolIfChanged(prefs, editor, "confirmSendStickersGifs", confirmSendStickersGifs);
         changed |= putBoolIfChanged(prefs, editor, "confirmSendVoice", confirmSendVoice);
@@ -1100,6 +1103,7 @@ public class KronoConfig {
         map.put("disableFirebasePush", disableFirebasePush);
         map.put("persistentForegroundService", persistentForegroundService);
         map.put("smartBatteryOptimization", smartBatteryOptimization);
+        map.put("performanceAdvisorAlerts", performanceAdvisorAlerts);
         map.put("confirmBeforeCall", confirmBeforeCall);
         map.put("confirmSendStickersGifs", confirmSendStickersGifs);
         map.put("confirmSendVoice", confirmSendVoice);
@@ -1554,6 +1558,12 @@ public class KronoConfig {
         saveConfig();
         LiteMode.onSmartBatterySettingChanged();
         org.telegram.utils.glass.GlassEngine.refreshFromSettings();
+    }
+
+    public static synchronized void setPerformanceAdvisorAlerts(boolean value) {
+        loadConfig();
+        performanceAdvisorAlerts = value;
+        saveConfig();
     }
 
     public static synchronized void setUiStyle(int style) {
@@ -3428,6 +3438,11 @@ public class KronoConfig {
     public static boolean isSmartBatteryOptimization() {
         loadConfig();
         return smartBatteryOptimization;
+    }
+
+    public static boolean isPerformanceAdvisorAlerts() {
+        loadConfig();
+        return performanceAdvisorAlerts;
     }
 
     public static void applyFirebaseAnalyticsPreference(Context context) {

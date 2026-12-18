@@ -108,6 +108,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int rowCount;
 
     // Main section rows
+    private int highDrainAlertRow = -1;
+    private int highDrainAlertDividerRow = -1;
     private int categoriesHeaderRow = -1;
     private int privacyCategoryRow = -1;
     private int appearanceCategoryRow = -1;
@@ -115,8 +117,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int aiCategoryRow = -1;
     private int notificationsCategoryRow = -1;
     private int shieldCategoryRow = -1;
+    private int performanceAdvisorCategoryRow = -1;
     private int rulesCategoryRow = -1;
     private int backupCategoryRow = -1;
+    private org.telegram.messenger.KronoPerformanceAdvisor.AdvisorReport mainPerfReport;
     private int updatesDividerRow = -1;
     private int updatesHeaderRow = -1;
     private int checkUpdatesNowRow = -1;
@@ -419,7 +423,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             return;
         }
         if (currentSection == SECTION_MAIN) {
-            refreshUpdatesRows();
+            updateRows();
+            if (listAdapter != null) {
+                listAdapter.notifyDataSetChanged();
+            }
         } else if ((currentSection == SECTION_NOTIFICATIONS || currentSection == SECTION_PRIVACY || currentSection == SECTION_APPEARANCE) && listAdapter != null) {
             listAdapter.notifyDataSetChanged();
             if (!TextUtils.isEmpty(pendingScrollRowKey) && !pendingScrollExecuted && listView != null) {
@@ -528,6 +535,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "aiCategoryRow": return aiCategoryRow;
             case "notificationsCategoryRow": return notificationsCategoryRow;
             case "shieldCategoryRow": return shieldCategoryRow;
+            case "performanceAdvisorCategoryRow": return performanceAdvisorCategoryRow;
             case "rulesCategoryRow": return rulesCategoryRow;
             case "backupCategoryRow": return backupCategoryRow;
             case "checkUpdatesNowRow": return checkUpdatesNowRow;
@@ -773,6 +781,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
 
     private void resetRowIndices() {
         rowCount = 0;
+        highDrainAlertRow = -1;
+        highDrainAlertDividerRow = -1;
         categoriesHeaderRow = -1;
         privacyCategoryRow = -1;
         appearanceCategoryRow = -1;
@@ -780,6 +790,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         aiCategoryRow = -1;
         notificationsCategoryRow = -1;
         shieldCategoryRow = -1;
+        performanceAdvisorCategoryRow = -1;
         rulesCategoryRow = -1;
         backupCategoryRow = -1;
         updatesDividerRow = -1;
@@ -969,6 +980,12 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private void updateRows() {
         resetRowIndices();
         if (currentSection == SECTION_MAIN) {
+            Context ctx = getParentActivity() != null ? getParentActivity() : getContext();
+            mainPerfReport = org.telegram.messenger.KronoPerformanceAdvisor.evaluate(ctx);
+            if (org.telegram.messenger.KronoPerformanceAdvisor.shouldShowHighDrainAlert(ctx, mainPerfReport)) {
+                highDrainAlertRow = rowCount++;
+                highDrainAlertDividerRow = rowCount++;
+            }
             categoriesHeaderRow = rowCount++;
             privacyCategoryRow = rowCount++;
             appearanceCategoryRow = rowCount++;
@@ -976,6 +993,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             aiCategoryRow = rowCount++;
             notificationsCategoryRow = rowCount++;
             shieldCategoryRow = rowCount++;
+            performanceAdvisorCategoryRow = rowCount++;
             rulesCategoryRow = rowCount++;
             backupCategoryRow = rowCount++;
             updatesDividerRow = rowCount++;
@@ -1299,8 +1317,26 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
 
         listAdapter = new ListAdapter(context);
         listView.setAdapter(listAdapter);
+        listView.setOnItemLongClickListener((view, position) -> {
+            if (position == highDrainAlertRow) {
+                org.telegram.messenger.KronoPerformanceAdvisor.snoozeHighDrainAlert(getParentActivity());
+                updateRows();
+                if (listAdapter != null) {
+                    listAdapter.notifyDataSetChanged();
+                }
+                if (BulletinFactory.canShowBulletin(this)) {
+                    BulletinFactory.of(this)
+                            .createSimpleBulletin(R.drawable.msg_check_s, LocaleController.getString(R.string.KronoPerfAlertSnoozed))
+                            .show();
+                }
+                return true;
+            }
+            return false;
+        });
         listView.setOnItemClickListener((view, position, x, y) -> {
-            if (position == privacyCategoryRow) {
+            if (position == highDrainAlertRow) {
+                presentFragment(new KronoPerformanceAdvisorActivity());
+            } else if (position == privacyCategoryRow) {
                 if (KronoConfig.lockPrivacySettings && KronoHiddenLockHelper.isProtectionConfigured(getParentActivity())) {
                     KronoHiddenLockHelper.authenticate(
                             this,
@@ -1323,6 +1359,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 presentFragment(new KronoSettingsActivity(SECTION_NOTIFICATIONS));
             } else if (position == shieldCategoryRow) {
                 presentFragment(new KronoShieldActivity());
+            } else if (position == performanceAdvisorCategoryRow) {
+                presentFragment(new KronoPerformanceAdvisorActivity());
             } else if (position == rulesCategoryRow) {
                 presentFragment(new KronoRulesActivity());
             } else if (position == backupCategoryRow) {
@@ -4328,9 +4366,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 position == themeHeaderRow || position == tabsHeaderRow || position == chatsHeaderRow || position == storageHeaderRow || position == aiHeaderRow || position == aiAssistantHeaderRow ||
                 position == notifServiceHeaderRow || position == diagHeaderRow) {
                 return 0; // HeaderCell
-            } else if (position == privacyCategoryRow || position == appearanceCategoryRow ||
+            } else if (position == highDrainAlertRow || position == privacyCategoryRow || position == appearanceCategoryRow ||
                        position == chatsCategoryRow || position == aiCategoryRow ||
                        position == notificationsCategoryRow || position == shieldCategoryRow ||
+                       position == performanceAdvisorCategoryRow ||
                        position == rulesCategoryRow || position == backupCategoryRow) {
                 return 1; // TextCell with icon
             } else if (position == autoCheckUpdatesRow ||
@@ -4402,7 +4441,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 return 3; // TextSettingsCell
             } else if (position == doubleTapReactionEmojiRow) {
                 return 6; // Dedicated TextSettingsCell with quick-reaction emoji BackupImageView
-            } else if (position == updatesDividerRow || position == tabsDividerRow || position == chatsDividerRow || position == aiAssistantDividerRow || position == notifDividerRow) {
+            } else if (position == highDrainAlertDividerRow || position == updatesDividerRow || position == tabsDividerRow || position == chatsDividerRow || position == aiAssistantDividerRow || position == notifDividerRow) {
                 return 5; // ShadowSectionCell
             }
             return 4; // TextInfoPrivacyCell
@@ -4487,7 +4526,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 }
             } else if (type == 1) {
                 SettingsActivity.SettingCell settingCell = (SettingsActivity.SettingCell) holder.itemView;
-                if (position == privacyCategoryRow) {
+                if (position == highDrainAlertRow) {
+                    String alertSub = org.telegram.messenger.KronoPerformanceAdvisor.formatHighDrainBannerSubtitle(mainPerfReport);
+                    settingCell.set(0xFFFF8F00, 0xFFE65100, R.drawable.settings_power, LocaleController.getString(R.string.KronoPerfAlertTitle), alertSub, null);
+                } else if (position == privacyCategoryRow) {
                     settingCell.set(0xFF28B9F2, 0xFF0A98E6, R.drawable.settings_privacy, LocaleController.getString(R.string.KronoSectionPrivacyTitle), LocaleController.getString(R.string.KronoSectionPrivacySubtitle), null);
                 } else if (position == appearanceCategoryRow) {
                     settingCell.set(0xFFF34A71, 0xFFDC284E, R.drawable.settings_chat, LocaleController.getString(R.string.KronoSectionAppearanceShort), LocaleController.getString(R.string.KronoSectionAppearanceSubtitle), null);
@@ -4500,6 +4542,10 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 } else if (position == shieldCategoryRow) {
                     String shieldSub = LocaleController.getString(R.string.KronoShieldSubtitle) + " · " + org.telegram.messenger.KronoPrivacyShieldStats.computePrivacyScore() + "%";
                     settingCell.set(0xFF2ECC71, 0xFF1A9E56, R.drawable.settings_privacy, LocaleController.getString(R.string.KronoShieldTitle), shieldSub, null);
+                } else if (position == performanceAdvisorCategoryRow) {
+                    int perfScore = mainPerfReport != null ? mainPerfReport.score : 100;
+                    String perfSub = LocaleController.getString(R.string.KronoPerfSubtitle) + " · " + perfScore + "%";
+                    settingCell.set(0xFF00C2A8, 0xFF008F7A, R.drawable.settings_power, LocaleController.getString(R.string.KronoPerfTitle), perfSub, null);
                 } else if (position == rulesCategoryRow) {
                     int activeRules = org.telegram.messenger.KronoRulesManager.getActiveRuleCount();
                     String rulesSub = LocaleController.getString(R.string.KronoRulesSubtitle) + (activeRules > 0 ? (" · " + activeRules) : "");

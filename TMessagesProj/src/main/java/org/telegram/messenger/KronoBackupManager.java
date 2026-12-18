@@ -2295,7 +2295,9 @@ public class KronoBackupManager {
                 || key.startsWith("telemetryPrev_")
                 || key.startsWith("cloudLastBackupTime")
                 || key.startsWith("cloudLastBackupHash")
-                || key.startsWith("cloudBackupPending");
+                || key.startsWith("cloudBackupPending")
+                || key.startsWith("perfAdvisorUndo_")
+                || key.equals("perfAdvisorAlertDismissedUntilMs");
     }
 
     private static boolean isSafeUserConfigKey(String key) {
