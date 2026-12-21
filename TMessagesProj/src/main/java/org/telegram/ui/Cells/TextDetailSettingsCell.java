@@ -33,6 +33,7 @@ public class TextDetailSettingsCell extends FrameLayout {
     private ImageView imageView;
     private boolean needDivider;
     private boolean multiline;
+    private boolean multilineTitle;
 
     public TextDetailSettingsCell(Context context) {
         super(context);
@@ -66,10 +67,28 @@ public class TextDetailSettingsCell extends FrameLayout {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        if (!multiline) {
+        if (!multiline && !multilineTitle) {
             super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(64) + (needDivider ? 1 : 0), MeasureSpec.EXACTLY));
-        } else {
+        } else if (!multilineTitle) {
             super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+        } else {
+            int measuredWidth = MeasureSpec.getSize(widthMeasureSpec);
+            super.onMeasure(MeasureSpec.makeMeasureSpec(measuredWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            int titleTop = AndroidUtilities.dp(10);
+            int valueTop = titleTop + textView.getMeasuredHeight() + AndroidUtilities.dp(3);
+            int bottomPad = multiline ? 0 : AndroidUtilities.dp(12);
+            int totalHeight = Math.max(AndroidUtilities.dp(64), valueTop + valueTextView.getMeasuredHeight() + bottomPad) + (needDivider ? 1 : 0);
+            setMeasuredDimension(measuredWidth, totalHeight);
+        }
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        super.onLayout(changed, left, top, right, bottom);
+        if (multilineTitle) {
+            int valueTop = textView.getBottom() + AndroidUtilities.dp(3);
+            int valueLeft = valueTextView.getLeft();
+            valueTextView.layout(valueLeft, valueTop, valueLeft + valueTextView.getMeasuredWidth(), valueTop + valueTextView.getMeasuredHeight());
         }
     }
 
@@ -94,6 +113,22 @@ public class TextDetailSettingsCell extends FrameLayout {
             valueTextView.setSingleLine(true);
             valueTextView.setPadding(0, 0, 0, 0);
         }
+    }
+
+    public void setMultilineTitle(boolean value) {
+        multilineTitle = value;
+        if (value) {
+            textView.setLines(0);
+            textView.setMaxLines(Integer.MAX_VALUE);
+            textView.setSingleLine(false);
+            textView.setEllipsize(null);
+        } else {
+            textView.setLines(1);
+            textView.setMaxLines(1);
+            textView.setSingleLine(true);
+            textView.setEllipsize(TextUtils.TruncateAt.END);
+        }
+        requestLayout();
     }
 
     public void setTextAndValue(CharSequence text, CharSequence value, boolean divider) {

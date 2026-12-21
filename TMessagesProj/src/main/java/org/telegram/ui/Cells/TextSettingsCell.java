@@ -265,13 +265,13 @@ public class TextSettingsCell extends FrameLayout {
             if (stackedValueTextView.getVisibility() != GONE) {
                 stackedValueTextView.setVisibility(GONE);
             }
-            int textW = Math.max(0, contentWidth - titleLeft - valueRight);
+            int textW = Math.max(0, contentWidth - titleLeft - AndroidUtilities.dp(padding));
             CharSequence titleText = textView.getText();
             int naturalTitleW = TextUtils.isEmpty(titleText) ? 0 : (int) Math.ceil(Layout.getDesiredWidth(titleText, textView.getPaint()));
             if (naturalTitleW > textW && textW > 0) {
-                if (textView.getMaxLines() != 3) {
+                if (textView.getMaxLines() != 5) {
                     textView.setSingleLine(false);
-                    textView.setMaxLines(3);
+                    textView.setMaxLines(5);
                     textView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
                 }
                 textView.measure(MeasureSpec.makeMeasureSpec(textW, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
@@ -412,6 +412,15 @@ public class TextSettingsCell extends FrameLayout {
             } else {
                 params.leftMargin = AndroidUtilities.dp(58);
             }
+        }
+    }
+
+    public void setIconAndTextColors(int iconColorKey, int textColorKey) {
+        if (iconColorKey != 0) {
+            ThemeBind.colorFilter(imageView, iconColorKey, resourcesProvider, PorterDuff.Mode.MULTIPLY);
+        }
+        if (textColorKey != 0) {
+            ThemeBind.textColor(textView, textColorKey, resourcesProvider);
         }
     }
 

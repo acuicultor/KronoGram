@@ -21,8 +21,6 @@ import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.SimpleActionBarMenu;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.HeaderCell;
-import org.telegram.ui.Cells.ShadowSectionCell;
-import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Cells.TextDetailSettingsCell;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
@@ -403,7 +401,7 @@ public class KronoPerformanceAdvisorActivity extends BaseFragment {
                     view = new TextInfoPrivacyCell(mContext);
                     break;
                 case 3:
-                    view = new TextCell(mContext);
+                    view = new TextSettingsCell(mContext);
                     if (flatClassic) {
                         view.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
                     }
@@ -411,6 +409,7 @@ public class KronoPerformanceAdvisorActivity extends BaseFragment {
                 case 4: {
                     TextDetailSettingsCell detailCell = new TextDetailSettingsCell(mContext);
                     detailCell.setMultilineDetail(true);
+                    detailCell.setMultilineTitle(true);
                     if (flatClassic) {
                         detailCell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
                     }
@@ -470,33 +469,40 @@ public class KronoPerformanceAdvisorActivity extends BaseFragment {
                     cell.setText(LocaleController.getString(R.string.KronoPerfActionsInfo));
                 }
             } else if (type == 3) {
-                TextCell cell = (TextCell) holder.itemView;
+                TextSettingsCell cell = (TextSettingsCell) holder.itemView;
                 if (position == undoRow) {
                     String undoLabel = KronoPerformanceAdvisor.getUndoLabel();
                     String title = !TextUtils.isEmpty(undoLabel)
                             ? LocaleController.formatString(R.string.KronoPerfUndoWithLabel, undoLabel)
                             : LocaleController.getString(R.string.KronoPerfUndoTitle);
-                    cell.setColors(Theme.key_windowBackgroundWhiteBlueText4, Theme.key_windowBackgroundWhiteBlueText4);
-                    cell.setTextAndIcon(title, R.drawable.msg_reset, false);
+                    cell.setIcon(R.drawable.msg_reset);
+                    cell.setIconAndTextColors(Theme.key_windowBackgroundWhiteBlueText4, Theme.key_windowBackgroundWhiteBlueText4);
+                    cell.setText(title, false);
                 } else if (position == fixAllRow) {
                     int count = report != null ? report.findings.size() : 0;
-                    cell.setColors(Theme.key_windowBackgroundWhiteBlueText4, Theme.key_windowBackgroundWhiteBlueText4);
-                    cell.setTextAndIcon(LocaleController.formatString(R.string.KronoPerfFixAllRow, count), R.drawable.msg_speed, true);
+                    cell.setIcon(R.drawable.msg_speed);
+                    cell.setIconAndTextColors(Theme.key_windowBackgroundWhiteBlueText4, Theme.key_windowBackgroundWhiteBlueText4);
+                    cell.setText(LocaleController.formatString(R.string.KronoPerfFixAllRow, count), true);
                 } else if (position == allClearRow) {
-                    cell.setColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
-                    cell.setTextAndIcon(LocaleController.getString(R.string.KronoPerfAllClear), R.drawable.msg_check_s, false);
+                    cell.setIcon(R.drawable.msg_check_s);
+                    cell.setIconAndTextColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
+                    cell.setText(LocaleController.getString(R.string.KronoPerfAllClear), false);
                 } else if (position == snoozeAlertRow) {
-                    cell.setColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
-                    cell.setTextAndIcon(LocaleController.getString(R.string.KronoPerfSnoozeAlert), R.drawable.msg_info, true);
+                    cell.setIcon(R.drawable.msg_info);
+                    cell.setIconAndTextColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
+                    cell.setText(LocaleController.getString(R.string.KronoPerfSnoozeAlert), true);
                 } else if (position == openAppearanceRow) {
-                    cell.setColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
-                    cell.setTextAndIcon(LocaleController.getString(R.string.KronoPerfOpenGlassSettings), R.drawable.msg_photo_settings, true);
+                    cell.setIcon(R.drawable.msg_photo_settings);
+                    cell.setIconAndTextColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
+                    cell.setText(LocaleController.getString(R.string.KronoPerfOpenGlassSettings), true);
                 } else if (position == openChatsRow) {
-                    cell.setColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
-                    cell.setTextAndIcon(LocaleController.getString(R.string.KronoPerfOpenSpeedSettings), R.drawable.msg_speed, true);
+                    cell.setIcon(R.drawable.msg_speed);
+                    cell.setIconAndTextColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
+                    cell.setText(LocaleController.getString(R.string.KronoPerfOpenSpeedSettings), true);
                 } else if (position == openTelegramPowerRow) {
-                    cell.setColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
-                    cell.setTextAndIcon(LocaleController.getString(R.string.KronoPerfOpenPowerSaving), R.drawable.msg_settings, false);
+                    cell.setIcon(R.drawable.msg_settings);
+                    cell.setIconAndTextColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
+                    cell.setText(LocaleController.getString(R.string.KronoPerfOpenPowerSaving), false);
                 }
             } else if (type == 4) {
                 TextDetailSettingsCell cell = (TextDetailSettingsCell) holder.itemView;
