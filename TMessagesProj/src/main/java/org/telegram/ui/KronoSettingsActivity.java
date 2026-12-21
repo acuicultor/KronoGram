@@ -196,6 +196,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int stickerSizeRow = -1;
     private int quickShortcutsRow = -1;
     private int chatInputButtonsRow = -1;
+    private int chatTypingActionButtonRow = -1;
     private int hideContactsTabRow = -1;
     private int hideStoriesRow = -1;
     private int hideStoriesFabRow = -1;
@@ -605,6 +606,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "stickerSizeRow": return stickerSizeRow;
             case "quickShortcutsRow": return quickShortcutsRow;
             case "chatInputButtonsRow": return chatInputButtonsRow;
+            case "chatTypingActionButtonRow": return chatTypingActionButtonRow;
             // Chats, Folders & Storage section
             case "tabModeRow": return tabModeRow;
             case "tabStyleRow": return tabStyleRow;
@@ -866,6 +868,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         stickerSizeRow = -1;
         quickShortcutsRow = -1;
         chatInputButtonsRow = -1;
+        chatTypingActionButtonRow = -1;
         hideContactsTabRow = -1;
         hideStoriesRow = -1;
         hideStoriesFabRow = -1;
@@ -1081,6 +1084,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             stickerSizeRow = rowCount++;
             quickShortcutsRow = rowCount++;
             chatInputButtonsRow = rowCount++;
+            chatTypingActionButtonRow = rowCount++;
             themeInfoRow = rowCount++;
         } else if (currentSection == SECTION_CHATS) {
             tabsHeaderRow = rowCount++;
@@ -1843,6 +1847,15 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 showQuickShortcutsDialog();
             } else if (position == chatInputButtonsRow) {
                 showChatInputButtonsDialog();
+            } else if (position == chatTypingActionButtonRow) {
+                if (KronoConfig.hideChatAttachButton) {
+                    BulletinFactory.of(this).createSimpleBulletin(
+                            R.raw.info,
+                            LocaleController.getString(R.string.KronoTypingBtnHiddenHint)
+                    ).show();
+                    return;
+                }
+                showChatTypingButtonModeDialog();
             } else if (position == messageSwipeActionRow) {
                 showMessageSwipeActionDialog();
             } else if (position == messageDoubleTapActionRow) {
@@ -4419,6 +4432,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == openThemesRow || position == themeEditorRow || position == monetThemeRow || position == uiStyleRow ||
                        position == glassModeRow || position == performanceClassRow ||
                        position == emojiPackRow || position == stickerSizeRow || position == quickShortcutsRow || position == chatInputButtonsRow ||
+                       position == chatTypingActionButtonRow ||
                        position == roundVideoCameraRow || position == roundVideoFrontFlashRow || position == photoCompressionRow ||
                        position == tabModeRow || position == tabStyleRow ||
                        position == sortUnreadFirstModeRow || position == sortUnreadFirstScopeRow ||
@@ -4555,6 +4569,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 }
             } else if (type == 2) {
                 TextCheckCell checkCell = (TextCheckCell) holder.itemView;
+                checkCell.setAlpha(1.0f);
                 if (position == autoCheckUpdatesRow) {
                     int hours = org.telegram.messenger.KronoUpdater.getAutoCheckIntervalHours();
                     String desc = LocaleController.formatString(R.string.KronoAutoCheckUpdatesDescInterval, formatUpdateCheckIntervalShort(hours));
@@ -4842,7 +4857,15 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     int hiddenCount = KronoConfig.getHiddenChatButtonsCount();
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoChatBarButtonsTitle),
                             hiddenCount == 0 ? LocaleController.getString(R.string.KronoAllVisible) : LocaleController.formatString(R.string.KronoHiddenCountValue, hiddenCount),
-                            false);
+                            true);
+                } else if (position == chatTypingActionButtonRow) {
+                    boolean attachAvailable = !KronoConfig.hideChatAttachButton;
+                    settingsCell.setTextAndValue(
+                            LocaleController.getString(R.string.KronoTypingBtnModeTitle),
+                            KronoConfig.getChatTypingActionButtonModeName(),
+                            false
+                    );
+                    settingsCell.setAlpha(attachAvailable ? 1.0f : 0.5f);
                 } else if (position == roundVideoCameraRow) {
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoCameraDefaultTitle), KronoConfig.getRoundVideoDefaultCameraName(), true);
                 } else if (position == roundVideoFrontFlashRow) {
@@ -5405,7 +5428,39 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             if (listAdapter != null && chatInputButtonsRow >= 0) {
                 listAdapter.notifyItemChanged(chatInputButtonsRow);
             }
+            if (listAdapter != null && chatTypingActionButtonRow >= 0) {
+                listAdapter.notifyItemChanged(chatTypingActionButtonRow);
+            }
             NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showChatTypingButtonModeDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final int[] modes = new int[] {
+                KronoConfig.CHAT_TYPING_BTN_MENU,
+                KronoConfig.CHAT_TYPING_BTN_ATTACH,
+                KronoConfig.CHAT_TYPING_BTN_HIDE
+        };
+        final CharSequence[] items = new CharSequence[] {
+                (KronoConfig.chatTypingActionButtonMode == KronoConfig.CHAT_TYPING_BTN_MENU ? "✓ " : "") + LocaleController.getString(R.string.KronoTypingBtnModeMenu),
+                (KronoConfig.chatTypingActionButtonMode == KronoConfig.CHAT_TYPING_BTN_ATTACH ? "✓ " : "") + LocaleController.getString(R.string.KronoTypingBtnModeAttach),
+                (KronoConfig.chatTypingActionButtonMode == KronoConfig.CHAT_TYPING_BTN_HIDE ? "✓ " : "") + LocaleController.getString(R.string.KronoTypingBtnModeHide)
+        };
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoTypingBtnModeTitle));
+        builder.setItems(items, (d, which) -> {
+            if (which >= 0 && which < modes.length) {
+                KronoConfig.setChatTypingActionButtonMode(modes[which]);
+                if (listAdapter != null && chatTypingActionButtonRow >= 0) {
+                    listAdapter.notifyItemChanged(chatTypingActionButtonRow);
+                }
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
+            }
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         showDialog(builder.create());

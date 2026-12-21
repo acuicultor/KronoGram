@@ -265,6 +265,10 @@ public class KronoConfig {
     public static volatile boolean hideChatEmojiButton = false;
     public static volatile boolean hideChatAttachButton = false;
     public static volatile boolean hideChatVoiceVideoButton = false;
+    public static final int CHAT_TYPING_BTN_HIDE = 0;
+    public static final int CHAT_TYPING_BTN_ATTACH = 1;
+    public static final int CHAT_TYPING_BTN_MENU = 2;
+    public static volatile int chatTypingActionButtonMode = CHAT_TYPING_BTN_MENU;
 
     public static volatile int emojiPackStyle = KronoEmojiManager.PACK_DEFAULT;
     public static volatile int stickerSizeScale = 100;
@@ -503,6 +507,10 @@ public class KronoConfig {
         hideChatEmojiButton = preferences.getBoolean("hideChatEmojiButton", false);
         hideChatAttachButton = preferences.getBoolean("hideChatAttachButton", false);
         hideChatVoiceVideoButton = preferences.getBoolean("hideChatVoiceVideoButton", false);
+        chatTypingActionButtonMode = preferences.getInt("chatTypingActionButtonMode", CHAT_TYPING_BTN_MENU);
+        if (chatTypingActionButtonMode < CHAT_TYPING_BTN_HIDE || chatTypingActionButtonMode > CHAT_TYPING_BTN_MENU) {
+            chatTypingActionButtonMode = CHAT_TYPING_BTN_MENU;
+        }
 
         emojiPackStyle = preferences.getInt("emojiPackStyle", KronoEmojiManager.PACK_DEFAULT);
         if (emojiPackStyle < KronoEmojiManager.PACK_DEFAULT || emojiPackStyle > KronoEmojiManager.PACK_OPENMOJI) {
@@ -1008,6 +1016,7 @@ public class KronoConfig {
         changed |= putBoolIfChanged(prefs, editor, "hideChatEmojiButton", hideChatEmojiButton);
         changed |= putBoolIfChanged(prefs, editor, "hideChatAttachButton", hideChatAttachButton);
         changed |= putBoolIfChanged(prefs, editor, "hideChatVoiceVideoButton", hideChatVoiceVideoButton);
+        changed |= putIntIfChanged(prefs, editor, "chatTypingActionButtonMode", chatTypingActionButtonMode);
         changed |= putIntIfChanged(prefs, editor, "emojiPackStyle", emojiPackStyle);
         changed |= putIntIfChanged(prefs, editor, "stickerSizeScale", stickerSizeScale);
         changed |= putIntIfChanged(prefs, editor, "roundVideoDefaultCamera", roundVideoDefaultCamera);
@@ -1161,6 +1170,7 @@ public class KronoConfig {
         map.put("hideChatEmojiButton", hideChatEmojiButton);
         map.put("hideChatAttachButton", hideChatAttachButton);
         map.put("hideChatVoiceVideoButton", hideChatVoiceVideoButton);
+        map.put("chatTypingActionButtonMode", chatTypingActionButtonMode);
         map.put("emojiPackStyle", emojiPackStyle);
         map.put("stickerSizeScale", stickerSizeScale);
         map.put("roundVideoDefaultCamera", roundVideoDefaultCamera);
@@ -4788,6 +4798,25 @@ public class KronoConfig {
         if (hideChatAttachButton) count++;
         if (hideChatVoiceVideoButton) count++;
         return count;
+    }
+
+    public static synchronized void setChatTypingActionButtonMode(int mode) {
+        loadConfig();
+        if (mode < CHAT_TYPING_BTN_HIDE || mode > CHAT_TYPING_BTN_MENU) {
+            mode = CHAT_TYPING_BTN_MENU;
+        }
+        chatTypingActionButtonMode = mode;
+        saveConfig();
+    }
+
+    public static String getChatTypingActionButtonModeName() {
+        loadConfig();
+        if (chatTypingActionButtonMode == CHAT_TYPING_BTN_ATTACH) {
+            return LocaleController.getString(R.string.KronoTypingBtnModeAttach);
+        } else if (chatTypingActionButtonMode == CHAT_TYPING_BTN_HIDE) {
+            return LocaleController.getString(R.string.KronoTypingBtnModeHide);
+        }
+        return LocaleController.getString(R.string.KronoTypingBtnModeMenu);
     }
 
     public static synchronized void setEmojiPackStyle(int style) {

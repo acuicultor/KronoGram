@@ -319,7 +319,7 @@ public final class KronoTranslateManager {
         fragment.showDialog(builder.create());
     }
 
-    private static void showOutgoingLanguagePicker(
+    public static void showOutgoingLanguagePicker(
             BaseFragment fragment,
             int account,
             long dialogId,
@@ -347,7 +347,7 @@ public final class KronoTranslateManager {
         fragment.showDialog(builder.create());
     }
 
-    private static void runOutgoingTranslate(
+    public static void runOutgoingTranslate(
             BaseFragment fragment,
             String originalText,
             String targetLang,

@@ -15587,6 +15587,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             list.add(kronoRowItem(f, 1158, R.string.KronoStickerSizeTitle, "stickerSizeRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram sticker size scale slider tamano pegatinas"));
             list.add(kronoRowItem(f, 1159, R.string.KronoQuickShortcutsTitle, "quickShortcutsRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram quick shortcuts menu accesos rapidos ghost vault downloads proxy"));
             list.add(kronoRowItem(f, 1160, R.string.KronoChatBarButtonsTitle, "chatInputButtonsRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram chat bar input buttons hide gift bot emoji attach voice ocultar botones barra"));
+            list.add(kronoRowItem(f, 1192, R.string.KronoTypingBtnModeTitle, "chatTypingActionButtonRow", R.string.KronoSectionAppearanceShort, KronoSettingsActivity.SECTION_APPEARANCE, "kronogram attach clip paperclip typing menu actions link preview translate replace text escribir adjuntar barra chat"));
 
             list.add(kronoRowItem(f, 1050, R.string.KronoTabMode, "tabModeRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram folders tabs icons text"));
             list.add(kronoRowItem(f, 1051, R.string.KronoTabStyle, "tabStyleRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram folders tabs pill chips"));

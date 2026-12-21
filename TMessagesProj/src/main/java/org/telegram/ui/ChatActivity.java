@@ -2531,6 +2531,34 @@ public class ChatActivity extends BaseFragment implements
         }
 
         @Override
+        public int getDisableLinkPreviewStatus() {
+            return disableLinkPreview ? 2 : 1;
+        }
+
+        @Override
+        public void toggleDisableLinkPreview() {
+            disableLinkPreview = !disableLinkPreview;
+            if (disableLinkPreview) {
+                cancelSearchLinks();
+                if (foundWebPage != null) {
+                    foundWebPage = null;
+                    if (chatActivityEnterView != null) {
+                        chatActivityEnterView.setWebPage(null, false);
+                    }
+                    if (messagePreviewParams != null) {
+                        messagePreviewParams.updateLink(currentAccount, null, chatActivityEnterView != null ? chatActivityEnterView.getFieldText() : null, replyingMessageObject == threadMessageObject ? null : replyingMessageObject, replyingQuote, editingMessageObject);
+                    }
+                    fallbackFieldPanel();
+                } else if (chatActivityEnterView != null) {
+                    chatActivityEnterView.setWebPage(null, false);
+                }
+            } else if (chatActivityEnterView != null) {
+                chatActivityEnterView.setWebPage(null, true);
+                searchLinks(chatActivityEnterView.getFieldText(), true);
+            }
+        }
+
+        @Override
         public void didPressSuggestionButton() {
             new MessageSuggestionOfferSheet(getContext(), currentAccount, dialog_id, messageSuggestionParams != null ? messageSuggestionParams: MessageSuggestionParams.empty(), ChatActivity.this, getResourceProvider(), MessageSuggestionOfferSheet.MODE_INPUT, ChatActivity.this::showFieldPanelForSuggestionParams).show();
         }
@@ -15466,7 +15494,12 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
+    private boolean disableLinkPreview;
+
     public void searchLinks(final CharSequence charSequence, final boolean force) {
+        if (disableLinkPreview) {
+            return;
+        }
         if (currentEncryptedChat != null && getMessagesController().secretWebpagePreview == 0 || editingMessageObject != null && (!editingMessageObject.isWebpage() || editingMessageObject.messageOwner.media.webpage instanceof TLRPC.TL_webPagePending)) {
             return;
         }

@@ -321,6 +321,12 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         void didPressAttachButton();
 
+        default int getDisableLinkPreviewStatus() {
+            return 0;
+        }
+
+        default void toggleDisableLinkPreview() {}
+
         default void didPressStreamingStop() {}
 
         default void didPressSuggestionButton() {}
@@ -637,6 +643,8 @@ public class ChatActivityEnterView extends FrameLayout implements
     private int originalViewHeight;
     private LinearLayout attachLayout;
     private ViewPropertyAnimator attachButtonAnimator;
+    private boolean attachButtonInTypingMenuMode;
+    private ActionBarPopupWindow typingMenuPopupWindow;
     private ImageView attachButton;
     private AiButtonDrawable aiButtonIcon;
     private ImageView aiButton;
@@ -6727,6 +6735,12 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (audioTimelineView != null && audioToSend != null) {
             MediaDataController.getInstance(currentAccount).setDraftVoiceRegion(dialog_id, parentFragment != null && parentFragment.isTopic ? parentFragment.getTopicId() : 0, audioTimelineView == null ? 0.0f : audioTimelineView.getAudioLeft(), audioTimelineView == null ? 1.0f : audioTimelineView.getAudioRight());
         }
+        if (typingMenuPopupWindow != null && typingMenuPopupWindow.isShowing()) {
+            try {
+                typingMenuPopupWindow.dismiss();
+            } catch (Exception ignore) {}
+            typingMenuPopupWindow = null;
+        }
         destroyed = true;
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordStarted);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.recordPaused);
@@ -7200,11 +7214,13 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     public void setWebPage(TLRPC.WebPage webPage, boolean searchWebPages) {
         messageWebPage = webPage;
-        messageWebPageSearch = searchWebPages;
+        boolean linkPreviewAllowed = delegate == null || delegate.getDisableLinkPreviewStatus() != 2;
+        messageWebPageSearch = searchWebPages && linkPreviewAllowed;
     }
 
     public boolean isMessageWebPageSearchEnabled() {
-        return messageWebPageSearch;
+        boolean linkPreviewAllowed = delegate == null || delegate.getDisableLinkPreviewStatus() != 2;
+        return messageWebPageSearch && linkPreviewAllowed;
     }
 
     private void hideRecordedAudioPanel(boolean wasSent) {
@@ -8231,6 +8247,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                             sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, false, true);
                         }
                         if (attachButton != null) {
+                            setAttachButtonTypingMenuMode(false, 150);
                             animators.add(ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = 0.0f));
                             animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 0.5f));
                             animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, 0.5f));
@@ -8368,6 +8385,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                             sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, false, false);
                         }
                         if (attachButton != null) {
+                            setAttachButtonTypingMenuMode(false, 0);
                             attachButton.setAlpha(attachButtonAlpha = 0.0f);
                             attachButton.setScaleX(0.5f);
                             attachButton.setScaleY(0.5f);
@@ -8412,7 +8430,10 @@ public class ChatActivityEnterView extends FrameLayout implements
             boolean captionNearAttach = isCaptionNearAttach();
             // a recording (paused too) has its own panel in the input: the attach button is neither in it nor over it
             final boolean recordShown = recordInterfaceState != 0 || audioToSend != null || videoToSendMessageObject != null;
-            final boolean attachInInput = !captionNearAttach && !recordShown;
+            final boolean keepAttachInInput = shouldKeepAttachButtonWhileTyping(recordShown, caption);
+            final boolean typingMenuMode = shouldUseTypingMenuMode(recordShown, caption);
+            final boolean attachInInput = keepAttachInInput || (!captionNearAttach && !recordShown);
+            final boolean attachInSideButtons = !keepAttachInInput && captionNearAttach && !recordShown;
 
             if (color != sendButtonBackgroundColor) {
                 sendButtonBackgroundColor = color;
@@ -8442,17 +8463,18 @@ public class ChatActivityEnterView extends FrameLayout implements
                             attachButtonAnimator.cancel();
                             attachButtonAnimator = null;
                         }
+                        setAttachButtonTypingMenuMode(typingMenuMode, 150);
                         if (sideButtons != null) {
-                            sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach && !recordShown, true);
+                            sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, attachInSideButtons, true);
                             if (attachButton != null) {
                                 animators.add(ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = attachInInput ? 1.0f : 0.0f));
                                 animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_X, attachInInput ? 1.0f : 0.5f));
                                 animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, attachInInput ? 1.0f : 0.5f));
                             }
                         } else if (attachButton != null) {
-                            animators.add(ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = 0.0f));
-                            animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 0.5f));
-                            animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, 0.5f));
+                            animators.add(ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = keepAttachInInput ? 1.0f : 0.0f));
+                            animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_X, keepAttachInInput ? 1.0f : 0.5f));
+                            animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, keepAttachInInput ? 1.0f : 0.5f));
                         }
                         boolean hasScheduled = delegate != null && !isInScheduleMode() && !recordingAudioVideo && delegate.hasScheduledMessages();
                         scheduleButtonHidden = true;
@@ -8496,7 +8518,11 @@ public class ChatActivityEnterView extends FrameLayout implements
                         runningAnimation2.start();
                         updateFieldRight(0);
                         if (delegate != null && getVisibility() == VISIBLE) {
-                            delegate.onAttachButtonHidden();
+                            if (keepAttachInInput) {
+                                delegate.onAttachButtonShow();
+                            } else {
+                                delegate.onAttachButtonHidden();
+                            }
                         }
                     }
 
@@ -8607,23 +8633,27 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
                     if (attachLayout != null) {
                         attachLayout.setVisibility(GONE);
-                        if (delegate != null && getVisibility() == VISIBLE) {
-                            delegate.onAttachButtonHidden();
-                        }
-                        updateFieldRight(0);
-
+                        setAttachButtonTypingMenuMode(typingMenuMode, 0);
                         if (sideButtons != null) {
-                            sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach && !recordShown, true);
+                            sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, attachInSideButtons, true);
                             if (attachButton != null) {
                                 attachButton.setAlpha(attachButtonAlpha = attachInInput ? 1.0f : 0.0f);
                                 attachButton.setScaleX(attachInInput ? 1.0f : 0.5f);
                                 attachButton.setScaleY(attachInInput ? 1.0f : 0.5f);
                             }
                         } else if (attachButton != null) {
-                            attachButton.setAlpha(attachButtonAlpha = 0.0f);
-                            attachButton.setScaleX(0.5f);
-                            attachButton.setScaleY(0.5f);
+                            attachButton.setAlpha(attachButtonAlpha = keepAttachInInput ? 1.0f : 0.0f);
+                            attachButton.setScaleX(keepAttachInInput ? 1.0f : 0.5f);
+                            attachButton.setScaleY(keepAttachInInput ? 1.0f : 0.5f);
                         }
+                        if (delegate != null && getVisibility() == VISIBLE) {
+                            if (keepAttachInInput) {
+                                delegate.onAttachButtonShow();
+                            } else {
+                                delegate.onAttachButtonHidden();
+                            }
+                        }
+                        updateFieldRight(0);
                     }
                     scheduleButtonHidden = true;
                     if (scheduledButton != null) {
@@ -8637,8 +8667,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
                 }
             } else {
+                setAttachButtonTypingMenuMode(typingMenuMode, animated ? 150 : 0);
                 if (sideButtons != null) {
-                    sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach && !recordShown, true);
+                    sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, attachInSideButtons, true);
                     if (attachButton != null) {
                         if (attachButtonAnimator != null) {
                             attachButtonAnimator.cancel();
@@ -8651,6 +8682,39 @@ public class ChatActivityEnterView extends FrameLayout implements
                             .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
                             .setDuration(320);
                         attachButtonAnimator.start();
+                    }
+                    if (keepAttachInInput) {
+                        updateFieldRight(0);
+                    }
+                } else if (attachButton != null) {
+                    float targetAlpha = keepAttachInInput ? 1.0f : 0.0f;
+                    if (attachButtonAlpha != targetAlpha) {
+                        if (attachButtonAnimator != null) {
+                            attachButtonAnimator.cancel();
+                            attachButtonAnimator = null;
+                        }
+                        attachButtonAlpha = targetAlpha;
+                        if (animated) {
+                            attachButtonAnimator = attachButton.animate()
+                                .alpha(targetAlpha)
+                                .scaleX(keepAttachInInput ? 1.0f : 0.5f)
+                                .scaleY(keepAttachInInput ? 1.0f : 0.5f)
+                                .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
+                                .setDuration(150);
+                            attachButtonAnimator.start();
+                        } else {
+                            attachButton.setAlpha(targetAlpha);
+                            attachButton.setScaleX(keepAttachInInput ? 1.0f : 0.5f);
+                            attachButton.setScaleY(keepAttachInInput ? 1.0f : 0.5f);
+                        }
+                        if (delegate != null && getVisibility() == VISIBLE) {
+                            if (keepAttachInInput) {
+                                delegate.onAttachButtonShow();
+                            } else {
+                                delegate.onAttachButtonHidden();
+                            }
+                        }
+                        updateFieldRight(0);
                     }
                 }
             }
@@ -8683,6 +8747,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                             attachButtonAnimator.cancel();
                             attachButtonAnimator = null;
                         }
+                        setAttachButtonTypingMenuMode(false, 150);
                         animators.add(ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = 1.0f));
                         animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 1.0f));
                         animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, 1.0f));
@@ -8876,6 +8941,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                             attachButtonAnimator.cancel();
                             attachButtonAnimator = null;
                         }
+                        setAttachButtonTypingMenuMode(false, 150);
                         animators.add(ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = 1.0f));
                         animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_X, 1.0f));
                         animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_Y, 1.0f));
@@ -9029,6 +9095,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                         attachButtonAnimator.cancel();
                         attachButtonAnimator = null;
                     }
+                    setAttachButtonTypingMenuMode(false, 0);
                     attachButton.setAlpha(attachButtonAlpha = 1.0f);
                     attachButton.setScaleX(1.0f);
                     attachButton.setScaleY(1.0f);
@@ -9087,6 +9154,17 @@ public class ChatActivityEnterView extends FrameLayout implements
         boolean notifyVisible = notifyButton != null && notifyButton.getVisibility() == VISIBLE;
         boolean scheduledVisible = scheduledButton != null && (scheduledButton.getTag() != null || scheduledButton.getVisibility() == VISIBLE);
         boolean attachIconVisible = attachButton != null && attachButton.getVisibility() == VISIBLE;
+        boolean keepAttachWhileTyping = org.telegram.messenger.KronoConfig.chatTypingActionButtonMode != org.telegram.messenger.KronoConfig.CHAT_TYPING_BTN_HIDE
+            && !org.telegram.messenger.KronoConfig.hideChatAttachButton
+            && attachIconVisible
+            && attachButtonAlpha > 0.5f
+            && editingMessageObject == null
+            && recordInterfaceState == 0
+            && audioToSend == null
+            && videoToSendMessageObject == null
+            && !isLiveComment
+            && !(slowModeTimer > 0 && slowModeTimer != Integer.MAX_VALUE && !isSlowModeIgnored())
+            && (messageEditText == null || messageEditText.getCaption() == null);
         if (isStories && isLiveComment) {
             layoutParams.rightMargin = dp(suggestButtonVisible ? 50 : 2) + Math.max(0, sendButton.width() - dp(DEFAULT_HEIGHT));
         } else if (attachVisible == 1 || attachVisible == 2/* && layoutParams.rightMargin != dp(2)*/) {
@@ -9106,13 +9184,16 @@ public class ChatActivityEnterView extends FrameLayout implements
                 layoutParams.rightMargin = dp(50);
             }
         } else {
-            if (scheduledVisible) {
+            if (scheduledVisible && keepAttachWhileTyping) {
+                layoutParams.rightMargin = dp(98);
+            } else if (scheduledVisible || keepAttachWhileTyping) {
                 layoutParams.rightMargin = dp(50);
             } else {
                 layoutParams.rightMargin = dp(2);
             }
         }
-        layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, sendButton.width() - dp(DEFAULT_HEIGHT)));
+        int sendButtonExtra = Math.max(0, sendButton.width() - dp(DEFAULT_HEIGHT));
+        layoutParams.rightMargin = Math.max(layoutParams.rightMargin, (keepAttachWhileTyping ? dp(50) : 0) + sendButtonExtra);
         if (doneButton != null && doneButton.getVisibility() == VISIBLE) {
             layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, doneButton.width() - dp(DEFAULT_HEIGHT)));
         }
@@ -10199,6 +10280,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 attachLayout.setVisibility(GONE);
             }
             if (attachButton != null) {
+                setAttachButtonTypingMenuMode(false, 0);
                 attachButton.setAlpha(attachButtonAlpha = 0.0f);
                 attachButton.setScaleX(0.5f);
                 attachButton.setScaleY(0.5f);
@@ -10407,6 +10489,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             audioVideoButtonContainer.setVisibility(GONE);
             attachLayout.setVisibility(GONE);
             if (attachButton != null) {
+                setAttachButtonTypingMenuMode(false, 0);
                 attachButton.setAlpha(attachButtonAlpha = 0.0f);
                 attachButton.setScaleX(0.5f);
                 attachButton.setScaleY(0.5f);
@@ -10457,6 +10540,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 updateAttachLayoutParams();
                 attachLayout.setVisibility(GONE);
                 if (attachButton != null) {
+                    setAttachButtonTypingMenuMode(false, 0);
                     attachButton.setAlpha(attachButtonAlpha = 0.0f);
                     attachButton.setScaleX(0.5f);
                     attachButton.setScaleY(0.5f);
@@ -10479,6 +10563,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 updateAttachLayoutParams();
                 attachLayout.setVisibility(VISIBLE);
                 if (attachButton != null) {
+                    setAttachButtonTypingMenuMode(false, 0);
                     attachButton.setAlpha(attachButtonAlpha = 1.0f);
                     attachButton.setScaleX(1.0f);
                     attachButton.setScaleY(1.0f);
@@ -16206,10 +16291,15 @@ public class ChatActivityEnterView extends FrameLayout implements
             return;
         }
         // the attach layout is hidden by the text: move its button into (or out of) the input
-        final boolean captionNearAttach = sideButtons != null && isCaptionNearAttach();
-        final boolean inInput = sideButtons != null && !captionNearAttach;
+        final boolean recordShown = recordInterfaceState != 0 || audioToSend != null || videoToSendMessageObject != null;
+        final String caption = messageEditText == null ? null : messageEditText.getCaption();
+        final boolean keepAttachInInput = shouldKeepAttachButtonWhileTyping(recordShown, caption);
+        final boolean typingMenuMode = shouldUseTypingMenuMode(recordShown, caption);
+        final boolean captionNearAttach = sideButtons != null && !keepAttachInInput && isCaptionNearAttach();
+        final boolean inInput = keepAttachInInput || (sideButtons != null && !captionNearAttach);
+        setAttachButtonTypingMenuMode(typingMenuMode, 150);
         if (sideButtons != null) {
-            sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach, true);
+            sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach && !recordShown, true);
         }
         if (attachButtonAnimator != null) {
             attachButtonAnimator.cancel();
@@ -16221,6 +16311,379 @@ public class ChatActivityEnterView extends FrameLayout implements
             .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
             .setDuration(320);
         attachButtonAnimator.start();
+        if (keepAttachInInput) {
+            updateFieldRight(0);
+        }
+    }
+
+    private boolean shouldKeepAttachButtonWhileTyping(boolean recordShown, String caption) {
+        return org.telegram.messenger.KronoConfig.chatTypingActionButtonMode != org.telegram.messenger.KronoConfig.CHAT_TYPING_BTN_HIDE
+            && !org.telegram.messenger.KronoConfig.hideChatAttachButton
+            && attachButton != null
+            && attachButton.getVisibility() == VISIBLE
+            && !recordShown
+            && editingMessageObject == null
+            && !isLiveComment
+            && caption == null;
+    }
+
+    private boolean shouldUseTypingMenuMode(boolean recordShown, String caption) {
+        return org.telegram.messenger.KronoConfig.chatTypingActionButtonMode == org.telegram.messenger.KronoConfig.CHAT_TYPING_BTN_MENU
+            && shouldKeepAttachButtonWhileTyping(recordShown, caption);
+    }
+
+    private void setAttachButtonTypingMenuMode(boolean menuMode, int duration) {
+        if (attachButton == null) {
+            return;
+        }
+        if (!menuMode && typingMenuPopupWindow != null && typingMenuPopupWindow.isShowing()) {
+            try {
+                typingMenuPopupWindow.dismiss();
+            } catch (Exception ignore) {}
+        }
+        if (attachButtonInTypingMenuMode == menuMode) {
+            return;
+        }
+        attachButtonInTypingMenuMode = menuMode;
+        final int fromRes = menuMode ? R.drawable.msg_input_attach2 : R.drawable.ic_ab_other;
+        final int targetRes = menuMode ? R.drawable.ic_ab_other : R.drawable.msg_input_attach2;
+        if (menuMode) {
+            attachButton.setOnClickListener(this::onTypingMenuClick);
+            attachButton.setContentDescription(getString(R.string.AccDescrMoreOptions));
+        } else {
+            attachButton.setOnClickListener(v -> {
+                if (adjustPanLayoutHelper != null && adjustPanLayoutHelper.animationInProgress() || attachLayoutPaddingAlpha == 0f || org.telegram.messenger.KronoConfig.hideChatAttachButton) {
+                    return;
+                }
+                if (delegate != null) {
+                    delegate.didPressAttachButton();
+                }
+            });
+            attachButton.setContentDescription(getString(R.string.AccDescrAttachButton));
+        }
+        if (duration <= 0) {
+            attachButton.setImageResource(targetRes);
+        } else {
+            Drawable fromDrawable = androidx.core.content.ContextCompat.getDrawable(getContext(), fromRes);
+            Drawable targetDrawable = androidx.core.content.ContextCompat.getDrawable(getContext(), targetRes);
+            if (fromDrawable != null && targetDrawable != null) {
+                android.graphics.drawable.TransitionDrawable transition = new android.graphics.drawable.TransitionDrawable(new Drawable[]{
+                    fromDrawable.mutate(),
+                    targetDrawable.mutate()
+                });
+                transition.setCrossFadeEnabled(true);
+                attachButton.setImageDrawable(transition);
+                attachButton.post(() -> transition.startTransition(duration));
+            } else {
+                attachButton.setImageResource(targetRes);
+            }
+        }
+    }
+
+    private void onTypingMenuClick(View anchorView) {
+        if (parentActivity == null || anchorView == null) {
+            return;
+        }
+        if (adjustPanLayoutHelper != null && adjustPanLayoutHelper.animationInProgress() || attachLayoutPaddingAlpha == 0f || org.telegram.messenger.KronoConfig.hideChatAttachButton) {
+            return;
+        }
+        if (typingMenuPopupWindow != null && typingMenuPopupWindow.isShowing()) {
+            try {
+                typingMenuPopupWindow.dismiss();
+            } catch (Exception ignore) {}
+            typingMenuPopupWindow = null;
+        }
+
+        ActionBarPopupWindow.ActionBarPopupWindowLayout popupLayout = new ActionBarPopupWindow.ActionBarPopupWindowLayout(parentActivity, resourcesProvider);
+        popupLayout.setAnimationEnabled(false);
+        popupLayout.setOnTouchListener(new OnTouchListener() {
+            private final android.graphics.Rect popupRect = new android.graphics.Rect();
+
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                    if (typingMenuPopupWindow != null && typingMenuPopupWindow.isShowing()) {
+                        v.getHitRect(popupRect);
+                        if (!popupRect.contains((int) event.getX(), (int) event.getY())) {
+                            typingMenuPopupWindow.dismiss();
+                        }
+                    }
+                }
+                return false;
+            }
+        });
+        popupLayout.setDispatchKeyEventListener(keyEvent -> {
+            if (keyEvent.getKeyCode() == KeyEvent.KEYCODE_BACK && keyEvent.getRepeatCount() == 0 && typingMenuPopupWindow != null && typingMenuPopupWindow.isShowing()) {
+                typingMenuPopupWindow.dismiss();
+            }
+        });
+
+        final ArrayList<ActionBarMenuSubItem> items = new ArrayList<>();
+        final int disableLinkStatus = delegate != null ? delegate.getDisableLinkPreviewStatus() : 0;
+
+        // 1. Toggle link preview
+        if (disableLinkStatus > 0) {
+            ActionBarMenuSubItem linkItem = new ActionBarMenuSubItem(parentActivity, false, false, resourcesProvider);
+            linkItem.setMinimumWidth(dp(220));
+            linkItem.setTextAndIcon(
+                getString(disableLinkStatus == 2 ? R.string.KronoTypingMenuEnableLinkPreview : R.string.KronoTypingMenuDisableLinkPreview),
+                R.drawable.msg_link
+            );
+            linkItem.setOnClickListener(v -> {
+                if (typingMenuPopupWindow != null && typingMenuPopupWindow.isShowing()) {
+                    typingMenuPopupWindow.dismiss();
+                }
+                if (delegate != null) {
+                    delegate.toggleDisableLinkPreview();
+                    messageWebPageSearch = delegate.getDisableLinkPreviewStatus() == 1;
+                }
+            });
+            items.add(linkItem);
+        }
+
+        // 2. Translate outgoing message (1-tap translate, long-press pick language)
+        if (parentFragment != null) {
+            final String targetLang = org.telegram.messenger.KronoConfig.getChatOutgoingTranslateLang(currentAccount, dialog_id);
+            final String langCodeUpper = targetLang != null ? targetLang.toUpperCase(java.util.Locale.US) : "EN";
+            ActionBarMenuSubItem translateItem = new ActionBarMenuSubItem(parentActivity, false, false, resourcesProvider);
+            translateItem.setMinimumWidth(dp(220));
+            translateItem.setTextAndIcon(
+                LocaleController.formatString(R.string.KronoTypingMenuTranslate, langCodeUpper),
+                R.drawable.msg_translate
+            );
+            translateItem.setOnClickListener(v -> {
+                if (typingMenuPopupWindow != null && typingMenuPopupWindow.isShowing()) {
+                    typingMenuPopupWindow.dismiss();
+                }
+                if (messageEditText == null || TextUtils.isEmpty(messageEditText.getText())) {
+                    return;
+                }
+                final String currentText = messageEditText.getText().toString();
+                if (TextUtils.isEmpty(currentText.trim())) {
+                    return;
+                }
+                org.telegram.messenger.KronoTranslateManager.runOutgoingTranslate(
+                    parentFragment,
+                    currentText,
+                    targetLang,
+                    false,
+                    translated -> {
+                        if (messageEditText != null && !TextUtils.isEmpty(translated)) {
+                            messageEditText.setText(translated);
+                            messageEditText.setSelection(messageEditText.length());
+                        }
+                    }
+                );
+            });
+            translateItem.setOnLongClickListener(v -> {
+                if (typingMenuPopupWindow != null && typingMenuPopupWindow.isShowing()) {
+                    typingMenuPopupWindow.dismiss();
+                }
+                if (messageEditText == null || TextUtils.isEmpty(messageEditText.getText())) {
+                    return true;
+                }
+                final String currentText = messageEditText.getText().toString();
+                if (TextUtils.isEmpty(currentText.trim())) {
+                    return true;
+                }
+                org.telegram.messenger.KronoTranslateManager.showOutgoingLanguagePicker(
+                    parentFragment,
+                    currentAccount,
+                    dialog_id,
+                    currentText,
+                    translated -> {
+                        if (messageEditText != null && !TextUtils.isEmpty(translated)) {
+                            messageEditText.setText(translated);
+                            messageEditText.setSelection(messageEditText.length());
+                        }
+                    }
+                );
+                return true;
+            });
+            items.add(translateItem);
+        }
+
+        // 3. Replace Text (plain or regex)
+        if (messageEditText != null) {
+            ActionBarMenuSubItem replaceItem = new ActionBarMenuSubItem(parentActivity, false, false, resourcesProvider);
+            replaceItem.setMinimumWidth(dp(220));
+            replaceItem.setTextAndIcon(getString(R.string.KronoReplaceTextTitle), R.drawable.msg_edit);
+            replaceItem.setOnClickListener(v -> {
+                if (typingMenuPopupWindow != null && typingMenuPopupWindow.isShowing()) {
+                    typingMenuPopupWindow.dismiss();
+                }
+                showReplaceTextDialog();
+            });
+            items.add(replaceItem);
+        }
+
+        // 4. Attach...
+        if (delegate != null && !org.telegram.messenger.KronoConfig.hideChatAttachButton) {
+            ActionBarMenuSubItem attachItem = new ActionBarMenuSubItem(parentActivity, false, false, resourcesProvider);
+            attachItem.setMinimumWidth(dp(220));
+            attachItem.setTextAndIcon(getString(R.string.KronoTypingMenuAttach), R.drawable.msg_input_attach2);
+            attachItem.setOnClickListener(v -> {
+                if (typingMenuPopupWindow != null && typingMenuPopupWindow.isShowing()) {
+                    typingMenuPopupWindow.dismiss();
+                }
+                if (adjustPanLayoutHelper != null && adjustPanLayoutHelper.animationInProgress()) {
+                    return;
+                }
+                delegate.didPressAttachButton();
+            });
+            items.add(attachItem);
+        }
+
+        if (items.isEmpty()) {
+            return;
+        }
+
+        for (int i = 0; i < items.size(); i++) {
+            ActionBarMenuSubItem item = items.get(i);
+            item.updateSelectorBackground(i == 0, i == items.size() - 1);
+            popupLayout.addView(item, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+        }
+
+        typingMenuPopupWindow = new ActionBarPopupWindow(popupLayout, LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT);
+        typingMenuPopupWindow.setAnimationEnabled(false);
+        typingMenuPopupWindow.setAnimationStyle(R.style.PopupContextAnimation2);
+        typingMenuPopupWindow.setOutsideTouchable(true);
+        typingMenuPopupWindow.setClippingEnabled(true);
+        typingMenuPopupWindow.setInputMethodMode(ActionBarPopupWindow.INPUT_METHOD_NOT_NEEDED);
+        typingMenuPopupWindow.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED);
+        typingMenuPopupWindow.getContentView().setFocusableInTouchMode(true);
+        typingMenuPopupWindow.setFocusable(true);
+        typingMenuPopupWindow.setOnDismissListener(() -> typingMenuPopupWindow = null);
+
+        popupLayout.measure(
+            MeasureSpec.makeMeasureSpec(dp(1000), MeasureSpec.AT_MOST),
+            MeasureSpec.makeMeasureSpec(dp(1000), MeasureSpec.AT_MOST)
+        );
+
+        int[] location = new int[2];
+        anchorView.getLocationInWindow(location);
+        int popupW = popupLayout.getMeasuredWidth();
+        int popupH = popupLayout.getMeasuredHeight();
+        int x;
+        if (LocaleController.isRTL) {
+            x = location[0] - dp(8);
+        } else {
+            x = location[0] + anchorView.getMeasuredWidth() - popupW + dp(8);
+        }
+        int maxX = Math.max(dp(8), AndroidUtilities.displaySize.x - popupW - dp(8));
+        x = Math.max(dp(8), Math.min(x, maxX));
+        int y = Math.max(AndroidUtilities.statusBarHeight + dp(8), location[1] - popupH - dp(4));
+
+        typingMenuPopupWindow.showAtLocation(anchorView, Gravity.LEFT | Gravity.TOP, x, y);
+        typingMenuPopupWindow.dimBehind();
+    }
+
+    private void showReplaceTextDialog() {
+        if (parentActivity == null || messageEditText == null || messageEditText.getText() == null) {
+            return;
+        }
+        final int rawStart = Math.max(0, messageEditText.getSelectionStart());
+        final int rawEnd = Math.max(0, messageEditText.getSelectionEnd());
+        final int selStart = Math.min(rawStart, rawEnd);
+        final int selEnd = Math.max(rawStart, rawEnd);
+        final CharSequence fullSeq = messageEditText.getText();
+        final String targetText = (selStart != selEnd && selEnd <= fullSeq.length())
+            ? fullSeq.subSequence(selStart, selEnd).toString()
+            : fullSeq.toString();
+
+        LinearLayout container = new LinearLayout(parentActivity);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(0, dp(4), 0, dp(4));
+
+        org.telegram.ui.Cells.TextCheckCell regexCell = new org.telegram.ui.Cells.TextCheckCell(parentActivity, resourcesProvider);
+        regexCell.setBackground(Theme.getSelectorDrawable(false));
+        regexCell.setTextAndCheck(getString(R.string.KronoReplaceTextRegex), false, false);
+        regexCell.setOnClickListener(v -> regexCell.setChecked(!regexCell.isChecked()));
+        container.addView(regexCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 0, 0, 0, 4));
+
+        EditTextBoldCursor fromField = new EditTextBoldCursor(parentActivity);
+        fromField.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        fromField.setHint(getString(R.string.KronoReplaceTextOrigin));
+        fromField.setTextColor(getThemedColor(Theme.key_dialogTextBlack));
+        fromField.setHintTextColor(getThemedColor(Theme.key_dialogTextHint));
+        fromField.setCursorColor(getThemedColor(Theme.key_dialogTextBlack));
+        fromField.setCursorSize(dp(20));
+        fromField.setCursorWidth(1.5f);
+        fromField.setBackground(null);
+        fromField.setLineColors(getThemedColor(Theme.key_windowBackgroundWhiteInputField), getThemedColor(Theme.key_windowBackgroundWhiteInputFieldActivated), getThemedColor(Theme.key_text_RedRegular));
+        fromField.setPadding(0, dp(8), 0, dp(8));
+        container.addView(fromField, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 20, 4, 20, 10));
+
+        EditTextBoldCursor toField = new EditTextBoldCursor(parentActivity);
+        toField.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        toField.setHint(getString(R.string.KronoReplaceTextTarget));
+        toField.setTextColor(getThemedColor(Theme.key_dialogTextBlack));
+        toField.setHintTextColor(getThemedColor(Theme.key_dialogTextHint));
+        toField.setCursorColor(getThemedColor(Theme.key_dialogTextBlack));
+        toField.setCursorSize(dp(20));
+        toField.setCursorWidth(1.5f);
+        toField.setBackground(null);
+        toField.setLineColors(getThemedColor(Theme.key_windowBackgroundWhiteInputField), getThemedColor(Theme.key_windowBackgroundWhiteInputFieldActivated), getThemedColor(Theme.key_text_RedRegular));
+        toField.setPadding(0, dp(8), 0, dp(8));
+        container.addView(toField, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 20, 0, 20, 6));
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(parentActivity, resourcesProvider);
+        builder.setTitle(getString(R.string.KronoReplaceTextTitle));
+        builder.setView(container);
+        builder.setPositiveButton(getString(R.string.KronoReplaceTextAction), null);
+        builder.setNegativeButton(getString(R.string.Cancel), null);
+        AlertDialog dialog = builder.create();
+        dialog.setOnShowListener(d -> {
+            fromField.requestFocus();
+            AndroidUtilities.runOnUIThread(() -> AndroidUtilities.showKeyboard(fromField), 150);
+            View positiveBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            if (positiveBtn != null) {
+                positiveBtn.setOnClickListener(v -> {
+                    final String origin = fromField.getText() != null ? fromField.getText().toString() : "";
+                    final String replacement = toField.getText() != null ? toField.getText().toString() : "";
+                    if (origin.isEmpty()) {
+                        AndroidUtilities.shakeView(fromField);
+                        fromField.requestFocus();
+                        return;
+                    }
+                    final boolean useRegex = regexCell.isChecked();
+                    Utilities.globalQueue.postRunnable(() -> {
+                        final String replaced;
+                        try {
+                            replaced = useRegex ? targetText.replaceAll(origin, replacement) : targetText.replace(origin, replacement);
+                        } catch (Exception e) {
+                            AndroidUtilities.runOnUIThread(() -> {
+                                if (parentFragment != null && org.telegram.ui.Components.BulletinFactory.canShowBulletin(parentFragment)) {
+                                    org.telegram.ui.Components.BulletinFactory.of(parentFragment)
+                                        .createSimpleBulletin(R.drawable.msg_info, getString(R.string.KronoReplaceTextRegexError))
+                                        .show();
+                                }
+                                AndroidUtilities.shakeView(fromField);
+                            });
+                            return;
+                        }
+                        AndroidUtilities.runOnUIThread(() -> {
+                            if (messageEditText != null && messageEditText.getText() != null) {
+                                if (selStart != selEnd && selEnd <= messageEditText.length()) {
+                                    messageEditText.getText().replace(selStart, selEnd, replaced);
+                                    int endCursor = Math.min(messageEditText.length(), selStart + replaced.length());
+                                    messageEditText.setSelection(endCursor);
+                                } else {
+                                    messageEditText.setText(replaced);
+                                    messageEditText.setSelection(messageEditText.length());
+                                }
+                            }
+                            dialog.dismiss();
+                        });
+                    });
+                });
+            }
+        });
+        if (parentFragment != null) {
+            parentFragment.showDialog(dialog);
+        } else {
+            dialog.show();
+        }
     }
 
     private boolean isCaptionNearAttach() {
