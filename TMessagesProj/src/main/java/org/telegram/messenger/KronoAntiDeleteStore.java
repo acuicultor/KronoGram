@@ -14,6 +14,8 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -27,10 +29,12 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
     private static final int DB_VERSION = 1;
     private static final String TABLE_DELETED = "deleted_messages";
     private static final int MAX_TOTAL_ROWS = 5000;
-    private static final long MAX_PRESERVE_MEDIA_BYTES = 15L * 1024L * 1024L; // 15 MB cap per file
+    private static final long MAX_TOTAL_MEDIA_STORE_BYTES = 250L * 1024L * 1024L;
 
     private static volatile KronoAntiDeleteStore instance;
     private static final AtomicInteger insertCounter = new AtomicInteger(0);
+    private static final ConcurrentHashMap<String, String> preservedMediaIndex = new ConcurrentHashMap<>();
+    private static final AtomicBoolean indexLoadStarted = new AtomicBoolean(false);
 
     public static final class DeletedEntry {
         public final long id;
@@ -130,6 +134,133 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
         return dir;
     }
 
+    public static long getMaxPreserveMediaBytes() {
+        int maxMb = Math.max(5, Math.min(50, KronoConfig.antiDeleteMediaMaxSizeMb));
+        return maxMb * 1024L * 1024L;
+    }
+
+    private static String mediaKey(int account, long dialogId, int msgId) {
+        return account + ":" + dialogId + ":" + msgId;
+    }
+
+    private static void ensureMediaIndexLoadedAsync() {
+        if (!indexLoadStarted.compareAndSet(false, true)) {
+            return;
+        }
+        Utilities.globalQueue.postRunnable(() -> {
+            KronoAntiDeleteStore store = getInstance();
+            if (store == null) {
+                indexLoadStarted.set(false);
+                return;
+            }
+            synchronized (store) {
+                Cursor c = null;
+                try {
+                    SQLiteDatabase db = store.getReadableDatabase();
+                    c = db.rawQuery(
+                            "SELECT account, dialog_id, msg_id, media_path FROM " + TABLE_DELETED +
+                                    " WHERE media_path IS NOT NULL AND media_path != ''",
+                            null
+                    );
+                    while (c.moveToNext()) {
+                        String path = c.getString(3);
+                        if (!TextUtils.isEmpty(path)) {
+                            preservedMediaIndex.putIfAbsent(mediaKey(c.getInt(0), c.getLong(1), c.getInt(2)), path);
+                        }
+                    }
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                } finally {
+                    if (c != null) {
+                        try {
+                            c.close();
+                        } catch (Throwable ignore) {
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    /**
+     * Non-blocking O(1) lookup used by FileLoader as a fallback when opening a deleted message
+     * whose original Telegram cache file is no longer present on disk.
+     */
+    public static File getPreservedMediaFile(int account, TLRPC.Message message) {
+        if (message == null || message.id <= 0) {
+            return null;
+        }
+        ensureMediaIndexLoadedAsync();
+        long dialogId = MessageObject.getDialogId(message);
+        if (dialogId == 0) {
+            return null;
+        }
+        String key = mediaKey(account, dialogId, message.id);
+        String path = preservedMediaIndex.get(key);
+        if (TextUtils.isEmpty(path)) {
+            return null;
+        }
+        File f = new File(path);
+        if (f.exists() && f.isFile() && f.length() > 0) {
+            return f;
+        }
+        preservedMediaIndex.remove(key, path);
+        return null;
+    }
+
+    public static File findExistingMediaFile(int account, TLRPC.Message message, long maxBytes) {
+        if (message == null) {
+            return null;
+        }
+        try {
+            if (!TextUtils.isEmpty(message.attachPath)) {
+                File attach = new File(message.attachPath);
+                if (isValidMediaFile(attach, maxBytes)) {
+                    return attach;
+                }
+            }
+            FileLoader loader = FileLoader.getInstance(account);
+            File normal = loader.getPathToMessage(message, false, false);
+            if (isValidMediaFile(normal, maxBytes)) {
+                return normal;
+            }
+            File cached = loader.getPathToMessage(message, true, false);
+            if (isValidMediaFile(cached, maxBytes)) {
+                return cached;
+            }
+            TLRPC.MessageMedia media = MessageObject.getMedia(message);
+            if (media instanceof TLRPC.TL_messageMediaPhoto && media.photo != null && media.photo.sizes != null) {
+                File best = null;
+                long bestLen = 0;
+                for (int i = 0; i < media.photo.sizes.size(); i++) {
+                    TLRPC.PhotoSize ps = media.photo.sizes.get(i);
+                    if (ps == null || ps instanceof TLRPC.TL_photoStrippedSize || ps instanceof TLRPC.TL_photoPathSize) {
+                        continue;
+                    }
+                    File f1 = loader.getPathToAttach(ps, null, false, false);
+                    if (isValidMediaFile(f1, maxBytes) && f1.length() > bestLen) {
+                        best = f1;
+                        bestLen = f1.length();
+                    }
+                    File f2 = loader.getPathToAttach(ps, null, true, false);
+                    if (isValidMediaFile(f2, maxBytes) && f2.length() > bestLen) {
+                        best = f2;
+                        bestLen = f2.length();
+                    }
+                }
+                if (best != null) {
+                    return best;
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+        return null;
+    }
+
+    private static boolean isValidMediaFile(File f, long maxBytes) {
+        return f != null && f.exists() && f.isFile() && f.length() > 0 && f.length() <= maxBytes;
+    }
+
     public static void recordDeletedMessage(int account, long dialogId, TLRPC.Message message) {
         if (!KronoConfig.antiDeleteMessages || message == null || dialogId == 0 || message.id <= 0) {
             return;
@@ -150,15 +281,13 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
         final String senderName = resolveSenderName(account, dialogId, senderId);
         final String text = message.message != null ? message.message : "";
         final String mediaType = describeMediaType(message);
+        final long maxBytes = getMaxPreserveMediaBytes();
 
         File existingMediaFile = null;
         if (!TextUtils.isEmpty(mediaType)) {
-            try {
-                File f = FileLoader.getInstance(account).getPathToMessage(message);
-                if (f != null && f.exists() && f.isFile() && f.length() > 0 && f.length() <= MAX_PRESERVE_MEDIA_BYTES) {
-                    existingMediaFile = f;
-                }
-            } catch (Throwable ignore) {
+            existingMediaFile = findExistingMediaFile(account, message, maxBytes);
+            if (existingMediaFile == null) {
+                KronoAntiDeleteMediaPrefetcher.watchPendingDeletedMedia(account, dialogId, message);
             }
         }
         if (TextUtils.isEmpty(text) && TextUtils.isEmpty(mediaType)) {
@@ -193,8 +322,54 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
                     cv.put("media_path", preservedPath);
                     db.insertWithOnConflict(TABLE_DELETED, null, cv, SQLiteDatabase.CONFLICT_REPLACE);
 
+                    if (!TextUtils.isEmpty(preservedPath)) {
+                        preservedMediaIndex.put(mediaKey(account, dialogId, msgId), preservedPath);
+                        pruneMediaStorageLocked(db);
+                    }
+
                     if (insertCounter.incrementAndGet() % 30 == 0) {
                         pruneOldRowsLocked(db);
+                    }
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
+            }
+        });
+    }
+
+    public static void attachLatePreservedMedia(int account, long dialogId, int msgId, File source) {
+        if (source == null || dialogId == 0 || msgId <= 0) {
+            return;
+        }
+        final long maxBytes = getMaxPreserveMediaBytes();
+        Utilities.globalQueue.postRunnable(() -> {
+            if (!isValidMediaFile(source, maxBytes)) {
+                return;
+            }
+            KronoAntiDeleteStore store = getInstance();
+            if (store == null) {
+                return;
+            }
+            String preservedPath = preserveMediaCopy(account, dialogId, msgId, source);
+            if (TextUtils.isEmpty(preservedPath)) {
+                return;
+            }
+            synchronized (store) {
+                try {
+                    SQLiteDatabase db = store.getWritableDatabase();
+                    ContentValues cv = new ContentValues(1);
+                    cv.put("media_path", preservedPath);
+                    int updated = db.update(
+                            TABLE_DELETED,
+                            cv,
+                            "account=? AND dialog_id=? AND msg_id=?",
+                            new String[]{String.valueOf(account), String.valueOf(dialogId), String.valueOf(msgId)}
+                    );
+                    if (updated > 0) {
+                        preservedMediaIndex.put(mediaKey(account, dialogId, msgId), preservedPath);
+                        pruneMediaStorageLocked(db);
+                    } else {
+                        deleteFileQuietly(preservedPath);
                     }
                 } catch (Throwable e) {
                     FileLog.e(e);
@@ -240,17 +415,74 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
         }
     }
 
+    private static void pruneMediaStorageLocked(SQLiteDatabase db) {
+        File dir = getMediaDir();
+        if (dir == null || !dir.exists()) {
+            return;
+        }
+        long totalBytes = 0L;
+        File[] files = dir.listFiles();
+        if (files != null) {
+            for (File f : files) {
+                if (f != null && f.isFile()) {
+                    totalBytes += f.length();
+                }
+            }
+        }
+        if (totalBytes <= MAX_TOTAL_MEDIA_STORE_BYTES) {
+            return;
+        }
+        Cursor c = null;
+        try {
+            c = db.rawQuery(
+                    "SELECT id, account, dialog_id, msg_id, media_path FROM " + TABLE_DELETED +
+                            " WHERE media_path IS NOT NULL AND media_path != '' ORDER BY deleted_at ASC, id ASC",
+                    null
+            );
+            ContentValues clearMedia = new ContentValues(1);
+            clearMedia.put("media_path", "");
+            while (c.moveToNext() && totalBytes > MAX_TOTAL_MEDIA_STORE_BYTES) {
+                long rowId = c.getLong(0);
+                int acc = c.getInt(1);
+                long did = c.getLong(2);
+                int mid = c.getInt(3);
+                String path = c.getString(4);
+                long len = 0L;
+                if (!TextUtils.isEmpty(path)) {
+                    File f = new File(path);
+                    if (f.exists()) {
+                        len = f.length();
+                    }
+                    deleteFileQuietly(path);
+                }
+                totalBytes = Math.max(0L, totalBytes - len);
+                preservedMediaIndex.remove(mediaKey(acc, did, mid));
+                db.update(TABLE_DELETED, clearMedia, "id=?", new String[]{String.valueOf(rowId)});
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        } finally {
+            if (c != null) {
+                try {
+                    c.close();
+                } catch (Throwable ignore) {
+                }
+            }
+        }
+    }
+
     private static void pruneOldRowsLocked(SQLiteDatabase db) {
         Cursor c = null;
         try {
             c = db.rawQuery(
-                    "SELECT media_path FROM " + TABLE_DELETED +
+                    "SELECT account, dialog_id, msg_id, media_path FROM " + TABLE_DELETED +
                             " WHERE id NOT IN (SELECT id FROM " + TABLE_DELETED + " ORDER BY id DESC LIMIT " + MAX_TOTAL_ROWS + ")" +
                             " AND media_path IS NOT NULL AND media_path != ''",
                     null
             );
             while (c.moveToNext()) {
-                deleteFileQuietly(c.getString(0));
+                preservedMediaIndex.remove(mediaKey(c.getInt(0), c.getLong(1), c.getInt(2)));
+                deleteFileQuietly(c.getString(3));
             }
             c.close();
             c = null;
@@ -405,9 +637,10 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
                 Cursor c = null;
                 try {
                     SQLiteDatabase db = store.getWritableDatabase();
-                    c = db.rawQuery("SELECT media_path FROM " + TABLE_DELETED + " WHERE id=?", new String[]{String.valueOf(rowId)});
+                    c = db.rawQuery("SELECT account, dialog_id, msg_id, media_path FROM " + TABLE_DELETED + " WHERE id=?", new String[]{String.valueOf(rowId)});
                     if (c.moveToFirst()) {
-                        deleteFileQuietly(c.getString(0));
+                        preservedMediaIndex.remove(mediaKey(c.getInt(0), c.getLong(1), c.getInt(2)));
+                        deleteFileQuietly(c.getString(3));
                     }
                     c.close();
                     c = null;
@@ -436,22 +669,24 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
                         SQLiteDatabase db = store.getWritableDatabase();
                         if (dialogId != 0) {
                             c = db.rawQuery(
-                                    "SELECT media_path FROM " + TABLE_DELETED + " WHERE account=? AND dialog_id=? AND media_path IS NOT NULL AND media_path != ''",
+                                    "SELECT account, dialog_id, msg_id, media_path FROM " + TABLE_DELETED + " WHERE account=? AND dialog_id=? AND media_path IS NOT NULL AND media_path != ''",
                                     new String[]{String.valueOf(account), String.valueOf(dialogId)}
                             );
                             while (c.moveToNext()) {
-                                deleteFileQuietly(c.getString(0));
+                                preservedMediaIndex.remove(mediaKey(c.getInt(0), c.getLong(1), c.getInt(2)));
+                                deleteFileQuietly(c.getString(3));
                             }
                             c.close();
                             c = null;
                             db.delete(TABLE_DELETED, "account=? AND dialog_id=?", new String[]{String.valueOf(account), String.valueOf(dialogId)});
                         } else {
                             c = db.rawQuery(
-                                    "SELECT media_path FROM " + TABLE_DELETED + " WHERE account=? AND media_path IS NOT NULL AND media_path != ''",
+                                    "SELECT account, dialog_id, msg_id, media_path FROM " + TABLE_DELETED + " WHERE account=? AND media_path IS NOT NULL AND media_path != ''",
                                     new String[]{String.valueOf(account)}
                             );
                             while (c.moveToNext()) {
-                                deleteFileQuietly(c.getString(0));
+                                preservedMediaIndex.remove(mediaKey(c.getInt(0), c.getLong(1), c.getInt(2)));
+                                deleteFileQuietly(c.getString(3));
                             }
                             c.close();
                             c = null;
@@ -487,6 +722,7 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
                     }
                 }
             }
+            preservedMediaIndex.clear();
             File dir = getMediaDir();
             if (dir != null && dir.exists()) {
                 File[] files = dir.listFiles();

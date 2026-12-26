@@ -23899,6 +23899,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     hasNotOutMessage = true;
                 }
                 if (mode == ChatActivity.MODE_DEFAULT && !message.isOut() && !message.isOutOwner() && !message.isSending() && !message.isSponsored()) {
+                    KronoAntiDeleteMediaPrefetcher.onIncomingMessage(currentAccount, dialogId, message);
                     KronoRulesManager.EvaluationResult kronoRuleResult = KronoRulesManager.evaluateIncomingMessage(currentAccount, message);
                     if (kronoRuleResult != null && kronoRuleResult.markRead && message.getId() > 0 && !KronoConfig.isGhostDontReadMessages(currentAccount, dialogId)) {
                         final long markDid = dialogId;

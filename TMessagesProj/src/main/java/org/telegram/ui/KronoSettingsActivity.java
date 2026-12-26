@@ -161,6 +161,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int blockSecretChatsRow = -1;
     private int antiDeleteMessagesRow = -1;
     private int antiDeleteExcludeChannelsRow = -1;
+    private int antiDeleteMediaPrefetchRow = -1;
+    private int antiDeleteMediaPrefetchOptionsRow = -1;
     private int antiDeleteArchiveRow = -1;
     private int saveEditHistoryRow = -1;
     private int confirmBeforeCallRow = -1;
@@ -570,6 +572,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "blockSecretChatsRow": return blockSecretChatsRow;
             case "antiDeleteMessagesRow": return antiDeleteMessagesRow;
             case "antiDeleteExcludeChannelsRow": return antiDeleteExcludeChannelsRow;
+            case "antiDeleteMediaPrefetchRow": return antiDeleteMediaPrefetchRow;
+            case "antiDeleteMediaPrefetchOptionsRow": return antiDeleteMediaPrefetchOptionsRow;
             case "antiDeleteArchiveRow": return antiDeleteArchiveRow;
             case "saveEditHistoryRow": return saveEditHistoryRow;
             case "confirmBeforeCallRow": return confirmBeforeCallRow;
@@ -834,6 +838,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         blockSecretChatsRow = -1;
         antiDeleteMessagesRow = -1;
         antiDeleteExcludeChannelsRow = -1;
+        antiDeleteMediaPrefetchRow = -1;
+        antiDeleteMediaPrefetchOptionsRow = -1;
         antiDeleteArchiveRow = -1;
         saveEditHistoryRow = -1;
         confirmBeforeCallRow = -1;
@@ -1040,6 +1046,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             blockSecretChatsRow = rowCount++;
             antiDeleteMessagesRow = rowCount++;
             antiDeleteExcludeChannelsRow = rowCount++;
+            antiDeleteMediaPrefetchRow = rowCount++;
+            antiDeleteMediaPrefetchOptionsRow = rowCount++;
             antiDeleteArchiveRow = rowCount++;
             saveEditHistoryRow = rowCount++;
             confirmBeforeCallRow = rowCount++;
@@ -1649,10 +1657,38 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 if (view instanceof TextCheckCell) {
                     ((TextCheckCell) view).setChecked(KronoConfig.antiDeleteMessages);
                 }
+                if (listAdapter != null) {
+                    if (antiDeleteMediaPrefetchRow >= 0) {
+                        listAdapter.notifyItemChanged(antiDeleteMediaPrefetchRow);
+                    }
+                    if (antiDeleteMediaPrefetchOptionsRow >= 0) {
+                        listAdapter.notifyItemChanged(antiDeleteMediaPrefetchOptionsRow);
+                    }
+                }
             } else if (position == antiDeleteExcludeChannelsRow) {
                 KronoConfig.setAntiDeleteExcludeChannels(!KronoConfig.antiDeleteExcludeChannels);
                 if (view instanceof TextCheckCell) {
                     ((TextCheckCell) view).setChecked(KronoConfig.antiDeleteExcludeChannels);
+                }
+            } else if (position == antiDeleteMediaPrefetchRow) {
+                if (!KronoConfig.antiDeleteMessages) {
+                    org.telegram.ui.Components.BulletinFactory.of(this)
+                            .createSimpleBulletin(R.raw.info, LocaleController.getString(R.string.KronoAntiDeletePrefetchNeedAntiDelete))
+                            .show();
+                } else {
+                    showAntiDeleteMediaPrefetchModeDialog();
+                }
+            } else if (position == antiDeleteMediaPrefetchOptionsRow) {
+                if (!KronoConfig.antiDeleteMessages) {
+                    org.telegram.ui.Components.BulletinFactory.of(this)
+                            .createSimpleBulletin(R.raw.info, LocaleController.getString(R.string.KronoAntiDeletePrefetchNeedAntiDelete))
+                            .show();
+                } else if (KronoConfig.antiDeleteMediaPrefetchMode == KronoConfig.ANTI_DELETE_PREFETCH_OFF) {
+                    org.telegram.ui.Components.BulletinFactory.of(this)
+                            .createSimpleBulletin(R.raw.info, LocaleController.getString(R.string.KronoAntiDeletePrefetchOffHint))
+                            .show();
+                } else {
+                    showAntiDeleteMediaPrefetchOptionsDialog();
                 }
             } else if (position == antiDeleteArchiveRow) {
                 presentFragment(new KronoDeletedMessagesActivity());
@@ -4427,7 +4463,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == ghostExceptionsModeRow || position == ghostExceptionsManageRow ||
                        position == hiddenVaultOpenRow || position == hiddenVaultLockMethodRow ||
                        position == hiddenDecoyPasscodeRow || position == hiddenPanicPasscodeRow ||
-                       position == hiddenPanicActionRow || position == antiDeleteArchiveRow ||
+                       position == hiddenPanicActionRow || position == antiDeleteMediaPrefetchRow ||
+                       position == antiDeleteMediaPrefetchOptionsRow || position == antiDeleteArchiveRow ||
                        position == zeroTelemetryRow ||
                        position == openThemesRow || position == themeEditorRow || position == monetThemeRow || position == uiStyleRow ||
                        position == glassModeRow || position == performanceClassRow ||
@@ -4816,6 +4853,18 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                         actRes = R.string.KronoPanicActionLogout;
                     }
                     settingsCell.setTextAndValue(LocaleController.getString(R.string.KronoVaultPanicActionRow), LocaleController.getString(actRes), true);
+                } else if (position == antiDeleteMediaPrefetchRow) {
+                    settingsCell.setTextAndValue(
+                            LocaleController.getString(R.string.KronoAntiDeletePrefetchTitle),
+                            KronoConfig.getAntiDeleteMediaPrefetchModeName(),
+                            true
+                    );
+                } else if (position == antiDeleteMediaPrefetchOptionsRow) {
+                    settingsCell.setTextAndValue(
+                            LocaleController.getString(R.string.KronoAntiDeletePrefetchOptionsTitle),
+                            KronoConfig.getAntiDeleteMediaPrefetchOptionsSummary(),
+                            true
+                    );
                 } else if (position == antiDeleteArchiveRow) {
                     settingsCell.setTextAndValue(
                             LocaleController.getString(R.string.KronoDeletedArchiveTitle),
@@ -5460,6 +5509,181 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     listAdapter.notifyItemChanged(chatTypingActionButtonRow);
                 }
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showAntiDeleteMediaPrefetchModeDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final int[] modes = new int[] {
+                KronoConfig.ANTI_DELETE_PREFETCH_WIFI,
+                KronoConfig.ANTI_DELETE_PREFETCH_ALL,
+                KronoConfig.ANTI_DELETE_PREFETCH_OFF
+        };
+        final CharSequence[] items = new CharSequence[] {
+                (KronoConfig.antiDeleteMediaPrefetchMode == KronoConfig.ANTI_DELETE_PREFETCH_WIFI ? "✓ " : "") + LocaleController.getString(R.string.KronoAntiDeletePrefetchWifi),
+                (KronoConfig.antiDeleteMediaPrefetchMode == KronoConfig.ANTI_DELETE_PREFETCH_ALL ? "✓ " : "") + LocaleController.getString(R.string.KronoAntiDeletePrefetchAll),
+                (KronoConfig.antiDeleteMediaPrefetchMode == KronoConfig.ANTI_DELETE_PREFETCH_OFF ? "✓ " : "") + LocaleController.getString(R.string.KronoAntiDeletePrefetchOff)
+        };
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoAntiDeletePrefetchTitle));
+        builder.setItems(items, (d, which) -> {
+            if (which >= 0 && which < modes.length) {
+                KronoConfig.setAntiDeleteMediaPrefetchMode(modes[which]);
+                if (listAdapter != null) {
+                    if (antiDeleteMediaPrefetchRow >= 0) {
+                        listAdapter.notifyItemChanged(antiDeleteMediaPrefetchRow);
+                    }
+                    if (antiDeleteMediaPrefetchOptionsRow >= 0) {
+                        listAdapter.notifyItemChanged(antiDeleteMediaPrefetchOptionsRow);
+                    }
+                }
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showAntiDeleteMediaPrefetchOptionsDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final int[] chatFlags = new int[] {
+                KronoConfig.ANTI_DELETE_PREFETCH_CHAT_PRIVATE,
+                KronoConfig.ANTI_DELETE_PREFETCH_CHAT_GROUPS,
+                KronoConfig.ANTI_DELETE_PREFETCH_CHAT_CHANNELS,
+                KronoConfig.ANTI_DELETE_PREFETCH_CHAT_BOTS
+        };
+        final String[] chatNames = new String[] {
+                LocaleController.getString(R.string.KronoAntiDeletePrefetchChatPrivate),
+                LocaleController.getString(R.string.KronoAntiDeletePrefetchChatGroups),
+                LocaleController.getString(R.string.KronoAntiDeletePrefetchChatChannels),
+                LocaleController.getString(R.string.KronoAntiDeletePrefetchChatBots)
+        };
+        final boolean[] chatStates = new boolean[chatFlags.length];
+        for (int i = 0; i < chatFlags.length; i++) {
+            chatStates[i] = (KronoConfig.antiDeleteMediaPrefetchChats & chatFlags[i]) != 0;
+        }
+
+        final int[] mediaFlags = new int[] {
+                KronoConfig.ANTI_DELETE_PREFETCH_MEDIA_PHOTOS,
+                KronoConfig.ANTI_DELETE_PREFETCH_MEDIA_VOICE,
+                KronoConfig.ANTI_DELETE_PREFETCH_MEDIA_VIDEO,
+                KronoConfig.ANTI_DELETE_PREFETCH_MEDIA_DOCS
+        };
+        final String[] mediaNames = new String[] {
+                LocaleController.getString(R.string.KronoAntiDeletePrefetchMediaPhotos),
+                LocaleController.getString(R.string.KronoAntiDeletePrefetchMediaVoice),
+                LocaleController.getString(R.string.KronoAntiDeletePrefetchMediaVideo),
+                LocaleController.getString(R.string.KronoAntiDeletePrefetchMediaDocs)
+        };
+        final boolean[] mediaStates = new boolean[mediaFlags.length];
+        for (int i = 0; i < mediaFlags.length; i++) {
+            mediaStates[i] = (KronoConfig.antiDeleteMediaPrefetchTypes & mediaFlags[i]) != 0;
+        }
+
+        final int[] sizeOptionsMb = new int[] { 5, 10, 15, 25, 50 };
+        final int[] selectedSizeMb = new int[] { KronoConfig.antiDeleteMediaMaxSizeMb };
+
+        LinearLayout container = new LinearLayout(getParentActivity());
+        container.setOrientation(LinearLayout.VERTICAL);
+
+        org.telegram.ui.Cells.HeaderCell chatsHeader = new org.telegram.ui.Cells.HeaderCell(getParentActivity());
+        chatsHeader.setText(LocaleController.getString(R.string.KronoAntiDeletePrefetchChatsHeader));
+        container.addView(chatsHeader, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        for (int i = 0; i < chatNames.length; i++) {
+            final int idx = i;
+            org.telegram.ui.Cells.CheckBoxCell cell = new org.telegram.ui.Cells.CheckBoxCell(getParentActivity(), 1);
+            cell.setBackgroundDrawable(Theme.getSelectorDrawable(false));
+            cell.setMultiline(true);
+            cell.setMinimumHeight(AndroidUtilities.dp(48));
+            cell.setPadding(cell.getPaddingLeft(), AndroidUtilities.dp(8), cell.getPaddingRight(), AndroidUtilities.dp(8));
+            cell.setText(chatNames[i], "", chatStates[i], i < chatNames.length - 1);
+            cell.setOnClickListener(v -> {
+                chatStates[idx] = !chatStates[idx];
+                cell.setChecked(chatStates[idx], true);
+            });
+            container.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        }
+
+        if (KronoConfig.antiDeleteExcludeChannels) {
+            android.widget.TextView hintView = new android.widget.TextView(getParentActivity());
+            hintView.setText(LocaleController.getString(R.string.KronoAntiDeletePrefetchChannelsExcludedHint));
+            hintView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12);
+            hintView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText4));
+            hintView.setPadding(AndroidUtilities.dp(22), AndroidUtilities.dp(4), AndroidUtilities.dp(22), AndroidUtilities.dp(6));
+            container.addView(hintView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        }
+
+        org.telegram.ui.Cells.HeaderCell mediaHeader = new org.telegram.ui.Cells.HeaderCell(getParentActivity());
+        mediaHeader.setText(LocaleController.getString(R.string.KronoAntiDeletePrefetchMediaHeader));
+        container.addView(mediaHeader, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        for (int i = 0; i < mediaNames.length; i++) {
+            final int idx = i;
+            org.telegram.ui.Cells.CheckBoxCell cell = new org.telegram.ui.Cells.CheckBoxCell(getParentActivity(), 1);
+            cell.setBackgroundDrawable(Theme.getSelectorDrawable(false));
+            cell.setMultiline(true);
+            cell.setMinimumHeight(AndroidUtilities.dp(48));
+            cell.setPadding(cell.getPaddingLeft(), AndroidUtilities.dp(8), cell.getPaddingRight(), AndroidUtilities.dp(8));
+            cell.setText(mediaNames[i], "", mediaStates[i], i < mediaNames.length - 1);
+            cell.setOnClickListener(v -> {
+                mediaStates[idx] = !mediaStates[idx];
+                cell.setChecked(mediaStates[idx], true);
+            });
+            container.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        }
+
+        org.telegram.ui.Cells.HeaderCell sizeHeader = new org.telegram.ui.Cells.HeaderCell(getParentActivity());
+        sizeHeader.setText(LocaleController.getString(R.string.KronoAntiDeletePrefetchMaxSizeHeader));
+        container.addView(sizeHeader, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        final org.telegram.ui.Cells.RadioCell[] radioCells = new org.telegram.ui.Cells.RadioCell[sizeOptionsMb.length];
+        for (int i = 0; i < sizeOptionsMb.length; i++) {
+            final int idx = i;
+            final int mb = sizeOptionsMb[i];
+            org.telegram.ui.Cells.RadioCell cell = new org.telegram.ui.Cells.RadioCell(getParentActivity());
+            cell.setBackgroundDrawable(Theme.getSelectorDrawable(false));
+            cell.setText(mb + " MB", selectedSizeMb[0] == mb, i < sizeOptionsMb.length - 1);
+            cell.setOnClickListener(v -> {
+                selectedSizeMb[0] = mb;
+                for (int j = 0; j < radioCells.length; j++) {
+                    if (radioCells[j] != null) {
+                        radioCells[j].setChecked(j == idx, true);
+                    }
+                }
+            });
+            radioCells[i] = cell;
+            container.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        }
+
+        android.widget.ScrollView scrollView = new android.widget.ScrollView(getParentActivity());
+        scrollView.addView(container, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.KronoAntiDeletePrefetchOptionsTitle));
+        builder.setView(scrollView);
+        builder.setPositiveButton(LocaleController.getString(R.string.Save), (d, w) -> {
+            int newChatsMask = 0;
+            for (int i = 0; i < chatFlags.length; i++) {
+                if (chatStates[i]) {
+                    newChatsMask |= chatFlags[i];
+                }
+            }
+            int newMediaMask = 0;
+            for (int i = 0; i < mediaFlags.length; i++) {
+                if (mediaStates[i]) {
+                    newMediaMask |= mediaFlags[i];
+                }
+            }
+            KronoConfig.setAntiDeleteMediaPrefetchOptions(newChatsMask, newMediaMask, selectedSizeMb[0]);
+            if (listAdapter != null && antiDeleteMediaPrefetchOptionsRow >= 0) {
+                listAdapter.notifyItemChanged(antiDeleteMediaPrefetchOptionsRow);
             }
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);

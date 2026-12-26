@@ -106,6 +106,34 @@ public class KronoConfig {
     public static volatile boolean blockSecretChats = false;
     public static volatile boolean antiDeleteMessages = false;
     public static volatile boolean antiDeleteExcludeChannels = true;
+    public static final int ANTI_DELETE_PREFETCH_OFF = 0;
+    public static final int ANTI_DELETE_PREFETCH_WIFI = 1;
+    public static final int ANTI_DELETE_PREFETCH_ALL = 2;
+    public static final int ANTI_DELETE_PREFETCH_CHAT_PRIVATE = 1 << 0;
+    public static final int ANTI_DELETE_PREFETCH_CHAT_GROUPS = 1 << 1;
+    public static final int ANTI_DELETE_PREFETCH_CHAT_CHANNELS = 1 << 2;
+    public static final int ANTI_DELETE_PREFETCH_CHAT_BOTS = 1 << 3;
+    public static final int ANTI_DELETE_PREFETCH_CHAT_ALL = ANTI_DELETE_PREFETCH_CHAT_PRIVATE
+            | ANTI_DELETE_PREFETCH_CHAT_GROUPS
+            | ANTI_DELETE_PREFETCH_CHAT_CHANNELS
+            | ANTI_DELETE_PREFETCH_CHAT_BOTS;
+    public static final int ANTI_DELETE_PREFETCH_CHAT_DEFAULT = ANTI_DELETE_PREFETCH_CHAT_PRIVATE
+            | ANTI_DELETE_PREFETCH_CHAT_GROUPS;
+    public static final int ANTI_DELETE_PREFETCH_MEDIA_PHOTOS = 1 << 0;
+    public static final int ANTI_DELETE_PREFETCH_MEDIA_VOICE = 1 << 1;
+    public static final int ANTI_DELETE_PREFETCH_MEDIA_VIDEO = 1 << 2;
+    public static final int ANTI_DELETE_PREFETCH_MEDIA_DOCS = 1 << 3;
+    public static final int ANTI_DELETE_PREFETCH_MEDIA_ALL = ANTI_DELETE_PREFETCH_MEDIA_PHOTOS
+            | ANTI_DELETE_PREFETCH_MEDIA_VOICE
+            | ANTI_DELETE_PREFETCH_MEDIA_VIDEO
+            | ANTI_DELETE_PREFETCH_MEDIA_DOCS;
+    public static final int ANTI_DELETE_PREFETCH_MEDIA_DEFAULT = ANTI_DELETE_PREFETCH_MEDIA_PHOTOS
+            | ANTI_DELETE_PREFETCH_MEDIA_VOICE
+            | ANTI_DELETE_PREFETCH_MEDIA_VIDEO;
+    public static volatile int antiDeleteMediaPrefetchMode = ANTI_DELETE_PREFETCH_WIFI;
+    public static volatile int antiDeleteMediaPrefetchChats = ANTI_DELETE_PREFETCH_CHAT_DEFAULT;
+    public static volatile int antiDeleteMediaPrefetchTypes = ANTI_DELETE_PREFETCH_MEDIA_DEFAULT;
+    public static volatile int antiDeleteMediaMaxSizeMb = 15;
     public static volatile boolean saveEditHistory = false;
     public static volatile boolean unlimitedViewOnce = false;
     public static volatile boolean viewOnceAllowSaveAndScreenshots = false;
@@ -390,6 +418,17 @@ public class KronoConfig {
         blockSecretChats = preferences.getBoolean("blockSecretChats", false);
         antiDeleteMessages = preferences.getBoolean("antiDeleteMessages", false);
         antiDeleteExcludeChannels = preferences.getBoolean("antiDeleteExcludeChannels", true);
+        int prefetchMode = preferences.getInt("antiDeleteMediaPrefetchMode", ANTI_DELETE_PREFETCH_WIFI);
+        if (prefetchMode < ANTI_DELETE_PREFETCH_OFF || prefetchMode > ANTI_DELETE_PREFETCH_ALL) {
+            prefetchMode = ANTI_DELETE_PREFETCH_WIFI;
+        }
+        antiDeleteMediaPrefetchMode = prefetchMode;
+        antiDeleteMediaPrefetchChats = preferences.getInt("antiDeleteMediaPrefetchChats", ANTI_DELETE_PREFETCH_CHAT_DEFAULT)
+                & ANTI_DELETE_PREFETCH_CHAT_ALL;
+        antiDeleteMediaPrefetchTypes = preferences.getInt("antiDeleteMediaPrefetchTypes", ANTI_DELETE_PREFETCH_MEDIA_DEFAULT)
+                & ANTI_DELETE_PREFETCH_MEDIA_ALL;
+        int maxMb = preferences.getInt("antiDeleteMediaMaxSizeMb", 15);
+        antiDeleteMediaMaxSizeMb = Math.max(5, Math.min(50, maxMb));
         saveEditHistory = preferences.getBoolean("saveEditHistory", false);
         unlimitedViewOnce = !isPlayBuild() && preferences.getBoolean("unlimitedViewOnce", false);
         viewOnceAllowSaveAndScreenshots = !isPlayBuild() && preferences.getBoolean("viewOnceAllowSaveAndScreenshots", false);
@@ -946,6 +985,10 @@ public class KronoConfig {
         changed |= putBoolIfChanged(prefs, editor, "blockSecretChats", blockSecretChats);
         changed |= putBoolIfChanged(prefs, editor, "antiDeleteMessages", antiDeleteMessages);
         changed |= putBoolIfChanged(prefs, editor, "antiDeleteExcludeChannels", antiDeleteExcludeChannels);
+        changed |= putIntIfChanged(prefs, editor, "antiDeleteMediaPrefetchMode", antiDeleteMediaPrefetchMode);
+        changed |= putIntIfChanged(prefs, editor, "antiDeleteMediaPrefetchChats", antiDeleteMediaPrefetchChats);
+        changed |= putIntIfChanged(prefs, editor, "antiDeleteMediaPrefetchTypes", antiDeleteMediaPrefetchTypes);
+        changed |= putIntIfChanged(prefs, editor, "antiDeleteMediaMaxSizeMb", antiDeleteMediaMaxSizeMb);
         changed |= putBoolIfChanged(prefs, editor, "saveEditHistory", saveEditHistory);
         changed |= putBoolIfChanged(prefs, editor, "unlimitedViewOnce", unlimitedViewOnce);
         changed |= putBoolIfChanged(prefs, editor, "viewOnceAllowSaveAndScreenshots", viewOnceAllowSaveAndScreenshots);
@@ -1100,6 +1143,10 @@ public class KronoConfig {
         map.put("blockSecretChats", blockSecretChats);
         map.put("antiDeleteMessages", antiDeleteMessages);
         map.put("antiDeleteExcludeChannels", antiDeleteExcludeChannels);
+        map.put("antiDeleteMediaPrefetchMode", antiDeleteMediaPrefetchMode);
+        map.put("antiDeleteMediaPrefetchChats", antiDeleteMediaPrefetchChats);
+        map.put("antiDeleteMediaPrefetchTypes", antiDeleteMediaPrefetchTypes);
+        map.put("antiDeleteMediaMaxSizeMb", antiDeleteMediaMaxSizeMb);
         map.put("saveEditHistory", saveEditHistory);
         map.put("unlimitedViewOnce", unlimitedViewOnce);
         map.put("viewOnceAllowSaveAndScreenshots", viewOnceAllowSaveAndScreenshots);
@@ -1505,6 +1552,46 @@ public class KronoConfig {
         loadConfig();
         antiDeleteExcludeChannels = value;
         saveConfig();
+    }
+
+    public static synchronized void setAntiDeleteMediaPrefetchMode(int mode) {
+        loadConfig();
+        if (mode < ANTI_DELETE_PREFETCH_OFF || mode > ANTI_DELETE_PREFETCH_ALL) {
+            mode = ANTI_DELETE_PREFETCH_WIFI;
+        }
+        antiDeleteMediaPrefetchMode = mode;
+        saveConfig();
+    }
+
+    public static synchronized void setAntiDeleteMediaPrefetchOptions(int chatsMask, int typesMask, int maxSizeMb) {
+        loadConfig();
+        antiDeleteMediaPrefetchChats = chatsMask & ANTI_DELETE_PREFETCH_CHAT_ALL;
+        antiDeleteMediaPrefetchTypes = typesMask & ANTI_DELETE_PREFETCH_MEDIA_ALL;
+        antiDeleteMediaMaxSizeMb = Math.max(5, Math.min(50, maxSizeMb));
+        saveConfig();
+    }
+
+    public static String getAntiDeleteMediaPrefetchModeName() {
+        if (!antiDeleteMessages) {
+            return LocaleController.getString(R.string.KronoAntiDeletePrefetchOff);
+        }
+        if (antiDeleteMediaPrefetchMode == ANTI_DELETE_PREFETCH_WIFI) {
+            return LocaleController.getString(R.string.KronoAntiDeletePrefetchWifi);
+        } else if (antiDeleteMediaPrefetchMode == ANTI_DELETE_PREFETCH_ALL) {
+            return LocaleController.getString(R.string.KronoAntiDeletePrefetchAll);
+        }
+        return LocaleController.getString(R.string.KronoAntiDeletePrefetchOff);
+    }
+
+    public static String getAntiDeleteMediaPrefetchOptionsSummary() {
+        int chatsCount = Integer.bitCount(antiDeleteMediaPrefetchChats & ANTI_DELETE_PREFETCH_CHAT_ALL);
+        int typesCount = Integer.bitCount(antiDeleteMediaPrefetchTypes & ANTI_DELETE_PREFETCH_MEDIA_ALL);
+        return LocaleController.formatString(
+                R.string.KronoAntiDeletePrefetchOptionsSummary,
+                chatsCount,
+                typesCount,
+                antiDeleteMediaMaxSizeMb
+        );
     }
 
     public static synchronized void setUnlimitedViewOnce(boolean value) {
