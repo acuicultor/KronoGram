@@ -228,7 +228,6 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int messageSwipeActionRow = -1;
     private int messageDoubleTapActionRow = -1;
     private int doubleTapReactionEmojiRow = -1;
-    private int swipeToEditOwnRow = -1;
     private int confirmSendStickersGifsRow = -1;
     private int confirmSendVoiceRow = -1;
     private int disableNextVoiceAutoplayRow = -1;
@@ -629,7 +628,6 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "messageSwipeActionRow": return messageSwipeActionRow;
             case "messageDoubleTapActionRow": return messageDoubleTapActionRow;
             case "doubleTapReactionEmojiRow": return doubleTapReactionEmojiRow;
-            case "swipeToEditOwnRow": return swipeToEditOwnRow;
             case "confirmSendStickersGifsRow": return confirmSendStickersGifsRow;
             case "confirmSendVoiceRow": return confirmSendVoiceRow;
             case "disableNextVoiceAutoplayRow": return disableNextVoiceAutoplayRow;
@@ -903,7 +901,6 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         messageSwipeActionRow = -1;
         messageDoubleTapActionRow = -1;
         doubleTapReactionEmojiRow = -1;
-        swipeToEditOwnRow = -1;
         confirmSendStickersGifsRow = -1;
         confirmSendVoiceRow = -1;
         disableNextVoiceAutoplayRow = -1;
@@ -1115,7 +1112,6 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             messageSwipeActionRow = rowCount++;
             messageDoubleTapActionRow = rowCount++;
             doubleTapReactionEmojiRow = rowCount++;
-            swipeToEditOwnRow = rowCount++;
             confirmSendStickersGifsRow = rowCount++;
             confirmSendVoiceRow = rowCount++;
             disableNextVoiceAutoplayRow = rowCount++;
@@ -1903,11 +1899,6 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                             R.raw.info,
                             LocaleController.getString(R.string.KronoDoubleTapEmojiHintNotReaction)
                     ).show();
-                }
-            } else if (position == swipeToEditOwnRow) {
-                KronoConfig.setSwipeToEditOwnMessage(!KronoConfig.swipeToEditOwnMessage);
-                if (view instanceof TextCheckCell) {
-                    ((TextCheckCell) view).setChecked(KronoConfig.swipeToEditOwnMessage);
                 }
             } else if (position == confirmSendStickersGifsRow) {
                 KronoConfig.setConfirmSendStickersGifs(!KronoConfig.confirmSendStickersGifs);
@@ -4439,7 +4430,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == stripUrlTrackersRow || position == disableFirebasePushRow ||
                        position == tabStyleStrokeRow || position == hideTabsCountersRow ||
                        position == folderNameInHeaderRow || position == disableTabsSwipeRow ||
-                       position == infiniteFolderScrollRow || position == swipeToEditOwnRow ||
+                       position == infiniteFolderScrollRow ||
                        position == confirmSendStickersGifsRow || position == confirmSendVoiceRow ||
                        position == disableNextVoiceAutoplayRow || position == disableProximitySensorRow ||
                        position == pauseVideoOnBackgroundRow || position == cameraPreferWideAngleRow || position == cameraVideoStabilizationRow ||
@@ -4682,8 +4673,6 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 } else if (position == infiniteFolderScrollRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoInfiniteFolderScroll), LocaleController.getString(R.string.KronoInfiniteFolderScrollDesc), KronoConfig.infiniteFolderScroll, true, true);
                     checkCell.setEnabled(!KronoConfig.disableTabsSwipe, null);
-                } else if (position == swipeToEditOwnRow) {
-                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoSwipeEditOwn), LocaleController.getString(R.string.KronoSwipeEditOwnDesc), KronoConfig.swipeToEditOwnMessage, true, true);
                 } else if (position == confirmSendStickersGifsRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoConfirmSendStickersGifs), LocaleController.getString(R.string.KronoConfirmSendStickersGifsDesc), KronoConfig.confirmSendStickersGifs, true, true);
                 } else if (position == confirmSendVoiceRow) {

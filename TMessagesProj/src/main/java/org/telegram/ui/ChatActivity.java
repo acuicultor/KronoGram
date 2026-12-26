@@ -5463,9 +5463,7 @@ public class ChatActivity extends BaseFragment implements
                 if (message == null || !message.isOutOwner() || !message.canEditMessage(currentChat) || message.isEphemeral()) {
                     return false;
                 }
-                int action = org.telegram.messenger.KronoConfig.messageSwipeAction;
-                return action == org.telegram.messenger.KronoConfig.SWIPE_ACTION_EDIT_OR_REPLY
-                        || (action == org.telegram.messenger.KronoConfig.SWIPE_ACTION_REPLY && org.telegram.messenger.KronoConfig.swipeToEditOwnMessage);
+                return org.telegram.messenger.KronoConfig.messageSwipeAction == org.telegram.messenger.KronoConfig.SWIPE_ACTION_EDIT_OR_REPLY;
             }
 
             private boolean canSwipeMessageAction(MessageObject message) {

@@ -247,7 +247,7 @@ public class KronoConfig {
     public static final int SWIPE_ACTION_COPY = 5;
     public static final int SWIPE_ACTION_DISABLED = 6;
     public static volatile int messageSwipeAction = SWIPE_ACTION_REPLY;
-    public static volatile boolean swipeToEditOwnMessage = true;
+    public static volatile boolean swipeToEditOwnMessage = false;
 
     // Double-tap gesture actions on messages
     public static final int DOUBLE_TAP_ACTION_REACTION = 0;
@@ -657,7 +657,7 @@ public class KronoConfig {
         if (messageSwipeAction < SWIPE_ACTION_REPLY || messageSwipeAction > SWIPE_ACTION_DISABLED) {
             messageSwipeAction = SWIPE_ACTION_REPLY;
         }
-        swipeToEditOwnMessage = preferences.getBoolean("swipeToEditOwnMessage", true);
+        swipeToEditOwnMessage = (messageSwipeAction == SWIPE_ACTION_EDIT_OR_REPLY);
 
         hiddenLockType = preferences.getInt("hiddenLockType", HIDDEN_LOCK_NONE);
         hiddenLockHash = preferences.getString("hiddenLockHash", "");
@@ -1966,13 +1966,22 @@ public class KronoConfig {
 
     public static synchronized void setMessageSwipeAction(int action) {
         loadConfig();
+        if (action < SWIPE_ACTION_REPLY || action > SWIPE_ACTION_DISABLED) {
+            action = SWIPE_ACTION_REPLY;
+        }
         messageSwipeAction = action;
+        swipeToEditOwnMessage = (action == SWIPE_ACTION_EDIT_OR_REPLY);
         saveConfig();
     }
 
     public static synchronized void setSwipeToEditOwnMessage(boolean value) {
         loadConfig();
         swipeToEditOwnMessage = value;
+        if (value && messageSwipeAction == SWIPE_ACTION_REPLY) {
+            messageSwipeAction = SWIPE_ACTION_EDIT_OR_REPLY;
+        } else if (!value && messageSwipeAction == SWIPE_ACTION_EDIT_OR_REPLY) {
+            messageSwipeAction = SWIPE_ACTION_REPLY;
+        }
         saveConfig();
     }
 
