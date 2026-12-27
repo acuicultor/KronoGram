@@ -144,7 +144,8 @@ public class KronoBackupManager {
             opts.includeTelegramMain = KronoConfig.cloudAutoIncludeTelegram;
             opts.includeTelegramTheme = KronoConfig.cloudAutoIncludeTheme;
             opts.includeTelegramNotifications = KronoConfig.cloudAutoIncludeNotifications;
-            opts.includeHiddenVault = KronoConfig.cloudAutoIncludeVault;
+            // Auto-backups are unencrypted; Hidden Vault requires an explicit encrypted manual backup.
+            opts.includeHiddenVault = false;
             return opts;
         }
 
@@ -2738,8 +2739,12 @@ public class KronoBackupManager {
             return 0;
         }
         int restored = 0;
+        int totalBytes = 0;
         Iterator<String> keys = customThemesObj.keys();
         while (keys.hasNext()) {
+            if (restored >= MAX_CUSTOM_THEMES_IN_BACKUP) {
+                break;
+            }
             String fileName = keys.next();
             String safeName = sanitizeCustomThemeFileName(fileName);
             if (safeName == null || !safeName.equals(fileName)) {
@@ -2749,8 +2754,16 @@ public class KronoBackupManager {
             if (TextUtils.isEmpty(content)) {
                 continue;
             }
+            byte[] utf8 = content.getBytes(StandardCharsets.UTF_8);
+            if (utf8.length > MAX_CUSTOM_THEME_TEXT_BYTES) {
+                continue;
+            }
+            if (totalBytes + utf8.length > MAX_TOTAL_CUSTOM_THEMES_BYTES) {
+                continue;
+            }
             File targetFile = new File(filesDir, safeName);
-            rollback.writeFileAtomicOrThrow(targetFile, content.getBytes(StandardCharsets.UTF_8), "attheme:" + safeName);
+            rollback.writeFileAtomicOrThrow(targetFile, utf8, "attheme:" + safeName);
+            totalBytes += utf8.length;
             restored++;
         }
         return restored;
@@ -3197,10 +3210,20 @@ public class KronoBackupManager {
     public static void uploadToCloud(int account, BackupOptions options, Utilities.Callback<BackupMetadata> onSuccess, Utilities.Callback<String> onError) {
         Utilities.globalQueue.postRunnable(() -> {
             try {
-                JSONObject backupJson = buildBackupJson(account, options);
+                BackupOptions effective = options != null ? options : BackupOptions.createDefault();
+                if (effective.includeHiddenVault && TextUtils.isEmpty(effective.encryptionPassphrase)) {
+                    BackupOptions stripped = new BackupOptions();
+                    stripped.includeKrono = effective.includeKrono;
+                    stripped.includeTelegramMain = effective.includeTelegramMain;
+                    stripped.includeTelegramTheme = effective.includeTelegramTheme;
+                    stripped.includeTelegramNotifications = effective.includeTelegramNotifications;
+                    stripped.includeHiddenVault = false;
+                    effective = stripped;
+                }
+                JSONObject backupJson = buildBackupJson(account, effective);
                 JSONObject sectionsObj = backupJson.optJSONObject("sections");
                 String sectionsHash = sha256Hex(sectionsObj != null ? sectionsObj.toString() : backupJson.toString());
-                uploadPreparedBackupToCloud(account, options, backupJson, sectionsHash, false, onSuccess, onError);
+                uploadPreparedBackupToCloud(account, effective, backupJson, sectionsHash, false, onSuccess, onError);
             } catch (Exception e) {
                 FileLog.e(e);
                 String msg = getLocalizedErrorMessage(e, R.string.KronoBackupErrCloudOperation);
@@ -3417,7 +3440,8 @@ public class KronoBackupManager {
                 if (key.startsWith("filter_icon_")) {
                     if (!key.startsWith("filter_icon_" + activeAcc + "_")) return;
                 } else if (isVaultKronoKey(key)) {
-                    if (!KronoConfig.cloudAutoIncludeVault) return;
+                    // Auto-backups never include unencrypted vault metadata.
+                    return;
                 } else if (isExcludedKronoKey(key)) {
                     return;
                 }
@@ -3449,6 +3473,7 @@ public class KronoBackupManager {
             themeEditorPrefListener = (prefs, key) -> {
                 if (suppressObserverDepth > 0 || TextUtils.isEmpty(key)) return;
                 if (KronoConfig.cloudBackupMode != KronoConfig.CLOUD_BACKUP_ON_CHANGE) return;
+                if (!KronoConfig.cloudAutoIncludeTheme) return;
                 scheduleOnChangeBackup(observedAccount);
             };
             notifPrefListener = (prefs, key) -> {
@@ -3460,7 +3485,11 @@ public class KronoBackupManager {
             emojiPrefListener = (prefs, key) -> {
                 if (suppressObserverDepth > 0 || TextUtils.isEmpty(key)) return;
                 if (KronoConfig.cloudBackupMode != KronoConfig.CLOUD_BACKUP_ON_CHANGE) return;
-                if ("reaction_on_double_tap".equals(key) || KronoConfig.cloudAutoIncludeTelegram) {
+                if (!KronoConfig.cloudAutoIncludeTelegram) return;
+                // Only trigger on actual user settings in "emoji" prefs, not on every emoji/reaction usage counter.
+                if ("reaction_on_double_tap".equals(key)
+                        || "useSystemEmoji".equals(key)
+                        || "emoji_big_size".equals(key)) {
                     scheduleOnChangeBackup(observedAccount);
                 }
             };
@@ -3468,6 +3497,10 @@ public class KronoBackupManager {
                 if (suppressObserverDepth > 0 || TextUtils.isEmpty(key)) return;
                 if (KronoConfig.cloudBackupMode != KronoConfig.CLOUD_BACKUP_ON_CHANGE) return;
                 if (!KronoConfig.cloudAutoIncludeTelegram) return;
+                // Ignore high-frequency transient UI coordinates/brush states; keep meaningful settings.
+                if (key.startsWith("sidex") || key.startsWith("sidey") || key.startsWith("pip_") || key.contains("last_")) {
+                    return;
+                }
                 scheduleOnChangeBackup(observedAccount);
             };
             systemPrefListener = (prefs, key) -> {
@@ -3504,11 +3537,6 @@ public class KronoBackupManager {
             context.getSharedPreferences("Notifications", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(notifPrefListener);
             context.getSharedPreferences("emoji", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(emojiPrefListener);
             context.getSharedPreferences("playback_speed", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(auxPrefListener);
-            context.getSharedPreferences("camera", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(auxPrefListener);
-            context.getSharedPreferences("paint", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(auxPrefListener);
-            context.getSharedPreferences("pipconfig", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(auxPrefListener);
-            context.getSharedPreferences("voippipconfig", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(auxPrefListener);
-            context.getSharedPreferences("groupcallpipconfig", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(auxPrefListener);
             context.getSharedPreferences("shapedetector_conf", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(auxPrefListener);
             context.getSharedPreferences("systemConfig", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(systemPrefListener);
             context.getSharedPreferences("articles", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(articlesPrefListener);

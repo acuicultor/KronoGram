@@ -1975,6 +1975,8 @@
     <string name="KronoBackupCatNotifDesc">Preferenze globali, per account ed eccezioni chat</string>
     <string name="KronoBackupCatVault">Cassaforte nascosta (senza PIN)</string>
     <string name="KronoBackupCatVaultDesc">Chat e cartelle nascoste dei tuoi account (PIN mai esportato)</string>
+    <string name="KronoBackupAutoVaultRequiresEncryption">Esclusa dai backup automatici non cifrati. Usa un backup manuale cifrato con password per includere il Vault nascosto.</string>
+    <string name="KronoBackupVaultRequiresPassword">Inserisci una password di cifratura per includere il Vault nascosto in questo backup.</string>
     <string name="KronoBackupSelectOne">Seleziona almeno una categoria</string>
     <string name="KronoBackupRestoredTitle">Backup ripristinato</string>
     <string name="KronoBackupRestoredMsg">%1$d impostazioni ripristinate con successo.</string>

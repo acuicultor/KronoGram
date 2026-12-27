@@ -188,20 +188,23 @@ public final class KronoChatExporter {
                 return;
             }
 
-            File outFile = writeExportFile(chatTitle, dialogId, format, messages);
-            AndroidUtilities.runOnUIThread(() -> {
-                dismissQuietly(progressDialog);
-                Activity act = fragment.getParentActivity();
-                if (act == null) {
-                    return;
-                }
-                if (outFile == null || !outFile.exists()) {
-                    if (fragment.getFragmentView() != null && BulletinFactory.canShowBulletin(fragment)) {
-                        BulletinFactory.of(fragment).createErrorBulletin(LocaleController.getString(R.string.KronoExportError)).show();
+            // Offload formatting & disk I/O off Telegram's SQLite storage queue
+            Utilities.globalQueue.postRunnable(() -> {
+                File outFile = writeExportFile(chatTitle, dialogId, format, messages);
+                AndroidUtilities.runOnUIThread(() -> {
+                    dismissQuietly(progressDialog);
+                    Activity act = fragment.getParentActivity();
+                    if (act == null) {
+                        return;
                     }
-                    return;
-                }
-                shareExportFile(act, outFile, format, messages.size(), fragment);
+                    if (outFile == null || !outFile.exists()) {
+                        if (fragment.getFragmentView() != null && BulletinFactory.canShowBulletin(fragment)) {
+                            BulletinFactory.of(fragment).createErrorBulletin(LocaleController.getString(R.string.KronoExportError)).show();
+                        }
+                        return;
+                    }
+                    shareExportFile(act, outFile, format, messages.size(), fragment);
+                });
             });
         });
     }
@@ -213,6 +216,8 @@ public final class KronoChatExporter {
             if (!exportDir.exists()) {
                 //noinspection ResultOfMethodCallIgnored
                 exportDir.mkdirs();
+            } else {
+                pruneOldExports(exportDir);
             }
             String safeName = chatTitle.replaceAll("[^a-zA-Z0-9._-]", "_");
             if (safeName.length() > 36) {
@@ -389,12 +394,30 @@ public final class KronoChatExporter {
         }
     }
 
+    private static void pruneOldExports(File exportDir) {
+        try {
+            File[] existing = exportDir.listFiles();
+            if (existing == null || existing.length == 0) {
+                return;
+            }
+            long cutoffMs = System.currentTimeMillis() - 24L * 60L * 60L * 1000L;
+            for (File f : existing) {
+                if (f != null && f.isFile() && f.lastModified() > 0L && f.lastModified() < cutoffMs) {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+    }
+
     private static String escapeHtml(String s) {
         if (s == null) return "";
         return s.replace("&", "&amp;")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
-                .replace("\"", "&quot;");
+                .replace("\"", "&quot;")
+                .replace("'", "&#39;");
     }
 
     private static String resolveName(int account, long dialogId, long senderId, boolean out) {

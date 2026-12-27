@@ -714,6 +714,8 @@
     <string name="KronoBackupCatNotifDesc">Глобальні, по акаунтах та винятки чатів</string>
     <string name="KronoBackupCatVault">Приховане сховище (без PIN)</string>
     <string name="KronoBackupCatVaultDesc">Приховані чати й папки (PIN не експортується)</string>
+    <string name="KronoBackupAutoVaultRequiresEncryption">Виключено з незашифрованих автокопій. Використовуйте ручну копію з паролем шифрування, щоб включити приховане сховище.</string>
+    <string name="KronoBackupVaultRequiresPassword">Введіть пароль шифрування, щоб включити приховане сховище до цієї копії.</string>
     <string name="KronoBackupSelectOne">Оберіть принаймні одну категорію</string>
     <string name="KronoBackupRestoredTitle">Копію відновлено</string>
     <string name="KronoBackupRestoredMsg">Успішно відновлено %1$d налаштувань.</string>

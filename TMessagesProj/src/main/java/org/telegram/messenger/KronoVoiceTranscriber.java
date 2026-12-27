@@ -51,7 +51,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -117,17 +118,27 @@ public final class KronoVoiceTranscriber {
         MODELS.put(code, new LanguageModelSpec(code, displayNameRes, dirName, url, approxSize));
     }
 
-    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "KronoVoiceTranscriber");
-        t.setPriority(Thread.NORM_PRIORITY);
-        return t;
-    });
+    private static final ExecutorService EXECUTOR = createTimeoutPool(1, "KronoVoiceTranscriber");
 
-    private static final ExecutorService DOWNLOAD_EXECUTOR = Executors.newFixedThreadPool(2, r -> {
-        Thread t = new Thread(r, "KronoVoiceDownload");
-        t.setPriority(Thread.NORM_PRIORITY);
-        return t;
-    });
+    private static final ExecutorService DOWNLOAD_EXECUTOR = createTimeoutPool(2, "KronoVoiceDownload");
+
+    private static ExecutorService createTimeoutPool(int threads, String name) {
+        ThreadPoolExecutor exec = new ThreadPoolExecutor(
+                threads,
+                threads,
+                60L,
+                TimeUnit.SECONDS,
+                new LinkedBlockingQueue<>(),
+                r -> {
+                    Thread t = new Thread(r, name);
+                    t.setDaemon(true);
+                    t.setPriority(Thread.NORM_PRIORITY);
+                    return t;
+                }
+        );
+        exec.allowCoreThreadTimeOut(true);
+        return exec;
+    }
 
     private static final Object MODEL_LOCK = new Object();
     @Nullable
@@ -353,7 +364,9 @@ public final class KronoVoiceTranscriber {
             return null;
         }
         long dialogId = messageObject.getDialogId();
-        if (DialogObject.isEncryptedDialog(dialogId) || KronoConfig.isDialogOrFolderHidden(messageObject.currentAccount, dialogId)) {
+        if (DialogObject.isEncryptedDialog(dialogId)
+                || KronoConfig.isDialogOrFolderHidden(messageObject.currentAccount, dialogId)
+                || KronoConfig.isDialogLocked(messageObject.currentAccount, dialogId)) {
             return null;
         }
         TLRPC.Document doc = messageObject.getDocument();
@@ -506,7 +519,10 @@ public final class KronoVoiceTranscriber {
         }
         final int account = messageObject.currentAccount;
         final long dialogId = messageObject.getDialogId();
-        if (dialogId == 0 || DialogObject.isEncryptedDialog(dialogId) || KronoConfig.isDialogOrFolderHidden(account, dialogId)) {
+        if (dialogId == 0
+                || DialogObject.isEncryptedDialog(dialogId)
+                || KronoConfig.isDialogOrFolderHidden(account, dialogId)
+                || KronoConfig.isDialogLocked(account, dialogId)) {
             return;
         }
         final String lang = resolveEffectiveLanguageCode(KronoConfig.voiceTranscriptionLanguage);

@@ -12053,7 +12053,8 @@ public class MessagesController extends BaseController implements NotificationCe
         if (getUserConfig().isClientActivated()) {
             if (!ignoreSetOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
                 if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(ApplicationLoader.mainInterfacePausedStageQueueTime - System.currentTimeMillis()) > 1000) {
-                    if (statusSettingState != 1 && (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent)) {
+                    boolean ghostDontSendOnline = org.telegram.messenger.KronoConfig.isGhostDontSendOnline();
+                    if (statusSettingState != 1 && (ghostDontSendOnline ? !offlineSent : (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent))) {
                         statusSettingState = 1;
 
                         if (statusRequest != 0) {
@@ -12061,11 +12062,11 @@ public class MessagesController extends BaseController implements NotificationCe
                         }
 
                         TL_account.updateStatus req = new TL_account.updateStatus();
-                        req.offline = org.telegram.messenger.KronoConfig.isGhostDontSendOnline();
+                        req.offline = ghostDontSendOnline;
                         statusRequest = getConnectionsManager().sendRequest(req, (response, error) -> {
                             if (error == null) {
                                 lastStatusUpdateTime = System.currentTimeMillis();
-                                offlineSent = false;
+                                offlineSent = ghostDontSendOnline;
                                 statusSettingState = 0;
                             } else {
                                 if (lastStatusUpdateTime != 0) {

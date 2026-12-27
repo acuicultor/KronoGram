@@ -218,7 +218,7 @@ public final class KronoEmojiManager {
         return fixed;
     }
 
-    private static int quantizeRenderSize(int requestedPx) {
+    public static int quantizeRenderSize(int requestedPx) {
         if (requestedPx <= 48) {
             return 48;
         } else if (requestedPx <= 72) {

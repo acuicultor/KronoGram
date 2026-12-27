@@ -110,7 +110,7 @@ public final class KronoLocalAiDiscovery {
         }
 
         ArrayList<DiscoveredServer> found = new ArrayList<>();
-        ExecutorService pool = Executors.newFixedThreadPool(24);
+        ExecutorService pool = Executors.newFixedThreadPool(8);
         try {
             List<Future<DiscoveredServer>> futures = new ArrayList<>(candidates.size());
             for (EndpointCandidate c : candidates) {
@@ -197,6 +197,7 @@ public final class KronoLocalAiDiscovery {
         try {
             conn = (HttpURLConnection) new URL(urlStr).openConnection();
             conn.setRequestMethod("GET");
+            conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(HTTP_TIMEOUT_MS);
             conn.setReadTimeout(HTTP_TIMEOUT_MS);
             conn.setRequestProperty("Accept", "application/json");
@@ -242,6 +243,7 @@ public final class KronoLocalAiDiscovery {
         try {
             conn = (HttpURLConnection) new URL(urlStr).openConnection();
             conn.setRequestMethod("GET");
+            conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(HTTP_TIMEOUT_MS);
             conn.setReadTimeout(HTTP_TIMEOUT_MS);
             conn.setRequestProperty("Accept", "application/json");
@@ -303,30 +305,49 @@ public final class KronoLocalAiDiscovery {
     }
 
     private static ArrayList<String> getLocalSiteIpv4Addresses() {
-        ArrayList<String> ips = new ArrayList<>();
+        ArrayList<String> prioritized = new ArrayList<>();
+        ArrayList<String> fallback = new ArrayList<>();
         try {
             Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
             if (ifaces == null) {
-                return ips;
+                return prioritized;
             }
             while (ifaces.hasMoreElements()) {
                 NetworkInterface nif = ifaces.nextElement();
-                if (!nif.isUp() || nif.isLoopback()) {
+                if (!nif.isUp() || nif.isLoopback() || nif.isPointToPoint()) {
                     continue;
                 }
+                String ifName = nif.getName() != null ? nif.getName().toLowerCase(Locale.US) : "";
+                // Skip VPN tunnels and cellular data interfaces.
+                if (ifName.startsWith("tun") || ifName.startsWith("tap") || ifName.startsWith("wg")
+                        || ifName.startsWith("ppp") || ifName.startsWith("rmnet") || ifName.startsWith("ccmni")
+                        || ifName.startsWith("dummy")) {
+                    continue;
+                }
+                boolean isWifiOrEth = ifName.startsWith("wlan") || ifName.startsWith("eth") || ifName.startsWith("en");
                 Enumeration<InetAddress> addrs = nif.getInetAddresses();
                 while (addrs.hasMoreElements()) {
                     InetAddress addr = addrs.nextElement();
                     if (addr instanceof Inet4Address && !addr.isLoopbackAddress() && addr.isSiteLocalAddress()) {
                         String hostAddr = addr.getHostAddress();
-                        if (!TextUtils.isEmpty(hostAddr) && !ips.contains(hostAddr)) {
-                            ips.add(hostAddr);
+                        if (!TextUtils.isEmpty(hostAddr)) {
+                            if (isWifiOrEth) {
+                                if (!prioritized.contains(hostAddr)) {
+                                    prioritized.add(hostAddr);
+                                }
+                            } else if (!fallback.contains(hostAddr)) {
+                                fallback.add(hostAddr);
+                            }
                         }
                     }
                 }
             }
         } catch (Throwable ignore) {
         }
-        return ips;
+        ArrayList<String> result = !prioritized.isEmpty() ? prioritized : fallback;
+        if (result.size() > 2) {
+            return new ArrayList<>(result.subList(0, 2));
+        }
+        return result;
     }
 }

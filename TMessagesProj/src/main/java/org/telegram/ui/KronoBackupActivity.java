@@ -547,6 +547,7 @@ public class KronoBackupActivity extends BaseFragment {
 
     private void showAutoBackupScopeDialog() {
         KronoBackupManager.BackupOptions current = KronoBackupManager.BackupOptions.fromAutoConfig();
+        current.includeHiddenVault = false;
         showCategoryPickerDialog(
                 this,
                 LocaleController.getString(R.string.KronoBackupAutoScopeTitle),
@@ -556,25 +557,17 @@ public class KronoBackupActivity extends BaseFragment {
                 null,
                 true,
                 selected -> {
-                    boolean enablingVault = selected != null && selected.includeHiddenVault && !KronoConfig.cloudAutoIncludeVault;
-                    runWithVaultAuthIfNeeded(
-                            this,
-                            enablingVault,
-                            LocaleController.getString(R.string.KronoBackupAutoScopeTitle),
-                            () -> {
-                                KronoConfig.setCloudAutoBackupScope(
-                                        selected.includeTelegramMain,
-                                        selected.includeTelegramTheme,
-                                        selected.includeTelegramNotifications,
-                                        selected.includeHiddenVault
-                                );
-                                if (!isFragmentAlive()) return;
-                                if (listAdapter != null && cloudAutoScopeRow >= 0) {
-                                    listAdapter.notifyItemChanged(cloudAutoScopeRow);
-                                }
-                                BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(R.string.KronoBackupScopeUpdated)).show();
-                            }
+                    KronoConfig.setCloudAutoBackupScope(
+                            selected.includeTelegramMain,
+                            selected.includeTelegramTheme,
+                            selected.includeTelegramNotifications,
+                            false
                     );
+                    if (!isFragmentAlive()) return;
+                    if (listAdapter != null && cloudAutoScopeRow >= 0) {
+                        listAdapter.notifyItemChanged(cloudAutoScopeRow);
+                    }
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(R.string.KronoBackupScopeUpdated)).show();
                 }
         );
     }
@@ -1026,7 +1019,12 @@ public class KronoBackupActivity extends BaseFragment {
             addCategoryCheckbox(container, ctx, LocaleController.getString(R.string.KronoBackupCatNotif), LocaleController.getString(R.string.KronoBackupCatNotifDesc), opts.includeTelegramNotifications, true, false, checked -> opts.includeTelegramNotifications = checked);
         }
         if (availableFilter == null || availableFilter.hasHiddenVault) {
-            addCategoryCheckbox(container, ctx, LocaleController.getString(R.string.KronoBackupCatVault), LocaleController.getString(R.string.KronoBackupCatVaultDesc), opts.includeHiddenVault, false, false, checked -> opts.includeHiddenVault = checked);
+            if (lockKronoChecked && !showEncryptionField) {
+                opts.includeHiddenVault = false;
+                addCategoryCheckbox(container, ctx, LocaleController.getString(R.string.KronoBackupCatVault), LocaleController.getString(R.string.KronoBackupAutoVaultRequiresEncryption), false, false, true, null);
+            } else {
+                addCategoryCheckbox(container, ctx, LocaleController.getString(R.string.KronoBackupCatVault), LocaleController.getString(R.string.KronoBackupCatVaultDesc), opts.includeHiddenVault, false, false, checked -> opts.includeHiddenVault = checked);
+            }
         }
 
         final EditTextBoldCursor encryptPassEdit;
@@ -1081,6 +1079,12 @@ public class KronoBackupActivity extends BaseFragment {
                 if (!TextUtils.isEmpty(rawPass)) {
                     opts.encryptionPassphrase = rawPass;
                 }
+            }
+            if (showEncryptionField && opts.includeHiddenVault && TextUtils.isEmpty(opts.encryptionPassphrase)) {
+                if (isFragmentAlive(fragment)) {
+                    BulletinFactory.of(fragment).createErrorBulletin(LocaleController.getString(R.string.KronoBackupVaultRequiresPassword)).show();
+                }
+                return;
             }
             if (onConfirm != null) {
                 onConfirm.run(opts);

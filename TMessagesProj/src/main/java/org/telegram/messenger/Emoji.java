@@ -297,6 +297,9 @@ public class Emoji {
         private static Rect rect = new Rect();
         private boolean invert;
         private final String emojiText;
+        private Bitmap cachedCustomBmp;
+        private int cachedCustomGen;
+        private int cachedCustomBucket;
 
         public SimpleEmojiDrawable(DrawableInfo i, boolean invert) {
             this(i, invert, null);
@@ -333,7 +336,15 @@ public class Emoji {
                 if (!canvas.quickReject(b.left, b.top, b.right, b.bottom, Canvas.EdgeType.AA)) {
                     int size = Math.min(b.width(), b.height());
                     if (size > 0) {
-                        Bitmap customBmp = KronoEmojiManager.getEmojiBitmap(emojiText, size);
+                        int gen = KronoEmojiManager.getStyleGeneration();
+                        int bucket = KronoEmojiManager.quantizeRenderSize(size);
+                        Bitmap customBmp = cachedCustomBmp;
+                        if (customBmp == null || customBmp.isRecycled() || cachedCustomGen != gen || cachedCustomBucket != bucket) {
+                            customBmp = KronoEmojiManager.getEmojiBitmap(emojiText, size);
+                            cachedCustomBmp = customBmp;
+                            cachedCustomGen = gen;
+                            cachedCustomBucket = bucket;
+                        }
                         if (customBmp != null) {
                             if (invert) {
                                 canvas.save();

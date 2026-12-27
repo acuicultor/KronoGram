@@ -138,7 +138,7 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
     }
 
     public static long getMaxPreserveMediaBytes() {
-        if (KronoConfig.antiDeleteMediaUnlimitedOnWifi) {
+        if (KronoConfig.antiDeleteMediaUnlimitedOnWifi && ApplicationLoader.isConnectedOrConnectingToWiFi()) {
             return Long.MAX_VALUE;
         }
         int maxMb = Math.max(5, Math.min(50, KronoConfig.antiDeleteMediaMaxSizeMb));

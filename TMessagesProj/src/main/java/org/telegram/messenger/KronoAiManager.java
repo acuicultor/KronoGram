@@ -34,7 +34,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -55,11 +57,25 @@ public class KronoAiManager {
     private static final int MAX_MODELS_RESPONSE_CHARS = 2 * 1024 * 1024;
     private static final int MAX_STREAM_OUTPUT_CHARS = 256 * 1024;
     private static final AtomicInteger AI_THREAD_COUNTER = new AtomicInteger(1);
-    private static final ExecutorService AI_EXECUTOR = Executors.newCachedThreadPool(r -> {
-        Thread t = new Thread(r, "KronoAiHttp-" + AI_THREAD_COUNTER.getAndIncrement());
-        t.setDaemon(true);
-        return t;
-    });
+    private static final ExecutorService AI_EXECUTOR = createBoundedAiExecutor();
+
+    private static ExecutorService createBoundedAiExecutor() {
+        ThreadPoolExecutor exec = new ThreadPoolExecutor(
+                4,
+                8,
+                60L,
+                TimeUnit.SECONDS,
+                new LinkedBlockingQueue<>(32),
+                r -> {
+                    Thread t = new Thread(r, "KronoAiHttp-" + AI_THREAD_COUNTER.getAndIncrement());
+                    t.setDaemon(true);
+                    return t;
+                },
+                new ThreadPoolExecutor.CallerRunsPolicy()
+        );
+        exec.allowCoreThreadTimeOut(true);
+        return exec;
+    }
 
     public interface RequestHandle {
         void cancel();
@@ -324,7 +340,8 @@ public class KronoAiManager {
         if (KronoConfig.isAiProviderLocal(KronoConfig.aiProviderPreset)) {
             return false;
         }
-        boolean isPrivate = isSecretChat || (dialogId != 0 && KronoConfig.isDialogOrFolderHidden(account, dialogId));
+        boolean isPrivate = isSecretChat
+                || (dialogId != 0 && (KronoConfig.isDialogOrFolderHidden(account, dialogId) || KronoConfig.isDialogLocked(account, dialogId)));
         if (!isPrivate) {
             return false;
         }

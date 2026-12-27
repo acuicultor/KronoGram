@@ -437,6 +437,8 @@
     <string name="KronoBackupCatNotifDesc">Genel, hesap bazlı tercihler ve sohbet istisnaları</string>
     <string name="KronoBackupCatVault">Gizli kasa (PIN olmadan)</string>
     <string name="KronoBackupCatVaultDesc">Hesaplarınızdaki gizli sohbet ve klasörler (PIN dışa aktarılmaz)</string>
+    <string name="KronoBackupAutoVaultRequiresEncryption">Şifrelenmemiş otomatik yedeklemelerin dışında tutulur. Gizli kasayı dahil etmek için parolayla şifrelenmiş manuel yedek kullanın.</string>
+    <string name="KronoBackupVaultRequiresPassword">Gizli kasayı bu yedeğe dahil etmek için bir şifreleme parolası girin.</string>
     <string name="KronoBackupSelectOne">En az bir kategori seçin</string>
     <string name="KronoBackupRestoredTitle">Yedek geri yüklendi</string>
     <string name="KronoBackupRestoredMsg">%1$d ayar başarıyla geri yüklendi.</string>

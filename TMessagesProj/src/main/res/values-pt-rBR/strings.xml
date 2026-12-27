@@ -1687,6 +1687,8 @@
     <string name="KronoBackupCatNotifDesc">Preferências globais, por conta e exceções de chats</string>
     <string name="KronoBackupCatVault">Cofre oculto (sem PIN)</string>
     <string name="KronoBackupCatVaultDesc">Chats e pastas ocultas (sem exportar PIN)</string>
+    <string name="KronoBackupAutoVaultRequiresEncryption">Excluído dos backups automáticos sem criptografia. Use um backup manual criptografado com senha para incluir o cofre oculto.</string>
+    <string name="KronoBackupVaultRequiresPassword">Digite uma senha de criptografia para incluir o cofre oculto neste backup.</string>
     <string name="KronoBackupSelectOne">Selecione pelo menos uma categoria</string>
     <string name="KronoBackupRestoredTitle">Backup restaurado</string>
     <string name="KronoBackupRestoredMsg">%1$d configurações restauradas com sucesso.</string>

@@ -245,6 +245,9 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
         if (KronoConfig.isDialogOrFolderHidden(account, dialogId) && !KronoConfig.isHiddenVaultUnlocked()) {
             return false;
         }
+        if (KronoConfig.isDialogLocked(account, dialogId) && !KronoConfig.isDialogSessionUnlocked(account, dialogId)) {
+            return false;
+        }
         String key = makeKey(account, dialogId, msgId);
         if (knownKeysWithHistory.contains(key)) {
             return true;
@@ -262,6 +265,9 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
             return result;
         }
         if (KronoConfig.isDialogOrFolderHidden(account, dialogId) && !KronoConfig.isHiddenVaultUnlocked()) {
+            return result;
+        }
+        if (KronoConfig.isDialogLocked(account, dialogId) && !KronoConfig.isDialogSessionUnlocked(account, dialogId)) {
             return result;
         }
         synchronized (store) {
@@ -404,12 +410,27 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
         if (KronoConfig.isDialogOrFolderHidden(account, dialogId) && !KronoConfig.isHiddenVaultUnlocked()) {
             return;
         }
+        if (KronoConfig.isDialogLocked(account, dialogId) && !KronoConfig.isDialogSessionUnlocked(account, dialogId)) {
+            return;
+        }
         final int msgId = messageObject.getId();
         final String currentText = messageObject.messageOwner.message != null ? messageObject.messageOwner.message : "";
         final int currentEditDate = messageObject.messageOwner.edit_date > 0 ? messageObject.messageOwner.edit_date : messageObject.messageOwner.date;
 
         Utilities.globalQueue.postRunnable(() -> {
             final ArrayList<EditEntry> entries = getHistory(account, dialogId, msgId);
+            final CharSequence currentDiff = (!TextUtils.isEmpty(currentText) && !entries.isEmpty())
+                    ? buildVisualDiff(entries.get(0).text, currentText)
+                    : currentText;
+            final ArrayList<CharSequence> entryDiffs = new ArrayList<>(entries.size());
+            for (int i = 0; i < entries.size(); i++) {
+                EditEntry entry = entries.get(i);
+                if (i + 1 < entries.size()) {
+                    entryDiffs.add(buildVisualDiff(entries.get(i + 1).text, entry.text));
+                } else {
+                    entryDiffs.add(entry.text);
+                }
+            }
             AndroidUtilities.runOnUIThread(() -> {
                 if (fragment.getParentActivity() == null || fragment.getFragmentView() == null) {
                     return;
@@ -477,9 +498,7 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
 
                     if (!TextUtils.isEmpty(currentText)) {
                         String header = LocaleController.getString(R.string.KronoEditHistoryCurrent) + " · " + fmt.format(new Date(currentEditDate * 1000L));
-                        CharSequence rendered = diffEnabled[0] && !entries.isEmpty()
-                                ? buildVisualDiff(entries.get(0).text, currentText)
-                                : currentText;
+                        CharSequence rendered = diffEnabled[0] ? currentDiff : currentText;
                         addVersionBlock(container, context, rp, header, rendered, currentText, fragment);
                     }
 
@@ -488,12 +507,7 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
                         EditEntry entry = entries.get(i);
                         long tsMs = entry.editDate > 0 ? (entry.editDate * 1000L) : entry.savedAt;
                         String header = "#" + versionNum + " · " + fmt.format(new Date(tsMs));
-                        CharSequence rendered;
-                        if (diffEnabled[0] && i + 1 < entries.size()) {
-                            rendered = buildVisualDiff(entries.get(i + 1).text, entry.text);
-                        } else {
-                            rendered = entry.text;
-                        }
+                        CharSequence rendered = diffEnabled[0] ? entryDiffs.get(i) : entry.text;
                         addVersionBlock(container, context, rp, header, rendered, entry.text, fragment);
                         versionNum--;
                     }

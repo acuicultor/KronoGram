@@ -437,6 +437,8 @@
     <string name="KronoBackupCatNotifDesc">全域設定、各帳號偏好與聊天例外規則</string>
     <string name="KronoBackupCatVault">隱藏保險庫（不含 PIN）</string>
     <string name="KronoBackupCatVaultDesc">帳號中的隱藏聊天與資料夾（絕不匯出 PIN）</string>
+    <string name="KronoBackupAutoVaultRequiresEncryption">不會包含在未加密的自動備份中。如需備份隱藏保險箱，請使用密碼加密的手動備份。</string>
+    <string name="KronoBackupVaultRequiresPassword">請輸入加密密碼以在此備份中包含隱藏保險箱。</string>
     <string name="KronoBackupSelectOne">請至少選擇一個分類</string>
     <string name="KronoBackupRestoredTitle">備份已還原</string>
     <string name="KronoBackupRestoredMsg">已成功還原 %1$d 項設定。</string>

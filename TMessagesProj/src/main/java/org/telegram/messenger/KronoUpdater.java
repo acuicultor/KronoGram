@@ -467,20 +467,22 @@ public final class KronoUpdater {
                 }
             }
 
-            try {
-                AlarmManager am = (AlarmManager) appContext.getSystemService(Context.ALARM_SERVICE);
-                if (am != null) {
-                    long alarmDelayMs = Math.max(15_000L, remainingMs);
-                    long triggerAtElapsed = SystemClock.elapsedRealtime() + alarmDelayMs;
-                    PendingIntent pi = buildAlarmPendingIntent(appContext);
-                    if (Build.VERSION.SDK_INT >= 23) {
-                        am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAtElapsed, pi);
-                    } else {
-                        am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAtElapsed, pi);
+            // Avoid waking the CPU out of Doze via AlarmManager when JobScheduler is available;
+            // JobScheduler already batches network-aware periodic and catch-up update checks efficiently.
+            if (scheduler != null) {
+                cancelBackgroundAlarm(appContext);
+            } else {
+                try {
+                    AlarmManager am = (AlarmManager) appContext.getSystemService(Context.ALARM_SERVICE);
+                    if (am != null) {
+                        long alarmDelayMs = Math.max(15_000L, remainingMs);
+                        long triggerAtElapsed = SystemClock.elapsedRealtime() + alarmDelayMs;
+                        PendingIntent pi = buildAlarmPendingIntent(appContext);
+                        am.setInexactRepeating(AlarmManager.ELAPSED_REALTIME, triggerAtElapsed, intervalMs, pi);
                     }
+                } catch (Throwable e) {
+                    FileLog.e(e);
                 }
-            } catch (Throwable e) {
-                FileLog.e(e);
             }
 
             Log.i(LOG_TAG, "syncSchedule: interval=" + getAutoCheckIntervalHours() + "h remainingMin=" + (remainingMs / 60_000L) + " notifPerm=" + hasUpdateNotificationPermission(appContext));
@@ -519,6 +521,7 @@ public final class KronoUpdater {
         }
         MAIN_HANDLER.postDelayed(finishSafe, 9_000L);
         runBackgroundUpdateCheck(appContext, "alarm", null, needsReschedule -> {
+            MAIN_HANDLER.removeCallbacks(finishSafe);
             syncBackgroundCheckSchedule(appContext);
             finishSafe.run();
         });
@@ -1102,8 +1105,7 @@ public final class KronoUpdater {
                 return "objects.githubusercontent.com".equals(h)
                         || "release-assets.githubusercontent.com".equals(h)
                         || "github-releases.githubusercontent.com".equals(h)
-                        || "uploads.github.com".equals(h)
-                        || h.endsWith(".githubusercontent.com");
+                        || "uploads.github.com".equals(h);
             }
             return false;
         } catch (Throwable ignore) {

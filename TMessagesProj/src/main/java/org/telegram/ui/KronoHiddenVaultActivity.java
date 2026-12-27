@@ -99,7 +99,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
         getNotificationCenter().addObserver(this, NotificationCenter.dialogsNeedReload);
         getNotificationCenter().addObserver(this, NotificationCenter.dialogFiltersUpdated);
         getNotificationCenter().addObserver(this, NotificationCenter.updateInterfaces);
-        if (KronoConfig.isHiddenVaultUnlocked()) {
+        if (KronoConfig.isHiddenVaultSessionOpen()) {
             rebuildData();
         }
         return true;
@@ -131,7 +131,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
                 flagSecure.attach();
             }
         }
-        if (!KronoConfig.isHiddenVaultUnlocked()) {
+        if (!KronoConfig.isHiddenVaultSessionOpen()) {
             items.clear();
             if (listAdapter != null) {
                 listAdapter.notifyDataSetChanged();
@@ -152,7 +152,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
                     }
                 }, () -> {
                     authPromptInFlight = false;
-                    if (!KronoConfig.isHiddenVaultUnlocked() && !isFinishing()) {
+                    if (!KronoConfig.isHiddenVaultSessionOpen() && !isFinishing()) {
                         finishFragment(false);
                     }
                 });
@@ -440,7 +440,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
 
     private void rebuildData() {
         items.clear();
-        if (!KronoConfig.isHiddenVaultUnlocked()) {
+        if (!KronoConfig.isHiddenVaultSessionOpen()) {
             return;
         }
         if (KronoConfig.isHiddenVaultDecoyActive()) {
@@ -544,7 +544,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
         if (id == NotificationCenter.dialogsNeedReload || id == NotificationCenter.dialogFiltersUpdated || id == NotificationCenter.updateInterfaces) {
-            if (!KronoConfig.isHiddenVaultUnlocked()) {
+            if (!KronoConfig.isHiddenVaultSessionOpen()) {
                 if (!items.isEmpty()) {
                     items.clear();
                     if (listAdapter != null) {

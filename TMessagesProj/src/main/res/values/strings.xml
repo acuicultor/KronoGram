@@ -12131,6 +12131,8 @@
     <string name="KronoBackupCatNotifDesc">Global, per-account preferences &amp; chat exceptions</string>
     <string name="KronoBackupCatVault">Hidden vault (no PIN)</string>
     <string name="KronoBackupCatVaultDesc">Hidden chats and folders from your accounts (PIN is never exported)</string>
+    <string name="KronoBackupAutoVaultRequiresEncryption">Excluded from unencrypted auto-backups. Use a manual password-encrypted backup to include the Hidden Vault.</string>
+    <string name="KronoBackupVaultRequiresPassword">Enter an encryption password to include the Hidden Vault in this backup.</string>
     <string name="KronoBackupSelectOne">Select at least one category</string>
     <string name="KronoBackupRestoredTitle">Backup restored</string>
     <string name="KronoBackupRestoredMsg">%1$d settings restored successfully.</string>

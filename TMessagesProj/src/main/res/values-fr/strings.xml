@@ -437,6 +437,8 @@
     <string name="KronoBackupCatNotifDesc">Préférences globales, par compte et exceptions</string>
     <string name="KronoBackupCatVault">Coffre caché (sans PIN)</string>
     <string name="KronoBackupCatVaultDesc">Chats et dossiers masqués (le PIN n\'est jamais exporté)</string>
+    <string name="KronoBackupAutoVaultRequiresEncryption">Exclu des sauvegardes automatiques non chiffrées. Utilisez une sauvegarde manuelle protégée par mot de passe pour inclure le coffre.</string>
+    <string name="KronoBackupVaultRequiresPassword">Saisissez un mot de passe de chiffrement pour inclure le coffre caché dans cette sauvegarde.</string>
     <string name="KronoBackupSelectOne">Sélectionnez au moins une catégorie</string>
     <string name="KronoBackupRestoredTitle">Sauvegarde restaurée</string>
     <string name="KronoBackupRestoredMsg">%1$d paramètres restaurés avec succès.</string>

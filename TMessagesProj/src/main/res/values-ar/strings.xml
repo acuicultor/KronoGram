@@ -1681,6 +1681,8 @@
     <string name="KronoBackupCatNotifDesc">تفضيلات عامة ولكل حساب واستثناءات المحادثات</string>
     <string name="KronoBackupCatVault">الخزنة المخفية (بدون PIN)</string>
     <string name="KronoBackupCatVaultDesc">المحادثات والمجلدات المخفية (لا يتم تصدير رمز PIN)</string>
+    <string name="KronoBackupAutoVaultRequiresEncryption">مستبعدة من النسخ التلقائي غير المشفر. استخدم نسخة يدوية مشفرة بكلمة مرور لتضمين الخزنة المخفية.</string>
+    <string name="KronoBackupVaultRequiresPassword">أدخل كلمة مرور للتشفير لتضمين الخزنة المخفية في هذه النسخة الاحتياطية.</string>
     <string name="KronoBackupSelectOne">اختر فئة واحدة على الأقل</string>
     <string name="KronoBackupRestoredTitle">تمت استعادة النسخة</string>
     <string name="KronoBackupRestoredMsg">تمت استعادة %1$d إعدادات بنجاح.</string>

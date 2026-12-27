@@ -34,8 +34,70 @@ public final class KronoContentFilterManager {
     private static final int MAX_PATTERN_LENGTH = 256;
     private static final int MAX_SCAN_TEXT_LENGTH = 4096;
 
-    // Heuristic guard against obvious catastrophic backtracking (nested quantifiers)
+    // Heuristic guard against catastrophic backtracking (nested quantifiers, quantified alternations, backreferences)
     private static final Pattern DANGEROUS_NESTED_QUANTIFIER = Pattern.compile("\\([^)]*[+*?][^)]*\\)[+*?]|\\([^)]*\\{[^}]*\\}[^)]*\\)[+*?]");
+    private static final Pattern DANGEROUS_BACKREF_QUANTIFIER = Pattern.compile("\\\\[1-9]\\s*(?:[+*?]|\\{)");
+
+    private static boolean isUnsafeRegex(String expr) {
+        if (TextUtils.isEmpty(expr)) {
+            return false;
+        }
+        if (DANGEROUS_NESTED_QUANTIFIER.matcher(expr).find() || DANGEROUS_BACKREF_QUANTIFIER.matcher(expr).find()) {
+            return true;
+        }
+        int maxDepth = 16;
+        boolean[] groupHasQuantifierOrAlt = new boolean[maxDepth];
+        int depth = 0;
+        boolean inCharClass = false;
+        boolean escaped = false;
+        for (int i = 0; i < expr.length(); i++) {
+            char c = expr.charAt(i);
+            if (escaped) {
+                escaped = false;
+                continue;
+            }
+            if (c == '\\') {
+                escaped = true;
+                continue;
+            }
+            if (inCharClass) {
+                if (c == ']') {
+                    inCharClass = false;
+                }
+                continue;
+            }
+            if (c == '[') {
+                inCharClass = true;
+                continue;
+            }
+            if (c == '(') {
+                if (depth < maxDepth) {
+                    groupHasQuantifierOrAlt[depth] = false;
+                }
+                depth++;
+                continue;
+            }
+            if (c == ')' && depth > 0) {
+                depth--;
+                boolean riskyInner = depth < maxDepth && groupHasQuantifierOrAlt[depth];
+                char next = (i + 1 < expr.length()) ? expr.charAt(i + 1) : 0;
+                boolean groupQuantified = (next == '+' || next == '*' || next == '{');
+                if (riskyInner && groupQuantified) {
+                    return true;
+                }
+                if (depth > 0 && depth - 1 < maxDepth && (riskyInner || groupQuantified)) {
+                    groupHasQuantifierOrAlt[depth - 1] = true;
+                }
+                continue;
+            }
+            if (depth > 0 && depth - 1 < maxDepth) {
+                if (c == '+' || c == '*' || c == '{' || c == '|') {
+                    groupHasQuantifierOrAlt[depth - 1] = true;
+                }
+            }
+        }
+        return false;
+    }
 
     public static final class Rule {
         public final String rawLine;
@@ -296,7 +358,7 @@ public final class KronoContentFilterManager {
             }
             return;
         }
-        if (isRegex && DANGEROUS_NESTED_QUANTIFIER.matcher(patternBody).find()) {
+        if (isRegex && isUnsafeRegex(patternBody)) {
             if (errorsOut != null) {
                 errorsOut.add(token + " (unsafe nested quantifier)");
             }

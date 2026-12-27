@@ -1771,6 +1771,8 @@
     <string name="KronoBackupCatNotifDesc">Preferencias globales, por cuenta y excepciones de chats</string>
     <string name="KronoBackupCatVault">Bóveda oculta (sin PIN)</string>
     <string name="KronoBackupCatVaultDesc">Chats y carpetas ocultas de tus cuentas (sin exportar PIN)</string>
+    <string name="KronoBackupAutoVaultRequiresEncryption">Excluida del auto-backup sin cifrar. Usa una copia manual cifrada con contraseña para incluir la Bóveda Oculta.</string>
+    <string name="KronoBackupVaultRequiresPassword">Introduce una contraseña de cifrado para incluir la Bóveda Oculta en esta copia.</string>
     <string name="KronoBackupSelectOne">Selecciona al menos una categoría</string>
     <string name="KronoBackupRestoredTitle">Copia restaurada</string>
     <string name="KronoBackupRestoredMsg">Se han restaurado %1$d ajustes correctamente.</string>

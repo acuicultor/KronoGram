@@ -201,25 +201,39 @@ public final class KronoTranslateManager {
         return null;
     }
 
-    private static String hashGlossary(String glossary) {
-        if (TextUtils.isEmpty(glossary)) {
-            return "0";
+    private static final class CompiledGlossary {
+        final String raw;
+        final String hash;
+        final List<Pattern> patterns;
+
+        CompiledGlossary(String raw, String hash, List<Pattern> patterns) {
+            this.raw = raw;
+            this.hash = hash;
+            this.patterns = patterns;
         }
+    }
+
+    private static volatile CompiledGlossary cachedGlossary;
+    private static final Pattern GLOSSARY_RESTORE_PATTERN = Pattern.compile("(?i)KGT\\s*(\\d+)\\s*Z");
+
+    private static CompiledGlossary getCompiledGlossary(String glossaryRaw) {
+        if (TextUtils.isEmpty(glossaryRaw)) {
+            return null;
+        }
+        CompiledGlossary cur = cachedGlossary;
+        if (cur != null && glossaryRaw.equals(cur.raw)) {
+            return cur;
+        }
+        String hash;
         try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(glossary.getBytes(StandardCharsets.UTF_8));
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(glossaryRaw.getBytes(StandardCharsets.UTF_8));
             StringBuilder sb = new StringBuilder(16);
             for (int i = 0; i < 8 && i < digest.length; i++) {
                 sb.append(String.format(Locale.US, "%02x", digest[i] & 0xFF));
             }
-            return sb.toString();
+            hash = sb.toString();
         } catch (Throwable t) {
-            return String.valueOf(glossary.hashCode());
-        }
-    }
-
-    private static String protectGlossaryTerms(String input, String glossaryRaw, List<String> outOriginals) {
-        if (TextUtils.isEmpty(input) || TextUtils.isEmpty(glossaryRaw)) {
-            return input;
+            hash = String.valueOf(glossaryRaw.hashCode());
         }
         String[] parts = glossaryRaw.split("[,;\\n\\r]+");
         List<String> terms = new ArrayList<>();
@@ -229,15 +243,36 @@ public final class KronoTranslateManager {
                 terms.add(t);
             }
         }
-        if (terms.isEmpty()) {
-            return input;
-        }
         Collections.sort(terms, (a, b) -> Integer.compare(b.length(), a.length()));
-        String current = input;
+        List<Pattern> patterns = new ArrayList<>(terms.size());
         for (String term : terms) {
             try {
-                Pattern pattern = Pattern.compile("(?iu)(?<!\\p{L})" + Pattern.quote(term) + "(?!\\p{L})");
-                Matcher matcher = pattern.matcher(current);
+                patterns.add(Pattern.compile("(?iu)(?<!\\p{L})" + Pattern.quote(term) + "(?!\\p{L})"));
+            } catch (Throwable ignore) {
+            }
+        }
+        CompiledGlossary built = new CompiledGlossary(glossaryRaw, hash, patterns);
+        cachedGlossary = built;
+        return built;
+    }
+
+    private static String hashGlossary(String glossary) {
+        CompiledGlossary compiled = getCompiledGlossary(glossary);
+        return compiled != null ? compiled.hash : "0";
+    }
+
+    private static String protectGlossaryTerms(String input, String glossaryRaw, List<String> outOriginals) {
+        if (TextUtils.isEmpty(input) || TextUtils.isEmpty(glossaryRaw)) {
+            return input;
+        }
+        CompiledGlossary compiled = getCompiledGlossary(glossaryRaw);
+        if (compiled == null || compiled.patterns.isEmpty()) {
+            return input;
+        }
+        String current = input;
+        for (int i = 0; i < compiled.patterns.size(); i++) {
+            try {
+                Matcher matcher = compiled.patterns.get(i).matcher(current);
                 StringBuffer sb = new StringBuffer();
                 boolean found = false;
                 while (matcher.find()) {
@@ -260,13 +295,26 @@ public final class KronoTranslateManager {
         if (TextUtils.isEmpty(translated) || originals == null || originals.isEmpty()) {
             return translated;
         }
-        String out = translated;
-        for (int i = 0; i < originals.size(); i++) {
-            String orig = originals.get(i);
-            String tokenPattern = "(?i)KGT\\s*" + i + "\\s*Z";
-            out = out.replaceAll(tokenPattern, Matcher.quoteReplacement(orig));
+        Matcher matcher = GLOSSARY_RESTORE_PATTERN.matcher(translated);
+        StringBuffer sb = new StringBuffer(translated.length());
+        boolean found = false;
+        while (matcher.find()) {
+            try {
+                int idx = Integer.parseInt(matcher.group(1));
+                if (idx >= 0 && idx < originals.size()) {
+                    matcher.appendReplacement(sb, Matcher.quoteReplacement(originals.get(idx)));
+                    found = true;
+                    continue;
+                }
+            } catch (Throwable ignore) {
+            }
+            matcher.appendReplacement(sb, Matcher.quoteReplacement(matcher.group(0)));
         }
-        return out;
+        if (!found) {
+            return translated;
+        }
+        matcher.appendTail(sb);
+        return sb.toString();
     }
 
     public static void translateWithSelectedEngine(String text, boolean isUrlEncoded, String fromLng, String toLng, Utilities.Callback2<String, Boolean> done) {

@@ -6,6 +6,9 @@ import org.telegram.tgnet.TLRPC;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Low-priority background pre-downloader for incoming multimedia when Anti-Delete is enabled.
@@ -16,8 +19,39 @@ import java.util.ArrayList;
 public final class KronoAntiDeleteMediaPrefetcher {
 
     private static final long PENDING_WATCH_TIMEOUT_MS = 45_000L;
+    private static final long PENDING_WATCH_LARGE_TIMEOUT_MS = 300_000L;
+    private static final int MAX_CONCURRENT_PREFETCHES = 3;
+    private static final long IN_FLIGHT_SLOT_TTL_MS = 60_000L;
+    private static final LinkedHashMap<String, Long> activePrefetchSlots = new LinkedHashMap<>();
 
     private KronoAntiDeleteMediaPrefetcher() {
+    }
+
+    private static boolean tryAcquirePrefetchSlot(int account, String fileName) {
+        if (TextUtils.isEmpty(fileName)) {
+            return true;
+        }
+        long now = android.os.SystemClock.elapsedRealtime();
+        FileLoader loader = FileLoader.getInstance(account);
+        synchronized (activePrefetchSlots) {
+            Iterator<Map.Entry<String, Long>> it = activePrefetchSlots.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<String, Long> e = it.next();
+                String existingName = e.getKey();
+                long startedAt = e.getValue() != null ? e.getValue() : 0L;
+                if ((now - startedAt) > IN_FLIGHT_SLOT_TTL_MS || !loader.isLoadingFile(existingName)) {
+                    it.remove();
+                }
+            }
+            if (activePrefetchSlots.containsKey(fileName)) {
+                return false;
+            }
+            if (activePrefetchSlots.size() >= MAX_CONCURRENT_PREFETCHES) {
+                return false;
+            }
+            activePrefetchSlots.put(fileName, now);
+            return true;
+        }
     }
 
     public static void onIncomingMessage(int account, long dialogId, MessageObject messageObject) {
@@ -92,6 +126,9 @@ public final class KronoAntiDeleteMediaPrefetcher {
                     if (!TextUtils.isEmpty(fileName) && loader.isLoadingFile(fileName)) {
                         return;
                     }
+                    if (!tryAcquirePrefetchSlot(account, fileName)) {
+                        return;
+                    }
                     ImageLocation location = ImageLocation.getForPhoto(targetSize, targetPhoto);
                     if (location != null) {
                         loader.loadFile(location, messageObject, null, FileLoader.PRIORITY_LOW, targetCacheType);
@@ -138,6 +175,9 @@ public final class KronoAntiDeleteMediaPrefetcher {
                     if (!TextUtils.isEmpty(fileName) && loader.isLoadingFile(fileName)) {
                         return;
                     }
+                    if (!tryAcquirePrefetchSlot(account, fileName)) {
+                        return;
+                    }
                     loader.loadFile(targetDoc, messageObject, FileLoader.PRIORITY_LOW, targetCacheType);
                 } catch (Throwable ignore) {
                 }
@@ -164,6 +204,7 @@ public final class KronoAntiDeleteMediaPrefetcher {
 
         final int msgId = message.id;
         final String targetName = expectedFileName;
+        final long watchTimeoutMs = computeWatchTimeoutMs(message);
         AndroidUtilities.runOnUIThread(() -> {
             final NotificationCenter center = NotificationCenter.getInstance(account);
             final boolean[] finished = new boolean[]{false};
@@ -203,8 +244,20 @@ public final class KronoAntiDeleteMediaPrefetcher {
             };
             center.addObserver(holder[0], NotificationCenter.fileLoaded);
             center.addObserver(holder[0], NotificationCenter.fileLoadFailed);
-            AndroidUtilities.runOnUIThread(timeoutRunnable, PENDING_WATCH_TIMEOUT_MS);
+            AndroidUtilities.runOnUIThread(timeoutRunnable, watchTimeoutMs);
         });
+    }
+
+    private static long computeWatchTimeoutMs(TLRPC.Message message) {
+        TLRPC.MessageMedia media = MessageObject.getMedia(message);
+        if (media instanceof TLRPC.TL_messageMediaDocument && media.document != null && media.document.size > 0) {
+            long sizeMb = media.document.size / (1024L * 1024L);
+            if (sizeMb >= 10) {
+                long scaled = PENDING_WATCH_TIMEOUT_MS + sizeMb * 2_000L;
+                return Math.min(PENDING_WATCH_LARGE_TIMEOUT_MS, scaled);
+            }
+        }
+        return PENDING_WATCH_TIMEOUT_MS;
     }
 
     private static boolean isNetworkAllowed(int mode) {

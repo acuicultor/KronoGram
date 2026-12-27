@@ -1813,6 +1813,8 @@
     <string name="KronoBackupCatNotifDesc">Globale, konto- und chatspezifische Benachrichtigungen</string>
     <string name="KronoBackupCatVault">Versteckter Tresor (ohne PIN)</string>
     <string name="KronoBackupCatVaultDesc">Versteckte Chats &amp; Ordner (PIN wird nie exportiert)</string>
+    <string name="KronoBackupAutoVaultRequiresEncryption">Von unverschlüsselten Auto-Backups ausgeschlossen. Nutze ein manuelles passwortverschlüsseltes Backup für den Tresor.</string>
+    <string name="KronoBackupVaultRequiresPassword">Gib ein Verschlüsselungspasswort ein, um den versteckten Tresor einzuschließen.</string>
     <string name="KronoBackupSelectOne">Mindestens eine Kategorie auswählen</string>
     <string name="KronoBackupRestoredTitle">Backup wiederhergestellt</string>
     <string name="KronoBackupRestoredMsg">%1$d Einstellungen erfolgreich wiederhergestellt.</string>

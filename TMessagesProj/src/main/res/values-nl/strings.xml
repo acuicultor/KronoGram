@@ -1522,6 +1522,8 @@
     <string name="KronoBackupCatNotifDesc">Algemene voorkeuren, per account en chat-uitzonderingen</string>
     <string name="KronoBackupCatVault">Verborgen kluis (zonder PIN)</string>
     <string name="KronoBackupCatVaultDesc">Verborgen chats en mappen (PIN wordt nooit geëxporteerd)</string>
+    <string name="KronoBackupAutoVaultRequiresEncryption">Uitgesloten van onversleutelde automatische back-ups. Gebruik een handmatige back-up met wachtwoord voor de verborgen kluis.</string>
+    <string name="KronoBackupVaultRequiresPassword">Voer een versleutelingswachtwoord in om de verborgen kluis in deze back-up op te nemen.</string>
     <string name="KronoBackupSelectOne">Selecteer minstens één categorie</string>
     <string name="KronoBackupRestoredTitle">Back-up hersteld</string>
     <string name="KronoBackupRestoredMsg">%1$d instellingen succesvol hersteld.</string>

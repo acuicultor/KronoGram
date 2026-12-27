@@ -403,7 +403,14 @@ public class KronoConfig {
         loadConfig();
     }
 
-    public static synchronized void loadConfig() {
+    public static void loadConfig() {
+        if (loaded) {
+            return;
+        }
+        loadConfigLocked();
+    }
+
+    private static synchronized void loadConfigLocked() {
         if (loaded) {
             return;
         }
@@ -813,7 +820,9 @@ public class KronoConfig {
             }
             KronoEmojiManager.clearTypefaceCache();
             KronoContentFilterManager.clearRevealedMessages();
+            setHiddenVaultDecoyActive(false);
             setHiddenVaultUnlocked(false);
+            clearAllUnlockedLockedDialogs();
             reloadConfigFromDisk();
             applyFirebaseAnalyticsPreference(context);
             applyFirebasePushPreference();
@@ -875,7 +884,8 @@ public class KronoConfig {
         cloudAutoIncludeTelegram = includeTelegram;
         cloudAutoIncludeTheme = includeTheme;
         cloudAutoIncludeNotifications = includeNotifications;
-        cloudAutoIncludeVault = includeVault;
+        // Option A: Auto-backups are unencrypted, so Hidden Vault metadata is never included automatically.
+        cloudAutoIncludeVault = false;
         saveConfig();
     }
 
@@ -1120,7 +1130,6 @@ public class KronoConfig {
         changed |= putBoolIfChanged(prefs, editor, "aiAnonymizeSenders", aiAnonymizeSenders);
         changed |= putStringIfChanged(prefs, editor, "aiCustomPromptsJson", aiCustomPromptsJson);
         changed |= putIntIfChanged(prefs, editor, "messageSwipeAction", messageSwipeAction);
-        changed |= putBoolIfChanged(prefs, editor, "swipeToEditOwnMessage", swipeToEditOwnMessage);
         changed |= putIntIfChanged(prefs, editor, "messageDoubleTapAction", messageDoubleTapAction);
         changed |= putIntIfChanged(prefs, editor, "hiddenLockType", hiddenLockType);
         changed |= putStringIfChanged(prefs, editor, "hiddenLockHash", hiddenLockHash);
@@ -2338,8 +2347,14 @@ public class KronoConfig {
 
     public static synchronized void setKronoRulesMatchLogJson(String json) {
         loadConfig();
-        kronoRulesMatchLogJson = json != null ? json : "";
-        saveConfig();
+        String safe = json != null ? json : "";
+        if (TextUtils.equals(kronoRulesMatchLogJson, safe)) {
+            return;
+        }
+        kronoRulesMatchLogJson = safe;
+        if (preferences != null) {
+            preferences.edit().putString("kronoRulesMatchLogJson", safe).apply();
+        }
     }
 
     public static synchronized String getKronoRulesMatchCountsJson() {
@@ -2349,8 +2364,14 @@ public class KronoConfig {
 
     public static synchronized void setKronoRulesMatchCountsJson(String json) {
         loadConfig();
-        kronoRulesMatchCountsJson = json != null ? json : "";
-        saveConfig();
+        String safe = json != null ? json : "";
+        if (TextUtils.equals(kronoRulesMatchCountsJson, safe)) {
+            return;
+        }
+        kronoRulesMatchCountsJson = safe;
+        if (preferences != null) {
+            preferences.edit().putString("kronoRulesMatchCountsJson", safe).apply();
+        }
     }
 
     private static Set<Long> getOrLoadFavoriteDialogs(int account) {
@@ -2482,7 +2503,15 @@ public class KronoConfig {
     // ==================== Hidden Chats & Folders Vault ====================
 
     public static boolean isHiddenVaultUnlocked() {
-        return hiddenVaultUnlocked;
+        return hiddenVaultUnlocked && !hiddenVaultDecoyActive;
+    }
+
+    /**
+     * Returns true when the vault UI may stay open (either genuinely unlocked OR in decoy mode).
+     * All real hidden-chat access checks MUST use {@link #isHiddenVaultUnlocked()} instead.
+     */
+    public static boolean isHiddenVaultSessionOpen() {
+        return hiddenVaultUnlocked || hiddenVaultDecoyActive;
     }
 
     public static void setHiddenVaultUnlocked(boolean unlocked) {
@@ -2631,6 +2660,10 @@ public class KronoConfig {
                 hiddenDecoyLockHash = "";
                 hiddenPanicLockHash = "";
                 lockPrivacySettings = false;
+                hiddenBiometricConfirmed = false;
+                setHiddenVaultDecoyActive(false);
+                setHiddenVaultUnlocked(false);
+                clearAllUnlockedLockedDialogs();
                 resetHiddenVaultFailedAttempts();
                 saveConfig();
                 return;
@@ -2674,6 +2707,10 @@ public class KronoConfig {
             hiddenDecoyLockHash = "";
             hiddenPanicLockHash = "";
             lockPrivacySettings = false;
+            hiddenBiometricConfirmed = false;
+            setHiddenVaultDecoyActive(false);
+            setHiddenVaultUnlocked(false);
+            clearAllUnlockedLockedDialogs();
             resetHiddenVaultFailedAttempts();
             saveConfig();
         }

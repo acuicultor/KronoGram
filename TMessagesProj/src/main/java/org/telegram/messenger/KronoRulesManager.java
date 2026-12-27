@@ -39,6 +39,78 @@ public final class KronoRulesManager {
     private static final int MAX_PATTERN_LENGTH = 256;
     private static final int MAX_SCAN_TEXT_LENGTH = 4096;
     private static final Pattern DANGEROUS_NESTED_QUANTIFIER = Pattern.compile("\\([^)]*[+*?][^)]*\\)[+*?]|\\([^)]*\\{[^}]*\\}[^)]*\\)[+*?]");
+    private static final Pattern DANGEROUS_BACKREF_QUANTIFIER = Pattern.compile("\\\\[1-9]\\s*(?:[+*?]|\\{)");
+    private static final long STATS_FLUSH_DEBOUNCE_MS = 2500L;
+
+    private static boolean isUnsafeRegex(String expr) {
+        if (TextUtils.isEmpty(expr)) {
+            return false;
+        }
+        if (DANGEROUS_NESTED_QUANTIFIER.matcher(expr).find() || DANGEROUS_BACKREF_QUANTIFIER.matcher(expr).find()) {
+            return true;
+        }
+        // Detect nested quantifiers across arbitrary nested groups like ((a+))+ or quantified alternations like (a|aa)+
+        int maxDepth = 16;
+        boolean[] groupHasQuantifierOrAlt = new boolean[maxDepth];
+        int depth = 0;
+        boolean inCharClass = false;
+        boolean escaped = false;
+        for (int i = 0; i < expr.length(); i++) {
+            char c = expr.charAt(i);
+            if (escaped) {
+                escaped = false;
+                continue;
+            }
+            if (c == '\\') {
+                escaped = true;
+                continue;
+            }
+            if (inCharClass) {
+                if (c == ']') {
+                    inCharClass = false;
+                }
+                continue;
+            }
+            if (c == '[') {
+                inCharClass = true;
+                continue;
+            }
+            if (c == '(') {
+                if (depth < maxDepth) {
+                    groupHasQuantifierOrAlt[depth] = false;
+                }
+                depth++;
+                continue;
+            }
+            if (c == ')' && depth > 0) {
+                depth--;
+                boolean riskyInner = depth < maxDepth && groupHasQuantifierOrAlt[depth];
+                char next = (i + 1 < expr.length()) ? expr.charAt(i + 1) : 0;
+                boolean groupQuantified = (next == '+' || next == '*' || next == '{');
+                if (riskyInner && groupQuantified) {
+                    return true;
+                }
+                if (depth > 0 && depth - 1 < maxDepth && (riskyInner || groupQuantified)) {
+                    groupHasQuantifierOrAlt[depth - 1] = true;
+                }
+                continue;
+            }
+            if (depth > 0 && depth - 1 < maxDepth) {
+                if (c == '+' || c == '*' || c == '{' || c == '|') {
+                    groupHasQuantifierOrAlt[depth - 1] = true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void scheduleStatsFlushLocked() {
+        if (pendingStatsFlush) {
+            return;
+        }
+        pendingStatsFlush = true;
+        Utilities.globalQueue.postRunnable(FLUSH_STATS_RUNNABLE, STATS_FLUSH_DEBOUNCE_MS);
+    }
 
     public static final class KronoRule {
         public String id;
@@ -103,6 +175,14 @@ public final class KronoRulesManager {
     private static final EvaluationResult NO_MATCH_SENTINEL = new EvaluationResult(false, false, "");
 
     private static final Object LOCK = new Object();
+    private static boolean pendingStatsFlush = false;
+    private static final Runnable FLUSH_STATS_RUNNABLE = () -> {
+        synchronized (LOCK) {
+            pendingStatsFlush = false;
+            saveMatchLogLocked();
+            saveMatchCountsLocked();
+        }
+    };
     private static ArrayList<KronoRule> cachedRules;
     private static String cachedRawJson;
     private static final HashMap<String, Integer> matchCountsMap = new HashMap<>();
@@ -144,7 +224,7 @@ public final class KronoRulesManager {
             if (TextUtils.isEmpty(expr.trim())) {
                 return LocaleController.getString(R.string.KronoRulesErrPatternEmpty);
             }
-            if (DANGEROUS_NESTED_QUANTIFIER.matcher(expr).find()) {
+            if (isUnsafeRegex(expr)) {
                 return LocaleController.getString(R.string.KronoRulesErrUnsafeRegex);
             }
             try {
@@ -173,7 +253,7 @@ public final class KronoRulesManager {
             } else if (!explicitRegex) {
                 expr = Pattern.quote(trimmed);
             }
-            if (explicitRegex && DANGEROUS_NESTED_QUANTIFIER.matcher(expr).find()) {
+            if (explicitRegex && isUnsafeRegex(expr)) {
                 return null;
             }
             return Pattern.compile(expr, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
@@ -490,7 +570,10 @@ public final class KronoRulesManager {
             return null;
         }
         long dialogId = messageObject.getDialogId();
-        if (dialogId == 0 || DialogObject.isEncryptedDialog(dialogId) || KronoConfig.isDialogOrFolderHidden(account, dialogId)) {
+        if (dialogId == 0
+                || DialogObject.isEncryptedDialog(dialogId)
+                || KronoConfig.isDialogOrFolderHidden(account, dialogId)
+                || KronoConfig.isDialogLocked(account, dialogId)) {
             return null;
         }
         String text = "";
@@ -576,7 +659,6 @@ public final class KronoRulesManager {
                         while (recentMatches.size() > MAX_MATCH_LOG) {
                             recentMatches.removeLast();
                         }
-                        saveMatchLogLocked();
                     }
                 }
             } catch (Throwable ignore) {
@@ -603,7 +685,7 @@ public final class KronoRulesManager {
                         }
                     }
                 }
-                saveMatchCountsLocked();
+                scheduleStatsFlushLocked();
             }
         }
         if (matchedRuleIds != null) {

@@ -437,6 +437,8 @@
     <string name="KronoBackupCatNotifDesc">全体・アカウント別設定およびチャット例外</string>
     <string name="KronoBackupCatVault">隠し金庫（PINなし）</string>
     <string name="KronoBackupCatVaultDesc">アカウントの非表示チャットとフォルダ（PINは出力されません）</string>
+    <string name="KronoBackupAutoVaultRequiresEncryption">暗号化されない自動バックアップからは除外されます。隠し保管庫を含めるにはパスワード暗号化の手動バックアップを使用してください。</string>
+    <string name="KronoBackupVaultRequiresPassword">隠し保管庫を含めるには暗号化パスワードを入力してください。</string>
     <string name="KronoBackupSelectOne">カテゴリを1つ以上選択してください</string>
     <string name="KronoBackupRestoredTitle">バックアップ復元完了</string>
     <string name="KronoBackupRestoredMsg">%1$d 件の設定を正常に復元しました。</string>

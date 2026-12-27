@@ -474,6 +474,17 @@ public final class KronoLocalModelManager {
             }
             File target = new File(dir, cleanName);
             File part = new File(dir, cleanName + ".part");
+            try {
+                String baseCanonical = dir.getCanonicalPath();
+                String prefix = baseCanonical.endsWith(File.separator) ? baseCanonical : (baseCanonical + File.separator);
+                if (!target.getCanonicalPath().startsWith(prefix) || !part.getCanonicalPath().startsWith(prefix)) {
+                    postDownloadResult(listener, false, null, LocaleController.getString(R.string.KronoAiLocalErrInvalidGguf));
+                    return;
+                }
+            } catch (IOException e) {
+                postDownloadResult(listener, false, null, LocaleController.getString(R.string.KronoAiLocalErrInvalidGguf));
+                return;
+            }
             if (part.exists()) {
                 //noinspection ResultOfMethodCallIgnored
                 part.delete();
@@ -505,6 +516,8 @@ public final class KronoLocalModelManager {
                 if (!isValidGgufFile(part)) {
                     throw new IOException(LocaleController.getString(R.string.KronoAiLocalErrInvalidGguf));
                 }
+                // Unload any active memory-mapped model pointing to target before replacing it (avoids SIGBUS).
+                KronoLocalLlmEngine.unloadIfMatches(target);
                 if (target.exists()) {
                     //noinspection ResultOfMethodCallIgnored
                     target.delete();
@@ -547,7 +560,17 @@ public final class KronoLocalModelManager {
             return "";
         }
         String base = new File(name).getName();
-        return base.replaceAll("[^a-zA-Z0-9._-]", "_");
+        String cleaned = base.replaceAll("[^a-zA-Z0-9._-]", "_");
+        while (cleaned.contains("..")) {
+            cleaned = cleaned.replace("..", "_");
+        }
+        while (cleaned.startsWith(".")) {
+            cleaned = cleaned.substring(1);
+        }
+        if (cleaned.length() > 120) {
+            cleaned = cleaned.substring(0, 120);
+        }
+        return cleaned;
     }
 
     private static boolean isTrustedInitialHost(@Nullable String host) {

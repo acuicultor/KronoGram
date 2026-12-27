@@ -1574,6 +1574,8 @@
     <string name="KronoBackupCatNotifDesc">전체, 계정별 설정 및 채팅 예외 항목</string>
     <string name="KronoBackupCatVault">숨김 보관함 (PIN 제외)</string>
     <string name="KronoBackupCatVaultDesc">계정의 숨겨진 채팅과 폴더 (PIN은 내보내지 않음)</string>
+    <string name="KronoBackupAutoVaultRequiresEncryption">암호화되지 않은 자동 백업에서는 제외됩니다. 숨김 보관함을 포함하려면 비밀번호로 암호화된 수동 백업을 사용하세요.</string>
+    <string name="KronoBackupVaultRequiresPassword">숨김 보관함을 이 백업에 포함하려면 암호화 비밀번호를 입력하세요.</string>
     <string name="KronoBackupSelectOne">최소 하나의 항목을 선택하세요</string>
     <string name="KronoBackupRestoredTitle">백업 복원 완료</string>
     <string name="KronoBackupRestoredMsg">%1$d개의 설정이 성공적으로 복원되었습니다.</string>

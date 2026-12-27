@@ -3,6 +3,8 @@
     <!-- Exclude sensitive KronoGram vault metadata, keystore-bound AI API keys, local edit/delete history, and transcript cache (API 31+) -->
     <cloud-backup>
         <exclude domain="sharedpref" path="kronoconfig.xml" />
+        <exclude domain="sharedpref" path="krono_shield_stats.xml" />
+        <exclude domain="sharedpref" path="krono_theme_editor.xml" />
         <exclude domain="database" path="krono_edit_history.db" />
         <exclude domain="database" path="krono_edit_history.db-wal" />
         <exclude domain="database" path="krono_edit_history.db-shm" />
@@ -16,6 +18,8 @@
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="kronoconfig.xml" />
+        <exclude domain="sharedpref" path="krono_shield_stats.xml" />
+        <exclude domain="sharedpref" path="krono_theme_editor.xml" />
         <exclude domain="database" path="krono_edit_history.db" />
         <exclude domain="database" path="krono_edit_history.db-wal" />
         <exclude domain="database" path="krono_edit_history.db-shm" />

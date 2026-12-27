@@ -24,7 +24,9 @@ import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
@@ -69,11 +71,24 @@ public final class KronoLocalLlmEngine {
 
     private static final int WORKER_COUNT = Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors()));
     private static final AtomicInteger WORKER_ID = new AtomicInteger(1);
-    private static final ExecutorService MATMUL_POOL = Executors.newFixedThreadPool(WORKER_COUNT, r -> {
-        Thread t = new Thread(r, "KronoLlmMath-" + WORKER_ID.getAndIncrement());
-        t.setDaemon(true);
-        return t;
-    });
+    private static final ExecutorService MATMUL_POOL = createMatmulPool();
+
+    private static ExecutorService createMatmulPool() {
+        ThreadPoolExecutor exec = new ThreadPoolExecutor(
+                WORKER_COUNT,
+                WORKER_COUNT,
+                60L,
+                TimeUnit.SECONDS,
+                new LinkedBlockingQueue<>(),
+                r -> {
+                    Thread t = new Thread(r, "KronoLlmMath-" + WORKER_ID.getAndIncrement());
+                    t.setDaemon(true);
+                    return t;
+                }
+        );
+        exec.allowCoreThreadTimeOut(true);
+        return exec;
+    }
 
     private static final float[] F16_TO_F32 = new float[65536];
 
@@ -200,28 +215,47 @@ public final class KronoLocalLlmEngine {
         MappedByteBuffer mappedSlice; // used when total tensor data > 1.5GB fallback
 
         TensorInfo(String name, int nDims, long[] dims, int type, long relOffset) throws IOException {
+            if (relOffset < 0) {
+                throw new IOException("Invalid negative tensor offset for " + name);
+            }
             this.name = name;
             this.nDims = nDims;
             this.dims = dims;
             this.type = type;
             this.relOffset = relOffset;
+            for (int i = 0; i < nDims; i++) {
+                if (dims[i] <= 0 || dims[i] > Integer.MAX_VALUE) {
+                    throw new IOException("Invalid tensor dimension for " + name);
+                }
+            }
             this.nCols = nDims >= 1 ? (int) dims[0] : 1;
             long rows = 1;
-            for (int i = 1; i < nDims; i++) {
-                rows *= dims[i];
+            long elems = 1;
+            try {
+                for (int i = 1; i < nDims; i++) {
+                    rows = Math.multiplyExact(rows, dims[i]);
+                }
+                if (rows > Integer.MAX_VALUE) {
+                    throw new IOException("Tensor rows overflow for " + name);
+                }
+                for (int i = 0; i < nDims; i++) {
+                    elems = Math.multiplyExact(elems, dims[i]);
+                }
+            } catch (ArithmeticException e) {
+                throw new IOException("Tensor dimension overflow for " + name, e);
             }
             this.nRows = (int) rows;
-            long elems = 1;
-            for (int i = 0; i < nDims; i++) {
-                elems *= dims[i];
-            }
             this.nElements = elems;
             int blockSize = getTypeBlockSize(type);
             int typeSize = getTypeByteSize(type);
             if (blockSize <= 0 || typeSize <= 0) {
                 throw new IOException("Unsupported GGML tensor type " + type + " for " + name);
             }
-            this.byteSize = (elems / blockSize) * typeSize;
+            try {
+                this.byteSize = Math.multiplyExact(elems / blockSize, (long) typeSize);
+            } catch (ArithmeticException e) {
+                throw new IOException("Tensor byte size overflow for " + name, e);
+            }
         }
     }
 
@@ -433,6 +467,13 @@ public final class KronoLocalLlmEngine {
         }
 
         private void skipMetaValue(int type) throws IOException {
+            skipMetaValue(type, 0);
+        }
+
+        private void skipMetaValue(int type, int depth) throws IOException {
+            if (depth > 8) {
+                throw new IOException("GGUF metadata nesting too deep");
+            }
             switch (type) {
                 case GGUF_TYPE_UINT8:
                 case GGUF_TYPE_INT8:
@@ -476,8 +517,11 @@ public final class KronoLocalLlmEngine {
                 case GGUF_TYPE_ARRAY: {
                     int elemType = readI32();
                     long count = readI64();
+                    if (count < 0 || count > 1_000_000L) {
+                        throw new IOException("Invalid GGUF array length: " + count);
+                    }
                     for (long i = 0; i < count; i++) {
-                        skipMetaValue(elemType);
+                        skipMetaValue(elemType, depth + 1);
                     }
                     break;
                 }
@@ -993,6 +1037,13 @@ public final class KronoLocalLlmEngine {
                 long tensorSectionLen = fileLen - tensorDataOffset;
                 if (tensorSectionLen <= 0) {
                     throw new IOException(LocaleController.getString(R.string.KronoAiLocalErrInvalidGguf));
+                }
+                for (TensorInfo ti : tensors.values()) {
+                    if (ti.relOffset < 0 || ti.byteSize < 0
+                            || ti.relOffset > tensorSectionLen
+                            || ti.byteSize > (tensorSectionLen - ti.relOffset)) {
+                        throw new IOException("GGUF tensor out of file bounds: " + ti.name);
+                    }
                 }
 
                 MappedByteBuffer globalBuf = null;

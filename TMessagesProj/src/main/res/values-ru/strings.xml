@@ -701,6 +701,8 @@
     <string name="KronoBackupCatNotifDesc">Глобальные настройки, по аккаунтам и исключения чатов</string>
     <string name="KronoBackupCatVault">Скрытое хранилище (без PIN)</string>
     <string name="KronoBackupCatVaultDesc">Скрытые чаты и папки ваших аккаунтов (PIN не экспортируется)</string>
+    <string name="KronoBackupAutoVaultRequiresEncryption">Исключено из незашифрованных автокопий. Используйте ручную копию с паролем шифрования, чтобы включить скрытое хранилище.</string>
+    <string name="KronoBackupVaultRequiresPassword">Введите пароль шифрования, чтобы включить скрытое хранилище в эту копию.</string>
     <string name="KronoBackupSelectOne">Выберите хотя бы одну категорию</string>
     <string name="KronoBackupRestoredTitle">Копия восстановлена</string>
     <string name="KronoBackupRestoredMsg">Успешно восстановлено настроек: %1$d.</string>

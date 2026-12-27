@@ -437,6 +437,8 @@
     <string name="KronoBackupCatNotifDesc">全局设置、各账号偏好与聊天例外规则</string>
     <string name="KronoBackupCatVault">隐藏保险库（不含 PIN）</string>
     <string name="KronoBackupCatVaultDesc">账号中的隐藏聊天和文件夹（绝不导出 PIN）</string>
+    <string name="KronoBackupAutoVaultRequiresEncryption">不会包含在未加密的自动备份中。如需备份隐藏保险箱，请使用带密码加密的手动备份。</string>
+    <string name="KronoBackupVaultRequiresPassword">请输入加密密码以在此备份中包含隐藏保险箱。</string>
     <string name="KronoBackupSelectOne">请至少选择一个分类</string>
     <string name="KronoBackupRestoredTitle">备份已恢复</string>
     <string name="KronoBackupRestoredMsg">已成功恢复 %1$d 项设置。</string>
