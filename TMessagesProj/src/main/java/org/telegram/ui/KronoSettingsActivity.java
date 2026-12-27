@@ -163,6 +163,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int antiDeleteExcludeChannelsRow = -1;
     private int antiDeleteMediaPrefetchRow = -1;
     private int antiDeleteMediaPrefetchOptionsRow = -1;
+    private int antiDeleteAutoCleanRow = -1;
     private int antiDeleteArchiveRow = -1;
     private int saveEditHistoryRow = -1;
     private int confirmBeforeCallRow = -1;
@@ -573,6 +574,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "antiDeleteExcludeChannelsRow": return antiDeleteExcludeChannelsRow;
             case "antiDeleteMediaPrefetchRow": return antiDeleteMediaPrefetchRow;
             case "antiDeleteMediaPrefetchOptionsRow": return antiDeleteMediaPrefetchOptionsRow;
+            case "antiDeleteAutoCleanRow": return antiDeleteAutoCleanRow;
             case "antiDeleteArchiveRow": return antiDeleteArchiveRow;
             case "saveEditHistoryRow": return saveEditHistoryRow;
             case "confirmBeforeCallRow": return confirmBeforeCallRow;
@@ -838,6 +840,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         antiDeleteExcludeChannelsRow = -1;
         antiDeleteMediaPrefetchRow = -1;
         antiDeleteMediaPrefetchOptionsRow = -1;
+        antiDeleteAutoCleanRow = -1;
         antiDeleteArchiveRow = -1;
         saveEditHistoryRow = -1;
         confirmBeforeCallRow = -1;
@@ -1045,6 +1048,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             antiDeleteExcludeChannelsRow = rowCount++;
             antiDeleteMediaPrefetchRow = rowCount++;
             antiDeleteMediaPrefetchOptionsRow = rowCount++;
+            antiDeleteAutoCleanRow = rowCount++;
             antiDeleteArchiveRow = rowCount++;
             saveEditHistoryRow = rowCount++;
             confirmBeforeCallRow = rowCount++;
@@ -1686,6 +1690,12 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 } else {
                     showAntiDeleteMediaPrefetchOptionsDialog();
                 }
+            } else if (position == antiDeleteAutoCleanRow) {
+                KronoDeletedMessagesActivity.showAutoCleanDialog(this, () -> {
+                    if (listAdapter != null && antiDeleteAutoCleanRow >= 0) {
+                        listAdapter.notifyItemChanged(antiDeleteAutoCleanRow);
+                    }
+                });
             } else if (position == antiDeleteArchiveRow) {
                 presentFragment(new KronoDeletedMessagesActivity());
             } else if (position == saveEditHistoryRow) {
@@ -4455,7 +4465,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == hiddenVaultOpenRow || position == hiddenVaultLockMethodRow ||
                        position == hiddenDecoyPasscodeRow || position == hiddenPanicPasscodeRow ||
                        position == hiddenPanicActionRow || position == antiDeleteMediaPrefetchRow ||
-                       position == antiDeleteMediaPrefetchOptionsRow || position == antiDeleteArchiveRow ||
+                       position == antiDeleteMediaPrefetchOptionsRow || position == antiDeleteAutoCleanRow || position == antiDeleteArchiveRow ||
                        position == zeroTelemetryRow ||
                        position == openThemesRow || position == themeEditorRow || position == monetThemeRow || position == uiStyleRow ||
                        position == glassModeRow || position == performanceClassRow ||
@@ -4852,6 +4862,12 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     settingsCell.setTextAndValue(
                             LocaleController.getString(R.string.KronoAntiDeletePrefetchOptionsTitle),
                             KronoConfig.getAntiDeleteMediaPrefetchOptionsSummary(),
+                            true
+                    );
+                } else if (position == antiDeleteAutoCleanRow) {
+                    settingsCell.setTextAndValue(
+                            LocaleController.getString(R.string.KronoAntiDeleteAutoCleanTitle),
+                            KronoConfig.getAntiDeleteAutoCleanSummary(),
                             true
                     );
                 } else if (position == antiDeleteArchiveRow) {
@@ -5577,6 +5593,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
 
         final int[] sizeOptionsMb = new int[] { 5, 10, 15, 25, 50 };
         final int[] selectedSizeMb = new int[] { KronoConfig.antiDeleteMediaMaxSizeMb };
+        final boolean[] unlimitedWifi = new boolean[] { KronoConfig.antiDeleteMediaUnlimitedOnWifi };
 
         LinearLayout container = new LinearLayout(getParentActivity());
         container.setOrientation(LinearLayout.VERTICAL);
@@ -5638,7 +5655,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             final int mb = sizeOptionsMb[i];
             org.telegram.ui.Cells.RadioCell cell = new org.telegram.ui.Cells.RadioCell(getParentActivity());
             cell.setBackgroundDrawable(Theme.getSelectorDrawable(false));
-            cell.setText(mb + " MB", selectedSizeMb[0] == mb, i < sizeOptionsMb.length - 1);
+            cell.setText(mb + " MB", selectedSizeMb[0] == mb, true);
             cell.setOnClickListener(v -> {
                 selectedSizeMb[0] = mb;
                 for (int j = 0; j < radioCells.length; j++) {
@@ -5650,6 +5667,25 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             radioCells[i] = cell;
             container.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         }
+
+        org.telegram.ui.Cells.CheckBoxCell unlimitedWifiCell = new org.telegram.ui.Cells.CheckBoxCell(getParentActivity(), 1);
+        unlimitedWifiCell.setBackgroundDrawable(Theme.getSelectorDrawable(false));
+        unlimitedWifiCell.setMultiline(true);
+        unlimitedWifiCell.setMinimumHeight(AndroidUtilities.dp(48));
+        unlimitedWifiCell.setPadding(unlimitedWifiCell.getPaddingLeft(), AndroidUtilities.dp(8), unlimitedWifiCell.getPaddingRight(), AndroidUtilities.dp(8));
+        unlimitedWifiCell.setText(LocaleController.getString(R.string.KronoAntiDeletePrefetchUnlimitedWifi), "", unlimitedWifi[0], false);
+        unlimitedWifiCell.setOnClickListener(v -> {
+            unlimitedWifi[0] = !unlimitedWifi[0];
+            unlimitedWifiCell.setChecked(unlimitedWifi[0], true);
+        });
+        container.addView(unlimitedWifiCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        android.widget.TextView unlimitedHintView = new android.widget.TextView(getParentActivity());
+        unlimitedHintView.setText(LocaleController.getString(R.string.KronoAntiDeletePrefetchUnlimitedWifiDesc));
+        unlimitedHintView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12);
+        unlimitedHintView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText4));
+        unlimitedHintView.setPadding(AndroidUtilities.dp(22), AndroidUtilities.dp(2), AndroidUtilities.dp(22), AndroidUtilities.dp(10));
+        container.addView(unlimitedHintView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         android.widget.ScrollView scrollView = new android.widget.ScrollView(getParentActivity());
         scrollView.addView(container, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
@@ -5670,7 +5706,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     newMediaMask |= mediaFlags[i];
                 }
             }
-            KronoConfig.setAntiDeleteMediaPrefetchOptions(newChatsMask, newMediaMask, selectedSizeMb[0]);
+            KronoConfig.setAntiDeleteMediaPrefetchOptions(newChatsMask, newMediaMask, selectedSizeMb[0], unlimitedWifi[0]);
             if (listAdapter != null && antiDeleteMediaPrefetchOptionsRow >= 0) {
                 listAdapter.notifyItemChanged(antiDeleteMediaPrefetchOptionsRow);
             }

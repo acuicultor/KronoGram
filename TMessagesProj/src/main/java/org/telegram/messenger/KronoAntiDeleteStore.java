@@ -30,11 +30,14 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
     private static final String TABLE_DELETED = "deleted_messages";
     private static final int MAX_TOTAL_ROWS = 5000;
     private static final long MAX_TOTAL_MEDIA_STORE_BYTES = 250L * 1024L * 1024L;
+    private static final long MAX_TOTAL_MEDIA_STORE_BYTES_WIFI_UNLIMITED = 1024L * 1024L * 1024L;
+    private static final long AUTO_CLEAN_THROTTLE_MS = 15L * 60L * 1000L;
 
     private static volatile KronoAntiDeleteStore instance;
     private static final AtomicInteger insertCounter = new AtomicInteger(0);
     private static final ConcurrentHashMap<String, String> preservedMediaIndex = new ConcurrentHashMap<>();
     private static final AtomicBoolean indexLoadStarted = new AtomicBoolean(false);
+    private static volatile long lastAutoCleanAtMs = 0L;
 
     public static final class DeletedEntry {
         public final long id;
@@ -135,8 +138,17 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
     }
 
     public static long getMaxPreserveMediaBytes() {
+        if (KronoConfig.antiDeleteMediaUnlimitedOnWifi) {
+            return Long.MAX_VALUE;
+        }
         int maxMb = Math.max(5, Math.min(50, KronoConfig.antiDeleteMediaMaxSizeMb));
         return maxMb * 1024L * 1024L;
+    }
+
+    private static long getMaxTotalMediaStoreBytes() {
+        return KronoConfig.antiDeleteMediaUnlimitedOnWifi
+                ? MAX_TOTAL_MEDIA_STORE_BYTES_WIFI_UNLIMITED
+                : MAX_TOTAL_MEDIA_STORE_BYTES;
     }
 
     private static String mediaKey(int account, long dialogId, int msgId) {
@@ -156,7 +168,12 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
             synchronized (store) {
                 Cursor c = null;
                 try {
-                    SQLiteDatabase db = store.getReadableDatabase();
+                    SQLiteDatabase db = KronoConfig.antiDeleteAutoCleanPeriod > 0
+                            ? store.getWritableDatabase()
+                            : store.getReadableDatabase();
+                    if (KronoConfig.antiDeleteAutoCleanPeriod > 0) {
+                        pruneExpiredEntriesLocked(db, false);
+                    }
                     c = db.rawQuery(
                             "SELECT account, dialog_id, msg_id, media_path FROM " + TABLE_DELETED +
                                     " WHERE media_path IS NOT NULL AND media_path != ''",
@@ -324,8 +341,10 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
 
                     if (!TextUtils.isEmpty(preservedPath)) {
                         preservedMediaIndex.put(mediaKey(account, dialogId, msgId), preservedPath);
-                        pruneMediaStorageLocked(db);
+                        pruneMediaStorageLocked(db, account, dialogId, msgId);
                     }
+
+                    pruneExpiredEntriesLocked(db, false);
 
                     if (insertCounter.incrementAndGet() % 30 == 0) {
                         pruneOldRowsLocked(db);
@@ -367,7 +386,7 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
                     );
                     if (updated > 0) {
                         preservedMediaIndex.put(mediaKey(account, dialogId, msgId), preservedPath);
-                        pruneMediaStorageLocked(db);
+                        pruneMediaStorageLocked(db, account, dialogId, msgId);
                     } else {
                         deleteFileQuietly(preservedPath);
                     }
@@ -415,11 +434,12 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
         }
     }
 
-    private static void pruneMediaStorageLocked(SQLiteDatabase db) {
+    private static void pruneMediaStorageLocked(SQLiteDatabase db, int protectAccount, long protectDialogId, int protectMsgId) {
         File dir = getMediaDir();
         if (dir == null || !dir.exists()) {
             return;
         }
+        long maxTotalBytes = getMaxTotalMediaStoreBytes();
         long totalBytes = 0L;
         File[] files = dir.listFiles();
         if (files != null) {
@@ -429,7 +449,7 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
                 }
             }
         }
-        if (totalBytes <= MAX_TOTAL_MEDIA_STORE_BYTES) {
+        if (totalBytes <= maxTotalBytes) {
             return;
         }
         Cursor c = null;
@@ -441,11 +461,14 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
             );
             ContentValues clearMedia = new ContentValues(1);
             clearMedia.put("media_path", "");
-            while (c.moveToNext() && totalBytes > MAX_TOTAL_MEDIA_STORE_BYTES) {
+            while (c.moveToNext() && totalBytes > maxTotalBytes) {
                 long rowId = c.getLong(0);
                 int acc = c.getInt(1);
                 long did = c.getLong(2);
                 int mid = c.getInt(3);
+                if (acc == protectAccount && did == protectDialogId && mid == protectMsgId) {
+                    continue;
+                }
                 String path = c.getString(4);
                 long len = 0L;
                 if (!TextUtils.isEmpty(path)) {
@@ -458,6 +481,79 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
                 totalBytes = Math.max(0L, totalBytes - len);
                 preservedMediaIndex.remove(mediaKey(acc, did, mid));
                 db.update(TABLE_DELETED, clearMedia, "id=?", new String[]{String.valueOf(rowId)});
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        } finally {
+            if (c != null) {
+                try {
+                    c.close();
+                } catch (Throwable ignore) {
+                }
+            }
+        }
+    }
+
+    public static void pruneExpiredEntriesSync() {
+        KronoAntiDeleteStore store = getInstance();
+        if (store == null) {
+            return;
+        }
+        synchronized (store) {
+            try {
+                SQLiteDatabase db = store.getWritableDatabase();
+                pruneExpiredEntriesLocked(db, true);
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+        }
+    }
+
+    public static void runAutoCleanNow(Runnable onDone) {
+        Utilities.globalQueue.postRunnable(() -> {
+            pruneExpiredEntriesSync();
+            if (onDone != null) {
+                AndroidUtilities.runOnUIThread(onDone);
+            }
+        });
+    }
+
+    private static void pruneExpiredEntriesLocked(SQLiteDatabase db, boolean force) {
+        int days = KronoConfig.antiDeleteAutoCleanPeriod;
+        if (days <= 0) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (!force && (now - lastAutoCleanAtMs) < AUTO_CLEAN_THROTTLE_MS) {
+            return;
+        }
+        lastAutoCleanAtMs = now;
+        long cutoffMs = now - (days * 86_400_000L);
+        String cutoffArg = String.valueOf(cutoffMs);
+        Cursor c = null;
+        try {
+            c = db.rawQuery(
+                    "SELECT account, dialog_id, msg_id, media_path FROM " + TABLE_DELETED +
+                            " WHERE deleted_at < ? AND media_path IS NOT NULL AND media_path != ''",
+                    new String[]{cutoffArg}
+            );
+            while (c.moveToNext()) {
+                preservedMediaIndex.remove(mediaKey(c.getInt(0), c.getLong(1), c.getInt(2)));
+                deleteFileQuietly(c.getString(3));
+            }
+            c.close();
+            c = null;
+            if (KronoConfig.antiDeleteAutoCleanScope == KronoConfig.ANTI_DELETE_AUTOCLEAN_SCOPE_MEDIA_ONLY) {
+                ContentValues clearMedia = new ContentValues(1);
+                clearMedia.put("media_path", "");
+                db.update(
+                        TABLE_DELETED,
+                        clearMedia,
+                        "deleted_at < ? AND media_path IS NOT NULL AND media_path != ''",
+                        new String[]{cutoffArg}
+                );
+            } else {
+                db.delete(TABLE_DELETED, "deleted_at < ?", new String[]{cutoffArg});
             }
         } catch (Throwable e) {
             FileLog.e(e);

@@ -11,6 +11,7 @@ import android.view.ViewGroup;
 import android.webkit.MimeTypeMap;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -22,6 +23,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.KronoAntiDeleteStore;
+import org.telegram.messenger.KronoConfig;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
@@ -30,6 +32,8 @@ import org.telegram.ui.ActionBar.ActionBarMenu;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.HeaderCell;
+import org.telegram.ui.Cells.RadioCell;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
@@ -48,6 +52,7 @@ import java.util.Locale;
 public class KronoDeletedMessagesActivity extends BaseFragment {
 
     private static final int MENU_CLEAR_ALL = 1;
+    private static final int MENU_AUTO_CLEAN = 2;
 
     private final long filterDialogId;
     private final String filterChatTitle;
@@ -85,12 +90,15 @@ public class KronoDeletedMessagesActivity extends BaseFragment {
             actionBar.setSubtitle(filterChatTitle);
         }
         ActionBarMenu menu = actionBar.createMenu();
+        menu.addItem(MENU_AUTO_CLEAN, R.drawable.msg_autodelete);
         menu.addItem(MENU_CLEAR_ALL, R.drawable.msg_delete);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
                 if (id == -1) {
                     finishFragment();
+                } else if (id == MENU_AUTO_CLEAN) {
+                    showAutoCleanDialog(KronoDeletedMessagesActivity.this, KronoDeletedMessagesActivity.this::loadEntries);
                 } else if (id == MENU_CLEAR_ALL) {
                     confirmClearAll();
                 }
@@ -130,6 +138,7 @@ public class KronoDeletedMessagesActivity extends BaseFragment {
 
     private void loadEntries() {
         Utilities.globalQueue.postRunnable(() -> {
+            KronoAntiDeleteStore.pruneExpiredEntriesSync();
             ArrayList<KronoAntiDeleteStore.DeletedEntry> loaded = KronoAntiDeleteStore.getDeletedMessages(currentAccount, filterDialogId, 500);
             HashSet<Long> mediaPresentIds = new HashSet<>();
             for (int i = 0; i < loaded.size(); i++) {
@@ -170,6 +179,117 @@ public class KronoDeletedMessagesActivity extends BaseFragment {
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         showDialog(builder.create());
+    }
+
+    public static void showAutoCleanDialog(BaseFragment fragment, Runnable onSaved) {
+        if (fragment == null || fragment.getParentActivity() == null) {
+            return;
+        }
+        Context context = fragment.getParentActivity();
+        final int[] periodValues = new int[] {
+                KronoConfig.ANTI_DELETE_AUTOCLEAN_NEVER,
+                KronoConfig.ANTI_DELETE_AUTOCLEAN_1D,
+                KronoConfig.ANTI_DELETE_AUTOCLEAN_3D,
+                KronoConfig.ANTI_DELETE_AUTOCLEAN_1W,
+                KronoConfig.ANTI_DELETE_AUTOCLEAN_2W,
+                KronoConfig.ANTI_DELETE_AUTOCLEAN_1M,
+                KronoConfig.ANTI_DELETE_AUTOCLEAN_3M
+        };
+        final int[] selectedPeriod = new int[] { KronoConfig.antiDeleteAutoCleanPeriod };
+        final int[] scopeValues = new int[] {
+                KronoConfig.ANTI_DELETE_AUTOCLEAN_SCOPE_ALL,
+                KronoConfig.ANTI_DELETE_AUTOCLEAN_SCOPE_MEDIA_ONLY
+        };
+        final String[] scopeNames = new String[] {
+                LocaleController.getString(R.string.KronoAntiDeleteAutoCleanScopeAll),
+                LocaleController.getString(R.string.KronoAntiDeleteAutoCleanScopeMediaOnly)
+        };
+        final int[] selectedScope = new int[] { KronoConfig.antiDeleteAutoCleanScope };
+
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.VERTICAL);
+
+        HeaderCell periodHeader = new HeaderCell(context);
+        periodHeader.setText(LocaleController.getString(R.string.KronoAntiDeleteAutoCleanPeriodHeader));
+        container.addView(periodHeader, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        final RadioCell[] periodCells = new RadioCell[periodValues.length];
+        final HeaderCell scopeHeader = new HeaderCell(context);
+        final RadioCell[] scopeCells = new RadioCell[scopeValues.length];
+
+        Runnable updateScopeEnabled = () -> {
+            boolean enabled = selectedPeriod[0] != KronoConfig.ANTI_DELETE_AUTOCLEAN_NEVER;
+            float alpha = enabled ? 1.0f : 0.45f;
+            scopeHeader.setAlpha(alpha);
+            for (RadioCell sc : scopeCells) {
+                if (sc != null) {
+                    sc.setEnabled(enabled);
+                    sc.setAlpha(alpha);
+                }
+            }
+        };
+
+        for (int i = 0; i < periodValues.length; i++) {
+            final int idx = i;
+            final int days = periodValues[i];
+            RadioCell cell = new RadioCell(context);
+            cell.setBackgroundDrawable(Theme.getSelectorDrawable(false));
+            cell.setText(KronoConfig.getAntiDeleteAutoCleanPeriodName(days), selectedPeriod[0] == days, i < periodValues.length - 1);
+            cell.setOnClickListener(v -> {
+                selectedPeriod[0] = days;
+                for (int j = 0; j < periodCells.length; j++) {
+                    if (periodCells[j] != null) {
+                        periodCells[j].setChecked(j == idx, true);
+                    }
+                }
+                updateScopeEnabled.run();
+            });
+            periodCells[i] = cell;
+            container.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        }
+
+        scopeHeader.setText(LocaleController.getString(R.string.KronoAntiDeleteAutoCleanScopeHeader));
+        container.addView(scopeHeader, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        for (int i = 0; i < scopeValues.length; i++) {
+            final int idx = i;
+            final int scopeVal = scopeValues[i];
+            RadioCell cell = new RadioCell(context);
+            cell.setBackgroundDrawable(Theme.getSelectorDrawable(false));
+            cell.setText(scopeNames[i], selectedScope[0] == scopeVal, i < scopeValues.length - 1);
+            cell.setOnClickListener(v -> {
+                if (selectedPeriod[0] == KronoConfig.ANTI_DELETE_AUTOCLEAN_NEVER) {
+                    return;
+                }
+                selectedScope[0] = scopeVal;
+                for (int j = 0; j < scopeCells.length; j++) {
+                    if (scopeCells[j] != null) {
+                        scopeCells[j].setChecked(j == idx, true);
+                    }
+                }
+            });
+            scopeCells[i] = cell;
+            container.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        }
+
+        updateScopeEnabled.run();
+
+        ScrollView scrollView = new ScrollView(context);
+        scrollView.addView(container, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(context, fragment.getResourceProvider());
+        builder.setTitle(LocaleController.getString(R.string.KronoAntiDeleteAutoCleanTitle));
+        builder.setView(scrollView);
+        builder.setPositiveButton(LocaleController.getString(R.string.Save), (d, w) -> {
+            KronoConfig.setAntiDeleteAutoClean(selectedPeriod[0], selectedScope[0]);
+            if (selectedPeriod[0] != KronoConfig.ANTI_DELETE_AUTOCLEAN_NEVER) {
+                KronoAntiDeleteStore.runAutoCleanNow(onSaved);
+            } else if (onSaved != null) {
+                onSaved.run();
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        fragment.showDialog(builder.create());
     }
 
     private void showEntryActions(KronoAntiDeleteStore.DeletedEntry entry) {

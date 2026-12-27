@@ -134,6 +134,18 @@ public class KronoConfig {
     public static volatile int antiDeleteMediaPrefetchChats = ANTI_DELETE_PREFETCH_CHAT_DEFAULT;
     public static volatile int antiDeleteMediaPrefetchTypes = ANTI_DELETE_PREFETCH_MEDIA_DEFAULT;
     public static volatile int antiDeleteMediaMaxSizeMb = 15;
+    public static volatile boolean antiDeleteMediaUnlimitedOnWifi = false;
+    public static final int ANTI_DELETE_AUTOCLEAN_NEVER = 0;
+    public static final int ANTI_DELETE_AUTOCLEAN_1D = 1;
+    public static final int ANTI_DELETE_AUTOCLEAN_3D = 3;
+    public static final int ANTI_DELETE_AUTOCLEAN_1W = 7;
+    public static final int ANTI_DELETE_AUTOCLEAN_2W = 14;
+    public static final int ANTI_DELETE_AUTOCLEAN_1M = 30;
+    public static final int ANTI_DELETE_AUTOCLEAN_3M = 90;
+    public static final int ANTI_DELETE_AUTOCLEAN_SCOPE_ALL = 0;
+    public static final int ANTI_DELETE_AUTOCLEAN_SCOPE_MEDIA_ONLY = 1;
+    public static volatile int antiDeleteAutoCleanPeriod = ANTI_DELETE_AUTOCLEAN_NEVER;
+    public static volatile int antiDeleteAutoCleanScope = ANTI_DELETE_AUTOCLEAN_SCOPE_ALL;
     public static volatile boolean saveEditHistory = false;
     public static volatile boolean unlimitedViewOnce = false;
     public static volatile boolean viewOnceAllowSaveAndScreenshots = false;
@@ -429,6 +441,14 @@ public class KronoConfig {
                 & ANTI_DELETE_PREFETCH_MEDIA_ALL;
         int maxMb = preferences.getInt("antiDeleteMediaMaxSizeMb", 15);
         antiDeleteMediaMaxSizeMb = Math.max(5, Math.min(50, maxMb));
+        antiDeleteMediaUnlimitedOnWifi = preferences.getBoolean("antiDeleteMediaUnlimitedOnWifi", false);
+        antiDeleteAutoCleanPeriod = sanitizeAntiDeleteAutoCleanPeriod(
+                preferences.getInt("antiDeleteAutoCleanPeriod", ANTI_DELETE_AUTOCLEAN_NEVER)
+        );
+        int autoCleanScope = preferences.getInt("antiDeleteAutoCleanScope", ANTI_DELETE_AUTOCLEAN_SCOPE_ALL);
+        antiDeleteAutoCleanScope = (autoCleanScope == ANTI_DELETE_AUTOCLEAN_SCOPE_MEDIA_ONLY)
+                ? ANTI_DELETE_AUTOCLEAN_SCOPE_MEDIA_ONLY
+                : ANTI_DELETE_AUTOCLEAN_SCOPE_ALL;
         saveEditHistory = preferences.getBoolean("saveEditHistory", false);
         unlimitedViewOnce = !isPlayBuild() && preferences.getBoolean("unlimitedViewOnce", false);
         viewOnceAllowSaveAndScreenshots = !isPlayBuild() && preferences.getBoolean("viewOnceAllowSaveAndScreenshots", false);
@@ -989,6 +1009,9 @@ public class KronoConfig {
         changed |= putIntIfChanged(prefs, editor, "antiDeleteMediaPrefetchChats", antiDeleteMediaPrefetchChats);
         changed |= putIntIfChanged(prefs, editor, "antiDeleteMediaPrefetchTypes", antiDeleteMediaPrefetchTypes);
         changed |= putIntIfChanged(prefs, editor, "antiDeleteMediaMaxSizeMb", antiDeleteMediaMaxSizeMb);
+        changed |= putBoolIfChanged(prefs, editor, "antiDeleteMediaUnlimitedOnWifi", antiDeleteMediaUnlimitedOnWifi);
+        changed |= putIntIfChanged(prefs, editor, "antiDeleteAutoCleanPeriod", antiDeleteAutoCleanPeriod);
+        changed |= putIntIfChanged(prefs, editor, "antiDeleteAutoCleanScope", antiDeleteAutoCleanScope);
         changed |= putBoolIfChanged(prefs, editor, "saveEditHistory", saveEditHistory);
         changed |= putBoolIfChanged(prefs, editor, "unlimitedViewOnce", unlimitedViewOnce);
         changed |= putBoolIfChanged(prefs, editor, "viewOnceAllowSaveAndScreenshots", viewOnceAllowSaveAndScreenshots);
@@ -1147,6 +1170,9 @@ public class KronoConfig {
         map.put("antiDeleteMediaPrefetchChats", antiDeleteMediaPrefetchChats);
         map.put("antiDeleteMediaPrefetchTypes", antiDeleteMediaPrefetchTypes);
         map.put("antiDeleteMediaMaxSizeMb", antiDeleteMediaMaxSizeMb);
+        map.put("antiDeleteMediaUnlimitedOnWifi", antiDeleteMediaUnlimitedOnWifi);
+        map.put("antiDeleteAutoCleanPeriod", antiDeleteAutoCleanPeriod);
+        map.put("antiDeleteAutoCleanScope", antiDeleteAutoCleanScope);
         map.put("saveEditHistory", saveEditHistory);
         map.put("unlimitedViewOnce", unlimitedViewOnce);
         map.put("viewOnceAllowSaveAndScreenshots", viewOnceAllowSaveAndScreenshots);
@@ -1563,11 +1589,39 @@ public class KronoConfig {
         saveConfig();
     }
 
+    private static int sanitizeAntiDeleteAutoCleanPeriod(int days) {
+        switch (days) {
+            case ANTI_DELETE_AUTOCLEAN_1D:
+            case ANTI_DELETE_AUTOCLEAN_3D:
+            case ANTI_DELETE_AUTOCLEAN_1W:
+            case ANTI_DELETE_AUTOCLEAN_2W:
+            case ANTI_DELETE_AUTOCLEAN_1M:
+            case ANTI_DELETE_AUTOCLEAN_3M:
+                return days;
+            default:
+                return ANTI_DELETE_AUTOCLEAN_NEVER;
+        }
+    }
+
     public static synchronized void setAntiDeleteMediaPrefetchOptions(int chatsMask, int typesMask, int maxSizeMb) {
+        setAntiDeleteMediaPrefetchOptions(chatsMask, typesMask, maxSizeMb, antiDeleteMediaUnlimitedOnWifi);
+    }
+
+    public static synchronized void setAntiDeleteMediaPrefetchOptions(int chatsMask, int typesMask, int maxSizeMb, boolean unlimitedOnWifi) {
         loadConfig();
         antiDeleteMediaPrefetchChats = chatsMask & ANTI_DELETE_PREFETCH_CHAT_ALL;
         antiDeleteMediaPrefetchTypes = typesMask & ANTI_DELETE_PREFETCH_MEDIA_ALL;
         antiDeleteMediaMaxSizeMb = Math.max(5, Math.min(50, maxSizeMb));
+        antiDeleteMediaUnlimitedOnWifi = unlimitedOnWifi;
+        saveConfig();
+    }
+
+    public static synchronized void setAntiDeleteAutoClean(int periodDays, int scope) {
+        loadConfig();
+        antiDeleteAutoCleanPeriod = sanitizeAntiDeleteAutoCleanPeriod(periodDays);
+        antiDeleteAutoCleanScope = (scope == ANTI_DELETE_AUTOCLEAN_SCOPE_MEDIA_ONLY)
+                ? ANTI_DELETE_AUTOCLEAN_SCOPE_MEDIA_ONLY
+                : ANTI_DELETE_AUTOCLEAN_SCOPE_ALL;
         saveConfig();
     }
 
@@ -1586,12 +1640,46 @@ public class KronoConfig {
     public static String getAntiDeleteMediaPrefetchOptionsSummary() {
         int chatsCount = Integer.bitCount(antiDeleteMediaPrefetchChats & ANTI_DELETE_PREFETCH_CHAT_ALL);
         int typesCount = Integer.bitCount(antiDeleteMediaPrefetchTypes & ANTI_DELETE_PREFETCH_MEDIA_ALL);
+        int resId = antiDeleteMediaUnlimitedOnWifi
+                ? R.string.KronoAntiDeletePrefetchOptionsSummaryWifiUnlimited
+                : R.string.KronoAntiDeletePrefetchOptionsSummary;
         return LocaleController.formatString(
-                R.string.KronoAntiDeletePrefetchOptionsSummary,
+                resId,
                 chatsCount,
                 typesCount,
                 antiDeleteMediaMaxSizeMb
         );
+    }
+
+    public static String getAntiDeleteAutoCleanPeriodName(int days) {
+        switch (sanitizeAntiDeleteAutoCleanPeriod(days)) {
+            case ANTI_DELETE_AUTOCLEAN_1D:
+                return LocaleController.getString(R.string.KronoAntiDeleteAutoClean1d);
+            case ANTI_DELETE_AUTOCLEAN_3D:
+                return LocaleController.getString(R.string.KronoAntiDeleteAutoClean3d);
+            case ANTI_DELETE_AUTOCLEAN_1W:
+                return LocaleController.getString(R.string.KronoAntiDeleteAutoClean1w);
+            case ANTI_DELETE_AUTOCLEAN_2W:
+                return LocaleController.getString(R.string.KronoAntiDeleteAutoClean2w);
+            case ANTI_DELETE_AUTOCLEAN_1M:
+                return LocaleController.getString(R.string.KronoAntiDeleteAutoClean1m);
+            case ANTI_DELETE_AUTOCLEAN_3M:
+                return LocaleController.getString(R.string.KronoAntiDeleteAutoClean3m);
+            default:
+                return LocaleController.getString(R.string.KronoAntiDeleteAutoCleanNever);
+        }
+    }
+
+    public static String getAntiDeleteAutoCleanSummary() {
+        int period = sanitizeAntiDeleteAutoCleanPeriod(antiDeleteAutoCleanPeriod);
+        String periodName = getAntiDeleteAutoCleanPeriodName(period);
+        if (period == ANTI_DELETE_AUTOCLEAN_NEVER) {
+            return periodName;
+        }
+        if (antiDeleteAutoCleanScope == ANTI_DELETE_AUTOCLEAN_SCOPE_MEDIA_ONLY) {
+            return LocaleController.formatString(R.string.KronoAntiDeleteAutoCleanSummaryMediaOnly, periodName);
+        }
+        return periodName;
     }
 
     public static synchronized void setUnlimitedViewOnce(boolean value) {

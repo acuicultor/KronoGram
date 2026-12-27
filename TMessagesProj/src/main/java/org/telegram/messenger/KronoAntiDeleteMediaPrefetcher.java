@@ -54,7 +54,9 @@ public final class KronoAntiDeleteMediaPrefetcher {
         if (typesMask == 0) {
             return;
         }
-        long maxBytes = Math.max(5, Math.min(50, KronoConfig.antiDeleteMediaMaxSizeMb)) * 1024L * 1024L;
+        long maxBytes = (KronoConfig.antiDeleteMediaUnlimitedOnWifi && ApplicationLoader.isConnectedOrConnectingToWiFi())
+                ? Long.MAX_VALUE
+                : Math.max(5, Math.min(50, KronoConfig.antiDeleteMediaMaxSizeMb)) * 1024L * 1024L;
         int cacheType = media.ttl_seconds != 0 ? 1 : 0;
 
         if (media instanceof TLRPC.TL_messageMediaPhoto && media.photo != null) {
