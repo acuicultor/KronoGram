@@ -11,7 +11,6 @@ import android.view.ViewGroup;
 import android.webkit.MimeTypeMap;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -206,15 +205,18 @@ public class KronoDeletedMessagesActivity extends BaseFragment {
         };
         final int[] selectedScope = new int[] { KronoConfig.antiDeleteAutoCleanScope };
 
+        final Theme.ResourcesProvider rp = fragment.getResourceProvider();
+
         LinearLayout container = new LinearLayout(context);
         container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(0, AndroidUtilities.dp(2), 0, AndroidUtilities.dp(4));
 
-        HeaderCell periodHeader = new HeaderCell(context);
+        HeaderCell periodHeader = new HeaderCell(context, rp);
         periodHeader.setText(LocaleController.getString(R.string.KronoAntiDeleteAutoCleanPeriodHeader));
         container.addView(periodHeader, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         final RadioCell[] periodCells = new RadioCell[periodValues.length];
-        final HeaderCell scopeHeader = new HeaderCell(context);
+        final HeaderCell scopeHeader = new HeaderCell(context, rp);
         final RadioCell[] scopeCells = new RadioCell[scopeValues.length];
 
         Runnable updateScopeEnabled = () -> {
@@ -232,8 +234,9 @@ public class KronoDeletedMessagesActivity extends BaseFragment {
         for (int i = 0; i < periodValues.length; i++) {
             final int idx = i;
             final int days = periodValues[i];
-            RadioCell cell = new RadioCell(context);
+            RadioCell cell = new RadioCell(context, true, 21, rp);
             cell.setBackgroundDrawable(Theme.getSelectorDrawable(false));
+            cell.setMultiline(true);
             cell.setText(KronoConfig.getAntiDeleteAutoCleanPeriodName(days), selectedPeriod[0] == days, i < periodValues.length - 1);
             cell.setOnClickListener(v -> {
                 selectedPeriod[0] = days;
@@ -254,8 +257,9 @@ public class KronoDeletedMessagesActivity extends BaseFragment {
         for (int i = 0; i < scopeValues.length; i++) {
             final int idx = i;
             final int scopeVal = scopeValues[i];
-            RadioCell cell = new RadioCell(context);
+            RadioCell cell = new RadioCell(context, true, 21, rp);
             cell.setBackgroundDrawable(Theme.getSelectorDrawable(false));
+            cell.setMultiline(true);
             cell.setText(scopeNames[i], selectedScope[0] == scopeVal, i < scopeValues.length - 1);
             cell.setOnClickListener(v -> {
                 if (selectedPeriod[0] == KronoConfig.ANTI_DELETE_AUTOCLEAN_NEVER) {
@@ -274,12 +278,9 @@ public class KronoDeletedMessagesActivity extends BaseFragment {
 
         updateScopeEnabled.run();
 
-        ScrollView scrollView = new ScrollView(context);
-        scrollView.addView(container, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(context, fragment.getResourceProvider());
+        AlertDialog.Builder builder = new AlertDialog.Builder(context, rp);
         builder.setTitle(LocaleController.getString(R.string.KronoAntiDeleteAutoCleanTitle));
-        builder.setView(scrollView);
+        builder.setView(container);
         builder.setPositiveButton(LocaleController.getString(R.string.Save), (d, w) -> {
             KronoConfig.setAntiDeleteAutoClean(selectedPeriod[0], selectedScope[0]);
             if (selectedPeriod[0] != KronoConfig.ANTI_DELETE_AUTOCLEAN_NEVER) {

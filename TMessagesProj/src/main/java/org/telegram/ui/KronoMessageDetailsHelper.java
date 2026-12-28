@@ -10,7 +10,6 @@ import android.os.PersistableBundle;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.core.content.FileProvider;
@@ -230,11 +229,9 @@ public final class KronoMessageDetailsHelper {
 
         final String detailsText = sb.toString().trim();
 
-        ScrollView scrollView = new ScrollView(context);
         LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(AndroidUtilities.dp(22), AndroidUtilities.dp(10), AndroidUtilities.dp(22), AndroidUtilities.dp(8));
-        scrollView.addView(layout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         TextView tv = new TextView(context);
         tv.setText(detailsText);
@@ -247,7 +244,7 @@ public final class KronoMessageDetailsHelper {
         final boolean isSensitive = isSensitiveDialog(account, resolvedDialog);
         AlertDialog.Builder builder = new AlertDialog.Builder(context, rp);
         builder.setTitle(LocaleController.getString(R.string.KronoMessageDetails));
-        builder.setView(scrollView);
+        builder.setView(layout);
         builder.setNeutralButton(LocaleController.getString(R.string.Copy), (d, w) -> {
             if (isSensitive) {
                 ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);

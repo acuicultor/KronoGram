@@ -36,6 +36,8 @@ public class RadioCell extends FrameLayout {
     private TextView textView;
     private RadioButton radioButton;
     private boolean needDivider;
+    private final int padding;
+    private boolean isMultiline;
 
     public RadioCell(Context context) {
         this(context, false, 21);
@@ -52,6 +54,7 @@ public class RadioCell extends FrameLayout {
     public RadioCell(Context context, boolean dialog, int padding, Theme.ResourcesProvider resourcesProvider) {
         super(context);
         this.resourcesProvider = resourcesProvider;
+        this.padding = padding;
 
         textView = new TextView(context);
         if (dialog) {
@@ -65,7 +68,7 @@ public class RadioCell extends FrameLayout {
         textView.setSingleLine(true);
         textView.setEllipsize(TextUtils.TruncateAt.END);
         textView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
-        addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, padding, 0, padding, 0));
+        addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? padding + 34 : padding, 0, LocaleController.isRTL ? padding : padding + 34, 0));
 
         radioButton = new RadioButton(context);
         radioButton.setSize(AndroidUtilities.dp(20));
@@ -74,20 +77,48 @@ public class RadioCell extends FrameLayout {
         } else {
             ThemeBind.radioColors(radioButton, Theme.key_radioBackground, Theme.key_radioBackgroundChecked, resourcesProvider);
         }
-        addView(radioButton, LayoutHelper.createFrame(22, 22, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP, (LocaleController.isRTL ? padding + 1 : 0), 14, (LocaleController.isRTL ? 0 : padding + 1), 0));
+        addView(radioButton, LayoutHelper.createFrame(22, 22, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, (LocaleController.isRTL ? padding + 1 : 0), 0, (LocaleController.isRTL ? 0 : padding + 1), 0));
     }
 
     public void setRadioIcon(Drawable icon) {
         radioButton.setIcon(icon);
     }
 
+    public void setMultiline(boolean multiline) {
+        if (isMultiline == multiline) {
+            return;
+        }
+        isMultiline = multiline;
+        if (isMultiline) {
+            textView.setSingleLine(false);
+            textView.setLines(0);
+            textView.setMaxLines(Integer.MAX_VALUE);
+            textView.setEllipsize(null);
+        } else {
+            textView.setLines(1);
+            textView.setMaxLines(1);
+            textView.setSingleLine(true);
+            textView.setEllipsize(TextUtils.TruncateAt.END);
+        }
+        requestLayout();
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), AndroidUtilities.dp(50) + (needDivider ? 1 : 0));
-
-        int availableWidth = getMeasuredWidth() - getPaddingLeft() - getPaddingRight() - AndroidUtilities.dp(34);
+        int width = MeasureSpec.getSize(widthMeasureSpec);
+        boolean radioVisible = radioButton.getVisibility() == View.VISIBLE;
+        int availableWidth = Math.max(0, width - getPaddingLeft() - getPaddingRight() - AndroidUtilities.dp(padding * 2) - (radioVisible ? AndroidUtilities.dp(34) : 0));
         radioButton.measure(MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(22), MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(22), MeasureSpec.EXACTLY));
-        textView.measure(MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(getMeasuredHeight(), MeasureSpec.EXACTLY));
+        if (isMultiline) {
+            textView.measure(MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            int contentHeight = Math.max(AndroidUtilities.dp(50), textView.getMeasuredHeight() + AndroidUtilities.dp(16));
+            setMeasuredDimension(width, contentHeight + (needDivider ? 1 : 0));
+            textView.measure(MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(contentHeight, MeasureSpec.EXACTLY));
+        } else {
+            int measuredHeight = AndroidUtilities.dp(50) + (needDivider ? 1 : 0);
+            setMeasuredDimension(width, measuredHeight);
+            textView.measure(MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(measuredHeight, MeasureSpec.EXACTLY));
+        }
     }
 
     public void setTextColor(int color) {
@@ -122,6 +153,11 @@ public class RadioCell extends FrameLayout {
 
     public void hideRadioButton() {
         radioButton.setVisibility(View.GONE);
+        LayoutParams lp = (LayoutParams) textView.getLayoutParams();
+        lp.leftMargin = AndroidUtilities.dp(padding);
+        lp.rightMargin = AndroidUtilities.dp(padding);
+        textView.setLayoutParams(lp);
+        requestLayout();
     }
     @Override
     protected void onDraw(Canvas canvas) {

@@ -13,7 +13,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -707,12 +706,15 @@ public class KronoBackupActivity extends BaseFragment {
         final boolean[] preserveVault = new boolean[]{true};
         CheckBoxCell vaultCheck = new CheckBoxCell(ctx, CheckBoxCell.TYPE_CHECK_BOX_DEFAULT);
         vaultCheck.setBackground(Theme.getSelectorDrawable(false));
+        vaultCheck.setMultiline(true);
+        vaultCheck.setMinimumHeight(AndroidUtilities.dp(48));
+        vaultCheck.setPadding(vaultCheck.getPaddingLeft(), AndroidUtilities.dp(8), vaultCheck.getPaddingRight(), AndroidUtilities.dp(8));
         vaultCheck.setText(LocaleController.getString(R.string.KronoBackupKeepVault), "", true, false);
         vaultCheck.setOnClickListener(v -> {
             preserveVault[0] = !preserveVault[0];
             vaultCheck.setChecked(preserveVault[0], true);
         });
-        container.addView(vaultCheck, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+        container.addView(vaultCheck, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         AlertDialog.Builder builder = new AlertDialog.Builder(ctx);
         builder.setTitle(LocaleController.getString(R.string.KronoBackupResetTitle));
@@ -987,11 +989,9 @@ public class KronoBackupActivity extends BaseFragment {
         opts.includeTelegramNotifications = initial.includeTelegramNotifications;
         opts.includeHiddenVault = initial.includeHiddenVault;
 
-        ScrollView scrollView = new ScrollView(ctx);
         LinearLayout container = new LinearLayout(ctx);
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(4), AndroidUtilities.dp(8), 0);
-        scrollView.addView(container);
 
         if (!TextUtils.isEmpty(description)) {
             TextView descView = new TextView(ctx);
@@ -1065,7 +1065,7 @@ public class KronoBackupActivity extends BaseFragment {
 
         AlertDialog.Builder builder = new AlertDialog.Builder(ctx);
         builder.setTitle(title);
-        builder.setView(scrollView);
+        builder.setView(container);
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         builder.setPositiveButton(positiveButtonText, (dialog, which) -> {
             if (!opts.hasAnySelected()) {
@@ -1105,6 +1105,8 @@ public class KronoBackupActivity extends BaseFragment {
     ) {
         CheckBoxCell cell = new CheckBoxCell(ctx, CheckBoxCell.TYPE_CHECK_BOX_DEFAULT);
         cell.setMultiline(true);
+        cell.setMinimumHeight(AndroidUtilities.dp(48));
+        cell.setPadding(cell.getPaddingLeft(), AndroidUtilities.dp(8), cell.getPaddingRight(), AndroidUtilities.dp(8));
         cell.setText(title + "\n" + subtitle, "", initialChecked, divider);
         if (locked) {
             cell.setEnabled(false);

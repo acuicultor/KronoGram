@@ -16,7 +16,6 @@ import android.text.style.StyleSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import org.telegram.ui.ActionBar.AlertDialog;
@@ -446,11 +445,9 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
                 Locale appLoc = LocaleController.getInstance().getCurrentLocale();
                 SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", appLoc != null ? appLoc : Locale.getDefault());
 
-                ScrollView scrollView = new ScrollView(context);
                 LinearLayout container = new LinearLayout(context);
                 container.setOrientation(LinearLayout.VERTICAL);
                 container.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(8), AndroidUtilities.dp(20), AndroidUtilities.dp(8));
-                scrollView.addView(container, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
                 StringBuilder copyAllBuilder = new StringBuilder();
                 boolean copyTruncated = false;
@@ -516,7 +513,7 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
 
                 AlertDialog.Builder builder = new AlertDialog.Builder(context, rp);
                 builder.setTitle(LocaleController.getString(R.string.KronoEditHistoryTitle));
-                builder.setView(scrollView);
+                builder.setView(container);
                 builder.setNeutralButton(LocaleController.getString(R.string.Copy), (d, w) -> {
                     AndroidUtilities.addToClipboard(copyAllBuilder.toString().trim());
                     if (fragment.getParentActivity() != null && fragment.getFragmentView() != null && BulletinFactory.canShowBulletin(fragment)) {

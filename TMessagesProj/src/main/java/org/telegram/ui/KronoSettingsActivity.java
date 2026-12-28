@@ -5595,16 +5595,18 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         final int[] selectedSizeMb = new int[] { KronoConfig.antiDeleteMediaMaxSizeMb };
         final boolean[] unlimitedWifi = new boolean[] { KronoConfig.antiDeleteMediaUnlimitedOnWifi };
 
+        final Theme.ResourcesProvider rp = getResourceProvider();
         LinearLayout container = new LinearLayout(getParentActivity());
         container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(0, AndroidUtilities.dp(2), 0, AndroidUtilities.dp(4));
 
-        org.telegram.ui.Cells.HeaderCell chatsHeader = new org.telegram.ui.Cells.HeaderCell(getParentActivity());
+        org.telegram.ui.Cells.HeaderCell chatsHeader = new org.telegram.ui.Cells.HeaderCell(getParentActivity(), rp);
         chatsHeader.setText(LocaleController.getString(R.string.KronoAntiDeletePrefetchChatsHeader));
         container.addView(chatsHeader, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         for (int i = 0; i < chatNames.length; i++) {
             final int idx = i;
-            org.telegram.ui.Cells.CheckBoxCell cell = new org.telegram.ui.Cells.CheckBoxCell(getParentActivity(), 1);
+            org.telegram.ui.Cells.CheckBoxCell cell = new org.telegram.ui.Cells.CheckBoxCell(getParentActivity(), 1, rp);
             cell.setBackgroundDrawable(Theme.getSelectorDrawable(false));
             cell.setMultiline(true);
             cell.setMinimumHeight(AndroidUtilities.dp(48));
@@ -5621,18 +5623,18 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             android.widget.TextView hintView = new android.widget.TextView(getParentActivity());
             hintView.setText(LocaleController.getString(R.string.KronoAntiDeletePrefetchChannelsExcludedHint));
             hintView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12);
-            hintView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText4));
+            hintView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText4, rp));
             hintView.setPadding(AndroidUtilities.dp(22), AndroidUtilities.dp(4), AndroidUtilities.dp(22), AndroidUtilities.dp(6));
             container.addView(hintView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         }
 
-        org.telegram.ui.Cells.HeaderCell mediaHeader = new org.telegram.ui.Cells.HeaderCell(getParentActivity());
+        org.telegram.ui.Cells.HeaderCell mediaHeader = new org.telegram.ui.Cells.HeaderCell(getParentActivity(), rp);
         mediaHeader.setText(LocaleController.getString(R.string.KronoAntiDeletePrefetchMediaHeader));
         container.addView(mediaHeader, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         for (int i = 0; i < mediaNames.length; i++) {
             final int idx = i;
-            org.telegram.ui.Cells.CheckBoxCell cell = new org.telegram.ui.Cells.CheckBoxCell(getParentActivity(), 1);
+            org.telegram.ui.Cells.CheckBoxCell cell = new org.telegram.ui.Cells.CheckBoxCell(getParentActivity(), 1, rp);
             cell.setBackgroundDrawable(Theme.getSelectorDrawable(false));
             cell.setMultiline(true);
             cell.setMinimumHeight(AndroidUtilities.dp(48));
@@ -5645,7 +5647,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             container.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         }
 
-        org.telegram.ui.Cells.HeaderCell sizeHeader = new org.telegram.ui.Cells.HeaderCell(getParentActivity());
+        org.telegram.ui.Cells.HeaderCell sizeHeader = new org.telegram.ui.Cells.HeaderCell(getParentActivity(), rp);
         sizeHeader.setText(LocaleController.getString(R.string.KronoAntiDeletePrefetchMaxSizeHeader));
         container.addView(sizeHeader, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
@@ -5653,8 +5655,9 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         for (int i = 0; i < sizeOptionsMb.length; i++) {
             final int idx = i;
             final int mb = sizeOptionsMb[i];
-            org.telegram.ui.Cells.RadioCell cell = new org.telegram.ui.Cells.RadioCell(getParentActivity());
+            org.telegram.ui.Cells.RadioCell cell = new org.telegram.ui.Cells.RadioCell(getParentActivity(), true, 21, rp);
             cell.setBackgroundDrawable(Theme.getSelectorDrawable(false));
+            cell.setMultiline(true);
             cell.setText(mb + " MB", selectedSizeMb[0] == mb, true);
             cell.setOnClickListener(v -> {
                 selectedSizeMb[0] = mb;
@@ -5668,7 +5671,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             container.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         }
 
-        org.telegram.ui.Cells.CheckBoxCell unlimitedWifiCell = new org.telegram.ui.Cells.CheckBoxCell(getParentActivity(), 1);
+        org.telegram.ui.Cells.CheckBoxCell unlimitedWifiCell = new org.telegram.ui.Cells.CheckBoxCell(getParentActivity(), 1, rp);
         unlimitedWifiCell.setBackgroundDrawable(Theme.getSelectorDrawable(false));
         unlimitedWifiCell.setMultiline(true);
         unlimitedWifiCell.setMinimumHeight(AndroidUtilities.dp(48));
@@ -5683,16 +5686,13 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         android.widget.TextView unlimitedHintView = new android.widget.TextView(getParentActivity());
         unlimitedHintView.setText(LocaleController.getString(R.string.KronoAntiDeletePrefetchUnlimitedWifiDesc));
         unlimitedHintView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12);
-        unlimitedHintView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText4));
+        unlimitedHintView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText4, rp));
         unlimitedHintView.setPadding(AndroidUtilities.dp(22), AndroidUtilities.dp(2), AndroidUtilities.dp(22), AndroidUtilities.dp(10));
         container.addView(unlimitedHintView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-        android.widget.ScrollView scrollView = new android.widget.ScrollView(getParentActivity());
-        scrollView.addView(container, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), rp);
         builder.setTitle(LocaleController.getString(R.string.KronoAntiDeletePrefetchOptionsTitle));
-        builder.setView(scrollView);
+        builder.setView(container);
         builder.setPositiveButton(LocaleController.getString(R.string.Save), (d, w) -> {
             int newChatsMask = 0;
             for (int i = 0; i < chatFlags.length; i++) {
