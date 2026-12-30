@@ -2635,6 +2635,7 @@
     <string name="KronoPublicModeTileLabel">Modalità Pubblica Krono</string>
     <string name="KronoPublicModeStateOn">Protetto</string>
     <string name="KronoPublicModeStateOff">Disattivata</string>
+    <string name="KronoPublicModeTileUnlockRequired">Sblocca le impostazioni sulla privacy di KronoGram per disattivare la modalità pubblica</string>
     <string name="KronoPublicModeHiddenPreview">Messaggio nascosto</string>
     <string name="KronoVaultDecoyRow">PIN / Password esca</string>
     <string name="KronoVaultPanicRow">PIN / Password panico</string>
@@ -2664,6 +2665,7 @@
     <string name="KronoDeletedArchiveClearMsg">Rimuovere tutti i messaggi eliminati salvati localmente e i file multimediali conservati da questo archivio?</string>
     <string name="KronoDeletedArchiveCleared">Archivio messaggi eliminati svuotato</string>
     <string name="KronoDeletedOpenMedia">Apri file conservato</string>
+    <string name="KronoDeletedBlockedExecutableMedia">Per motivi di sicurezza, l\'apertura diretta di file di installazione o eseguibili dall\'archivio è bloccata.</string>
     <string name="KronoDeletedMetaLine">Inviato %1$s · Eliminato %2$s</string>
     <string name="KronoEditDiffModeVisual">Mostra modifiche parola per parola (+aggiunto / -rimosso)</string>
     <string name="KronoEditDiffModePlain">Mostra versioni in testo semplice</string>

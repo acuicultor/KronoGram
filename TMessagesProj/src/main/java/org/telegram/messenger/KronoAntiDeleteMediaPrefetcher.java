@@ -68,7 +68,9 @@ public final class KronoAntiDeleteMediaPrefetcher {
         if (messageObject.isOut() || messageObject.isOutOwner() || messageObject.isSending() || messageObject.isSponsored()) {
             return;
         }
-        if (DialogObject.isEncryptedDialog(dialogId) || KronoConfig.isDialogOrFolderHidden(account, dialogId)) {
+        if (DialogObject.isEncryptedDialog(dialogId)
+                || KronoConfig.isDialogOrFolderHidden(account, dialogId)
+                || KronoConfig.isDialogLocked(account, dialogId)) {
             return;
         }
         if (!isNetworkAllowed(mode)) {

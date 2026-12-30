@@ -1361,6 +1361,7 @@
     <string name="KronoPublicModeTileLabel">Публичный режим Krono</string>
     <string name="KronoPublicModeStateOn">Защищён</string>
     <string name="KronoPublicModeStateOff">Выкл.</string>
+    <string name="KronoPublicModeTileUnlockRequired">Разблокируйте настройки конфиденциальности KronoGram, чтобы отключить публичный режим</string>
     <string name="KronoPublicModeHiddenPreview">Скрытое сообщение</string>
     <string name="KronoVaultDecoyRow">Ложный ПИН / пароль</string>
     <string name="KronoVaultPanicRow">Экстренный (Паник) ПИН / пароль</string>
@@ -1390,6 +1391,7 @@
     <string name="KronoDeletedArchiveClearMsg">Удалить все локально сохранённые удалённые сообщения и медиафайлы из этого архива?</string>
     <string name="KronoDeletedArchiveCleared">Архив удалённых сообщений очищен</string>
     <string name="KronoDeletedOpenMedia">Открыть сохранённый файл</string>
+    <string name="KronoDeletedBlockedExecutableMedia">В целях безопасности прямое открытие установщиков и исполняемых файлов из архива заблокировано.</string>
     <string name="KronoDeletedMetaLine">Отправлено %1$s · Удалено %2$s</string>
     <string name="KronoEditDiffModeVisual">Изменения по словам (+добавлено / -удалено)</string>
     <string name="KronoEditDiffModePlain">Обычные версии текста</string>

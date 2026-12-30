@@ -151,7 +151,8 @@ public class KronoPrivacyPolicyActivity extends BaseFragment {
                 return insets;
             });
 
-            String lang = KronoConfig.getPrivacyPolicyLanguageCode();
+            String rawLang = KronoConfig.getPrivacyPolicyLanguageCode();
+            String lang = (rawLang != null && rawLang.matches("^[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8})?$")) ? rawLang : "en";
             String themeParam = darkTheme ? "dark" : "light";
             webView.loadUrl(LOCAL_POLICY_URL + "?lang=" + lang + "&theme=" + themeParam);
         } catch (Throwable e) {
@@ -169,7 +170,9 @@ public class KronoPrivacyPolicyActivity extends BaseFragment {
         if (TextUtils.isEmpty(url)) {
             return true;
         }
-        if (url.startsWith(LOCAL_POLICY_URL)) {
+        if (url.equals(LOCAL_POLICY_URL)
+                || url.startsWith(LOCAL_POLICY_URL + "?")
+                || url.startsWith(LOCAL_POLICY_URL + "#")) {
             return false;
         }
         if (getParentActivity() == null) {

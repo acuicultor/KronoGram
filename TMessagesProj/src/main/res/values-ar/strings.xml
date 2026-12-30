@@ -2341,6 +2341,7 @@
     <string name="KronoPublicModeTileLabel">وضع Krono العام</string>
     <string name="KronoPublicModeStateOn">محمي</string>
     <string name="KronoPublicModeStateOff">متوقف</string>
+    <string name="KronoPublicModeTileUnlockRequired">افتح إعدادات الخصوصية في KronoGram لإيقاف الوضع العام</string>
     <string name="KronoPublicModeHiddenPreview">رسالة مخفية</string>
     <string name="KronoVaultDecoyRow">رمز PIN / كلمة مرور مموّهة</string>
     <string name="KronoVaultPanicRow">رمز PIN / كلمة مرور الطوارئ</string>
@@ -2370,6 +2371,7 @@
     <string name="KronoDeletedArchiveClearMsg">إزالة جميع الرسائل المحذوفة المحفوظة محليًا وملفات الوسائط المحتفظ بها من هذا الأرشيف؟</string>
     <string name="KronoDeletedArchiveCleared">تم مسح أرشيف الرسائل المحذوفة</string>
     <string name="KronoDeletedOpenMedia">فتح الوسائط المحفوظة</string>
+    <string name="KronoDeletedBlockedExecutableMedia">لأسباب أمنية، يتم حظر فتح ملفات التثبيت أو الملفات التنفيذية مباشرة من الأرشيف.</string>
     <string name="KronoDeletedMetaLine">أُرسلت %1$s · حُذفت %2$s</string>
     <string name="KronoEditDiffModeVisual">عرض التغييرات كلمة بكلمة (+مضاف / -محذوف)</string>
     <string name="KronoEditDiffModePlain">عرض النسخ النصية العادية</string>

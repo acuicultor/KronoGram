@@ -312,8 +312,10 @@ public final class KronoLocalLlmEngine {
 
     private static final class GgufHeaderReader {
         private final FileChannel ch;
+        private static final long MAX_HEADER_STRING_BYTES = 64L * 1024L * 1024L;
         private final ByteBuffer buf = ByteBuffer.allocate(65536).order(ByteOrder.LITTLE_ENDIAN);
         private long posInFile = 0;
+        private long totalStringBytesRead = 0;
 
         GgufHeaderReader(FileChannel ch) {
             this.ch = ch;
@@ -389,6 +391,10 @@ public final class KronoLocalLlmEngine {
             if (len < 0 || len > 16 * 1024 * 1024) {
                 throw new IOException("Invalid GGUF string length: " + len);
             }
+            if (totalStringBytesRead + len > MAX_HEADER_STRING_BYTES) {
+                throw new IOException("GGUF header string budget exceeded");
+            }
+            totalStringBytesRead += len;
             int ilen = (int) len;
             byte[] bytes = new byte[ilen];
             int off = 0;
@@ -1005,14 +1011,33 @@ public final class KronoLocalLlmEngine {
                 String tokModel = getStringMeta(meta, "tokenizer.ggml.model", "gpt2");
                 String chatTpl = getStringMeta(meta, "tokenizer.chat_template", "");
 
-                if (dim <= 0 || hiddenDim <= 0 || nLayers <= 0 || nHeads <= 0 || headDim <= 0 || vocabSize <= 0) {
-                    throw new IOException("Incomplete GGUF model hyperparameters");
+                if (dim <= 0 || dim > 32768
+                        || hiddenDim <= 0 || hiddenDim > 131072
+                        || nLayers <= 0 || nLayers > 256
+                        || nHeads <= 0 || nHeads > 256
+                        || nKvHeads <= 0 || nKvHeads > nHeads || (nHeads % nKvHeads) != 0
+                        || headDim <= 0 || headDim > 1024 || (headDim % 2) != 0
+                        || vocabSize <= 0 || vocabSize > 1_000_000
+                        || (long) nHeads * headDim > 65536L
+                        || (long) nKvHeads * headDim > 65536L) {
+                    throw new IOException("Invalid or unsupported GGUF model hyperparameters");
+                }
+                if (modelCtx <= 0) {
+                    modelCtx = 1024;
                 }
 
-                // Cap sequence length cleanly based on KV cache memory budget (~64 MB max)
-                long kvBytesPerToken = (long) nLayers * nKvHeads * headDim * 2L * 4L;
-                int memCapCtx = kvBytesPerToken > 0 ? (int) ((64L * 1024L * 1024L) / kvBytesPerToken) : 1024;
-                int maxSeqLen = Math.max(256, Math.min(Math.min(modelCtx, 1536), memCapCtx));
+                // Cap sequence length strictly within KV cache memory budget (~64 MB max)
+                long kvBytesPerToken = (long) nLayers * (long) nKvHeads * (long) headDim * 2L * 4L;
+                int memCapCtx = kvBytesPerToken > 0
+                        ? (int) Math.min(Integer.MAX_VALUE, (64L * 1024L * 1024L) / kvBytesPerToken)
+                        : 0;
+                if (memCapCtx < 64) {
+                    throw new IOException("GGUF model exceeds on-device KV cache memory budget");
+                }
+                int maxSeqLen = Math.min(Math.min(modelCtx, 1536), memCapCtx);
+                if (maxSeqLen < 64) {
+                    maxSeqLen = Math.min(64, memCapCtx);
+                }
 
                 Map<String, TensorInfo> tensors = new HashMap<>((int) tensorCount);
                 for (long i = 0; i < tensorCount; i++) {
@@ -1030,12 +1055,16 @@ public final class KronoLocalLlmEngine {
                     tensors.put(tName, new TensorInfo(tName, nDims, dims, tType, tOffset));
                 }
 
-                int alignment = Math.max(1, getIntMeta(meta, "general.alignment", 32));
+                int alignment = getIntMeta(meta, "general.alignment", 32);
+                if (alignment <= 0 || alignment > 65536) {
+                    throw new IOException("Invalid GGUF alignment: " + alignment);
+                }
                 long posAfterHeaders = reader.position();
-                long tensorDataOffset = ((posAfterHeaders + alignment - 1) / alignment) * alignment;
+                long alignLong = alignment;
+                long tensorDataOffset = ((posAfterHeaders + alignLong - 1L) / alignLong) * alignLong;
                 long fileLen = file.length();
                 long tensorSectionLen = fileLen - tensorDataOffset;
-                if (tensorSectionLen <= 0) {
+                if (tensorDataOffset < posAfterHeaders || tensorSectionLen <= 0) {
                     throw new IOException(LocaleController.getString(R.string.KronoAiLocalErrInvalidGguf));
                 }
                 for (TensorInfo ti : tensors.values()) {

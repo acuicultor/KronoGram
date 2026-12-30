@@ -157,7 +157,9 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
         if (!KronoConfig.saveEditHistory || dialogId == 0 || msgId <= 0) {
             return;
         }
-        if (DialogObject.isEncryptedDialog(dialogId) || KronoConfig.isDialogOrFolderHidden(account, dialogId)) {
+        if (DialogObject.isEncryptedDialog(dialogId)
+                || KronoConfig.isDialogOrFolderHidden(account, dialogId)
+                || KronoConfig.isDialogLocked(account, dialogId)) {
             return;
         }
         if (TextUtils.isEmpty(prevText) || TextUtils.equals(prevText, newText)) {

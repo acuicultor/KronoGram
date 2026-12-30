@@ -445,6 +445,7 @@ public final class KronoTranslateManager {
             HttpURLConnection conn = null;
             try {
                 conn = openProxiedConnection(urlStr);
+                conn.setInstanceFollowRedirects(false);
                 conn.setConnectTimeout(8000);
                 conn.setReadTimeout(8000);
                 conn.setRequestProperty("User-Agent", "Mozilla/5.0");
@@ -475,6 +476,7 @@ public final class KronoTranslateManager {
             String langPair = "auto".equalsIgnoreCase(sl) ? tl : (sl + "-" + tl);
             String urlStr = "https://translate.yandex.net/api/v1/tr.json/translate?srv=android&lang=" + URLEncoder.encode(langPair, "UTF-8");
             conn = openProxiedConnection(urlStr);
+            conn.setInstanceFollowRedirects(false);
             conn.setRequestMethod("POST");
             conn.setDoOutput(true);
             conn.setConnectTimeout(8000);
@@ -539,6 +541,7 @@ public final class KronoTranslateManager {
         HttpURLConnection conn = null;
         try {
             conn = openProxiedConnection(urlStr);
+            conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(8000);
             conn.setReadTimeout(8000);
             conn.setRequestProperty("User-Agent", "Mozilla/5.0");

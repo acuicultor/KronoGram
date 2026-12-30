@@ -337,7 +337,7 @@ public class KronoAiManager {
         if (!KronoConfig.aiBlockInPrivateChats) {
             return false;
         }
-        if (KronoConfig.isAiProviderLocal(KronoConfig.aiProviderPreset)) {
+        if (KronoConfig.aiProviderPreset == KronoConfig.AI_PROVIDER_ON_DEVICE) {
             return false;
         }
         boolean isPrivate = isSecretChat

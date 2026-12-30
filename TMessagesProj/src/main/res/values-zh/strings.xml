@@ -1097,6 +1097,7 @@
     <string name="KronoPublicModeTileLabel">Krono 公共模式</string>
     <string name="KronoPublicModeStateOn">已保护</string>
     <string name="KronoPublicModeStateOff">关闭</string>
+    <string name="KronoPublicModeTileUnlockRequired">请先解锁 KronoGram 隐私设置以关闭公共模式</string>
     <string name="KronoPublicModeHiddenPreview">已隐藏消息</string>
     <string name="KronoVaultDecoyRow">诱饵 PIN / 密码</string>
     <string name="KronoVaultPanicRow">紧急（恐慌）PIN / 密码</string>
@@ -1126,6 +1127,7 @@
     <string name="KronoDeletedArchiveClearMsg">要从此归档中移除所有本地保存的已删除消息和保留的媒体文件吗？</string>
     <string name="KronoDeletedArchiveCleared">已删除消息归档已清空</string>
     <string name="KronoDeletedOpenMedia">打开保留的媒体</string>
+    <string name="KronoDeletedBlockedExecutableMedia">出于安全考虑，已阻止直接从归档中打开安装包或可执行文件。</string>
     <string name="KronoDeletedMetaLine">发送于 %1$s · 删除于 %2$s</string>
     <string name="KronoEditDiffModeVisual">显示逐词差异（+新增 / -删除）</string>
     <string name="KronoEditDiffModePlain">显示纯文本版本</string>

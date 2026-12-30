@@ -1,5 +1,6 @@
 package org.telegram.ui;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -8,6 +9,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.webkit.MimeTypeMap;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -21,6 +23,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.FlagSecureReason;
 import org.telegram.messenger.KronoAntiDeleteStore;
 import org.telegram.messenger.KronoConfig;
 import org.telegram.messenger.LocaleController;
@@ -62,6 +65,43 @@ public class KronoDeletedMessagesActivity extends BaseFragment {
     private RecyclerListView listView;
     private ListAdapter listAdapter;
     private TextView emptyView;
+    private FlagSecureReason flagSecure;
+
+    private void attachFlagSecureIfNeeded() {
+        Activity activity = getParentActivity();
+        if (activity != null) {
+            Window window = activity.getWindow();
+            if (window != null) {
+                if (flagSecure == null) {
+                    flagSecure = new FlagSecureReason(window, () -> KronoConfig.publicPrivacyMode || KronoConfig.lockPrivacySettings);
+                }
+                flagSecure.attach();
+            }
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        attachFlagSecureIfNeeded();
+    }
+
+    @Override
+    public void onBecomeFullyHidden() {
+        if (flagSecure != null) {
+            flagSecure.detach();
+        }
+        super.onBecomeFullyHidden();
+    }
+
+    @Override
+    public void onFragmentDestroy() {
+        if (flagSecure != null) {
+            flagSecure.detach();
+            flagSecure = null;
+        }
+        super.onFragmentDestroy();
+    }
 
     private SimpleDateFormat getDateFormat() {
         if (dateFormat == null) {
@@ -82,6 +122,7 @@ public class KronoDeletedMessagesActivity extends BaseFragment {
 
     @Override
     public View createView(Context context) {
+        attachFlagSecureIfNeeded();
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
         actionBar.setTitle(LocaleController.getString(R.string.KronoDeletedArchiveTitle));
@@ -340,16 +381,23 @@ public class KronoDeletedMessagesActivity extends BaseFragment {
             return;
         }
         try {
-            Uri uri = FileProvider.getUriForFile(getParentActivity(), ApplicationLoader.getApplicationId() + ".provider", file);
             String ext = "";
             String name = file.getName();
             int dot = name.lastIndexOf('.');
             if (dot >= 0 && dot < name.length() - 1) {
                 ext = name.substring(dot + 1).toLowerCase(Locale.US);
             }
+            if ("apk".equals(ext) || "apks".equals(ext) || "xapk".equals(ext)
+                    || "dex".equals(ext) || "jar".equals(ext) || "so".equals(ext) || "sh".equals(ext)) {
+                if (BulletinFactory.canShowBulletin(this)) {
+                    BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.KronoDeletedBlockedExecutableMedia)).show();
+                }
+                return;
+            }
+            Uri uri = FileProvider.getUriForFile(getParentActivity(), ApplicationLoader.getApplicationId() + ".provider", file);
             String mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
-            if (TextUtils.isEmpty(mime)) {
-                mime = "*/*";
+            if (TextUtils.isEmpty(mime) || "application/vnd.android.package-archive".equalsIgnoreCase(mime)) {
+                mime = "application/octet-stream";
             }
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setDataAndType(uri, mime);

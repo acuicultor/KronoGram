@@ -2182,6 +2182,7 @@
     <string name="KronoPublicModeTileLabel">Krono Openbare modus</string>
     <string name="KronoPublicModeStateOn">Beschermd</string>
     <string name="KronoPublicModeStateOff">Uit</string>
+    <string name="KronoPublicModeTileUnlockRequired">Ontgrendel de privacy-instellingen van KronoGram om de openbare modus uit te schakelen</string>
     <string name="KronoPublicModeHiddenPreview">Verborgen bericht</string>
     <string name="KronoVaultDecoyRow">Lok-pincode / wachtwoord</string>
     <string name="KronoVaultPanicRow">Paniek-pincode / wachtwoord</string>
@@ -2211,6 +2212,7 @@
     <string name="KronoDeletedArchiveClearMsg">Alle lokaal opgeslagen verwijderde berichten en bewaarde mediabestanden uit dit archief verwijderen?</string>
     <string name="KronoDeletedArchiveCleared">Archief verwijderde berichten gewist</string>
     <string name="KronoDeletedOpenMedia">Bewaarde media openen</string>
+    <string name="KronoDeletedBlockedExecutableMedia">Uit veiligheidsoverwegingen is het direct openen van installatie- of uitvoerbare bestanden vanuit het archief geblokkeerd.</string>
     <string name="KronoDeletedMetaLine">Verzonden %1$s · Verwijderd %2$s</string>
     <string name="KronoEditDiffModeVisual">Toont woord-voor-woord wijzigingen (+toegevoegd / -verwijderd)</string>
     <string name="KronoEditDiffModePlain">Toont platte tekstversies</string>

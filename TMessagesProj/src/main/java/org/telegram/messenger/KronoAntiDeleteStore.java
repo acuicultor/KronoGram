@@ -282,7 +282,9 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
         if (!KronoConfig.antiDeleteMessages || message == null || dialogId == 0 || message.id <= 0) {
             return;
         }
-        if (DialogObject.isEncryptedDialog(dialogId) || KronoConfig.isDialogOrFolderHidden(account, dialogId)) {
+        if (DialogObject.isEncryptedDialog(dialogId)
+                || KronoConfig.isDialogOrFolderHidden(account, dialogId)
+                || KronoConfig.isDialogLocked(account, dialogId)) {
             return;
         }
         if (dialogId < 0) {

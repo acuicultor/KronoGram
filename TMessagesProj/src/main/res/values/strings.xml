@@ -12782,6 +12782,7 @@
     <string name="KronoPublicModeTileLabel">Krono Public Mode</string>
     <string name="KronoPublicModeStateOn">Protected</string>
     <string name="KronoPublicModeStateOff">Off</string>
+    <string name="KronoPublicModeTileUnlockRequired">Unlock KronoGram Privacy settings to disable Public Mode</string>
     <string name="KronoPublicModeHiddenPreview">Hidden message</string>
     <string name="KronoVaultDecoyRow">Decoy PIN / Password</string>
     <string name="KronoVaultPanicRow">Panic PIN / Password</string>
@@ -12813,6 +12814,7 @@
     <string name="KronoDeletedArchiveClearMsg">Remove all locally saved deleted messages and preserved media files from this archive?</string>
     <string name="KronoDeletedArchiveCleared">Deleted messages archive cleared</string>
     <string name="KronoDeletedOpenMedia">Open preserved media</string>
+    <string name="KronoDeletedBlockedExecutableMedia">Opening installer or executable files directly from the archive is blocked for security.</string>
     <string name="KronoDeletedMetaLine">Sent %1$s · Deleted %2$s</string>
     <string name="KronoEditDiffModeVisual">Showing word-level changes (+added / -removed)</string>
     <string name="KronoEditDiffModePlain">Showing plain versions</string>

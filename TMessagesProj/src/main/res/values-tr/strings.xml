@@ -1097,6 +1097,7 @@
     <string name="KronoPublicModeTileLabel">Krono Genel Mod</string>
     <string name="KronoPublicModeStateOn">Korumalı</string>
     <string name="KronoPublicModeStateOff">Kapalı</string>
+    <string name="KronoPublicModeTileUnlockRequired">Genel Modu kapatmak için KronoGram Gizlilik ayarlarının kilidini açın</string>
     <string name="KronoPublicModeHiddenPreview">Gizli mesaj</string>
     <string name="KronoVaultDecoyRow">Sahte (Yem) PIN / Parola</string>
     <string name="KronoVaultPanicRow">Panik PIN / Parola</string>
@@ -1126,6 +1127,7 @@
     <string name="KronoDeletedArchiveClearMsg">Yerel olarak kaydedilmiş tüm silinen mesajlar ve korunan medya dosyaları bu arşivden kaldırılsın mı?</string>
     <string name="KronoDeletedArchiveCleared">Silinen mesajlar arşivi temizlendi</string>
     <string name="KronoDeletedOpenMedia">Korunan medyayı aç</string>
+    <string name="KronoDeletedBlockedExecutableMedia">Güvenlik nedeniyle yükleyici veya çalıştırılabilir dosyaların doğrudan arşivden açılması engellendi.</string>
     <string name="KronoDeletedMetaLine">Gönderildi %1$s · Silindi %2$s</string>
     <string name="KronoEditDiffModeVisual">Kelime bazında değişiklikler (+eklenen / -silinen)</string>
     <string name="KronoEditDiffModePlain">Düz sürümler gösteriliyor</string>

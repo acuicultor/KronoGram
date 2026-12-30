@@ -5,6 +5,7 @@ import android.content.Context;
 import android.os.Build;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
+import android.widget.Toast;
 
 import androidx.annotation.RequiresApi;
 
@@ -26,7 +27,33 @@ public class KronoPublicModeTileService extends TileService {
         super.onClick();
         KronoConfig.loadConfig();
         boolean next = !KronoConfig.publicPrivacyMode;
-        KronoConfig.setPublicPrivacyMode(next);
+        if (next) {
+            // Enabling Public Mode is always allowed immediately for quick shoulder-surfing protection.
+            KronoConfig.setPublicPrivacyMode(true);
+            updateTileState();
+            return;
+        }
+        Runnable disableAction = this::disablePublicModeIfAllowed;
+        if (isLocked()) {
+            unlockAndRun(disableAction);
+        } else {
+            disableAction.run();
+        }
+    }
+
+    private void disablePublicModeIfAllowed() {
+        KronoConfig.loadConfig();
+        boolean privacyLocked = KronoConfig.lockPrivacySettings
+                && (KronoConfig.hasHiddenPasscode() || KronoConfig.isBiometricVaultProtectionActive());
+        if (privacyLocked) {
+            try {
+                Toast.makeText(getApplicationContext(), LocaleController.getString(R.string.KronoPublicModeTileUnlockRequired), Toast.LENGTH_LONG).show();
+            } catch (Throwable ignore) {
+            }
+            updateTileState();
+            return;
+        }
+        KronoConfig.setPublicPrivacyMode(false);
         updateTileState();
     }
 

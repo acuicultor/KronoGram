@@ -935,7 +935,11 @@ public final class KronoHiddenLockHelper {
         fragment.showDialog(dialog);
 
         View posBtn = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+        final boolean[] saving = new boolean[1];
         Runnable saveAction = () -> {
+            if (saving[0]) {
+                return;
+            }
             String v1 = firstInput.getText() != null ? firstInput.getText().toString() : "";
             String v2 = confirmInput.getText() != null ? confirmInput.getText().toString() : "";
             if (v1.length() < 4) {
@@ -951,6 +955,7 @@ public final class KronoHiddenLockHelper {
                 AndroidUtilities.shakeView(confirmInput);
                 return;
             }
+            saving[0] = true;
             if (posBtn != null) {
                 posBtn.setEnabled(false);
             }
@@ -965,10 +970,11 @@ public final class KronoHiddenLockHelper {
                     }
                 }
                 AndroidUtilities.runOnUIThread(() -> {
+                    saving[0] = false;
                     if (posBtn != null) {
                         posBtn.setEnabled(true);
                     }
-                    if (!dialog.isShowing()) {
+                    if (fragment.getParentActivity() == null || !dialog.isShowing()) {
                         return;
                     }
                     if (collides) {
@@ -978,7 +984,10 @@ public final class KronoHiddenLockHelper {
                         return;
                     }
                     AndroidUtilities.hideKeyboard(confirmInput);
-                    dialog.dismiss();
+                    try {
+                        dialog.dismiss();
+                    } catch (Exception ignore) {
+                    }
                     if (fragment.getParentActivity() != null && fragment.getFragmentView() != null && BulletinFactory.canShowBulletin(fragment)) {
                         BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(R.string.KronoVaultSecondarySaved)).show();
                     }

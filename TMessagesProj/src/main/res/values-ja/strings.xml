@@ -1097,6 +1097,7 @@
     <string name="KronoPublicModeTileLabel">Krono パブリックモード</string>
     <string name="KronoPublicModeStateOn">保護中</string>
     <string name="KronoPublicModeStateOff">オフ</string>
+    <string name="KronoPublicModeTileUnlockRequired">パブリックモードを無効にするにはKronoGramのプライバシー設定をロック解除してください</string>
     <string name="KronoPublicModeHiddenPreview">非表示メッセージ</string>
     <string name="KronoVaultDecoyRow">おとり用PIN / パスワード</string>
     <string name="KronoVaultPanicRow">緊急（パニック）PIN / パスワード</string>
@@ -1126,6 +1127,7 @@
     <string name="KronoDeletedArchiveClearMsg">ローカルに保存されたすべての削除済みメッセージとメディアファイルをこのアーカイブから削除しますか？</string>
     <string name="KronoDeletedArchiveCleared">削除済みメッセージアーカイブを消去しました</string>
     <string name="KronoDeletedOpenMedia">保存されたメディアを開く</string>
+    <string name="KronoDeletedBlockedExecutableMedia">セキュリティ保護のため、アーカイブからインストーラーや実行ファイルを直接開くことはブロックされています。</string>
     <string name="KronoDeletedMetaLine">送信 %1$s · 削除 %2$s</string>
     <string name="KronoEditDiffModeVisual">単語単位の変更を表示（+追加 / -削除）</string>
     <string name="KronoEditDiffModePlain">プレーンバージョンを表示</string>
