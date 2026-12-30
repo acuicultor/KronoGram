@@ -1,5 +1,6 @@
 pluginManagement {
     includeBuild('build-logic')
+    // media3 (TMessagesProj_Modules/media, Telegram's fork) is an included build since 1.11.
     includeBuild('TMessagesProj_Modules/media/build-logic-settings')
     repositories {
         google {
@@ -13,14 +14,11 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-
 plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
     id 'gradlebuild.media3-settings-logic'
 }
-
 dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
         google()
         mavenCentral()
@@ -33,5 +31,7 @@ include ':app'
 include ':jlatexmath'
 include ':TMessagesProj_Modules:webrtc'
 
+// androidx.media3:media3-* dependencies resolve to the modules of the local checkout; their
+// version numbers are ignored.
 def media3Dir = file('TMessagesProj_Modules/media')
 includeMedia3.execute(media3Dir)
