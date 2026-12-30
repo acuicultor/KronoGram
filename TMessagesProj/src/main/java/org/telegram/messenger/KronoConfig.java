@@ -190,6 +190,7 @@ public class KronoConfig {
     public static volatile boolean showFavoritesFolder = true;
     public static volatile boolean showUnreadFolder = false;
     public static volatile boolean unlimitedPinnedChats = false;
+    public static volatile boolean unlockMoreAccounts = true;
     public static volatile boolean quickGoToMessageInSearch = true;
     public static volatile boolean longClickMediaShowsMenu = true;
     public static volatile boolean disablePullToNextChannel = false;
@@ -519,6 +520,7 @@ public class KronoConfig {
         showFavoritesFolder = preferences.getBoolean("showFavoritesFolder", true);
         showUnreadFolder = preferences.getBoolean("showUnreadFolder", false);
         unlimitedPinnedChats = preferences.getBoolean("unlimitedPinnedChats", false);
+        unlockMoreAccounts = preferences.getBoolean("unlockMoreAccounts", true);
         quickGoToMessageInSearch = preferences.getBoolean("quickGoToMessageInSearch", true);
         longClickMediaShowsMenu = preferences.getBoolean("longClickMediaShowsMenu", true);
         disablePullToNextChannel = preferences.getBoolean("disablePullToNextChannel", false);
@@ -1056,6 +1058,7 @@ public class KronoConfig {
         changed |= putBoolIfChanged(prefs, editor, "showFavoritesFolder", showFavoritesFolder);
         changed |= putBoolIfChanged(prefs, editor, "showUnreadFolder", showUnreadFolder);
         changed |= putBoolIfChanged(prefs, editor, "unlimitedPinnedChats", unlimitedPinnedChats);
+        changed |= putBoolIfChanged(prefs, editor, "unlockMoreAccounts", unlockMoreAccounts);
         changed |= putBoolIfChanged(prefs, editor, "quickGoToMessageInSearch", quickGoToMessageInSearch);
         changed |= putBoolIfChanged(prefs, editor, "longClickMediaShowsMenu", longClickMediaShowsMenu);
         changed |= putBoolIfChanged(prefs, editor, "disablePullToNextChannel", disablePullToNextChannel);
@@ -1216,6 +1219,7 @@ public class KronoConfig {
         map.put("showFavoritesFolder", showFavoritesFolder);
         map.put("showUnreadFolder", showUnreadFolder);
         map.put("unlimitedPinnedChats", unlimitedPinnedChats);
+        map.put("unlockMoreAccounts", unlockMoreAccounts);
         map.put("quickGoToMessageInSearch", quickGoToMessageInSearch);
         map.put("longClickMediaShowsMenu", longClickMediaShowsMenu);
         map.put("disablePullToNextChannel", disablePullToNextChannel);
@@ -2097,6 +2101,12 @@ public class KronoConfig {
     public static synchronized void setUnlimitedPinnedChats(boolean value) {
         loadConfig();
         unlimitedPinnedChats = value;
+        saveConfig();
+    }
+
+    public static synchronized void setUnlockMoreAccounts(boolean value) {
+        loadConfig();
+        unlockMoreAccounts = value;
         saveConfig();
     }
 

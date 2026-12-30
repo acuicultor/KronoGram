@@ -212,6 +212,8 @@
     <string name="KronoTimeWithSecondsDesc">送受信メッセージの時刻に秒を表示します</string>
     <string name="KronoUnlimitedPins">チャットを無制限にピン留め（ローカル）</string>
     <string name="KronoUnlimitedPinsDesc">上限なしで好きなだけチャットをピン留めできます</string>
+    <string name="KronoUnlockMoreAccounts">アカウント上限を解除（最大8件）</string>
+    <string name="KronoUnlockMoreAccountsDesc">Telegram Premiumなしで最大8つのアカウントを追加できます</string>
     <string name="KronoDisableNextChannel">次のチャンネル・トピックへの移動を無効化</string>
     <string name="KronoDisableNextChannelDesc">最下部でさらにスクロールしても次の未読チャンネル・トピックへ移動しません</string>
     <string name="KronoSpoilerWordsToggle">NGワードをスポイラーで隠す</string>

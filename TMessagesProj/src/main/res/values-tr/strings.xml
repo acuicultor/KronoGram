@@ -212,6 +212,8 @@
     <string name="KronoTimeWithSecondsDesc">Mesaj saatlerinde saniyeleri gösterir</string>
     <string name="KronoUnlimitedPins">Sınırsız sabitlenmiş sohbet (yerel)</string>
     <string name="KronoUnlimitedPinsDesc">İstediğiniz kadar sohbeti sınırsız sabitleyin</string>
+    <string name="KronoUnlockMoreAccounts">Hesap sınırını kaldır (8\'e kadar)</string>
+    <string name="KronoUnlockMoreAccountsDesc">Telegram Premium olmadan 8 hesaba kadar eklemenizi sağlar</string>
     <string name="KronoDisableNextChannel">Sonraki kanala veya konuya atlamayı kapat</string>
     <string name="KronoDisableNextChannelDesc">En alta kaydırınca sonraki okunmamış kanala geçmeyi engeller</string>
     <string name="KronoSpoilerWordsToggle">Kelimeleri Spoiler altında gizle</string>

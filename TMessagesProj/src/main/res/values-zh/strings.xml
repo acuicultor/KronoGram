@@ -212,6 +212,8 @@
     <string name="KronoTimeWithSecondsDesc">在收发消息的时间戳中显示秒数</string>
     <string name="KronoUnlimitedPins">无限置顶聊天（本地）</string>
     <string name="KronoUnlimitedPinsDesc">在本地无数量限制地置顶任意聊天</string>
+    <string name="KronoUnlockMoreAccounts">解锁账号数量上限（最多 8 个）</string>
+    <string name="KronoUnlockMoreAccountsDesc">无需 Telegram Premium 即可添加最多 8 个账号</string>
     <string name="KronoDisableNextChannel">禁用上拉跳转下一频道或话题</string>
     <string name="KronoDisableNextChannelDesc">滚动到底部继续上拉时不自动切换到下一个未读频道或话题</string>
     <string name="KronoSpoilerWordsToggle">关键词剧透遮挡过滤</string>

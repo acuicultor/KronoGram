@@ -15200,15 +15200,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     new SearchResult(500, getString(R.string.EditName), 0, () -> f.presentFragment(new ChangeNameActivity(resourcesProvider))),
                     new SearchResult(501, getString(R.string.ChangePhoneNumber), 0, () -> f.presentFragment(new ActionIntroActivity(ActionIntroActivity.ACTION_TYPE_CHANGE_PHONE_NUMBER))).withLink("tg://settings/edit/change-number"),
                     new SearchResult(502, getString(R.string.AddAnotherAccount), 0, () -> {
-                        int freeAccount = -1;
-                        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-                            if (!UserConfig.getInstance(a).isClientActivated()) {
-                                freeAccount = a;
-                                break;
-                            }
-                        }
-                        if (freeAccount >= 0) {
+                        int freeAccount = UserConfig.getFirstAvailableAccountSlot();
+                        if (UserConfig.canAddMoreAccounts() && freeAccount >= 0) {
                             f.presentFragment(new LoginActivity(freeAccount));
+                        } else if (!org.telegram.messenger.KronoConfig.unlockMoreAccounts && !UserConfig.hasPremiumOnAccounts()) {
+                            f.showDialog(new org.telegram.ui.Components.Premium.LimitReachedBottomSheet(f, f.getContext(), org.telegram.ui.Components.Premium.LimitReachedBottomSheet.TYPE_ACCOUNTS, currentAccount, resourcesProvider));
                         }
                     }).withLink("tg://settings/edit/add-account"),
                     // TODO:
@@ -15621,6 +15617,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             list.add(kronoRowItem(f, 1153, R.string.KronoForwardNoAuthorDefault, "forwardNoAuthorByDefaultRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram forward hide sender author anonymous reenvio sin autor"));
             list.add(kronoRowItem(f, 1062, R.string.KronoTimeWithSeconds, "showTimeWithSecondsRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram time seconds clock"));
             list.add(kronoRowItem(f, 1063, R.string.KronoUnlimitedPins, "unlimitedPinnedChatsRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram unlimited pinned chats"));
+            list.add(kronoRowItem(f, 1196, R.string.KronoUnlockMoreAccounts, "unlockMoreAccountsRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram unlock more accounts 8 multi account cuentas limite premium"));
             list.add(kronoRowItem(f, 1064, R.string.KronoQuickGoToMessage, "quickGoToMessageRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram go to message search jump"));
             list.add(kronoRowItem(f, 1065, R.string.KronoLongClickMediaMenu, "longClickMediaMenuRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram context menu long press media search"));
             list.add(kronoRowItem(f, 1066, R.string.KronoDisableNextChannel, "disablePullToNextChannelRow", R.string.KronoSectionChatsShort, KronoSettingsActivity.SECTION_CHATS, "kronogram pull next channel scroll"));

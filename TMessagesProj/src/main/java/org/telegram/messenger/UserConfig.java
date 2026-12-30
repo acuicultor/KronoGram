@@ -26,7 +26,8 @@ public class UserConfig extends BaseController {
 
     public static int selectedAccount;
     public final static int MAX_ACCOUNT_DEFAULT_COUNT = 3;
-    public final static int MAX_ACCOUNT_COUNT = 4;
+    public final static int MAX_ACCOUNT_PREMIUM_COUNT = 4;
+    public final static int MAX_ACCOUNT_COUNT = 8;
 
     private final Object sync = new Object();
     private volatile boolean configLoaded;
@@ -123,7 +124,27 @@ public class UserConfig extends BaseController {
     }
 
     public static int getMaxAccountCount() {
-        return hasPremiumOnAccounts() ? 5 : 3;
+        if (KronoConfig.unlockMoreAccounts) {
+            return MAX_ACCOUNT_COUNT;
+        }
+        return hasPremiumOnAccounts() ? MAX_ACCOUNT_PREMIUM_COUNT : MAX_ACCOUNT_DEFAULT_COUNT;
+    }
+
+    public static int getAddAccountButtonMaxCount() {
+        return KronoConfig.unlockMoreAccounts ? MAX_ACCOUNT_COUNT : MAX_ACCOUNT_PREMIUM_COUNT;
+    }
+
+    public static boolean canAddMoreAccounts() {
+        return getActivatedAccountsCount() < getMaxAccountCount();
+    }
+
+    public static int getFirstAvailableAccountSlot() {
+        for (int a = 0; a < MAX_ACCOUNT_COUNT; a++) {
+            if (!getInstance(a).isClientActivated()) {
+                return a;
+            }
+        }
+        return -1;
     }
 
     public int getNewMessageId() {

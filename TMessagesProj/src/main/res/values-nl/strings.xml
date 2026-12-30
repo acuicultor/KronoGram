@@ -1297,6 +1297,8 @@
     <string name="KronoTimeWithSecondsDesc">Toont seconden bij het tijdstip van berichten</string>
     <string name="KronoUnlimitedPins">Onbeperkt chats vastzetten (lokaal)</string>
     <string name="KronoUnlimitedPinsDesc">Zet zoveel chats vast als je wilt zonder limiet</string>
+    <string name="KronoUnlockMoreAccounts">Accountlimiet ontgrendelen (tot 8)</string>
+    <string name="KronoUnlockMoreAccountsDesc">Voeg tot 8 accounts toe zonder Telegram Premium</string>
     <string name="KronoDisableNextChannel">Springen naar volgend kanaal/onderwerp uitschakelen</string>
     <string name="KronoDisableNextChannelDesc">Voorkomt automatisch overschakelen naar het volgende ongelezen kanaal</string>
     <string name="KronoSpoilerWordsToggle">Woorden verbergen onder Spoiler-filter</string>

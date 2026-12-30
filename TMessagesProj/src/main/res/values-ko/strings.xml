@@ -1349,6 +1349,8 @@
     <string name="KronoTimeWithSecondsDesc">송수신 메시지 시간에 초를 표시합니다</string>
     <string name="KronoUnlimitedPins">무제한 채팅 고정 (로컬)</string>
     <string name="KronoUnlimitedPinsDesc">제한 없이 원하는 만큼 채팅을 고정할 수 있습니다</string>
+    <string name="KronoUnlockMoreAccounts">계정 수 제한 해제 (최대 8개)</string>
+    <string name="KronoUnlockMoreAccountsDesc">Telegram Premium 없이 최대 8개의 계정을 추가할 수 있습니다</string>
     <string name="KronoDisableNextChannel">다음 채널/주제로 자동 이동 끄기</string>
     <string name="KronoDisableNextChannelDesc">맨 아래에서 스크롤할 때 다음 읽지 않은 채널이나 주제로 넘어가지 않습니다</string>
     <string name="KronoSpoilerWordsToggle">스포일러 단어 숨김 필터</string>

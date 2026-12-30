@@ -1832,8 +1832,8 @@ public class LimitReachedBottomSheet extends BottomSheetWithRecyclerListView imp
                     currentValue = defaultLimit;
                 }
                 if (type == TYPE_ACCOUNTS) {
-                    if (currentValue > defaultLimit) {
-                        position = (float) (currentValue - defaultLimit) / (float) (premiumLimit - defaultLimit);
+                    if (currentValue > defaultLimit && premiumLimit > defaultLimit) {
+                        position = Math.min(1f, (float) (currentValue - defaultLimit) / (float) (premiumLimit - defaultLimit));
                     }
                 } else {
                     position = currentValue / (float) premiumLimit;

@@ -1541,6 +1541,8 @@
     <string name="KronoTimeWithSecondsDesc">Muestra los segundos en la hora de envío y recepción de los mensajes</string>
     <string name="KronoUnlimitedPins">Chats anclados ilimitados (local)</string>
     <string name="KronoUnlimitedPinsDesc">Permite fijar tantos chats como quieras sin límite</string>
+    <string name="KronoUnlockMoreAccounts">Desbloquear límite de cuentas (hasta 8)</string>
+    <string name="KronoUnlockMoreAccountsDesc">Permite añadir hasta 8 cuentas sin Telegram Premium</string>
     <string name="KronoDisableNextChannel">Desactivar salto al siguiente canal o tema</string>
     <string name="KronoDisableNextChannelDesc">Evita pasar automáticamente al siguiente canal o tema sin leer al seguir haciendo scroll al final</string>
     <string name="KronoSpoilerWordsToggle">Filtro de palabras ocultas bajo Spoiler</string>

@@ -243,6 +243,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int forwardNoAuthorByDefaultRow = -1;
     private int showTimeWithSecondsRow = -1;
     private int unlimitedPinnedChatsRow = -1;
+    private int unlockMoreAccountsRow = -1;
     private int quickGoToMessageRow = -1;
     private int longClickMediaMenuRow = -1;
     private int disablePullToNextChannelRow = -1;
@@ -644,6 +645,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "forwardNoAuthorByDefaultRow": return forwardNoAuthorByDefaultRow;
             case "showTimeWithSecondsRow": return showTimeWithSecondsRow;
             case "unlimitedPinnedChatsRow": return unlimitedPinnedChatsRow;
+            case "unlockMoreAccountsRow": return unlockMoreAccountsRow;
             case "quickGoToMessageRow": return quickGoToMessageRow;
             case "longClickMediaMenuRow": return longClickMediaMenuRow;
             case "disablePullToNextChannelRow": return disablePullToNextChannelRow;
@@ -918,6 +920,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         forwardNoAuthorByDefaultRow = -1;
         showTimeWithSecondsRow = -1;
         unlimitedPinnedChatsRow = -1;
+        unlockMoreAccountsRow = -1;
         quickGoToMessageRow = -1;
         longClickMediaMenuRow = -1;
         disablePullToNextChannelRow = -1;
@@ -1130,6 +1133,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             forwardNoAuthorByDefaultRow = rowCount++;
             showTimeWithSecondsRow = rowCount++;
             unlimitedPinnedChatsRow = rowCount++;
+            unlockMoreAccountsRow = rowCount++;
             quickGoToMessageRow = rowCount++;
             longClickMediaMenuRow = rowCount++;
             disablePullToNextChannelRow = rowCount++;
@@ -1968,6 +1972,12 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     ((TextCheckCell) view).setChecked(KronoConfig.unlimitedPinnedChats);
                 }
                 getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload, true);
+            } else if (position == unlockMoreAccountsRow) {
+                KronoConfig.setUnlockMoreAccounts(!KronoConfig.unlockMoreAccounts);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.unlockMoreAccounts);
+                }
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
             } else if (position == quickGoToMessageRow) {
                 KronoConfig.setQuickGoToMessageInSearch(!KronoConfig.quickGoToMessageInSearch);
                 if (view instanceof TextCheckCell) {
@@ -4445,7 +4455,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == disableNextVoiceAutoplayRow || position == disableProximitySensorRow ||
                        position == pauseVideoOnBackgroundRow || position == cameraPreferWideAngleRow || position == cameraVideoStabilizationRow ||
                        position == deleteForAllDefaultRow || position == forwardNoAuthorByDefaultRow || position == showTimeWithSecondsRow ||
-                       position == unlimitedPinnedChatsRow || position == quickGoToMessageRow ||
+                       position == unlimitedPinnedChatsRow || position == unlockMoreAccountsRow || position == quickGoToMessageRow ||
                        position == longClickMediaMenuRow || disablePullToNextChannelRow == position ||
                        position == showFavoritesFolderRow || position == showUnreadFolderRow || position == hideAllChatsTabRow || position == autoSendFolderLogsRow || position == spoilerWordsToggleRow ||
                        position == keepOriginalFilenameRow || position == saveSentMediaToGalleryRow || position == freeVoiceTranscriptionRow || position == autoTranscribeShortVoiceRow || position == freeChatTranslationRow || position == translationDualModeRow ||
@@ -4705,6 +4715,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoTimeWithSeconds), LocaleController.getString(R.string.KronoTimeWithSecondsDesc), KronoConfig.showTimeWithSeconds, true, true);
                 } else if (position == unlimitedPinnedChatsRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoUnlimitedPins), LocaleController.getString(R.string.KronoUnlimitedPinsDesc), KronoConfig.unlimitedPinnedChats, true, true);
+                } else if (position == unlockMoreAccountsRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoUnlockMoreAccounts), LocaleController.getString(R.string.KronoUnlockMoreAccountsDesc), KronoConfig.unlockMoreAccounts, true, true);
                 } else if (position == quickGoToMessageRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoQuickGoToMessage), LocaleController.getString(R.string.KronoQuickGoToMessageDesc), KronoConfig.quickGoToMessageInSearch, true, true);
                 } else if (position == longClickMediaMenuRow) {

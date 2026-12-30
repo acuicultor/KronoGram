@@ -1750,6 +1750,8 @@
     <string name="KronoTimeWithSecondsDesc">Mostra i secondi nell\'orario dei messaggi</string>
     <string name="KronoUnlimitedPins">Chat fissate illimitate (locale)</string>
     <string name="KronoUnlimitedPinsDesc">Consente di fissare quante chat vuoi senza limiti</string>
+    <string name="KronoUnlockMoreAccounts">Sblocca limite account (fino a 8)</string>
+    <string name="KronoUnlockMoreAccountsDesc">Consente di aggiungere fino a 8 account senza Telegram Premium</string>
     <string name="KronoDisableNextChannel">Disattiva salto al canale/argomento successivo</string>
     <string name="KronoDisableNextChannelDesc">Evita di passare automaticamente al canale successivo scorrendo in fondo</string>
     <string name="KronoSpoilerWordsToggle">Filtro parole nascoste sotto Spoiler</string>

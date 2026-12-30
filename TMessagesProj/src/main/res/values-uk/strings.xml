@@ -489,6 +489,8 @@
     <string name="KronoTimeWithSecondsDesc">Показує секунди в часі повідомлень</string>
     <string name="KronoUnlimitedPins">Безліміт закріплених чатів (локально)</string>
     <string name="KronoUnlimitedPinsDesc">Дозволяє закріплювати будь-яку кількість чатів</string>
+    <string name="KronoUnlockMoreAccounts">Зняти ліміт акаунтів (до 8)</string>
+    <string name="KronoUnlockMoreAccountsDesc">Дозволяє додати до 8 акаунтів без Telegram Premium</string>
     <string name="KronoDisableNextChannel">Вимкнути перехід до наступного каналу/теми</string>
     <string name="KronoDisableNextChannelDesc">Не переходить автоматично до наступного каналу чи теми внизу</string>
     <string name="KronoSpoilerWordsToggle">Фільтр слів під спойлером</string>

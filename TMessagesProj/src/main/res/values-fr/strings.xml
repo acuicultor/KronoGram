@@ -212,6 +212,8 @@
     <string name="KronoTimeWithSecondsDesc">Affiche les secondes sur l\'heure des messages</string>
     <string name="KronoUnlimitedPins">Chats épinglés illimités (local)</string>
     <string name="KronoUnlimitedPinsDesc">Permet d\'épingler autant de discussions que souhaité</string>
+    <string name="KronoUnlockMoreAccounts">Débloquer la limite de comptes (jusqu\'à 8)</string>
+    <string name="KronoUnlockMoreAccountsDesc">Permet d\'ajouter jusqu\'à 8 comptes sans Telegram Premium</string>
     <string name="KronoDisableNextChannel">Désactiver le passage au canal/sujet suivant</string>
     <string name="KronoDisableNextChannelDesc">Évite de passer au canal ou sujet suivant en défilant en bas</string>
     <string name="KronoSpoilerWordsToggle">Filtre de mots masqués en Spoiler</string>
