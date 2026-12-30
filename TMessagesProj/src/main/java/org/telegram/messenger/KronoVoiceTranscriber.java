@@ -1,5 +1,7 @@
 package org.telegram.messenger;
 
+import org.telegram.tlgen.*;
+
 import android.content.Context;
 import android.net.Uri;
 import android.text.TextUtils;
@@ -548,7 +550,7 @@ public final class KronoVoiceTranscriber {
             try {
                 long targetDialogId = dialogId;
                 if (messageObject.messageOwner.peer_id != null) {
-                    TLRPC.InputPeer peer = MessagesController.getInstance(account).getInputPeer(messageObject.messageOwner.peer_id);
+                    TLGen_InputPeer peer = MessagesController.getInstance(account).getInputPeer(messageObject.messageOwner.peer_id);
                     if (peer != null) {
                         long peerDialog = DialogObject.getPeerDialogId(peer);
                         if (peerDialog != 0) {

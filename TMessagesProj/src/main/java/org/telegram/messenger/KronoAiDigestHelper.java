@@ -1,5 +1,7 @@
 package org.telegram.messenger;
 
+import org.telegram.tlgen.*;
+
 import android.text.TextUtils;
 
 import org.telegram.SQLite.SQLiteCursor;
@@ -67,11 +69,11 @@ public final class KronoAiDigestHelper {
         final boolean anonymize = KronoConfig.aiAnonymizeSenders;
 
         MessagesController mc = MessagesController.getInstance(account);
-        ArrayList<TLRPC.Dialog> allDialogs = new ArrayList<>(mc.getAllDialogs());
+        ArrayList<TLGen_Dialog> allDialogs = new ArrayList<>(mc.getAllDialogs());
         ArrayList<DialogDigestTarget> targets = new ArrayList<>();
 
         for (int i = 0; i < allDialogs.size() && targets.size() < MAX_DIALOGS; i++) {
-            TLRPC.Dialog d = allDialogs.get(i);
+            TLGen_Dialog d = allDialogs.get(i);
             if (d == null || d.unread_count <= 0) {
                 continue;
             }
@@ -233,7 +235,7 @@ public final class KronoAiDigestHelper {
 
     private static String resolveDialogTitle(MessagesController mc, long dialogId, boolean anonymize, int idx) {
         if (dialogId < 0) {
-            TLRPC.Chat chat = mc.getChat(-dialogId);
+            TLGen_Chat chat = mc.getChat(-dialogId);
             if (chat != null && !TextUtils.isEmpty(chat.title)) {
                 return chat.title;
             }
@@ -241,7 +243,7 @@ public final class KronoAiDigestHelper {
             if (anonymize) {
                 return "Chat #" + (idx + 1);
             }
-            TLRPC.User user = mc.getUser(dialogId);
+            TLGen_User user = mc.getUser(dialogId);
             if (user != null) {
                 String name = UserObject.getUserName(user);
                 if (!TextUtils.isEmpty(name)) {
@@ -278,7 +280,7 @@ public final class KronoAiDigestHelper {
             return label;
         }
         if (fromId > 0) {
-            TLRPC.User u = mc.getUser(fromId);
+            TLGen_User u = mc.getUser(fromId);
             if (u != null) {
                 String name = UserObject.getUserName(u);
                 if (!TextUtils.isEmpty(name)) {
@@ -286,7 +288,7 @@ public final class KronoAiDigestHelper {
                 }
             }
         } else if (fromId < 0) {
-            TLRPC.Chat c = mc.getChat(-fromId);
+            TLGen_Chat c = mc.getChat(-fromId);
             if (c != null && !TextUtils.isEmpty(c.title)) {
                 return c.title;
             }

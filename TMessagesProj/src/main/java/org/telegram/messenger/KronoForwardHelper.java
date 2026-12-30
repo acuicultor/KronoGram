@@ -1,5 +1,7 @@
 package org.telegram.messenger;
 
+import org.telegram.tlgen.*;
+
 import android.text.TextUtils;
 
 import org.telegram.tgnet.TLRPC;
@@ -248,7 +250,7 @@ public final class KronoForwardHelper {
                             peer,
                             null,
                             replyToTopMsg,
-                            new TLRPC.TL_webPageEmpty(),
+                            new TLGen_WebPage_webPageEmpty(),
                             false,
                             stripped.entities.isEmpty() ? null : stripped.entities,
                             null,

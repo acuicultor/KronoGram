@@ -35,7 +35,7 @@ import androidx.annotation.Keep;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.KronoConfig;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.ui.Cells.BaseCell;
+import org.telegram.ui.Cells.RippleDrawableSafe;
 
 import me.vkryl.android.animator.BoolAnimator;
 
@@ -200,7 +200,7 @@ public class Switch extends View implements Theme.Colorable {
                 new int[][]{StateSet.WILD_CARD},
                 new int[]{0}
             );
-            rippleDrawable = new BaseCell.RippleDrawableSafe(colorStateList, null, maskDrawable);
+            rippleDrawable = new RippleDrawableSafe(colorStateList, null, maskDrawable);
             if (Build.VERSION.SDK_INT >= 23) {
                 rippleDrawable.setRadius(AndroidUtilities.dp(18));
             }

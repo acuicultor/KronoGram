@@ -1,5 +1,7 @@
 package org.telegram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationChannel;
@@ -5167,7 +5169,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 } catch (Exception ignore) {
                 }
             } else {
-                final TLRPC.TL_availableReaction availableReaction = mediaDataController.getReactionsMap().get(reaction);
+                final TLGen_AvailableReaction availableReaction = mediaDataController.getReactionsMap().get(reaction);
                 if (availableReaction != null && availableReaction.static_icon != null && availableReaction.center_icon != null) {
                     cell.setText(title, true);
                     final SvgHelper.SvgDrawable svgThumb = DocumentObject.getSvgThumb(availableReaction.static_icon.thumbs, Theme.key_windowBackgroundGray, 1.0f);

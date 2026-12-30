@@ -1,5 +1,7 @@
 package org.telegram.messenger;
 
+import org.telegram.tlgen.*;
+
 import android.text.TextUtils;
 
 import org.telegram.tgnet.TLRPC;
@@ -279,14 +281,14 @@ public final class KronoAntiDeleteMediaPrefetcher {
         }
         MessagesController mc = MessagesController.getInstance(account);
         if (DialogObject.isUserDialog(dialogId)) {
-            TLRPC.User user = mc.getUser(dialogId);
+            TLGen_User user = mc.getUser(dialogId);
             if (user != null && user.bot) {
                 return (chatsMask & KronoConfig.ANTI_DELETE_PREFETCH_CHAT_BOTS) != 0;
             }
             return (chatsMask & KronoConfig.ANTI_DELETE_PREFETCH_CHAT_PRIVATE) != 0;
         }
         if (DialogObject.isChatDialog(dialogId)) {
-            TLRPC.Chat chat = mc.getChat(-dialogId);
+            TLGen_Chat chat = mc.getChat(-dialogId);
             if (chat != null && ChatObject.isChannel(chat) && !chat.megagroup) {
                 if (KronoConfig.antiDeleteExcludeChannels) {
                     return false;

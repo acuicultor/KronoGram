@@ -50,7 +50,7 @@ import org.telegram.messenger.Utilities;
 import org.telegram.messenger.utils.DrawableUtils;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
-import org.telegram.tgnet.tl.TL_account;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
@@ -66,6 +66,7 @@ import org.telegram.ui.Components.Forum.ForumUtilities;
 import org.telegram.ui.Components.PhotoBubbleClip;
 import org.telegram.ui.Components.Premium.PremiumGradient;
 import org.telegram.ui.Components.RecyclerListView;
+import org.telegram.ui.Components.ScamDrawable;
 import org.telegram.ui.Components.Text;
 import org.telegram.ui.FilterCreateActivity;
 import org.telegram.ui.NotificationsSettingsActivity;
@@ -84,10 +85,10 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
     private AvatarDrawable avatarDrawable;
     private CharSequence subLabel;
     private Theme.ResourcesProvider resourcesProvider;
-    private TLRPC.TL_sponsoredPeer ad;
+    private TLGen_SponsoredPeer ad;
 
-    private TLRPC.User user;
-    private TLRPC.Chat chat;
+    private TLGen_User user;
+    private TLGen_Chat chat;
     private TLRPC.EncryptedChat encryptedChat;
     private ContactsController.Contact contact;
     private long dialog_id;
@@ -127,6 +128,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
 
     private boolean drawCheck;
     private boolean drawPremium;
+    private boolean drawSpam;
 
     private boolean showPremiumBlocked;
     private final AnimatedFloat premiumBlockedT = new AnimatedFloat(this, 0, 350, CubicBezierInterpolator.EASE_OUT_QUINT);
@@ -176,15 +178,15 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
     }
 
     private boolean allowBotOpenButton;
-    private Utilities.Callback<TLRPC.User> onOpenButtonClick;
-    public ProfileSearchCell allowBotOpenButton(boolean allow, Utilities.Callback<TLRPC.User> onOpenClick) {
+    private Utilities.Callback<TLGen_User> onOpenButtonClick;
+    public ProfileSearchCell allowBotOpenButton(boolean allow, Utilities.Callback<TLGen_User> onOpenClick) {
         allowBotOpenButton = allow;
         onOpenButtonClick = onOpenClick;
         return this;
     }
 
-    private Utilities.Callback2<ProfileSearchCell, TLRPC.TL_sponsoredPeer> onSponsoredOptionsClick;
-    public void setOnSponsoredOptionsClick(Utilities.Callback2<ProfileSearchCell, TLRPC.TL_sponsoredPeer> onOptionsClick) {
+    private Utilities.Callback2<ProfileSearchCell, TLGen_SponsoredPeer> onSponsoredOptionsClick;
+    public void setOnSponsoredOptionsClick(Utilities.Callback2<ProfileSearchCell, TLGen_SponsoredPeer> onOptionsClick) {
         this.onSponsoredOptionsClick = onOptionsClick;
     }
 
@@ -205,7 +207,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         return statusDrawable == who || botVerificationDrawable == who || super.verifyDrawable(who);
     }
 
-    public void setAd(TLRPC.TL_sponsoredPeer sponsoredPeer) {
+    public void setAd(TLGen_SponsoredPeer sponsoredPeer) {
         ad = sponsoredPeer;
     }
 
@@ -215,19 +217,19 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
     }
     public void setData(Object object, TLRPC.EncryptedChat ec, CharSequence n, CharSequence s, boolean needCount, boolean saved) {
         currentName = n;
-        if (object instanceof TLRPC.User) {
-            user = (TLRPC.User) object;
+        if (object instanceof TLGen_User) {
+            user = (TLGen_User) object;
             chat = null;
             contact = null;
-            final TL_account.RequirementToContact r = showPremiumBlocked && user != null ? MessagesController.getInstance(currentAccount).isUserContactBlocked(user.id) : null;
+            final TLGen_RequirementToContact r = showPremiumBlocked && user != null ? MessagesController.getInstance(currentAccount).isUserContactBlocked(user.id) : null;
             premiumBlocked = DialogObject.isPremiumBlocked(r);
             starsPriceBlocked = DialogObject.getMessagesStarsPrice(r);
             setOpenBotButton(allowBotOpenButton && user.bot_has_main_app);
-        } else if (object instanceof TLRPC.Chat) {
-            chat = (TLRPC.Chat) object;
+        } else if (object instanceof TLGen_Chat) {
+            chat = (TLGen_Chat) object;
             user = null;
             contact = null;
-            final TL_account.RequirementToContact r = ChatObject.getRequirementToContact(chat);
+            final TLGen_RequirementToContact r = ChatObject.getRequirementToContact(chat);
             premiumBlocked = DialogObject.isPremiumBlocked(r);
             starsPriceBlocked = DialogObject.getMessagesStarsPrice(r);
             setOpenBotButton(false);
@@ -235,7 +237,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
             contact = (ContactsController.Contact) object;
             chat = null;
             user = null;
-            final TL_account.RequirementToContact r = showPremiumBlocked && contact != null && contact.user != null ? MessagesController.getInstance(currentAccount).isUserContactBlocked(contact.user.id) : null;
+            final TLGen_RequirementToContact r = showPremiumBlocked && contact != null && contact.user != null ? MessagesController.getInstance(currentAccount).isUserContactBlocked(contact.user.id) : null;
             premiumBlocked = DialogObject.isPremiumBlocked(r);
             starsPriceBlocked = DialogObject.getMessagesStarsPrice(r);
             setOpenBotButton(false);
@@ -315,18 +317,18 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         if (DialogObject.isEncryptedDialog(exception.did)) {
             TLRPC.EncryptedChat encryptedChat = MessagesController.getInstance(currentAccount).getEncryptedChat(DialogObject.getEncryptedChatId(exception.did));
             if (encryptedChat != null) {
-                TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(encryptedChat.user_id);
+                TLGen_User user = MessagesController.getInstance(currentAccount).getUser(encryptedChat.user_id);
                 if (user != null) {
                     setData(user, encryptedChat, name, text, false, false);
                 }
             }
         } else if (DialogObject.isUserDialog(exception.did)) {
-            TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(exception.did);
+            TLGen_User user = MessagesController.getInstance(currentAccount).getUser(exception.did);
             if (user != null) {
                 setData(user, null, name, text, false, false);
             }
         } else {
-            TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-exception.did);
+            TLGen_Chat chat = MessagesController.getInstance(currentAccount).getChat(-exception.did);
             if (chat != null) {
                 setData(chat, null, name, text, false, false);
             }
@@ -362,7 +364,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         if (id == NotificationCenter.emojiLoaded) {
             invalidate();
         } else if (id == NotificationCenter.userIsPremiumBlockedUpadted) {
-            final TL_account.RequirementToContact r;
+            final TLGen_RequirementToContact r;
             if (user != null) {
                 r = showPremiumBlocked ? MessagesController.getInstance(currentAccount).isUserContactBlocked(user.id) : null;
             } else if (chat != null) {
@@ -409,11 +411,11 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         }
     }
 
-    public TLRPC.User getUser() {
+    public TLGen_User getUser() {
         return user;
     }
 
-    public TLRPC.Chat getChat() {
+    public TLGen_Chat getChat() {
         return chat;
     }
 
@@ -429,6 +431,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         drawNameLock = false;
         drawCheck = false;
         drawPremium = false;
+        drawSpam = false;
 
         if (encryptedChat != null) {
             drawNameLock = true;
@@ -446,7 +449,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
             dialog_id = -chat.id;
             drawCheck = chat.verified;
             if (chat.monoforum) {
-                TLRPC.Chat mfChat = MessagesController.getInstance(currentAccount).getChat(chat.linked_monoforum_id);
+                TLGen_Chat mfChat = MessagesController.getInstance(currentAccount).getChat(chat.linked_monoforum_id);
                 if (mfChat != null) {
                     drawCheck = mfChat.verified;
                 }
@@ -465,9 +468,13 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
                 nameLeft = dp(11);
             }
             nameLockTop = dp(21);
-            drawCheck = user.verified;
-            drawPremium = !savedMessages && MessagesController.getInstance(currentAccount).isPremiumUser(user);
+            drawSpam = isSpamMarked(user);
+            drawCheck = !drawSpam && user.verified;
+            drawPremium = !drawSpam && !savedMessages && MessagesController.getInstance(currentAccount).isPremiumUser(user);
             updateStatus(drawCheck, user, null, false);
+            if (drawSpam) {
+                Theme.dialogs_spamDrawable.checkText();
+            }
         } else if (contact != null) {
             dialog_id = 0;
             if (!LocaleController.isRTL) {
@@ -513,7 +520,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         }
         if (chat != null) {
             if (chat.monoforum) {
-                TLRPC.Chat mfChat = MessagesController.getInstance(currentAccount).getChat(chat.linked_monoforum_id);
+                TLGen_Chat mfChat = MessagesController.getInstance(currentAccount).getChat(chat.linked_monoforum_id);
                 if (mfChat != null) {
                     final SpannableStringBuilder sb = new SpannableStringBuilder(AndroidUtilities.escape(mfChat.title));
                     sb.append(" ");
@@ -590,7 +597,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         statusWidth -= getPaddingLeft() + getPaddingRight();
 
         if (drawCount) {
-            TLRPC.Dialog dialog = MessagesController.getInstance(currentAccount).dialogs_dict.get(dialog_id);
+            TLGen_Dialog dialog = MessagesController.getInstance(currentAccount).dialogs_dict.get(dialog_id);
             int unreadCount = MessagesController.getInstance(currentAccount).getDialogUnreadCount(dialog);
             if (unreadCount != 0) {
                 lastUnreadCount = unreadCount;
@@ -628,6 +635,13 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
                 // nameLeft += statusDrawable.getIntrinsicWidth();
             } else {
                 nameWidth -= statusDrawable.getIntrinsicWidth();
+            }
+        }
+        if (drawSpam) {
+            final int w = dp(6) + Theme.dialogs_spamDrawable.getIntrinsicWidth();
+            nameWidth -= w;
+            if (LocaleController.isRTL) {
+                nameLeft += w;
             }
         }
 
@@ -788,9 +802,17 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         }
     }
 
-    public void updateStatus(boolean verified, TLRPC.User user, TLRPC.Chat chat, boolean animated) {
+    // a private chat the server marked as spam: the SPAM badge replaces the verified mark, premium star and emoji status
+    private boolean isSpamMarked(TLGen_User user) {
+        return user != null && encryptedChat == null && !savedMessages && MessagesController.getInstance(currentAccount).isDialogSpam(user.id);
+    }
+
+    public void updateStatus(boolean verified, TLGen_User user, TLGen_Chat chat, boolean animated) {
         statusDrawable.center = LocaleController.isRTL;
-        if (allowEmojiStatus && verified) {
+        if (isSpamMarked(user)) {
+            statusDrawable.set((Drawable) null, animated);
+            statusDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
+        } else if (allowEmojiStatus && verified) {
             statusDrawable.set(new CombinedDrawable(Theme.dialogs_verifiedDrawable, Theme.dialogs_verifiedCheckDrawable, 0, 0), animated);
             statusDrawable.setColor(null);
         } else if (allowEmojiStatus && user != null && !savedMessages && DialogObject.getEmojiStatusDocumentId(user.emoji_status) != 0) {
@@ -901,7 +923,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
                 }
             }
             if (!continueUpdate && drawCount && (mask & MessagesController.UPDATE_MASK_READ_DIALOG_MESSAGE) != 0) {
-                TLRPC.Dialog dialog = MessagesController.getInstance(currentAccount).dialogs_dict.get(dialog_id);
+                TLGen_Dialog dialog = MessagesController.getInstance(currentAccount).dialogs_dict.get(dialog_id);
                 if (dialog != null && MessagesController.getInstance(currentAccount).getDialogUnreadCount(dialog) != lastUnreadCount) {
                     continueUpdate = true;
                 }
@@ -996,6 +1018,22 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
             }
             setDrawableBounds(statusDrawable, x, nameTop + (nameLayout.getHeight() - statusDrawable.getIntrinsicHeight()) / 2f);
             statusDrawable.draw(canvas);
+
+            if (drawSpam) {
+                final ScamDrawable spamDrawable = Theme.dialogs_spamDrawable;
+                if (LocaleController.isRTL) {
+                    if (nameLayout.getLineLeft(0) == 0) {
+                        x = nameLeft - dp(6) - spamDrawable.getIntrinsicWidth();
+                    } else {
+                        float w = nameLayout.getLineWidth(0);
+                        x = (int) (nameLeft + nameWidth - Math.ceil(w) - dp(6) - spamDrawable.getIntrinsicWidth());
+                    }
+                } else {
+                    x = (int) (nameLeft + nameLayout.getLineRight(0) + dp(6));
+                }
+                setDrawableBounds(spamDrawable, x, nameTop + (nameLayout.getHeight() - spamDrawable.getIntrinsicHeight()) / 2f);
+                spamDrawable.draw(canvas);
+            }
         }
 
         if (ad != null && adText != null && adBackgroundPaint != null) {

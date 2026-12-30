@@ -1,5 +1,7 @@
 package org.telegram.messenger;
 
+import org.telegram.tlgen.*;
+
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
@@ -476,7 +478,7 @@ public class KronoAiManager {
             return label;
         }
         if (fromId > 0) {
-            TLRPC.User user = mc.getUser(fromId);
+            TLGen_User user = mc.getUser(fromId);
             if (user != null) {
                 String name = UserObject.getUserName(user);
                 if (!TextUtils.isEmpty(name)) {
@@ -484,7 +486,7 @@ public class KronoAiManager {
                 }
             }
         } else if (fromId < 0) {
-            TLRPC.Chat chat = mc.getChat(-fromId);
+            TLGen_Chat chat = mc.getChat(-fromId);
             if (chat != null && !TextUtils.isEmpty(chat.title)) {
                 return chat.title;
             }

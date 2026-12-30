@@ -26,6 +26,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.CustomTabsCopyReceiver;
+import org.telegram.messenger.FeedReports;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.KronoConfig;
 import org.telegram.messenger.KronoPrivacyShieldStats;
@@ -45,7 +46,7 @@ import org.telegram.messenger.support.customtabsclient.shared.ServiceConnection;
 import org.telegram.messenger.support.customtabsclient.shared.ServiceConnectionCallback;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
-import org.telegram.tgnet.tl.TL_account;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.ActionBarLayout;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -429,6 +430,7 @@ public class Browser {
         if (context == null || uri == null) {
             return;
         }
+        FeedReports.pendingLink.opened(uri.toString()); // a chat's open_link, sent at the open
         if (!keepWebAuthTokens) {
             uri = withoutWebAuthTokens(uri);
         }
@@ -453,7 +455,7 @@ public class Browser {
                     };
 
                     Uri finalUri = uri;
-                    TL_account.getWebPagePreview req = new TL_account.getWebPagePreview();
+                    TLMethod_messages_getWebPagePreview req = new TLMethod_messages_getWebPagePreview();
                     req.message = uri.toString();
                     final int reqId = ConnectionsManager.getInstance(UserConfig.selectedAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                         if (inCaseLoading != null) {
@@ -466,18 +468,19 @@ public class Browser {
                         }
 
                         boolean ok = false;
-                        if (response instanceof TL_account.webPagePreview) {
-                            final TL_account.webPagePreview preview = (TL_account.webPagePreview) response;
+                        if (response instanceof TLGen_messages_WebPagePreview) {
+                            final TLGen_messages_WebPagePreview preview = (TLGen_messages_WebPagePreview) response;
                             MessagesController.getInstance(currentAccount).putUsers(preview.users, false);
                             MessagesController.getInstance(currentAccount).putChats(preview.chats, false);
                             if (preview.media instanceof TLRPC.TL_messageMediaWebPage) {
                                 TLRPC.TL_messageMediaWebPage webPage = (TLRPC.TL_messageMediaWebPage) preview.media;
-                                if (webPage.webpage instanceof TLRPC.TL_webPage && webPage.webpage.cached_page != null) {
+                                if (webPage.webpage instanceof TLGen_WebPage_webPage && webPage.webpage.cached_page != null) {
                                     NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.openArticle, webPage.webpage, finalUri.toString());
                                     ok = true;
                                 }
                             }
                         }
+                        FeedReports.instantViewAnswered(finalUri.toString(), ok); // News's open_iv of this link: a fallback is external
                         if (!ok) {
                             openUrl(context, finalUri, allowCustom, false);
                         }
@@ -513,7 +516,7 @@ public class Browser {
                 }
             }
             String host = AndroidUtilities.getHostAuthority(uri.toString().toLowerCase());
-            if (AccountInstance.getInstance(currentAccount).getMessagesController().autologinDomains.contains(host)) {
+            if (AccountInstance.getInstance(currentAccount).getMessagesController().config.autologinDomains.get().contains(host)) {
                 final String autologin_token = URLEncoder.encode(AccountInstance.getInstance(UserConfig.selectedAccount).getMessagesController().autologinToken, "UTF-8");
                 uri = uri.buildUpon()
                     .appendQueryParameter("autologin_token", autologin_token)
@@ -521,7 +524,7 @@ public class Browser {
             }
             if (allowCustom && !(uri != null && MessagesController.getInstance(currentAccount).isWebBrowserOpenInApp(uri.toString())) && MessagesController.getInstance(currentAccount).isWebBrowserUseCustomTabs() && !internalUri && !scheme.equals("tel") && !isTonsite(uri.toString())) {
                 if (forceBrowser[0] || !openInExternalApp(context, uri.toString(), false) || !hasAppToOpen(context, uri.toString())) {
-                    if (MessagesController.getInstance(currentAccount).authDomains.contains(host)) {
+                    if (MessagesController.getInstance(currentAccount).config.authDomains.get().contains(host)) {
                         Intent intent = new Intent(Intent.ACTION_VIEW, uri);
                         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                         ApplicationLoader.applicationContext.startActivity(intent);
@@ -617,6 +620,7 @@ public class Browser {
     }
 
     public static boolean openInTelegramBrowser(Context context, String url, Browser.Progress progress) {
+        FeedReports.pendingLink.opened(url); // a chat's open_link, sent at the open
         if (LaunchActivity.instance != null) {
             BottomSheetTabs tabs = LaunchActivity.instance.getBottomSheetTabs();
             if (tabs != null && tabs.tryReopenTab(url) != null) {
@@ -641,6 +645,7 @@ public class Browser {
     }
     public static boolean openInExternalBrowser(Context context, String url, boolean allowIntent, String browser) {
         if (url == null) return false;
+        FeedReports.pendingLink.opened(url); // a chat's open_link, sent at the open
         try {
             Uri uri = Uri.parse(url);
             final boolean isIntentScheme = uri.getScheme() != null && uri.getScheme().equalsIgnoreCase("intent");
@@ -827,7 +832,7 @@ public class Browser {
         String host = AndroidUtilities.getHostAuthority(uri);
         host = host != null ? host.toLowerCase() : "";
 
-        if (MessagesController.getInstance(UserConfig.selectedAccount).authDomains.contains(host)) {
+        if (MessagesController.getInstance(UserConfig.selectedAccount).config.authDomains.get().contains(host)) {
             if (forceBrowser != null) {
                 forceBrowser[0] = true;
             }

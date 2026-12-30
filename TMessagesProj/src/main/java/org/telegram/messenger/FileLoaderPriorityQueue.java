@@ -91,7 +91,7 @@ public class FileLoaderPriorityQueue {
         int activeCount = 0;
         int lastPriority = 0;
         boolean pauseAllNextOperations = false;
-        int max = type == TYPE_LARGE ? MessagesController.getInstance(currentAccount).largeQueueMaxActiveOperations : MessagesController.getInstance(currentAccount).smallQueueMaxActiveOperations;
+        int max = type == TYPE_LARGE ? MessagesController.getInstance(currentAccount).config.largeQueueMaxActiveOperations.get() : MessagesController.getInstance(currentAccount).config.smallQueueMaxActiveOperations.get();
         if (KronoConfig.getDownloadSpeedBoost() == KronoConfig.DOWNLOAD_SPEED_BOOST_EXTREME) {
             max = Math.max(max, type == TYPE_LARGE ? 3 : 6);
         }

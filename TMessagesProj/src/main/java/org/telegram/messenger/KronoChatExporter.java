@@ -1,5 +1,7 @@
 package org.telegram.messenger;
 
+import org.telegram.tlgen.*;
+
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
@@ -422,7 +424,7 @@ public final class KronoChatExporter {
 
     private static String resolveName(int account, long dialogId, long senderId, boolean out) {
         if (out) {
-            TLRPC.User self = UserConfig.getInstance(account).getCurrentUser();
+            TLGen_User self = UserConfig.getInstance(account).getCurrentUser();
             if (self != null) {
                 return UserObject.getUserName(self);
             }
@@ -432,10 +434,10 @@ public final class KronoChatExporter {
         try {
             MessagesController mc = MessagesController.getInstance(account);
             if (DialogObject.isUserDialog(id)) {
-                TLRPC.User u = mc.getUser(id);
+                TLGen_User u = mc.getUser(id);
                 if (u != null) return UserObject.getUserName(u);
             } else if (DialogObject.isChatDialog(id)) {
-                TLRPC.Chat c = mc.getChat(-id);
+                TLGen_Chat c = mc.getChat(-id);
                 if (c != null && !TextUtils.isEmpty(c.title)) return c.title;
             }
         } catch (Throwable ignore) {

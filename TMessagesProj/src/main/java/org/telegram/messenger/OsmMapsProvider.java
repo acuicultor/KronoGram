@@ -643,7 +643,7 @@ public class OsmMapsProvider implements IMapsProvider {
         private Bitmap bitmap;
         private final float anchorU;
         private final float anchorV;
-        private int rotation;
+        private float rotation;
         private Object tag;
 
         OsmMarker(OsmMapView view, LatLng position, Bitmap bitmap, float anchorU, float anchorV) {
@@ -678,7 +678,7 @@ public class OsmMapsProvider implements IMapsProvider {
         }
 
         @Override
-        public void setRotation(int rotation) {
+        public void setRotation(float rotation) {
             this.rotation = rotation;
             view.invalidate();
         }

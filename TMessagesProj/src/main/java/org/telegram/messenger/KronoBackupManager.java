@@ -1,5 +1,7 @@
 package org.telegram.messenger;
 
+import org.telegram.tlgen.*;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
@@ -97,7 +99,7 @@ public class KronoBackupManager {
     private static volatile int suppressObserverDepth = 0;
     private static final Map<Integer, Long> lastAutoCheckElapsedByAccount = new HashMap<>();
     private static final Map<Integer, Long> lastAutoUploadElapsedByAccount = new HashMap<>();
-    private static final Map<Integer, TLRPC.User> cachedBotByAccount = new HashMap<>();
+    private static final Map<Integer, TLGen_User> cachedBotByAccount = new HashMap<>();
     private static final Set<Integer> remoteCheckedAccounts = new HashSet<>();
     private static final Set<Integer> remoteCheckInProgressAccounts = new HashSet<>();
 
@@ -3818,7 +3820,7 @@ public class KronoBackupManager {
     // Internal CloudStorage Helpers (with Automatic Retry & Backoff)
     // -------------------------------------------------------------------------
 
-    private static void resolveBackupBot(int account, Utilities.Callback<TLRPC.User> onSuccess, Utilities.Callback<String> onError) {
+    private static void resolveBackupBot(int account, Utilities.Callback<TLGen_User> onSuccess, Utilities.Callback<String> onError) {
         if (!UserConfig.getInstance(account).isClientActivated()) {
             AndroidUtilities.runOnUIThread(() -> {
                 if (onError != null) onError.run(LocaleController.getString(R.string.KronoBackupErrLoginRequired));
@@ -3826,13 +3828,13 @@ public class KronoBackupManager {
             return;
         }
         synchronized (cachedBotByAccount) {
-            TLRPC.User cached = cachedBotByAccount.get(account);
+            TLGen_User cached = cachedBotByAccount.get(account);
             if (cached != null && cached.bot && cached.id != 0) {
                 onSuccess.run(cached);
                 return;
             }
         }
-        TLRPC.User existing = MessagesController.getInstance(account).getUser(CLOUD_BACKUP_BOT_USERNAME);
+        TLGen_User existing = MessagesController.getInstance(account).getUser(CLOUD_BACKUP_BOT_USERNAME);
         if (existing != null && existing.bot && existing.id != 0 && existing.access_hash != 0) {
             synchronized (cachedBotByAccount) {
                 cachedBotByAccount.put(account, existing);
@@ -3840,7 +3842,7 @@ public class KronoBackupManager {
             onSuccess.run(existing);
             return;
         }
-        TLRPC.TL_contacts_resolveUsername req = new TLRPC.TL_contacts_resolveUsername();
+        TLMethod_contacts_resolveUsername req = new TLMethod_contacts_resolveUsername();
         req.username = CLOUD_BACKUP_BOT_USERNAME;
         ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> {
             if (error != null) {
@@ -3849,11 +3851,11 @@ public class KronoBackupManager {
                 });
                 return;
             }
-            if (response instanceof TLRPC.TL_contacts_resolvedPeer) {
-                TLRPC.TL_contacts_resolvedPeer peer = (TLRPC.TL_contacts_resolvedPeer) response;
+            if (response instanceof TLGen_contacts_ResolvedPeer) {
+                TLGen_contacts_ResolvedPeer peer = (TLGen_contacts_ResolvedPeer) response;
                 if (peer.users != null && !peer.users.isEmpty()) {
                     MessagesController.getInstance(account).putUsers(peer.users, false);
-                    TLRPC.User user = peer.users.get(0);
+                    TLGen_User user = peer.users.get(0);
                     if (user != null && user.bot) {
                         synchronized (cachedBotByAccount) {
                             cachedBotByAccount.put(account, user);
@@ -3871,24 +3873,24 @@ public class KronoBackupManager {
 
     private static void invokeCloudMethodWithRetry(
             int account,
-            TLRPC.User botUser,
+            TLGen_User botUser,
             String method,
             JSONObject params,
             int attempt,
             Utilities.Callback<String> onSuccess,
             Utilities.Callback<String> onError
     ) {
-        TL_bots.invokeWebViewCustomMethod req = new TL_bots.invokeWebViewCustomMethod();
-        TLRPC.InputUser inputUser = MessagesController.getInstance(account).getInputUser(botUser.id);
-        if (inputUser == null || inputUser instanceof TLRPC.TL_inputUserEmpty) {
-            TLRPC.TL_inputUser direct = new TLRPC.TL_inputUser();
+        TLMethod_bots_invokeWebViewCustomMethod req = new TLMethod_bots_invokeWebViewCustomMethod();
+        TLGen_InputUser inputUser = MessagesController.getInstance(account).getInputUser(botUser.id);
+        if (inputUser == null || inputUser instanceof TLGen_InputUser_inputUserEmpty) {
+            TLGen_InputUser_inputUser direct = new TLGen_InputUser_inputUser();
             direct.user_id = botUser.id;
             direct.access_hash = botUser.access_hash;
             inputUser = direct;
         }
         req.bot = inputUser;
         req.custom_method = method;
-        req.params = new TLRPC.TL_dataJSON();
+        req.params = new TLGen_DataJSON();
         req.params.data = params != null ? params.toString() : "{}";
         ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> {
             if (error != null) {
@@ -3917,8 +3919,8 @@ public class KronoBackupManager {
                 });
                 return;
             }
-            if (response instanceof TLRPC.TL_dataJSON) {
-                String data = ((TLRPC.TL_dataJSON) response).data;
+            if (response instanceof TLGen_DataJSON) {
+                String data = ((TLGen_DataJSON) response).data;
                 if (onSuccess != null) {
                     onSuccess.run(data != null ? data : "{}");
                 }
@@ -3962,7 +3964,7 @@ public class KronoBackupManager {
         return -1L;
     }
 
-    private static void saveChunksSequentially(int account, TLRPC.User botUser, String generation, List<String> chunks, int index, Runnable onDone, Utilities.Callback<String> onError) {
+    private static void saveChunksSequentially(int account, TLGen_User botUser, String generation, List<String> chunks, int index, Runnable onDone, Utilities.Callback<String> onError) {
         if (index >= chunks.size()) {
             onDone.run();
             return;
@@ -3981,7 +3983,7 @@ public class KronoBackupManager {
         }
     }
 
-    private static void cleanupStaleCloudChunks(int account, TLRPC.User botUser, String activeGeneration, int currentChunkCount) {
+    private static void cleanupStaleCloudChunks(int account, TLGen_User botUser, String activeGeneration, int currentChunkCount) {
         invokeCloudMethodWithRetry(account, botUser, "getStorageKeys", new JSONObject(), 0, resultJson -> {
             try {
                 List<String> allKeys = extractKronoBackupKeys(resultJson);
@@ -4003,7 +4005,7 @@ public class KronoBackupManager {
         }, err -> {});
     }
 
-    private static void downloadChunksInBatches(int account, TLRPC.User botUser, String generation, int totalChunks, int startIndex, Map<String, String> collected, Runnable onDone, Utilities.Callback<String> onError) {
+    private static void downloadChunksInBatches(int account, TLGen_User botUser, String generation, int totalChunks, int startIndex, Map<String, String> collected, Runnable onDone, Utilities.Callback<String> onError) {
         if (startIndex >= totalChunks) {
             onDone.run();
             return;
@@ -4039,7 +4041,7 @@ public class KronoBackupManager {
         }
     }
 
-    private static void deleteKeysInBatches(int account, TLRPC.User botUser, List<String> keys, int startIndex, Runnable onDone, Utilities.Callback<String> onError) {
+    private static void deleteKeysInBatches(int account, TLGen_User botUser, List<String> keys, int startIndex, Runnable onDone, Utilities.Callback<String> onError) {
         if (startIndex >= keys.size()) {
             onDone.run();
             return;

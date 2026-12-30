@@ -1,5 +1,7 @@
 package org.telegram.messenger;
 
+import org.telegram.tlgen.*;
+
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
@@ -288,7 +290,7 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
             return;
         }
         if (dialogId < 0) {
-            TLRPC.Chat chat = MessagesController.getInstance(account).getChat(-dialogId);
+            TLGen_Chat chat = MessagesController.getInstance(account).getChat(-dialogId);
             if (chat != null && KronoConfig.antiDeleteExcludeChannels && ChatObject.isChannel(chat) && !chat.megagroup) {
                 return;
             }
@@ -855,12 +857,12 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
         try {
             MessagesController mc = MessagesController.getInstance(account);
             if (DialogObject.isUserDialog(dialogId)) {
-                TLRPC.User u = mc.getUser(dialogId);
+                TLGen_User u = mc.getUser(dialogId);
                 if (u != null) {
                     return UserObject.getUserName(u);
                 }
             } else if (DialogObject.isChatDialog(dialogId)) {
-                TLRPC.Chat c = mc.getChat(-dialogId);
+                TLGen_Chat c = mc.getChat(-dialogId);
                 if (c != null && !TextUtils.isEmpty(c.title)) {
                     return c.title;
                 }
@@ -875,12 +877,12 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
             MessagesController mc = MessagesController.getInstance(account);
             long idToUse = senderId != 0 ? senderId : dialogId;
             if (DialogObject.isUserDialog(idToUse)) {
-                TLRPC.User u = mc.getUser(idToUse);
+                TLGen_User u = mc.getUser(idToUse);
                 if (u != null) {
                     return UserObject.getUserName(u);
                 }
             } else if (DialogObject.isChatDialog(idToUse)) {
-                TLRPC.Chat c = mc.getChat(-idToUse);
+                TLGen_Chat c = mc.getChat(-idToUse);
                 if (c != null && !TextUtils.isEmpty(c.title)) {
                     return c.title;
                 }

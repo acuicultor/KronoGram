@@ -1,5 +1,7 @@
 package org.telegram.ui;
 
+import org.telegram.tlgen.*;
+
 import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
@@ -72,10 +74,10 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
         final int viewType;
         final String text;
         final MessagesController.DialogFilter filter;
-        final TLRPC.Dialog dialog;
+        final TLGen_Dialog dialog;
         final boolean divider;
 
-        RowItem(int viewType, String text, MessagesController.DialogFilter filter, TLRPC.Dialog dialog, boolean divider) {
+        RowItem(int viewType, String text, MessagesController.DialogFilter filter, TLGen_Dialog dialog, boolean divider) {
             this.viewType = viewType;
             this.text = text;
             this.filter = filter;
@@ -278,7 +280,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
             return;
         }
         if (dialogId < 0 && !DialogObject.isEncryptedDialog(dialogId)) {
-            TLRPC.Chat chat = getMessagesController().getChat(-dialogId);
+            TLGen_Chat chat = getMessagesController().getChat(-dialogId);
             if (chat != null && (chat.monoforum || chat.forum)) {
                 if (chat.monoforum) {
                     args.putInt("chatMode", ChatActivity.MODE_SUGGESTIONS);
@@ -342,7 +344,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
         showDialog(builder.create());
     }
 
-    private void showDialogOptions(TLRPC.Dialog dialog) {
+    private void showDialogOptions(TLGen_Dialog dialog) {
         if (getParentActivity() == null || dialog == null) {
             return;
         }
@@ -356,7 +358,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
         actions.add(() -> openDialog(dialog.id));
 
         if (dialog.id < 0 && !DialogObject.isEncryptedDialog(dialog.id)) {
-            TLRPC.Chat chat = getMessagesController().getChat(-dialog.id);
+            TLGen_Chat chat = getMessagesController().getChat(-dialog.id);
             if (chat != null && (chat.forum || (chat.monoforum && ChatObject.canManageMonoForum(currentAccount, chat)))) {
                 labels.add(LocaleController.getString(R.string.TopicViewAsTopics));
                 actions.add(() -> openTopicsList(dialog.id));
@@ -415,7 +417,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
         finishFragment();
     }
 
-    private boolean isPhantomEmptyVaultDialog(MessagesController mc, TLRPC.Dialog d) {
+    private boolean isPhantomEmptyVaultDialog(MessagesController mc, TLGen_Dialog d) {
         if (d == null) {
             return true;
         }
@@ -448,15 +450,15 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
             return;
         }
         MessagesController mc = getMessagesController();
-        ArrayList<TLRPC.Dialog> allDialogs = mc.getAllDialogs();
+        ArrayList<TLGen_Dialog> allDialogs = mc.getAllDialogs();
         ArrayList<Long> phantomIdsToPurge = null;
 
         if (targetFilterId != 0) {
             MessagesController.DialogFilter filter = mc.dialogFiltersById.get(targetFilterId);
             if (filter != null) {
-                ArrayList<TLRPC.Dialog> matched = new ArrayList<>();
+                ArrayList<TLGen_Dialog> matched = new ArrayList<>();
                 for (int i = 0; i < allDialogs.size(); i++) {
-                    TLRPC.Dialog d = allDialogs.get(i);
+                    TLGen_Dialog d = allDialogs.get(i);
                     if (d != null && filter.includesDialog(getAccountInstance(), d.id)) {
                         if (isPhantomEmptyVaultDialog(mc, d)) {
                             if (purgedPhantomDialogIds.add(d.id)) {
@@ -505,10 +507,10 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
 
         // Directly hidden chats
         Set<Long> directHiddenSet = new HashSet<>(KronoConfig.getHiddenDialogs(currentAccount));
-        ArrayList<TLRPC.Dialog> directHiddenDialogs = new ArrayList<>();
+        ArrayList<TLGen_Dialog> directHiddenDialogs = new ArrayList<>();
         if (!directHiddenSet.isEmpty()) {
             for (int i = 0; i < allDialogs.size(); i++) {
-                TLRPC.Dialog d = allDialogs.get(i);
+                TLGen_Dialog d = allDialogs.get(i);
                 if (d != null && directHiddenSet.contains(d.id)) {
                     if (isPhantomEmptyVaultDialog(mc, d)) {
                         if (purgedPhantomDialogIds.add(d.id)) {

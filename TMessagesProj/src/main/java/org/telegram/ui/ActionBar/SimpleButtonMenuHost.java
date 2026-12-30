@@ -2,6 +2,9 @@ package org.telegram.ui.ActionBar;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import org.telegram.messenger.AndroidUtilities;
+
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.view.View;
 
@@ -39,6 +42,46 @@ public class SimpleButtonMenuHost implements MenuOverlayHost {
     public void setButton(View button) {
         if (!shown) {
             this.button = button;
+        }
+    }
+
+    private boolean menuDown;
+    @Nullable
+    private RectF startRect;
+    private int shiftX, shiftY;
+
+    /** How far the open menu moves from its place at the button, in px; not while a menu of this host is shown. */
+    public void setMenuShift(int x, int y) {
+        if (!shown) {
+            shiftX = x;
+            shiftY = y;
+        }
+    }
+
+    @Override
+    public int getMenuShiftX() {
+        return shiftX;
+    }
+
+    @Override
+    public int getMenuShiftY() {
+        return shiftY;
+    }
+
+    /**
+     * Where the menu's glass starts, in the button's coordinates (a circle on the value of a wide row); null for the
+     * whole button. Not while a menu of this host is shown.
+     */
+    public void setStartRect(@Nullable RectF rect) {
+        if (!shown) {
+            startRect = rect;
+        }
+    }
+
+    /** Whether the next menu grows down out of the button wherever it is (rising over it only to stay on the screen); not while a menu of this host is shown. */
+    public void setMenuDown(boolean down) {
+        if (!shown) {
+            this.menuDown = down;
         }
     }
 
@@ -83,7 +126,11 @@ public class SimpleButtonMenuHost implements MenuOverlayHost {
 
     @Override
     public boolean getMenuItemGlassRect(@Nullable ActionBarMenuItem item, RectF out) {
-        out.set(0, 0, button.getWidth(), button.getHeight());
+        if (startRect != null) {
+            out.set(startRect);
+        } else {
+            out.set(0, 0, button.getWidth(), button.getHeight());
+        }
         return true;
     }
 
@@ -99,7 +146,11 @@ public class SimpleButtonMenuHost implements MenuOverlayHost {
             return;
         }
         this.shown = shown;
-        // the overlay draws the button inside the growing menu
+        onShown(button, shown);
+    }
+
+    /** The overlay draws the button inside the growing menu. */
+    protected void onShown(@NonNull View button, boolean shown) {
         if (shown) {
             buttonVisibility = button.getVisibility();
             button.setVisibility(View.INVISIBLE);
@@ -130,4 +181,22 @@ public class SimpleButtonMenuHost implements MenuOverlayHost {
     public boolean hasButtonGlass() {
         return false;
     }
+
+    /**
+     * A button low in the visible part of the window (a row near the bottom of a sheet, or above the keyboard):
+     * the menu grows upward out of it, staying on the screen.
+     */
+    @Override
+    public boolean isMenuFromPillBelow() {
+        if (button == null || menuDown) {
+            return false;
+        }
+        button.getLocationOnScreen(location);
+        button.getWindowVisibleDisplayFrame(visibleFrame);
+        final int middle = visibleFrame.height() > 0 ? visibleFrame.centerY() : AndroidUtilities.displaySize.y / 2;
+        return location[1] + button.getHeight() / 2 > middle;
+    }
+
+    private final int[] location = new int[2];
+    private final Rect visibleFrame = new Rect();
 }

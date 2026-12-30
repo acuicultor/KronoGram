@@ -1,6 +1,5 @@
 plugins {
     `kotlin-dsl`
-    // kotlin("jvm") version "2.1.0"
 }
 
 gradlePlugin {
@@ -13,9 +12,17 @@ gradlePlugin {
             id = "org.telegram.build-app-plugin"
             implementationClass = "org.telegram.plugin.TelegramBuildAppPlugin"
         }
-        register("testGenerator") {
-            id = "test-generator"
-            implementationClass = "com.example.TestGeneratorPlugin"
+        register("tlgen") {
+            id = "org.telegram.tlgen"
+            implementationClass = "org.telegram.tlgen.TlgenPlugin"
+        }
+        register("tlMethods") {
+            id = "org.telegram.tl-methods"
+            implementationClass = "org.telegram.tlgen.TlMethodsPlugin"
+        }
+        register("schemeTests") {
+            id = "org.telegram.scheme-tests"
+            implementationClass = "org.telegram.schemetests.SchemeTestsPlugin"
         }
     }
 }
@@ -25,12 +32,9 @@ repositories {
     mavenCentral()
     gradlePluginPortal()
 }
-/*
-val checkEmojiKeyboard by tasks.registering(GenerateSchemeTask::class) {
 
-}
-*/
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    incremental = false
     compilerOptions {
         languageVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_2)
         apiVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_2)
@@ -38,8 +42,8 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 }
 
 dependencies {
-    compileOnly("com.android.tools.build:gradle:9.4.1")
-
+    implementation(gradleApi())
+    compileOnly("com.android.tools.build:gradle:9.1.1")
     implementation("com.squareup.moshi:moshi:1.15.0")
     implementation("com.squareup.moshi:moshi-kotlin:1.15.0")
     implementation("com.github.javaparser:javaparser-core:3.25.4")

@@ -1,5 +1,6 @@
 pluginManagement {
     includeBuild('build-logic')
+    includeBuild('TMessagesProj_Modules/media/build-logic-settings')
     repositories {
         google {
             content {
@@ -12,11 +13,14 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
+
 plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+    id 'gradlebuild.media3-settings-logic'
 }
+
 dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
         google()
         mavenCentral()
@@ -27,6 +31,7 @@ rootProject.name = "KronoGram"
 include ':TMessagesProj'
 include ':app'
 include ':jlatexmath'
+include ':TMessagesProj_Modules:webrtc'
 
-gradle.ext.androidxMediaModulePrefix = 'TMessagesProj_Modules:media3:media-'
-apply from: file("TMessagesProj_Modules/media/core_settings.gradle")
+def media3Dir = file('TMessagesProj_Modules/media')
+includeMedia3.execute(media3Dir)

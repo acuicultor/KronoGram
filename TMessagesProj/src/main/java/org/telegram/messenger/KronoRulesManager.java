@@ -1,5 +1,7 @@
 package org.telegram.messenger;
 
+import org.telegram.tlgen.*;
+
 import android.text.TextUtils;
 
 import org.json.JSONArray;
@@ -606,7 +608,7 @@ public final class KronoRulesManager {
         boolean isGroup = false;
         boolean isPrivate = dialogId > 0;
         if (dialogId < 0) {
-            TLRPC.Chat chat = MessagesController.getInstance(account).getChat(-dialogId);
+            TLGen_Chat chat = MessagesController.getInstance(account).getChat(-dialogId);
             if (chat != null) {
                 isChannel = ChatObject.isChannel(chat) && !chat.megagroup;
                 isGroup = !isChannel;
