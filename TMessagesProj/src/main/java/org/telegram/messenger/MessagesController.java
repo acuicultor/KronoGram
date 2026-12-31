@@ -186,6 +186,10 @@ public class MessagesController extends BaseController implements NotificationCe
     public LongSparseArray<LongSparseArray<Boolean>>[] sendingTypings = new LongSparseArray[12];
     public ConcurrentHashMap<Long, Integer> onlinePrivacy = new ConcurrentHashMap<>(20, 1.0f, 2);
     private LongSparseIntArray pendingUnreadCounter = new LongSparseIntArray();
+
+    boolean hasPendingUnreadCounter(long dialogId) {
+        return pendingUnreadCounter.get(dialogId, 0) > 0;
+    }
     private int lastPrintingStringCount;
     private SparseArray<ChatlistUpdatesStat> chatlistFoldersUpdates = new SparseArray<>();
     public StoriesController storiesController;

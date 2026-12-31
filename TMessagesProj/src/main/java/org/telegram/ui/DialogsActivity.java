@@ -2995,6 +2995,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             kronoCommunityFlagSecure = null;
         }
         AndroidUtilities.cancelRunOnUIThread(resortAfterTopicsLoaded);
+        AndroidUtilities.cancelRunOnUIThread(recalcUnreadAfterTopicsLoaded);
         endListViews();
         super.onFragmentDestroy();
         if (observersGroup != null) {
@@ -9570,6 +9571,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    private final Runnable recalcUnreadAfterTopicsLoaded = () -> {
+        getMessagesStorage().recalcUnreadCounters();
+    };
+
     private boolean resortAfterTopicsPending;
     private final Runnable resortAfterTopicsLoaded = () -> {
         if (viewPages == null) {
@@ -11207,6 +11212,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             slowedReloadAfterDialogClick = false;
         } else if (id == NotificationCenter.topicsDidLoaded) {
             updateVisibleRows(0);
+            AndroidUtilities.cancelRunOnUIThread(recalcUnreadAfterTopicsLoaded);
+            AndroidUtilities.runOnUIThread(recalcUnreadAfterTopicsLoaded, 150);
+            if (filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE) {
+                filterTabsView.checkTabsCounter();
+            }
             // a forum's unread state comes from its topics: lists hiding read dialogs may change once they load
             if (viewPages != null) {
                 for (ViewPage page : viewPages) {
@@ -11231,7 +11241,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         } else if (id == NotificationCenter.dialogsUnreadCounterChanged) {
             if (filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE) {
-                filterTabsView.notifyTabCounterChanged(filterTabsView.getDefaultTabId());
+                filterTabsView.checkTabsCounter();
             }
         } else if (id == NotificationCenter.dialogsUnreadPollVotesCounterChanged) {
             updateVisibleRows(0);
