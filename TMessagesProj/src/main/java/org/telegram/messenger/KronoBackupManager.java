@@ -442,6 +442,7 @@ public class KronoBackupManager {
                     putTypedEntry(kronoObj, snapKey, snapVal);
                 }
             }
+            sanitizeUrlCredentialsInBackup(kronoObj);
             sections.put("krono", kronoObj);
             JSONObject folderIconsObj = serializeAccountFolderIcons(kronoPrefs, account);
             if (folderIconsObj.length() > 0) {
@@ -2303,6 +2304,30 @@ public class KronoBackupManager {
                 || key.equals("perfAdvisorAlertDismissedUntilMs");
     }
 
+    private static void sanitizeUrlCredentialsInBackup(JSONObject kronoObj) {
+        if (kronoObj == null) {
+            return;
+        }
+        String[] urlKeys = new String[]{"aiCustomBaseUrl", "aiLocalBaseUrl"};
+        for (String key : urlKeys) {
+            JSONObject typed = kronoObj.optJSONObject(key);
+            if (typed != null && "s".equals(typed.optString("t"))) {
+                String val = typed.optString("v", "");
+                if (!TextUtils.isEmpty(val) && val.contains("@") && val.contains("://")) {
+                    try {
+                        java.net.URI u = new java.net.URI(val.trim());
+                        if (!TextUtils.isEmpty(u.getRawUserInfo())) {
+                            java.net.URI clean = new java.net.URI(u.getScheme(), null, u.getHost(), u.getPort(), u.getRawPath(), u.getRawQuery(), u.getRawFragment());
+                            typed.put("v", clean.toString());
+                        }
+                    } catch (Throwable ignore) {
+                        kronoObj.remove(key);
+                    }
+                }
+            }
+        }
+    }
+
     private static boolean isSafeUserConfigKey(String key) {
         if (TextUtils.isEmpty(key)) return false;
         return "sortContactsByName".equals(key)
@@ -3829,13 +3854,15 @@ public class KronoBackupManager {
         }
         synchronized (cachedBotByAccount) {
             TLGen_User cached = cachedBotByAccount.get(account);
-            if (cached != null && cached.bot && cached.id != 0) {
+            if (cached != null && cached.bot && cached.id != 0
+                    && CLOUD_BACKUP_BOT_USERNAME.equalsIgnoreCase(cached.username)) {
                 onSuccess.run(cached);
                 return;
             }
         }
         TLGen_User existing = MessagesController.getInstance(account).getUser(CLOUD_BACKUP_BOT_USERNAME);
-        if (existing != null && existing.bot && existing.id != 0 && existing.access_hash != 0) {
+        if (existing != null && existing.bot && existing.id != 0 && existing.access_hash != 0
+                && CLOUD_BACKUP_BOT_USERNAME.equalsIgnoreCase(existing.username)) {
             synchronized (cachedBotByAccount) {
                 cachedBotByAccount.put(account, existing);
             }
@@ -3856,7 +3883,7 @@ public class KronoBackupManager {
                 if (peer.users != null && !peer.users.isEmpty()) {
                     MessagesController.getInstance(account).putUsers(peer.users, false);
                     TLGen_User user = peer.users.get(0);
-                    if (user != null && user.bot) {
+                    if (user != null && user.bot && CLOUD_BACKUP_BOT_USERNAME.equalsIgnoreCase(user.username)) {
                         synchronized (cachedBotByAccount) {
                             cachedBotByAccount.put(account, user);
                         }

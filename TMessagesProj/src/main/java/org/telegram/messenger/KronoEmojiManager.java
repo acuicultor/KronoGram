@@ -391,21 +391,19 @@ public final class KronoEmojiManager {
         switch (packId) {
             case PACK_BLOBMOJI:
                 return new String[] {
-                        "https://raw.githubusercontent.com/C1710/blobmoji/main/fonts/Blobmoji.ttf",
-                        "https://github.com/C1710/blobmoji/raw/main/fonts/Blobmoji.ttf",
-                        "https://cdn.jsdelivr.net/gh/C1710/blobmoji@main/fonts/Blobmoji.ttf"
+                        "https://github.com/C1710/blobmoji/releases/download/v15.1/Blobmoji.ttf",
+                        "https://cdn.jsdelivr.net/gh/C1710/blobmoji@v15.1/fonts/Blobmoji.ttf",
+                        "https://raw.githubusercontent.com/C1710/blobmoji/v15.1/fonts/Blobmoji.ttf"
                 };
             case PACK_TWEMOJI:
                 return new String[] {
                         "https://github.com/mozilla/twemoji-colr/releases/download/v0.7.0/Twemoji.Mozilla.ttf",
-                        "https://github.com/mozilla/twemoji-colr/releases/latest/download/Twemoji.Mozilla.ttf",
                         "https://github.com/mozilla/twemoji-colr/releases/download/v0.6.0/Twemoji.Mozilla.ttf"
                 };
             case PACK_OPENMOJI:
                 return new String[] {
-                        "https://media.githubusercontent.com/media/hfg-gmuend/openmoji/master/font/OpenMoji-color-cbdt/OpenMoji-color-cbdt.ttf",
-                        "https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji@master/font/OpenMoji-color-glyf_colr_0/OpenMoji-color-glyf_colr_0.ttf",
-                        "https://raw.githubusercontent.com/hfg-gmuend/openmoji/master/font/OpenMoji-color-glyf_colr_0/OpenMoji-color-glyf_colr_0.ttf"
+                        "https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji@15.1.0/font/OpenMoji-color-glyf_colr_0/OpenMoji-color-glyf_colr_0.ttf",
+                        "https://raw.githubusercontent.com/hfg-gmuend/openmoji/15.1.0/font/OpenMoji-color-glyf_colr_0/OpenMoji-color-glyf_colr_0.ttf"
                 };
             default:
                 return new String[0];
@@ -540,12 +538,6 @@ public final class KronoEmojiManager {
                             lastError = LocaleController.getString(R.string.KronoEmojiErrInvalidFont);
                             continue;
                         }
-                        Typeface probe = loadTypefaceFromFile(tmp);
-                        if (probe == null) {
-                            tmp.delete();
-                            lastError = LocaleController.getString(R.string.KronoEmojiErrDecodeFont);
-                            continue;
-                        }
                         if (target.exists()) {
                             target.delete();
                         }
@@ -675,37 +667,64 @@ public final class KronoEmojiManager {
         if (file == null || !file.isFile() || file.length() < MIN_VALID_FONT_BYTES) {
             return false;
         }
-        try (FileInputStream fis = new FileInputStream(file)) {
+        try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(file, "r")) {
+            long fileLen = raf.length();
             byte[] hdr = new byte[12];
-            if (!readFully(fis, hdr, 12)) {
+            if (fileLen < 12) {
                 return false;
             }
+            raf.readFully(hdr);
             int tag = readInt32BE(hdr, 0);
             if (tag == 0x74746366) { // ttcf (TrueType Collection)
-                return true;
-            }
-            if (tag != 0x00010000 && tag != 0x4F54544F && tag != 0x74727565 && tag != 0x74797031) {
-                return false;
-            }
-            int numTables = ((hdr[4] & 0xFF) << 8) | (hdr[5] & 0xFF);
-            if (numTables <= 0 || numTables > 512) {
-                return false;
-            }
-            byte[] entry = new byte[16];
-            for (int i = 0; i < numTables; i++) {
-                if (!readFully(fis, entry, 16)) {
+                int numFonts = readInt32BE(hdr, 8);
+                if (numFonts <= 0 || numFonts > 64 || fileLen < 12L + numFonts * 4L) {
                     return false;
                 }
-                int tableTag = readInt32BE(entry, 0);
-                // CBDT, COLR, sbix, SVG
-                if (tableTag == 0x43424454 || tableTag == 0x434F4C52 || tableTag == 0x73626978 || tableTag == 0x53564720) {
-                    return true;
+                int fontsToCheck = Math.min(numFonts, 16);
+                int[] offsets = new int[fontsToCheck];
+                byte[] offBuf = new byte[4];
+                for (int i = 0; i < fontsToCheck; i++) {
+                    raf.readFully(offBuf);
+                    offsets[i] = readInt32BE(offBuf, 0);
                 }
+                for (int off : offsets) {
+                    if (off > 0 && off + 12L <= fileLen && hasColorTableAtOffset(raf, off, fileLen)) {
+                        return true;
+                    }
+                }
+                return false;
             }
-            return false;
+            return hasColorTableAtOffset(raf, 0L, fileLen);
         } catch (Throwable ignore) {
             return false;
         }
+    }
+
+    private static boolean hasColorTableAtOffset(java.io.RandomAccessFile raf, long offset, long fileLen) throws Exception {
+        if (offset < 0 || offset + 12L > fileLen) {
+            return false;
+        }
+        raf.seek(offset);
+        byte[] hdr = new byte[12];
+        raf.readFully(hdr);
+        int tag = readInt32BE(hdr, 0);
+        if (tag != 0x00010000 && tag != 0x4F54544F && tag != 0x74727565 && tag != 0x74797031) {
+            return false;
+        }
+        int numTables = ((hdr[4] & 0xFF) << 8) | (hdr[5] & 0xFF);
+        if (numTables <= 0 || numTables > 512 || offset + 12L + numTables * 16L > fileLen) {
+            return false;
+        }
+        byte[] entry = new byte[16];
+        for (int i = 0; i < numTables; i++) {
+            raf.readFully(entry);
+            int tableTag = readInt32BE(entry, 0);
+            // CBDT, COLR, sbix, SVG
+            if (tableTag == 0x43424454 || tableTag == 0x434F4C52 || tableTag == 0x73626978 || tableTag == 0x53564720) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean readFully(InputStream in, byte[] buf, int len) throws Exception {

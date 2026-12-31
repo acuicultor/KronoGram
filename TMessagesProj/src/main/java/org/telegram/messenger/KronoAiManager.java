@@ -33,6 +33,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.concurrent.Executors;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -60,6 +61,11 @@ public class KronoAiManager {
     private static final int MAX_STREAM_OUTPUT_CHARS = 256 * 1024;
     private static final AtomicInteger AI_THREAD_COUNTER = new AtomicInteger(1);
     private static final ExecutorService AI_EXECUTOR = createBoundedAiExecutor();
+    private static final ExecutorService AI_CANCEL_EXECUTOR = Executors.newCachedThreadPool(r -> {
+        Thread t = new Thread(r, "KronoAiCancel-" + AI_THREAD_COUNTER.getAndIncrement());
+        t.setDaemon(true);
+        return t;
+    });
 
     private static ExecutorService createBoundedAiExecutor() {
         ThreadPoolExecutor exec = new ThreadPoolExecutor(
@@ -73,7 +79,12 @@ public class KronoAiManager {
                     t.setDaemon(true);
                     return t;
                 },
-                new ThreadPoolExecutor.CallerRunsPolicy()
+                (r, executor) -> {
+                    // Never run blocking network I/O on the Android Main Thread
+                    if (!executor.isShutdown()) {
+                        Utilities.globalQueue.postRunnable(r);
+                    }
+                }
         );
         exec.allowCoreThreadTimeOut(true);
         return exec;
@@ -253,18 +264,19 @@ public class KronoAiManager {
                 || (h.endsWith(".home") && h.length() > 5)) {
             return !h.startsWith(".") && !h.contains("..");
         }
-        // IPv6 literals
+        // IPv6 literals: loopback (::1) and Unique Local Addresses (fc00::/7) only
         if (h.contains(":")) {
             if ("::1".equals(h) || "0:0:0:0:0:0:0:1".equals(h)) {
                 return true;
             }
-            // Unique Local Addresses (fc00::/7) and Link-Local (fe80::/10)
-            if (h.matches("^f[cd][0-9a-f]{2}:[0-9a-f:]+$") || h.matches("^fe[89ab][0-9a-f]:[0-9a-f:]+$")) {
+            if (h.matches("^f[cd][0-9a-f]{2}:[0-9a-f:]+$")) {
                 return true;
             }
             return false;
         }
-        // Strict IPv4 check (rejects domains like 10.evil.com or 127.evil.com)
+        // Strict IPv4 check: loopback (127.0.0.0/8) and RFC1918 private networks only.
+        // Excludes ISP-shared CGNAT (100.64.0.0/10), link-local/metadata (169.254.0.0/16),
+        // and arbitrary single-label hostnames to prevent cleartext & privacy-bypass leaks.
         if (h.contains(".")) {
             int[] ip = parseStrictIpv4(h);
             if (ip == null) {
@@ -280,18 +292,9 @@ public class KronoAiManager {
             if (a == 172 && b >= 16 && b <= 31) {
                 return true;
             }
-            // Tailscale / CGNAT range 100.64.0.0/10
-            if (a == 100 && b >= 64 && b <= 127) {
-                return true;
-            }
-            // Link-local 169.254.0.0/16
-            if (a == 169 && b == 254) {
-                return true;
-            }
             return false;
         }
-        // Single-label intranet hostname (rejects numeric/hex IP literals)
-        return isValidSingleLabelHostname(h);
+        return false;
     }
 
     public static boolean isEndpointLocal(String rawUrl) {
@@ -1531,7 +1534,7 @@ public class KronoAiManager {
                     cancelled.set(true);
                     HttpURLConnection c = connRef.getAndSet(null);
                     if (c != null) {
-                        AI_EXECUTOR.execute(() -> {
+                        AI_CANCEL_EXECUTOR.execute(() -> {
                             try {
                                 c.disconnect();
                             } catch (Throwable ignore) {

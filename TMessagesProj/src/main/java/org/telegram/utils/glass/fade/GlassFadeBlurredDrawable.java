@@ -31,6 +31,7 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.utils.glass.source.GlassSourceColor;
 import org.telegram.utils.glass.GlassDrawable;
+import org.telegram.utils.glass.GlassEngine;
 import org.telegram.utils.glass.GlassSettings;
 import org.telegram.utils.glass.source.GlassSource;
 import org.telegram.utils.glass.source.GlassSourceEmpty;
@@ -66,6 +67,7 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
 
     private boolean shaderDirty = true;
     private boolean overlayOnlyDirty = true;
+    private int lastGlassSettingsGenerationId = GlassEngine.getGlassSettingsGenerationId();
 
     private GlassFadeDirection direction = GlassFadeDirection.TOP;
 
@@ -204,6 +206,16 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
         final Rect bounds = getBounds();
         if (bounds.isEmpty() || getAlpha() <= 0) {
             return;
+        }
+
+        final int settingsGen = GlassEngine.getGlassSettingsGenerationId();
+        if (lastGlassSettingsGenerationId != settingsGen) {
+            lastGlassSettingsGenerationId = settingsGen;
+            setGlassSettings(GlassEngine.getCurrentGlassSettings());
+        }
+
+        if (canvas.isHardwareAccelerated() && impl.shouldHaveDisplayList() && !impl.hasDisplayList()) {
+            buildDisplayList();
         }
 
         canvas.save();
@@ -373,6 +385,9 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
 
         @Override
         void draw(Canvas canvas) {
+            if (!overlayNode.hasDisplayList()) {
+                return;
+            }
             canvas.drawRenderNode(overlayNode);
         }
 
@@ -381,8 +396,8 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
             if (!overlayOnlyDirty && overlayNode.hasDisplayList()) {
                 return;
             }
-            final int width = bounds.width();
-            final int height = bounds.height();
+            final int width = Math.max(1, bounds.width());
+            final int height = Math.max(1, bounds.height());
             final float axisLength = direction == GlassFadeDirection.TOP
                     || direction == GlassFadeDirection.BOTTOM ? height : width;
 
@@ -390,9 +405,12 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
                     overlayOnlyRange.marginEnd, overlayOnlyColor, 1));
             overlayNode.setPosition(0, 0, width, height);
             final RecordingCanvas canvas = overlayNode.beginRecording();
-            canvas.drawRect(0f, 0f, width, height, gradientPaint);
-            overlayNode.endRecording();
-            gradientPaint.setShader(null);
+            try {
+                canvas.drawRect(0f, 0f, width, height, gradientPaint);
+            } finally {
+                overlayNode.endRecording();
+                gradientPaint.setShader(null);
+            }
             overlayOnlyDirty = false;
         }
 
@@ -535,6 +553,9 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
 
         @Override
         void draw(Canvas canvas) {
+            if (!contentNode.hasDisplayList() || !overlayNode.hasDisplayList()) {
+                return;
+            }
             canvas.drawRenderNode(contentNode);
             canvas.drawRenderNode(overlayNode);
         }
@@ -556,14 +577,14 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
                     : boundsRelativeRoot.top;
             final float nodeOffsetX = originX - boundsRelativeRoot.left;
             final float nodeOffsetY = originY - boundsRelativeRoot.top;
-            final int width = (int) Math.ceil(
-                    (boundsRelativeRoot.right - originX) / downsample) + nodePadding;
-            final int height = (int) Math.ceil(
-                    (boundsRelativeRoot.bottom - originY) / downsample) + nodePadding;
-            final int overlayWidth = (int) Math.ceil(bounds.width() / (float) downsample);
-            final int overlayHeight = (int) Math.ceil(bounds.height() / (float) downsample);
+            final int width = Math.max(1, (int) Math.ceil(
+                    (boundsRelativeRoot.right - originX) / downsample) + nodePadding);
+            final int height = Math.max(1, (int) Math.ceil(
+                    (boundsRelativeRoot.bottom - originY) / downsample) + nodePadding);
+            final int overlayWidth = Math.max(1, (int) Math.ceil(bounds.width() / (float) downsample));
+            final int overlayHeight = Math.max(1, (int) Math.ceil(bounds.height() / (float) downsample));
             if (shaderDirty || shaderWidth != bounds.width() || shaderHeight != bounds.height()
-                    || shaderDownsample != downsample) {
+                    || shaderDownsample != downsample || !overlayNode.hasDisplayList()) {
                 final float axisLength = direction == GlassFadeDirection.TOP || direction == GlassFadeDirection.BOTTOM
                         ? bounds.height() : bounds.width();
                 maskShader = createGradient(maskRange, axisLength,
@@ -579,9 +600,12 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
                 overlayNode.setScaleY(downsample);
                 gradientPaint.setShader(overlay);
                 final RecordingCanvas recordingCanvas = overlayNode.beginRecording();
-                recordingCanvas.drawRect(0f, 0f, overlayWidth, overlayHeight, gradientPaint);
-                overlayNode.endRecording();
-                gradientPaint.setShader(null);
+                try {
+                    recordingCanvas.drawRect(0f, 0f, overlayWidth, overlayHeight, gradientPaint);
+                } finally {
+                    overlayNode.endRecording();
+                    gradientPaint.setShader(null);
+                }
                 shaderWidth = bounds.width();
                 shaderHeight = bounds.height();
                 shaderDownsample = downsample;
@@ -599,21 +623,24 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
             contentNode.setTranslationY(nodeOffsetY);
 
             final RecordingCanvas canvas = contentNode.beginRecording();
-            canvas.saveLayer(0f, 0f, width, height, null);
-            canvas.drawColor(0xFF000000 | (overlayColor & 0x00FFFFFF));
-            if (useDownsampledSource) {
-                downsampledSource.drawDownsampled(
-                        canvas, boundsRelativeRoot, downsample, originX, originY);
-            } else {
-                canvas.save();
-                canvas.translate(-boundsRelativeRoot.left, -boundsRelativeRoot.top);
-                source.draw(canvas, boundsRelativeRoot.left, boundsRelativeRoot.top,
-                        boundsRelativeRoot.right, boundsRelativeRoot.bottom);
-                canvas.restore();
+            try {
+                final int layer = canvas.saveLayer(0f, 0f, width, height, null);
+                canvas.drawColor(0xFF000000 | (overlayColor & 0x00FFFFFF));
+                if (useDownsampledSource) {
+                    downsampledSource.drawDownsampled(
+                            canvas, boundsRelativeRoot, downsample, originX, originY);
+                } else {
+                    canvas.save();
+                    canvas.translate(-boundsRelativeRoot.left, -boundsRelativeRoot.top);
+                    source.draw(canvas, boundsRelativeRoot.left, boundsRelativeRoot.top,
+                            boundsRelativeRoot.right, boundsRelativeRoot.bottom);
+                    canvas.restore();
+                }
+                canvas.drawRect(0f, 0f, width, height, maskPaint);
+                canvas.restoreToCount(layer);
+            } finally {
+                contentNode.endRecording();
             }
-            canvas.drawRect(0f, 0f, width, height, maskPaint);
-            canvas.restore();
-            contentNode.endRecording();
 
             shaderDirty = false;
         }
@@ -664,6 +691,9 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
 
         @Override
         void draw(Canvas canvas) {
+            if (!contentNode.hasDisplayList()) {
+                return;
+            }
             canvas.drawRenderNode(contentNode);
         }
 
@@ -684,10 +714,10 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
                     : boundsRelativeRoot.top;
             final float nodeOffsetX = originX - boundsRelativeRoot.left;
             final float nodeOffsetY = originY - boundsRelativeRoot.top;
-            final int width = (int) Math.ceil(
-                    (boundsRelativeRoot.right - originX) / downsample) + nodePadding;
-            final int height = (int) Math.ceil(
-                    (boundsRelativeRoot.bottom - originY) / downsample) + nodePadding;
+            final int width = Math.max(1, (int) Math.ceil(
+                    (boundsRelativeRoot.right - originX) / downsample) + nodePadding);
+            final int height = Math.max(1, (int) Math.ceil(
+                    (boundsRelativeRoot.bottom - originY) / downsample) + nodePadding);
             final boolean shaderChanged = shaderDirty
                     || shaderWidth != bounds.width()
                     || shaderHeight != bounds.height()
@@ -745,17 +775,20 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
             contentNode.setTranslationY(nodeOffsetY);
 
             final RecordingCanvas canvas = contentNode.beginRecording();
-            if (useDownsampledSource) {
-                downsampledSource.drawDownsampled(
-                        canvas, boundsRelativeRoot, downsample, originX, originY);
-            } else {
-                canvas.save();
-                canvas.translate(-boundsRelativeRoot.left, -boundsRelativeRoot.top);
-                source.draw(canvas, boundsRelativeRoot.left, boundsRelativeRoot.top,
-                        boundsRelativeRoot.right, boundsRelativeRoot.bottom);
-                canvas.restore();
+            try {
+                if (useDownsampledSource) {
+                    downsampledSource.drawDownsampled(
+                            canvas, boundsRelativeRoot, downsample, originX, originY);
+                } else {
+                    canvas.save();
+                    canvas.translate(-boundsRelativeRoot.left, -boundsRelativeRoot.top);
+                    source.draw(canvas, boundsRelativeRoot.left, boundsRelativeRoot.top,
+                            boundsRelativeRoot.right, boundsRelativeRoot.bottom);
+                    canvas.restore();
+                }
+            } finally {
+                contentNode.endRecording();
             }
-            contentNode.endRecording();
 
             contentNode.setRenderEffect(effect);
             shaderDirty = false;

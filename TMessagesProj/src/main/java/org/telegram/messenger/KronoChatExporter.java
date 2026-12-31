@@ -70,6 +70,12 @@ public final class KronoChatExporter {
         if (fragment == null || fragment.getParentActivity() == null || dialogId == 0) {
             return;
         }
+        if (DialogObject.isEncryptedDialog(dialogId)) {
+            if (fragment.getFragmentView() != null && BulletinFactory.canShowBulletin(fragment)) {
+                BulletinFactory.of(fragment).createErrorBulletin(LocaleController.getString(R.string.KronoExportError)).show();
+            }
+            return;
+        }
         if ((KronoConfig.isDialogOrFolderHidden(account, dialogId) && !KronoConfig.isHiddenVaultUnlocked())
                 || (KronoConfig.isDialogLocked(account, dialogId) && !KronoConfig.isDialogSessionUnlocked(account, dialogId))) {
             return;
@@ -108,14 +114,14 @@ public final class KronoChatExporter {
 
     private static void performExport(BaseFragment fragment, int account, long dialogId, String rawTitle, int format, int limit) {
         Activity activity = fragment.getParentActivity();
-        if (activity == null) {
+        if (activity == null || DialogObject.isEncryptedDialog(dialogId)) {
             return;
         }
         final String chatTitle = !TextUtils.isEmpty(rawTitle) ? rawTitle : KronoAntiDeleteStore.resolveDialogTitle(account, dialogId);
         final AlertDialog progressDialog = new AlertDialog(activity, AlertDialog.ALERT_TYPE_SPINNER);
         progressDialog.setCanCancel(false);
         try {
-            progressDialog.show();
+            fragment.showDialog(progressDialog);
         } catch (Throwable ignore) {
         }
 
@@ -249,6 +255,26 @@ public final class KronoChatExporter {
         } catch (Throwable t) {
             FileLog.e(t);
             return null;
+        }
+    }
+
+    public static void clearAllExports() {
+        try {
+            File cacheDir = FileLoader.getDirectory(FileLoader.MEDIA_DIR_CACHE);
+            if (cacheDir == null) {
+                return;
+            }
+            File exportDir = new File(cacheDir, "krono_exports");
+            File[] files = exportDir.listFiles();
+            if (files != null) {
+                for (File f : files) {
+                    if (f != null && f.isFile()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        f.delete();
+                    }
+                }
+            }
+        } catch (Throwable ignore) {
         }
     }
 

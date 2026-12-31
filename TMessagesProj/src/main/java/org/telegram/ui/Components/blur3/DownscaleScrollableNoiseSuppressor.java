@@ -26,25 +26,49 @@ import java.util.List;
 
 @RequiresApi(api = Build.VERSION_CODES.S)
 public class DownscaleScrollableNoiseSuppressor {
-    public final boolean isLiquidGlassEnabled;
+    public boolean isLiquidGlassEnabled;
     public final boolean allowNoiseSuppress;
     private final boolean simpleMode;
-    private final int k;
+    private int k;
 
     public DownscaleScrollableNoiseSuppressor() {
         this(true, false);
     }
 
     public DownscaleScrollableNoiseSuppressor(boolean simple, boolean allowNoiseSuppress) {
-        isLiquidGlassEnabled = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
         simpleMode = simple;
-        k = isLiquidGlassEnabled || allowNoiseSuppress ? 1 : 8; // 1
-
         this.allowNoiseSuppress = allowNoiseSuppress;
+        isLiquidGlassEnabled = computeLiquidGlassEnabled();
+        k = isLiquidGlassEnabled || allowNoiseSuppress ? 1 : 8;
         resultRenderNodes = new RenderNode[isLiquidGlassEnabled || !simpleMode ? 2 : 1];
         for (int a = 0; a < resultRenderNodes.length; a++) {
             resultRenderNodes[a] = new RenderNode(null);
         }
+    }
+
+    private static boolean computeLiquidGlassEnabled() {
+        return !org.telegram.messenger.KronoConfig.isGlassOff()
+                && org.telegram.messenger.KronoConfig.isLiquidGlassSelected()
+                && LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
+    }
+
+    private void syncLiquidGlassModeIfNeeded() {
+        final boolean current = computeLiquidGlassEnabled();
+        if (current == isLiquidGlassEnabled) {
+            return;
+        }
+        isLiquidGlassEnabled = current;
+        k = isLiquidGlassEnabled || allowNoiseSuppress ? 1 : 8;
+        final int needed = isLiquidGlassEnabled || !simpleMode ? 2 : 1;
+        if (resultRenderNodes.length != needed) {
+            resultRenderNodes = new RenderNode[needed];
+            for (int a = 0; a < resultRenderNodes.length; a++) {
+                resultRenderNodes[a] = new RenderNode(null);
+            }
+        }
+        rectRenderNodes.clear();
+        rectRenderNodesCount = 0;
+        lastHash = 0;
     }
 
     public static final int DRAW_GLASS = -2;
@@ -178,8 +202,11 @@ public class DownscaleScrollableNoiseSuppressor {
         public void invalidateRenderNodes(RenderNode renderNode) {
             final int originalWidth = renderNode.getWidth();
             final int originalHeight = renderNode.getHeight();
-            final int downsampledWidth = Math.round((float) originalWidth * k / scaleX);
-            final int downsampledHeight = Math.round((float) originalHeight * k / scaleY);
+            if (originalWidth <= 0 || originalHeight <= 0) {
+                return;
+            }
+            final int downsampledWidth = Math.max(1, Math.round((float) originalWidth * k / Math.max(1, scaleX)));
+            final int downsampledHeight = Math.max(1, Math.round((float) originalHeight * k / Math.max(1, scaleY)));
 
             final float scaleX = (float) downsampledWidth / originalWidth;
             final float scaleY = (float) downsampledHeight / originalHeight;
@@ -213,25 +240,25 @@ public class DownscaleScrollableNoiseSuppressor {
 
             renderNodeOriginalWithOffset.setPosition(0, 0, originalWidth, originalHeight);
             canvas = renderNodeOriginalWithOffset.beginRecording(originalWidth, originalHeight);
-            canvas.drawRenderNode(renderNode);
-            renderNodeOriginalWithOffset.endRecording();
-
-            renderNodeDownsampled[0].setPosition(0, 0, downsampledWidth, downsampledHeight);
-            canvas = renderNodeDownsampled[0].beginRecording(downsampledWidth, downsampledHeight);
-            canvas.scale(scaleX, scaleY);
-            canvas.drawRenderNode(renderNodeOriginalWithOffset);
-            renderNodeDownsampled[0].endRecording();
+            try {
+                canvas.drawRenderNode(renderNode);
+            } finally {
+                renderNodeOriginalWithOffset.endRecording();
+            }
 
             for (int a = 0; a < renderNodeDownsampled.length; a++) {
                 renderNodeDownsampled[a].setPosition(0, 0, downsampledWidth, downsampledHeight);
                 canvas = renderNodeDownsampled[a].beginRecording(downsampledWidth, downsampledHeight);
-                if (a > 0) {
-                    canvas.drawRenderNode(renderNodeDownsampled[0]);
-                } else {
-                    canvas.scale(scaleX, scaleY);
-                    canvas.drawRenderNode(renderNodeOriginalWithOffset);
+                try {
+                    if (a > 0) {
+                        canvas.drawRenderNode(renderNodeDownsampled[0]);
+                    } else {
+                        canvas.scale(scaleX, scaleY);
+                        canvas.drawRenderNode(renderNodeOriginalWithOffset);
+                    }
+                } finally {
+                    renderNodeDownsampled[a].endRecording();
                 }
-                renderNodeDownsampled[a].endRecording();
 
                 if (simpleMode) {
                     renderNodeDownsampled[a].setScaleX(scaleRevX);
@@ -241,9 +268,12 @@ public class DownscaleScrollableNoiseSuppressor {
                 } else {
                     renderNodeRestored[a].setPosition(0, 0, originalWidth, originalHeight);
                     canvas = renderNodeRestored[a].beginRecording(originalWidth, originalHeight);
-                    canvas.scale(scaleRevX, scaleRevY);
-                    canvas.drawRenderNode(renderNodeDownsampled[a]);
-                    renderNodeRestored[a].endRecording();
+                    try {
+                        canvas.scale(scaleRevX, scaleRevY);
+                        canvas.drawRenderNode(renderNodeDownsampled[a]);
+                    } finally {
+                        renderNodeRestored[a].endRecording();
+                    }
                 }
             }
         }
@@ -309,7 +339,7 @@ public class DownscaleScrollableNoiseSuppressor {
      * Glass Mode: [0] - weak blur, saturation up.      [1] - strong blur, saturation up
      * Blur Mode:  [0] - strong blur, no color matrix.  [1] - strong blur, saturation up
      * */
-    private final RenderNode[] resultRenderNodes;
+    private RenderNode[] resultRenderNodes;
 
     long lastHash;
 
@@ -401,12 +431,15 @@ public class DownscaleScrollableNoiseSuppressor {
             sourcePart.lastHash = hash;
 
             Canvas c = beginRecordingRect(a);
-            c.save();
-            c.translate(-position.left, -position.top);
+            try {
+                c.save();
+                c.translate(-position.left, -position.top);
 
-            capture.capture(c, tmpRectF);
-            c.restore();
-            endRecordingRect();
+                capture.capture(c, tmpRectF);
+                c.restore();
+            } finally {
+                endRecordingRect();
+            }
 
             updatedCount++;
         }
@@ -472,11 +505,11 @@ public class DownscaleScrollableNoiseSuppressor {
     }
 
     private static int roundDown(float value, int N) {
-        return Math.round(value - value % N);
+        return (int) Math.floor(value / N) * N;
     }
 
     public static int roundUp(float value, int N) {
-        return Math.round(value + (N - value % N));
+        return (int) Math.ceil(value / N) * N;
     }
 
 
@@ -488,6 +521,7 @@ public class DownscaleScrollableNoiseSuppressor {
     }
 
     public void setupRenderNodes(GlassPositionsArray positions) {
+        syncLiquidGlassModeIfNeeded();
         rectRenderNodesCount = positions.size();
 
         while (rectRenderNodesCount > rectRenderNodes.size()) {

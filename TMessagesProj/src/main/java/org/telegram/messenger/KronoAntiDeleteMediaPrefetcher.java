@@ -34,24 +34,37 @@ public final class KronoAntiDeleteMediaPrefetcher {
             return true;
         }
         long now = android.os.SystemClock.elapsedRealtime();
-        FileLoader loader = FileLoader.getInstance(account);
+        String slotKey = account + ":" + fileName;
         synchronized (activePrefetchSlots) {
             Iterator<Map.Entry<String, Long>> it = activePrefetchSlots.entrySet().iterator();
             while (it.hasNext()) {
                 Map.Entry<String, Long> e = it.next();
-                String existingName = e.getKey();
+                String existingKey = e.getKey();
                 long startedAt = e.getValue() != null ? e.getValue() : 0L;
-                if ((now - startedAt) > IN_FLIGHT_SLOT_TTL_MS || !loader.isLoadingFile(existingName)) {
+                boolean expired = (now - startedAt) > IN_FLIGHT_SLOT_TTL_MS;
+                boolean stillLoading = false;
+                if (!expired && existingKey != null) {
+                    int sep = existingKey.indexOf(':');
+                    if (sep > 0 && sep < existingKey.length() - 1) {
+                        try {
+                            int existingAcc = Integer.parseInt(existingKey.substring(0, sep));
+                            String existingName = existingKey.substring(sep + 1);
+                            stillLoading = FileLoader.getInstance(existingAcc).isLoadingFile(existingName);
+                        } catch (Throwable ignore) {
+                        }
+                    }
+                }
+                if (expired || !stillLoading) {
                     it.remove();
                 }
             }
-            if (activePrefetchSlots.containsKey(fileName)) {
+            if (activePrefetchSlots.containsKey(slotKey)) {
                 return false;
             }
             if (activePrefetchSlots.size() >= MAX_CONCURRENT_PREFETCHES) {
                 return false;
             }
-            activePrefetchSlots.put(fileName, now);
+            activePrefetchSlots.put(slotKey, now);
             return true;
         }
     }
@@ -83,8 +96,11 @@ public final class KronoAntiDeleteMediaPrefetcher {
         }
 
         TLRPC.Message message = messageObject.messageOwner;
+        if (KronoAntiDeleteStore.isSelfDestructingMedia(message)) {
+            return;
+        }
         TLRPC.MessageMedia media = MessageObject.getMedia(message);
-        if (media == null || media instanceof TLRPC.TL_messageMediaEmpty) {
+        if (media == null || media instanceof TLRPC.TL_messageMediaEmpty || media.ttl_seconds != 0) {
             return;
         }
 
@@ -95,7 +111,7 @@ public final class KronoAntiDeleteMediaPrefetcher {
         long maxBytes = (KronoConfig.antiDeleteMediaUnlimitedOnWifi && ApplicationLoader.isConnectedOrConnectingToWiFi())
                 ? Long.MAX_VALUE
                 : Math.max(5, Math.min(50, KronoConfig.antiDeleteMediaMaxSizeMb)) * 1024L * 1024L;
-        int cacheType = media.ttl_seconds != 0 ? 1 : 0;
+        int cacheType = 0;
 
         if (media instanceof TLRPC.TL_messageMediaPhoto && media.photo != null) {
             if ((typesMask & KronoConfig.ANTI_DELETE_PREFETCH_MEDIA_PHOTOS) == 0) {
@@ -194,7 +210,7 @@ public final class KronoAntiDeleteMediaPrefetcher {
      * watch for its completion and immediately copy it into KronoAntiDeleteStore once finished.
      */
     public static void watchPendingDeletedMedia(int account, long dialogId, TLRPC.Message message) {
-        if (message == null || dialogId == 0 || message.id <= 0) {
+        if (message == null || dialogId == 0 || message.id <= 0 || KronoAntiDeleteStore.isSelfDestructingMedia(message)) {
             return;
         }
         String expectedFileName = resolveExpectedFileName(message);

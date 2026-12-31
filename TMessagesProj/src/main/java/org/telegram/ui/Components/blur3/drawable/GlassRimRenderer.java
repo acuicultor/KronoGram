@@ -116,13 +116,14 @@ public final class GlassRimRenderer {
         // the offsets and the ring of the layer as for a rounded rect, the shape instead of the radii
         final Geometry g = geometry(layer, rim, ZERO_RADII, w, h);
         long key = g.key();
+        key = (key ^ 0x504154484B455901L) * 0x100000001b3L;
         key = (key ^ shapeKey) * 0x100000001b3L;
         key = (key ^ w) * 0x100000001b3L;
         key = (key ^ h) * 0x100000001b3L;
         Entry entry = entries[layer];
-        if (entry == null || keys[layer] != key) {
+        if (entry == null || keys[layer] != key || entry.bitmap == null) {
             entry = cache.get(key);
-            if (entry == null) {
+            if (entry == null || entry.bitmap == null) {
                 entry = bakePath(layer, rim, g, shape, Math.round(left), Math.round(top), w, h);
                 cache.put(key, entry);
             }
@@ -206,11 +207,11 @@ public final class GlassRimRenderer {
     private void drawLayer(Canvas canvas, int layer, float left, float top, float right, float bottom, GlassRim rim, int color, float alpha) {
         final int w = Math.round(right - left), h = Math.round(bottom - top);
         final Geometry g = geometry(layer, rim, radii, w, h);
-        final long key = g.key();
+        final long key = (g.key() ^ 0x4E494E4550415402L) * 0x100000001b3L;
         Entry entry = entries[layer];
-        if (entry == null || keys[layer] != key) {
+        if (entry == null || keys[layer] != key || entry.patch == null) {
             entry = cache.get(key);
-            if (entry == null) {
+            if (entry == null || entry.patch == null) {
                 entry = bake(layer, rim, g);
                 cache.put(key, entry);
             }
@@ -246,7 +247,7 @@ public final class GlassRimRenderer {
 
     /* Geometry of a layer, what its mask depends on */
 
-    private static final Geometry tmpGeometry = new Geometry();
+    private final Geometry tmpGeometry = new Geometry();
 
     private static final class Geometry {
         int layer;
@@ -284,7 +285,7 @@ public final class GlassRimRenderer {
         }
     }
 
-    private static Geometry geometry(int layer, GlassRim rim, float[] radii, int w, int h) {
+    private Geometry geometry(int layer, GlassRim rim, float[] radii, int w, int h) {
         final Geometry g = tmpGeometry;
         g.layer = layer;
         for (int i = 0; i < 8; i++) {

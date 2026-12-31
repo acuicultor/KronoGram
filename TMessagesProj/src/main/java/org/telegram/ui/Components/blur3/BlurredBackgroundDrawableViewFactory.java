@@ -191,4 +191,16 @@ public class BlurredBackgroundDrawableViewFactory {
 
         return drawable;
     }
+
+    public void unregister(@Nullable View view, @Nullable BlurredBackgroundDrawable drawable) {
+        if (drawable == null) {
+            return;
+        }
+        if (engine != null) {
+            engine.unregisterDrawable(view, drawable);
+        }
+        if (linkedDrawables != null) {
+            linkedDrawables.remove(drawable);
+        }
+    }
 }

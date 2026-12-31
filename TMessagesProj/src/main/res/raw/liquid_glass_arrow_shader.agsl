@@ -79,14 +79,17 @@ half4 main(in float2 fragCoord) {
   half sdX = sdShape(p + float2(1.0, 0.0));
   half sdY = sdShape(p + float2(0.0, 1.0));
 
-  half n_cos = max(thickness + sd, 0.0) / thickness;
+  half safeThickness = max(half(thickness), half(0.001));
+  half n_cos = clamp(max(safeThickness + sd, half(0.0)) / safeThickness, half(0.0), half(1.0));
   half n_cos2 = n_cos * n_cos;
-  half n_sin = sqrt(1.0 - n_cos2);
-  half3 normal = normalize(half3((sdX - sdRaw) * n_cos, (sdY - sdRaw) * n_cos, n_sin));
+  half n_sin = sqrt(max(half(1.0) - n_cos2, half(0.0)));
+  half3 rawNormal = half3((sdX - sdRaw) * n_cos, (sdY - sdRaw) * n_cos, n_sin);
+  half normalLen = length(rawNormal);
+  half3 normal = normalLen > half(0.0001) ? (rawNormal / normalLen) : half3(0.0, 0.0, 1.0);
 
-  half3 refract_vec = refract(half3(0.0, 0.0, -1.0), normal, 1.0 / refract_index);
-  half h = sd < -thickness ? thickness : sqrt(sd * (-2.0 * thickness - sd));
-  half refract_length = (h + 8.0 * thickness) / -refract_vec.z;
+  half3 refract_vec = refract(half3(0.0, 0.0, -1.0), normal, half(1.0 / max(refract_index, 0.01)));
+  half h = sd < -safeThickness ? safeThickness : sqrt(max(sd * (-half(2.0) * safeThickness - sd), half(0.0)));
+  half refract_length = refract_vec.z < -half(0.001) ? ((h + half(8.0) * safeThickness) / -refract_vec.z) : half(0.0);
 
   uv += refract_vec.xy * refract_length * refract_intensity;
   // on a small shape the edge samples past the far side: stay within the shape, whatever the grid of a downsampled node

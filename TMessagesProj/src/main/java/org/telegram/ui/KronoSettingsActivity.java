@@ -345,9 +345,11 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         super.onFragmentCreate();
         KronoConfig.loadConfig();
         if (currentSection == SECTION_PRIVACY) {
-            privacySectionUnlocked = privacyPreAuthorized
+            boolean decoyActive = KronoConfig.isHiddenVaultDecoyActive();
+            privacySectionUnlocked = !decoyActive
+                    && (privacyPreAuthorized
                     || !KronoConfig.lockPrivacySettings
-                    || !KronoHiddenLockHelper.isProtectionConfigured(getParentActivity());
+                    || !KronoHiddenLockHelper.isProtectionConfigured(getParentActivity()));
         } else {
             privacySectionUnlocked = true;
         }

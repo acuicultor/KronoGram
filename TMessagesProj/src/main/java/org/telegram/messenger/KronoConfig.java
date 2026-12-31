@@ -1518,6 +1518,10 @@ public class KronoConfig {
         loadConfig();
         publicPrivacyMode = value;
         saveConfig();
+        if (value) {
+            KronoTranslateManager.clearCache();
+            Utilities.globalQueue.postRunnable(() -> org.telegram.ui.KronoMessageDetailsHelper.clearClipboardCache());
+        }
         KronoPublicModeTileService.requestTileUpdate(ApplicationLoader.applicationContext);
         try {
             for (int acc = 0; acc < UserConfig.MAX_ACCOUNT_COUNT; acc++) {
@@ -2527,6 +2531,8 @@ public class KronoConfig {
         hiddenVaultUnlocked = unlocked;
         if (!unlocked) {
             hiddenVaultDecoyActive = false;
+            KronoTranslateManager.clearCache();
+            Utilities.globalQueue.postRunnable(() -> org.telegram.ui.KronoMessageDetailsHelper.clearClipboardCache());
         }
     }
 
@@ -2863,7 +2869,17 @@ public class KronoConfig {
             if (!hasHiddenDecoyPasscode()) {
                 return false;
             }
-            return verifyStoredHash(hiddenDecoyLockHash, input);
+            if (verifyStoredHash(hiddenDecoyLockHash, input)) {
+                if (!hiddenDecoyLockHash.startsWith(PBKDF2_PREFIX)) {
+                    String upgraded = computePbkdf2Hash(input);
+                    if (!TextUtils.isEmpty(upgraded)) {
+                        hiddenDecoyLockHash = upgraded;
+                        saveConfig();
+                    }
+                }
+                return true;
+            }
+            return false;
         }
     }
 
@@ -2875,7 +2891,17 @@ public class KronoConfig {
             if (!hasHiddenPanicPasscode()) {
                 return false;
             }
-            return verifyStoredHash(hiddenPanicLockHash, input);
+            if (verifyStoredHash(hiddenPanicLockHash, input)) {
+                if (!hiddenPanicLockHash.startsWith(PBKDF2_PREFIX)) {
+                    String upgraded = computePbkdf2Hash(input);
+                    if (!TextUtils.isEmpty(upgraded)) {
+                        hiddenPanicLockHash = upgraded;
+                        saveConfig();
+                    }
+                }
+                return true;
+            }
+            return false;
         }
     }
 
@@ -3330,6 +3356,7 @@ public class KronoConfig {
         if (changed) {
             if (hidden) {
                 KronoEditHistoryStore.deleteHiddenChatsHistoryForAccount(account);
+                KronoAntiDeleteStore.deleteHiddenChatsForAccount(account);
             }
             refreshShortcutsAsync(account);
         }

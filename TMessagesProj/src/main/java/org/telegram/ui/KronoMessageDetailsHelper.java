@@ -350,4 +350,24 @@ public final class KronoMessageDetailsHelper {
             }
         });
     }
+
+    public static void clearClipboardCache() {
+        try {
+            Context ctx = ApplicationLoader.applicationContext;
+            if (ctx == null) {
+                return;
+            }
+            File clipDir = new File(ctx.getCacheDir(), "krono_clipboard");
+            File[] files = clipDir.listFiles();
+            if (files != null) {
+                for (File f : files) {
+                    if (f != null && f.isFile()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        f.delete();
+                    }
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+    }
 }

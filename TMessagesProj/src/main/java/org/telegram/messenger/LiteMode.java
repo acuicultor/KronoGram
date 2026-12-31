@@ -305,8 +305,11 @@ public class LiteMode {
             // always enabled for tablets
             return true;
         }
-        if (flag == FLAG_LIQUID_GLASS && shouldDowngradeLiquidGlassForPowerOrThermal()) {
+        if (flag == FLAG_LIQUID_GLASS && (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || shouldDowngradeLiquidGlassForPowerOrThermal())) {
             return false;
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            flag &= ~FLAG_LIQUID_GLASS;
         }
         if (!isBlurSupported()) {
             flag &= ~FLAG_CHAT_BLUR;

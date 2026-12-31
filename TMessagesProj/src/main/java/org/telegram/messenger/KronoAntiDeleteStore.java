@@ -209,9 +209,15 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
         if (message == null || message.id <= 0) {
             return null;
         }
+        if (isSelfDestructingMedia(message)) {
+            return null;
+        }
         ensureMediaIndexLoadedAsync();
         long dialogId = MessageObject.getDialogId(message);
-        if (dialogId == 0) {
+        if (dialogId == 0
+                || DialogObject.isEncryptedDialog(dialogId)
+                || (KronoConfig.isDialogOrFolderHidden(account, dialogId) && !KronoConfig.isHiddenVaultUnlocked())
+                || (KronoConfig.isDialogLocked(account, dialogId) && !KronoConfig.isDialogSessionUnlocked(account, dialogId))) {
             return null;
         }
         String key = mediaKey(account, dialogId, message.id);
@@ -225,6 +231,17 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
         }
         preservedMediaIndex.remove(key, path);
         return null;
+    }
+
+    public static boolean isSelfDestructingMedia(TLRPC.Message message) {
+        if (message == null) {
+            return false;
+        }
+        if (message.ttl > 0 || message.ttl_period > 0) {
+            return true;
+        }
+        TLRPC.MessageMedia media = MessageObject.getMedia(message);
+        return media != null && media.ttl_seconds != 0;
     }
 
     public static File findExistingMediaFile(int account, TLRPC.Message message, long maxBytes) {
@@ -286,7 +303,8 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
         }
         if (DialogObject.isEncryptedDialog(dialogId)
                 || KronoConfig.isDialogOrFolderHidden(account, dialogId)
-                || KronoConfig.isDialogLocked(account, dialogId)) {
+                || KronoConfig.isDialogLocked(account, dialogId)
+                || isSelfDestructingMedia(message)) {
             return;
         }
         if (dialogId < 0) {
@@ -362,6 +380,11 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
 
     public static void attachLatePreservedMedia(int account, long dialogId, int msgId, File source) {
         if (source == null || dialogId == 0 || msgId <= 0) {
+            return;
+        }
+        if (DialogObject.isEncryptedDialog(dialogId)
+                || KronoConfig.isDialogOrFolderHidden(account, dialogId)
+                || KronoConfig.isDialogLocked(account, dialogId)) {
             return;
         }
         final long maxBytes = getMaxPreserveMediaBytes();
@@ -810,33 +833,95 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
         });
     }
 
-    public static void clearAllEntries() {
+    public static void deleteHiddenChatsForAccount(int account) {
         Utilities.globalQueue.postRunnable(() -> {
             KronoAntiDeleteStore store = getInstance();
-            if (store != null) {
-                synchronized (store) {
-                    try {
-                        store.getWritableDatabase().delete(TABLE_DELETED, null, null);
-                    } catch (Throwable e) {
-                        FileLog.e(e);
-                    }
-                }
+            if (store == null) {
+                return;
             }
-            preservedMediaIndex.clear();
-            File dir = getMediaDir();
-            if (dir != null && dir.exists()) {
-                File[] files = dir.listFiles();
-                if (files != null) {
-                    for (File f : files) {
+            ArrayList<Long> hiddenDialogs = new ArrayList<>();
+            synchronized (store) {
+                Cursor c = null;
+                try {
+                    SQLiteDatabase db = store.getWritableDatabase();
+                    c = db.rawQuery("SELECT DISTINCT dialog_id FROM " + TABLE_DELETED + " WHERE account=?",
+                            new String[]{String.valueOf(account)});
+                    while (c.moveToNext()) {
+                        long did = c.getLong(0);
+                        if (KronoConfig.isDialogOrFolderHidden(account, did) || KronoConfig.isDialogLocked(account, did)) {
+                            hiddenDialogs.add(did);
+                        }
+                    }
+                    c.close();
+                    c = null;
+                    for (int i = 0; i < hiddenDialogs.size(); i++) {
+                        long did = hiddenDialogs.get(i);
+                        Cursor mc = null;
                         try {
-                            //noinspection ResultOfMethodCallIgnored
-                            f.delete();
+                            mc = db.rawQuery("SELECT msg_id, media_path FROM " + TABLE_DELETED + " WHERE account=? AND dialog_id=?",
+                                    new String[]{String.valueOf(account), String.valueOf(did)});
+                            while (mc.moveToNext()) {
+                                int mid = mc.getInt(0);
+                                String path = mc.getString(1);
+                                preservedMediaIndex.remove(mediaKey(account, did, mid));
+                                deleteFileQuietly(path);
+                            }
+                        } finally {
+                            if (mc != null) {
+                                try {
+                                    mc.close();
+                                } catch (Throwable ignore) {
+                                }
+                            }
+                        }
+                        db.delete(TABLE_DELETED, "account=? AND dialog_id=?",
+                                new String[]{String.valueOf(account), String.valueOf(did)});
+                    }
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                } finally {
+                    if (c != null) {
+                        try {
+                            c.close();
                         } catch (Throwable ignore) {
                         }
                     }
                 }
             }
         });
+    }
+
+    public static void clearAllEntries() {
+        Utilities.globalQueue.postRunnable(KronoAntiDeleteStore::clearAllEntriesSync);
+    }
+
+    public static void clearAllEntriesSync() {
+        KronoAntiDeleteStore store = getInstance();
+        if (store != null) {
+            synchronized (store) {
+                try {
+                    SQLiteDatabase db = store.getWritableDatabase();
+                    db.delete(TABLE_DELETED, null, null);
+                    db.execSQL("VACUUM");
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
+            }
+        }
+        preservedMediaIndex.clear();
+        File dir = getMediaDir();
+        if (dir != null && dir.exists()) {
+            File[] files = dir.listFiles();
+            if (files != null) {
+                for (File f : files) {
+                    try {
+                        //noinspection ResultOfMethodCallIgnored
+                        f.delete();
+                    } catch (Throwable ignore) {
+                    }
+                }
+            }
+        }
     }
 
     private static void deleteFileQuietly(String path) {

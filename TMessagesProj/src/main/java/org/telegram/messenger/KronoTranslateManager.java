@@ -106,12 +106,20 @@ public final class KronoTranslateManager {
                                 && proxyInfo.settings.getType() == ProxySettings.Type.SOCKS5) {
                             String host = getRequestingHost();
                             int port = getRequestingPort();
-                            if ((TextUtils.isEmpty(host) || host.equalsIgnoreCase(proxyInfo.settings.getAddress()))
-                                    && (port <= 0 || port == proxyInfo.settings.getPort())) {
+                            String expectedHost = proxyInfo.settings.getAddress();
+                            int expectedPort = proxyInfo.settings.getPort();
+                            if (!TextUtils.isEmpty(host)
+                                    && !TextUtils.isEmpty(expectedHost)
+                                    && host.equalsIgnoreCase(expectedHost)
+                                    && port > 0
+                                    && port == expectedPort) {
                                 String user = proxyInfo.settings.getUser();
                                 String pass = proxyInfo.settings.getPassword();
                                 if (!TextUtils.isEmpty(user) || !TextUtils.isEmpty(pass)) {
-                                    return new PasswordAuthentication(user, pass.toCharArray());
+                                    return new PasswordAuthentication(
+                                            user != null ? user : "",
+                                            pass != null ? pass.toCharArray() : new char[0]
+                                    );
                                 }
                             }
                         }
@@ -429,7 +437,7 @@ public final class KronoTranslateManager {
     }
 
     private static String translateWithLingvaChunked(String text, String sl, String tl) {
-        final int maxChunk = 900;
+        final int maxChunk = 450;
         StringBuilder combined = new StringBuilder();
         int pos = 0;
         while (pos < text.length()) {
@@ -441,30 +449,51 @@ public final class KronoTranslateManager {
             }
             String chunk = text.substring(pos, end);
             pos = end;
-            String urlStr = "https://lingva.ml/api/v1/" + Uri.encode(sl) + "/" + Uri.encode(tl) + "/" + Uri.encode(chunk);
-            HttpURLConnection conn = null;
-            try {
-                conn = openProxiedConnection(urlStr);
-                conn.setInstanceFollowRedirects(false);
-                conn.setConnectTimeout(8000);
-                conn.setReadTimeout(8000);
-                conn.setRequestProperty("User-Agent", "Mozilla/5.0");
-                if (conn.getResponseCode() == 200) {
-                    String bodyStr = readBoundedUtf8Response(conn.getInputStream());
-                    JSONObject obj = new JSONObject(bodyStr);
-                    if (obj.has("translation")) {
-                        combined.append(obj.getString("translation"));
+            String currentUrl = "https://lingva.ml/api/v1/" + Uri.encode(sl) + "/" + Uri.encode(tl) + "/" + Uri.encode(chunk);
+            boolean chunkOk = false;
+            for (int hop = 0; hop < 3; hop++) {
+                HttpURLConnection conn = null;
+                try {
+                    conn = openProxiedConnection(currentUrl);
+                    conn.setInstanceFollowRedirects(false);
+                    conn.setConnectTimeout(8000);
+                    conn.setReadTimeout(8000);
+                    conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+                    int code = conn.getResponseCode();
+                    if (code == 200) {
+                        String bodyStr = readBoundedUtf8Response(conn.getInputStream());
+                        JSONObject obj = new JSONObject(bodyStr);
+                        if (obj.has("translation")) {
+                            combined.append(obj.getString("translation"));
+                            chunkOk = true;
+                        }
+                        break;
+                    }
+                    if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                        String loc = conn.getHeaderField("Location");
+                        if (TextUtils.isEmpty(loc)) {
+                            break;
+                        }
+                        URL resolved = new URL(new URL(currentUrl), loc);
+                        if (!"https".equalsIgnoreCase(resolved.getProtocol())
+                                || KronoAiManager.isLocalHost(resolved.getHost())) {
+                            break;
+                        }
+                        currentUrl = resolved.toString();
                         continue;
                     }
+                    break;
+                } catch (Exception e) {
+                    FileLog.e(e);
+                    break;
+                } finally {
+                    if (conn != null) {
+                        conn.disconnect();
+                    }
                 }
+            }
+            if (!chunkOk) {
                 return null;
-            } catch (Exception e) {
-                FileLog.e(e);
-                return null;
-            } finally {
-                if (conn != null) {
-                    conn.disconnect();
-                }
             }
         }
         return combined.length() > 0 ? combined.toString() : null;

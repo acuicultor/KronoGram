@@ -15,4 +15,8 @@
     <exclude domain="database" path="krono_anti_delete.db-journal" />
     <exclude domain="file" path="krono_antidelete_media" />
     <exclude domain="file" path="vosk_transcript_cache.json" />
+    <exclude domain="file" path="vosk_transcript_cache.json.tmp" />
+    <exclude domain="file" path="krono_llm_models" />
+    <exclude domain="file" path="vosk-models" />
+    <exclude domain="file" path="krono_emoji_packs" />
 </full-backup-content>

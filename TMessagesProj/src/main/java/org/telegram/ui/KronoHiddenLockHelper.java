@@ -635,7 +635,7 @@ public final class KronoHiddenLockHelper {
                 : (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD));
         firstInput.setTransformationMethod(PasswordTransformationMethod.getInstance());
         if (isPin) {
-            firstInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(8)});
+            firstInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(12)});
         }
         container.addView(firstInput, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 42));
 
@@ -650,7 +650,7 @@ public final class KronoHiddenLockHelper {
         confirmInput.setInputType(firstInput.getInputType());
         confirmInput.setTransformationMethod(PasswordTransformationMethod.getInstance());
         if (isPin) {
-            confirmInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(8)});
+            confirmInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(12)});
         }
         container.addView(confirmInput, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 42, 0, 10, 0, 0));
 
@@ -790,17 +790,40 @@ public final class KronoHiddenLockHelper {
 
     public static void executeHiddenPanicAction(BaseFragment fragment) {
         KronoConfig.loadConfig();
-        int action = KronoConfig.hiddenPanicAction;
-        int currentAcc = org.telegram.messenger.UserConfig.selectedAccount;
+        final int action = KronoConfig.hiddenPanicAction;
+        final int currentAcc = org.telegram.messenger.UserConfig.selectedAccount;
         KronoConfig.clearAllHiddenVaultItems();
+        org.telegram.messenger.KronoTranslateManager.clearCache();
+
+        Runnable finishUi = () -> AndroidUtilities.runOnUIThread(() -> {
+            if (action == KronoConfig.PANIC_ACTION_LOGOUT) {
+                for (int acc = 0; acc < org.telegram.messenger.UserConfig.MAX_ACCOUNT_COUNT; acc++) {
+                    try {
+                        if (org.telegram.messenger.UserConfig.getInstance(acc).isClientActivated()) {
+                            org.telegram.messenger.MessagesController.getInstance(acc).performLogout(1);
+                        }
+                    } catch (Throwable t) {
+                        FileLog.e(t);
+                    }
+                }
+                return;
+            }
+            try {
+                org.telegram.messenger.NotificationCenter.getInstance(currentAcc).postNotificationName(org.telegram.messenger.NotificationCenter.dialogFiltersUpdated);
+                org.telegram.messenger.NotificationCenter.getInstance(currentAcc).postNotificationName(org.telegram.messenger.NotificationCenter.dialogsNeedReload, true);
+            } catch (Throwable ignore) {
+            }
+        });
+
         if (action == KronoConfig.PANIC_ACTION_WIPE_LOCAL || action == KronoConfig.PANIC_ACTION_LOGOUT) {
+            KronoConfig.setPublicPrivacyMode(true);
             Utilities.globalQueue.postRunnable(() -> {
                 try {
-                    org.telegram.messenger.KronoEditHistoryStore.clearAllHistory();
+                    org.telegram.messenger.KronoEditHistoryStore.clearAllHistorySync();
                 } catch (Throwable ignore) {
                 }
                 try {
-                    org.telegram.messenger.KronoAntiDeleteStore.clearAllEntries();
+                    org.telegram.messenger.KronoAntiDeleteStore.clearAllEntriesSync();
                 } catch (Throwable ignore) {
                 }
                 try {
@@ -812,29 +835,27 @@ public final class KronoHiddenLockHelper {
                 } catch (Throwable ignore) {
                 }
                 try {
-                    org.telegram.messenger.KronoVoiceTranscriber.clearTranscriptCache(null);
+                    org.telegram.messenger.KronoVoiceTranscriber.clearTranscriptCacheSync();
                 } catch (Throwable ignore) {
                 }
-            });
-            KronoConfig.setPublicPrivacyMode(true);
-        }
-        if (action == KronoConfig.PANIC_ACTION_LOGOUT) {
-            for (int acc = 0; acc < org.telegram.messenger.UserConfig.MAX_ACCOUNT_COUNT; acc++) {
                 try {
-                    if (org.telegram.messenger.UserConfig.getInstance(acc).isClientActivated()) {
-                        org.telegram.messenger.MessagesController.getInstance(acc).performLogout(1);
-                    }
-                } catch (Throwable t) {
-                    FileLog.e(t);
+                    org.telegram.messenger.KronoChatExporter.clearAllExports();
+                } catch (Throwable ignore) {
                 }
-            }
+                try {
+                    KronoMessageDetailsHelper.clearClipboardCache();
+                } catch (Throwable ignore) {
+                }
+                try {
+                    org.telegram.messenger.KronoTranslateManager.clearCache();
+                } catch (Throwable ignore) {
+                }
+                // Wait for wipe completion before triggering logout so data isn't left on disk
+                finishUi.run();
+            });
             return;
         }
-        try {
-            org.telegram.messenger.NotificationCenter.getInstance(currentAcc).postNotificationName(org.telegram.messenger.NotificationCenter.dialogFiltersUpdated);
-            org.telegram.messenger.NotificationCenter.getInstance(currentAcc).postNotificationName(org.telegram.messenger.NotificationCenter.dialogsNeedReload, true);
-        } catch (Throwable ignore) {
-        }
+        finishUi.run();
     }
 
     public static void showSetSecondaryPasscodeDialog(BaseFragment fragment, boolean isPanic, Runnable onUpdated) {
@@ -887,7 +908,7 @@ public final class KronoHiddenLockHelper {
                 : (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD));
         firstInput.setTransformationMethod(PasswordTransformationMethod.getInstance());
         if (isPin) {
-            firstInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(8)});
+            firstInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(12)});
         }
         container.addView(firstInput, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 42));
 
@@ -902,7 +923,7 @@ public final class KronoHiddenLockHelper {
         confirmInput.setInputType(firstInput.getInputType());
         confirmInput.setTransformationMethod(PasswordTransformationMethod.getInstance());
         if (isPin) {
-            confirmInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(8)});
+            confirmInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(12)});
         }
         container.addView(confirmInput, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 42, 0, 10, 0, 0));
 

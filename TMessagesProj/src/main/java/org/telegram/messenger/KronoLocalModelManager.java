@@ -369,7 +369,7 @@ public final class KronoLocalModelManager {
                             throw new IOException(LocaleController.getString(R.string.KronoAiLocalErrInvalidRedirect));
                         }
                         URL nextUrl = new URL(url, location);
-                        if (!"https".equalsIgnoreCase(nextUrl.getProtocol()) || !isTrustedRedirectHost(nextUrl.getHost())) {
+                        if (!"https".equalsIgnoreCase(nextUrl.getProtocol()) || !isTrustedRedirectUrl(nextUrl)) {
                             throw new IOException(LocaleController.getString(R.string.KronoAiLocalErrUntrustedRedirect));
                         }
                         currentUrl = nextUrl.toString();
@@ -580,13 +580,27 @@ public final class KronoLocalModelManager {
                 || "github.com".equals(h) || h.endsWith(".githubusercontent.com");
     }
 
-    private static boolean isTrustedRedirectHost(@Nullable String host) {
+    private static boolean isTrustedRedirectUrl(@Nullable URL url) {
+        if (url == null) return false;
+        String host = url.getHost();
         if (TextUtils.isEmpty(host)) return false;
         String h = host.toLowerCase(Locale.US);
-        return isTrustedInitialHost(h)
+        if (isTrustedInitialHost(h)
                 || "hf.co".equals(h) || h.endsWith(".hf.co")
-                || h.endsWith(".cloudfront.net")
-                || h.endsWith(".amazonaws.com");
+                || "cdn-lfs.huggingface.co".equals(h)
+                || "cdn-lfs-us-1.huggingface.co".equals(h)
+                || "cdn-lfs-eu-1.huggingface.co".equals(h)
+                || "objects.githubusercontent.com".equals(h)
+                || "release-assets.githubusercontent.com".equals(h)) {
+            return true;
+        }
+        // Only allow HuggingFace/GitHub-scoped S3/CloudFront redirects rather than arbitrary buckets
+        if (h.endsWith(".amazonaws.com")) {
+            String path = url.getPath();
+            return (h.contains("huggingface") || h.contains("hf-") || h.contains("xethub"))
+                    || (!TextUtils.isEmpty(path) && (path.contains("huggingface") || path.contains("lfs-")));
+        }
+        return false;
     }
 
     private static void postDownloadResult(@Nullable DownloadListener listener, boolean ok, @Nullable String modelId, @Nullable String message) {

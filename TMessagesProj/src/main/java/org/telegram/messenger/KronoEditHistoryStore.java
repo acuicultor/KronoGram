@@ -328,19 +328,24 @@ public final class KronoEditHistoryStore extends SQLiteOpenHelper {
 
     public static void clearAllHistory() {
         knownKeysWithHistory.clear();
-        Utilities.globalQueue.postRunnable(() -> {
-            KronoEditHistoryStore store = getInstance();
-            if (store == null) {
-                return;
+        Utilities.globalQueue.postRunnable(KronoEditHistoryStore::clearAllHistorySync);
+    }
+
+    public static void clearAllHistorySync() {
+        knownKeysWithHistory.clear();
+        KronoEditHistoryStore store = getInstance();
+        if (store == null) {
+            return;
+        }
+        synchronized (store) {
+            try {
+                SQLiteDatabase db = store.getWritableDatabase();
+                db.delete(TABLE_EDITS, null, null);
+                db.execSQL("VACUUM");
+            } catch (Throwable e) {
+                FileLog.e(e);
             }
-            synchronized (store) {
-                try {
-                    store.getWritableDatabase().delete(TABLE_EDITS, null, null);
-                } catch (Throwable e) {
-                    FileLog.e(e);
-                }
-            }
-        });
+        }
     }
 
     public static void deleteHiddenChatsHistoryForAccount(int account) {

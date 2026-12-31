@@ -3864,6 +3864,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             cancelRequestingPasskey = PasskeysController.login(getContext(), currentAccount, clickedButton, (userId, authObject, err) -> {
                 cancelRequestingPasskey = null;
                 requestingPasskey = false;
+                if (getParentActivity() == null || getParentActivity().isFinishing()) {
+                    return;
+                }
                 if (err != null && ("EMPTY".equals(err) || "CANCELLED".equals(err))) {
                     if (subtitleView != null && "CANCELLED".equals(err)) {
                         subtitleView.setText(AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(R.string.StartTextPasskey), () -> {
@@ -9030,8 +9033,30 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             return true;
         }
 
+        private int currentExportRequestId;
+        private int currentImportRequestId;
+        private int currentPasswordRequestId;
+        private boolean viewInactive;
+
+        private void cancelPendingRequests() {
+            if (currentExportRequestId != 0) {
+                getConnectionsManager().cancelRequest(currentExportRequestId, true);
+                currentExportRequestId = 0;
+            }
+            if (currentImportRequestId != 0) {
+                getConnectionsManager().cancelRequest(currentImportRequestId, true);
+                currentImportRequestId = 0;
+            }
+            if (currentPasswordRequestId != 0) {
+                getConnectionsManager().cancelRequest(currentPasswordRequestId, true);
+                currentPasswordRequestId = 0;
+            }
+        }
+
         @Override
         public void onDestroyActivity() {
+            viewInactive = true;
+            cancelPendingRequests();
             removeObserver();
             super.onDestroyActivity();
         }
@@ -9039,12 +9064,15 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         @Override
         public void onShow() {
             super.onShow();
+            viewInactive = false;
             waitingForEvent = true;
             exportLoginToken(true);
         }
 
         @Override
         public void onHide() {
+            viewInactive = true;
+            cancelPendingRequests();
             removeObserver();
             super.onHide();
             qrView.clear();
@@ -9057,7 +9085,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         }
 
         public void exportLoginToken(boolean show) {
-            if (!waitingForEvent) {
+            if (!waitingForEvent || viewInactive) {
                 return;
             }
             Context context = getContext();
@@ -9065,6 +9093,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 return;
             }
             AndroidUtilities.cancelRunOnUIThread(refreshTokenRunnable);
+            if (currentExportRequestId != 0) {
+                getConnectionsManager().cancelRequest(currentExportRequestId, true);
+                currentExportRequestId = 0;
+            }
             if (show) {
                 getNotificationCenter().addObserver(this, NotificationCenter.updateLoginToken);
                 boolean currentTestBackend = getConnectionsManager().isTestBackend();
@@ -9082,8 +9114,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     req.except_ids.add(userConfig.getClientUserId());
                 }
             }
-            getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
-                if (!waitingForEvent) {
+            currentExportRequestId = getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                currentExportRequestId = 0;
+                if (!waitingForEvent || viewInactive || getParentActivity() == null) {
                     return;
                 }
                 if (error == null) {
@@ -9100,7 +9133,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         removeObserver();
                         TLGen_auth_Authorization auth = ((TLGen_auth_LoginToken_loginTokenSuccess) response).authorization;
                         if (auth instanceof TLGen_auth_Authorization_authorization) {
-                            postDelayed(() -> onAuthSuccess((TLGen_auth_Authorization_authorization) auth), 150);
+                            postDelayed(() -> {
+                                if (!viewInactive && getParentActivity() != null) {
+                                    onAuthSuccess((TLGen_auth_Authorization_authorization) auth);
+                                }
+                            }, 150);
                         }
                     } else if (response instanceof TLGen_auth_LoginToken_loginTokenMigrateTo) {
                         removeObserver();
@@ -9109,19 +9146,36 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         ConnectionsManager.native_moveDatacenter(currentAccount, res.dc_id);
                         TLMethod_auth_importLoginToken request = new TLMethod_auth_importLoginToken();
                         request.token = res.token;
-                        getConnectionsManager().sendRequest(request, (response1, error1) -> AndroidUtilities.runOnUIThread(() -> {
+                        if (currentImportRequestId != 0) {
+                            getConnectionsManager().cancelRequest(currentImportRequestId, true);
+                        }
+                        currentImportRequestId = getConnectionsManager().sendRequest(request, (response1, error1) -> AndroidUtilities.runOnUIThread(() -> {
+                            currentImportRequestId = 0;
+                            if (viewInactive || getParentActivity() == null) {
+                                return;
+                            }
                             if (error1 == null) {
                                 if (response1 instanceof TLGen_auth_LoginToken_loginTokenSuccess) {
                                     TLGen_auth_Authorization auth = ((TLGen_auth_LoginToken_loginTokenSuccess) response1).authorization;
                                     postDelayed(() -> {
+                                        if (viewInactive || getParentActivity() == null) {
+                                            return;
+                                        }
                                         showDoneButton(false, true);
                                         if (auth instanceof TLGen_auth_Authorization_authorization) {
                                             onAuthSuccess((TLGen_auth_Authorization_authorization) auth);
                                         }
                                     }, 150);
+                                } else {
+                                    showDoneButton(false, true);
                                 }
                             } else if (error1.text != null) {
+                                if (!error1.text.contains("SESSION_PASSWORD_NEEDED")) {
+                                    showDoneButton(false, true);
+                                }
                                 handleError(error1.text);
+                            } else {
+                                showDoneButton(false, true);
                             }
                         }), ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagTryDifferentDc | ConnectionsManager.RequestFlagEnableUnauthorized);
                     }
@@ -9133,9 +9187,19 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         }
 
         private void handleError(String errorText) {
+            if (viewInactive || getParentActivity() == null) {
+                return;
+            }
             if (errorText.contains("SESSION_PASSWORD_NEEDED")) {
                 TLMethod_account_getPassword req = new TLMethod_account_getPassword();
-                getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                if (currentPasswordRequestId != 0) {
+                    getConnectionsManager().cancelRequest(currentPasswordRequestId, true);
+                }
+                currentPasswordRequestId = getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                    currentPasswordRequestId = 0;
+                    if (viewInactive || getParentActivity() == null) {
+                        return;
+                    }
                     showDoneButton(false, true);
                     if (error == null) {
                         TLGen_account_Password password = (TLGen_account_Password) response;
@@ -9145,8 +9209,12 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         }
                         Bundle bundle = new Bundle();
                         SerializedData data = new SerializedData(password.getObjectSize());
-                        password.serializeToStream(data);
-                        bundle.putString("password", Utilities.bytesToHex(data.toByteArray()));
+                        try {
+                            password.serializeToStream(data);
+                            bundle.putString("password", Utilities.bytesToHex(data.toByteArray()));
+                        } finally {
+                            data.cleanup();
+                        }
                         setPage(VIEW_PASSWORD, true, bundle, false);
                     } else {
                         needShowAlert(LocaleController.getString(R.string.AppName), error.text);

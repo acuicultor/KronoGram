@@ -201,7 +201,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
 
         ActionBarMenu menu = actionBar.createMenu();
         menu.addItem(MENU_LOCK, R.drawable.msg_pin_code).setContentDescription(LocaleController.getString(R.string.KronoVaultLockNow));
-        if (targetFilterId == 0) {
+        if (targetFilterId == 0 && !KronoConfig.isHiddenVaultDecoyActive()) {
             menu.addItem(MENU_SETTINGS, R.drawable.msg_settings).setContentDescription(LocaleController.getString(R.string.KronoVaultSettings));
         }
 
@@ -212,7 +212,7 @@ public class KronoHiddenVaultActivity extends BaseFragment implements Notificati
                     finishFragment();
                 } else if (id == MENU_LOCK) {
                     lockAndCloseVaultStack();
-                } else if (id == MENU_SETTINGS) {
+                } else if (id == MENU_SETTINGS && !KronoConfig.isHiddenVaultDecoyActive()) {
                     presentFragment(new KronoSettingsActivity(KronoSettingsActivity.SECTION_PRIVACY));
                 }
             }

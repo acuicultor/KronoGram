@@ -16,6 +16,7 @@ import androidx.viewpager.widget.ViewPager;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.KronoConfig;
 import org.telegram.messenger.LiteMode;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.postdrawcompat.OnPostDrawListener;
 import org.telegram.messenger.postdrawcompat.ViewOnPostDrawListener;
 import org.telegram.ui.ActionBar.Theme;
@@ -23,6 +24,7 @@ import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.SectionsScrollView;
 import org.telegram.ui.Components.ViewPagerFixed;
 import org.telegram.ui.Components.blur3.DownscaleScrollableNoiseSuppressor;
+import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
 import org.telegram.utils.glass.source.GlassSourceColor;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 import org.telegram.utils.glass.positions.GlassPositionsArray;
@@ -214,11 +216,13 @@ public class GlassEngine {
             return;
         }
 
-        recyclerListViews.add(recyclerListView);
+        if (!recyclerListViews.add(recyclerListView)) {
+            return;
+        }
 
         recyclerListView.addEdgeEffectListener((direction, isVisible) -> {
             scrollEdgesGenerationId++;
-            scrollEdgesCount += (isVisible ? 1 : -1);
+            scrollEdgesCount = Math.max(0, scrollEdgesCount + (isVisible ? 1 : -1));
         });
         // rows that appear without a scroll, e.g. a loaded page, change what is under the glass too
         recyclerListView.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
@@ -275,7 +279,7 @@ public class GlassEngine {
                 if (lastActive != active) {
                     lastActive = active;
                     scrollEdgesGenerationId++;
-                    scrollEdgesCount += (active ? 1 : -1);
+                    scrollEdgesCount = Math.max(0, scrollEdgesCount + (active ? 1 : -1));
                 }
             }
         });
@@ -359,17 +363,18 @@ public class GlassEngine {
 
     private void onDraw() {
         int flags = 0;
+        final long themeGenerationId = Theme.getThemeGenerationId();
+        if (lastThemeGenerationId != themeGenerationId) {
+            lastThemeGenerationId = themeGenerationId;
+            flags |= FLAG_INVALIDATED_THEMED;
+            checkGlassSettings();
+        }
+
         if (lastGlassSettingsGenerationId != glassSettingsGenerationId) {
             lastGlassSettingsGenerationId = glassSettingsGenerationId;
             flags |= FLAG_INVALIDATED_LITE_MODE;
             // a glass may go over to a source without a capture and back
             externalCapturePositionInvalidated = true;
-        }
-
-        final long themeGenerationId = Theme.getThemeGenerationId();
-        if (lastThemeGenerationId != themeGenerationId) {
-            lastThemeGenerationId = themeGenerationId;
-            flags |= FLAG_INVALIDATED_THEMED;
         }
 
         if (!ApplicationLoader.mainInterfacePaused
@@ -528,6 +533,9 @@ public class GlassEngine {
     private final GlassPositionsArray output = new GlassPositionsArray();
 
     private boolean checkDrawablePositionsIfNeeded() {
+        if (rootView == null) {
+            return false;
+        }
         boolean hasInvalidatedPositionsOrVisibility = false;
 
         final int W = rootView.getWidth();
@@ -728,6 +736,14 @@ public class GlassEngine {
     }
 
     public void clear() {
+        setRoot(null);
+        glassInvalidationListener = null;
+        captureSignatureWriter = null;
+        if (captureSignature != null) {
+            captureSignature.reset();
+        }
+        recyclerListViews.clear();
+        scrollEdgesCount = 0;
         viewPositionStates.clear();
         themedSourceColorStates.clear();
         downscaleScrollableNoiseSuppressors.clear();
@@ -767,7 +783,14 @@ public class GlassEngine {
     private static int glassSettingsGenerationId;
 
     private static void checkGlassSettings() {
-        final boolean isBlurEnabled = !KronoConfig.isGlassOff() && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
+        boolean providerBlurEnabled = SharedConfig.chatBlurEnabled();
+        if (providerBlurEnabled) {
+            try {
+                providerBlurEnabled = BlurredBackgroundProviderImpl.checkBlurEnabled(null);
+            } catch (Throwable ignore) {
+            }
+        }
+        final boolean isBlurEnabled = !KronoConfig.isGlassOff() && providerBlurEnabled;
         final boolean isLiquidGlassEnabled = isBlurEnabled
             && !LiteMode.shouldDowngradeLiquidGlassForPowerOrThermal()
             && KronoConfig.isLiquidGlassSelected()

@@ -52,6 +52,7 @@ import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.utils.glass.source.GlassSourceCrossfade;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
+import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
 import org.telegram.utils.settings.SharedSettings;
 
 import java.util.ArrayList;
@@ -171,20 +172,40 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
         createButtonsGlass();
     }
 
+    private BlurredBackgroundDrawableViewFactory activeButtonsGlassFactory;
+
+    private void unregisterButtonsGlass() {
+        if (activeButtonsGlassFactory != null) {
+            activeButtonsGlassFactory.unregister(this, glassBack);
+            activeButtonsGlassFactory.unregister(this, glassMenu);
+            activeButtonsGlassFactory.unregister(this, glassDone);
+            activeButtonsGlassFactory.unregister(this, glassSearchClose);
+            activeButtonsGlassFactory.unregister(this, glassTitle);
+            activeButtonsGlassFactory = null;
+        }
+    }
+
+    private BlurredBackgroundColorProvider resolveSearchGlassColors(BlurredBackgroundColorProvider fallback) {
+        return buttonsGlassColorProvider != null ? buttonsGlassColorProvider : BlurredBackgroundProviderImpl.searchField(resourcesProvider);
+    }
+
     private void createButtonsGlass() {
+        unregisterButtonsGlass();
         final BlurredBackgroundDrawableViewFactory factory = buttonsGlassFactory != null ? buttonsGlassFactory : glassFactory;
         if (factory == null) {
             return;
         }
+        activeButtonsGlassFactory = factory;
         final float radius = dp(KronoConfig.getActionBarGlassRadiusDp());
         final BlurredBackgroundColorProvider buttonsColors = buttonsGlassColorProvider != null ? buttonsGlassColorProvider : glassColorProvider;
+        final BlurredBackgroundColorProvider searchColors = resolveSearchGlassColors(buttonsColors);
         glassBack = factory.create(this).setColorProvider(buttonsColors).setRadius(radius).setPadding(dp(6));
         glassBack.setComponentScope(BlurredBackgroundDrawable.SCOPE_SETTINGS_BAR);
-        glassMenu = factory.create(this).setColorProvider(buttonsColors).setRadius(radius).setPadding(dp(6));
+        glassMenu = factory.create(this).setColorProvider(searchFieldVisible ? searchColors : buttonsColors).setRadius(radius).setPadding(dp(6));
         glassMenu.setComponentScope(searchFieldVisible ? BlurredBackgroundDrawable.SCOPE_SEARCH_BAR : BlurredBackgroundDrawable.SCOPE_SETTINGS_BAR);
         glassDone = factory.create(this).setColorProvider(buttonsColors).setRadius(radius).setPadding(dp(6));
         glassDone.setComponentScope(BlurredBackgroundDrawable.SCOPE_SETTINGS_BAR);
-        glassSearchClose = factory.create(this).setColorProvider(buttonsColors).setRadius(radius).setPadding(dp(6));
+        glassSearchClose = factory.create(this).setColorProvider(searchColors).setRadius(radius).setPadding(dp(6));
         glassSearchClose.setComponentScope(BlurredBackgroundDrawable.SCOPE_SEARCH_BAR);
         glassTitle = titleGlass ? factory.create(this).setColorProvider(buttonsColors).setRadius(radius).setPadding(dp(6)) : null;
         if (glassTitle != null) {
@@ -224,11 +245,12 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     public void setButtonsGlassColorProvider(@Nullable BlurredBackgroundColorProvider provider) {
         buttonsGlassColorProvider = provider;
         final BlurredBackgroundColorProvider colors = provider != null ? provider : glassColorProvider;
+        final BlurredBackgroundColorProvider searchColors = resolveSearchGlassColors(colors);
         if (glassBack != null) {
             glassBack.setColorProvider(colors);
-            glassMenu.setColorProvider(colors);
+            glassMenu.setColorProvider(searchFieldVisible ? searchColors : colors);
             glassDone.setColorProvider(colors);
-            glassSearchClose.setColorProvider(colors);
+            glassSearchClose.setColorProvider(searchColors);
         }
         if (glassTitle != null) {
             glassTitle.setColorProvider(colors);
@@ -1554,6 +1576,9 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
         clearSearchFilters();
         if (glassMenu != null) {
             glassMenu.setComponentScope(BlurredBackgroundDrawable.SCOPE_SEARCH_BAR);
+            final BlurredBackgroundColorProvider buttonsColors = buttonsGlassColorProvider != null ? buttonsGlassColorProvider : glassColorProvider;
+            glassMenu.setColorProvider(resolveSearchGlassColors(buttonsColors));
+            glassMenu.updateColors();
             glassMenu.invalidateDisplayList();
         }
         updateSearchColors();
@@ -1642,6 +1667,9 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
         searchFieldVisible = false;
         if (glassMenu != null) {
             glassMenu.setComponentScope(BlurredBackgroundDrawable.SCOPE_SETTINGS_BAR);
+            final BlurredBackgroundColorProvider buttonsColors = buttonsGlassColorProvider != null ? buttonsGlassColorProvider : glassColorProvider;
+            glassMenu.setColorProvider(buttonsColors);
+            glassMenu.updateColors();
             glassMenu.invalidateDisplayList();
         }
         searchField.clearFocus();

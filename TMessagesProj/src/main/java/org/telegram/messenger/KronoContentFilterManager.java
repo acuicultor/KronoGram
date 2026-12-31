@@ -34,26 +34,43 @@ public final class KronoContentFilterManager {
     private static final int MAX_PATTERN_LENGTH = 256;
     private static final int MAX_SCAN_TEXT_LENGTH = 4096;
 
-    // Heuristic guard against catastrophic backtracking (nested quantifiers, quantified alternations, backreferences)
+    // Heuristic guard against catastrophic backtracking (nested quantifiers, quantified alternations, backreferences, overlapping wildcards)
     private static final Pattern DANGEROUS_NESTED_QUANTIFIER = Pattern.compile("\\([^)]*[+*?][^)]*\\)[+*?]|\\([^)]*\\{[^}]*\\}[^)]*\\)[+*?]");
     private static final Pattern DANGEROUS_BACKREF_QUANTIFIER = Pattern.compile("\\\\[1-9]\\s*(?:[+*?]|\\{)");
+    private static final Pattern DANGEROUS_ADJACENT_WILDCARDS = Pattern.compile("(?:\\.[+*]|\\\\[wWsSdD][+*]|\\[[^\\]]+\\][+*])\\s*(?:\\.[+*]|\\\\[wWsSdD][+*]|\\[[^\\]]+\\][+*])");
 
     private static boolean isUnsafeRegex(String expr) {
         if (TextUtils.isEmpty(expr)) {
             return false;
         }
-        if (DANGEROUS_NESTED_QUANTIFIER.matcher(expr).find() || DANGEROUS_BACKREF_QUANTIFIER.matcher(expr).find()) {
+        if (expr.length() > MAX_PATTERN_LENGTH) {
+            return true;
+        }
+        if (DANGEROUS_NESTED_QUANTIFIER.matcher(expr).find()
+                || DANGEROUS_BACKREF_QUANTIFIER.matcher(expr).find()
+                || DANGEROUS_ADJACENT_WILDCARDS.matcher(expr).find()) {
             return true;
         }
         int maxDepth = 16;
         boolean[] groupHasQuantifierOrAlt = new boolean[maxDepth];
         int depth = 0;
+        int unboundedQuantifiers = 0;
+        int unboundedWildcards = 0;
         boolean inCharClass = false;
         boolean escaped = false;
         for (int i = 0; i < expr.length(); i++) {
             char c = expr.charAt(i);
             if (escaped) {
                 escaped = false;
+                if (!inCharClass && (c == 'w' || c == 'W' || c == 's' || c == 'S' || c == 'd' || c == 'D')) {
+                    char next = (i + 1 < expr.length()) ? expr.charAt(i + 1) : 0;
+                    if (next == '+' || next == '*') {
+                        unboundedWildcards++;
+                        if (unboundedWildcards >= 3) {
+                            return true;
+                        }
+                    }
+                }
                 continue;
             }
             if (c == '\\') {
@@ -70,30 +87,80 @@ public final class KronoContentFilterManager {
                 inCharClass = true;
                 continue;
             }
-            if (c == '(') {
-                if (depth < maxDepth) {
-                    groupHasQuantifierOrAlt[depth] = false;
+            if (c == '.') {
+                char next = (i + 1 < expr.length()) ? expr.charAt(i + 1) : 0;
+                if (next == '+' || next == '*') {
+                    unboundedWildcards++;
+                    if (unboundedWildcards >= 3) {
+                        return true;
+                    }
                 }
+                continue;
+            }
+            if (c == '(') {
+                if (depth >= maxDepth) {
+                    return true;
+                }
+                groupHasQuantifierOrAlt[depth] = false;
                 depth++;
                 continue;
             }
             if (c == ')' && depth > 0) {
                 depth--;
-                boolean riskyInner = depth < maxDepth && groupHasQuantifierOrAlt[depth];
+                boolean riskyInner = groupHasQuantifierOrAlt[depth];
                 char next = (i + 1 < expr.length()) ? expr.charAt(i + 1) : 0;
                 boolean groupQuantified = (next == '+' || next == '*' || next == '{');
                 if (riskyInner && groupQuantified) {
                     return true;
                 }
-                if (depth > 0 && depth - 1 < maxDepth && (riskyInner || groupQuantified)) {
+                if (depth > 0 && (riskyInner || groupQuantified)) {
                     groupHasQuantifierOrAlt[depth - 1] = true;
                 }
                 continue;
             }
-            if (depth > 0 && depth - 1 < maxDepth) {
-                if (c == '+' || c == '*' || c == '{' || c == '|') {
+            if (c == '+' || c == '*') {
+                unboundedQuantifiers++;
+                if (unboundedQuantifiers > 4) {
+                    return true;
+                }
+                if (depth > 0) {
                     groupHasQuantifierOrAlt[depth - 1] = true;
                 }
+            } else if (c == '{') {
+                int close = expr.indexOf('}', i + 1);
+                if (close > i + 1) {
+                    String body = expr.substring(i + 1, close);
+                    int comma = body.indexOf(',');
+                    try {
+                        if (comma < 0) {
+                            int n = Integer.parseInt(body.trim());
+                            if (n > 64) {
+                                return true;
+                            }
+                        } else {
+                            String minStr = body.substring(0, comma).trim();
+                            String maxStr = body.substring(comma + 1).trim();
+                            int min = minStr.isEmpty() ? 0 : Integer.parseInt(minStr);
+                            if (min > 64) {
+                                return true;
+                            }
+                            if (maxStr.isEmpty()) {
+                                unboundedQuantifiers++;
+                                if (unboundedQuantifiers > 4) {
+                                    return true;
+                                }
+                            } else if (Integer.parseInt(maxStr) > 64) {
+                                return true;
+                            }
+                        }
+                    } catch (NumberFormatException ignore) {
+                    }
+                }
+                if (depth > 0) {
+                    groupHasQuantifierOrAlt[depth - 1] = true;
+                }
+            } else if (c == '|' && depth > 0) {
+                groupHasQuantifierOrAlt[depth - 1] = true;
             }
         }
         return false;

@@ -101,11 +101,18 @@ public final class GlassSourceRenderNode implements GlassSource, BlurredBackgrou
             throw new IllegalStateException();
         }
 
+        int safeW = Math.max(1, width);
+        int safeH = Math.max(1, height);
         inRecording = true;
-
-        renderNode.setPosition(0, 0, width, height);
-        recordingCanvas = renderNode.beginRecording(width, height);
-        return recordingCanvas;
+        try {
+            renderNode.setPosition(0, 0, safeW, safeH);
+            recordingCanvas = renderNode.beginRecording(safeW, safeH);
+            return recordingCanvas;
+        } catch (Throwable t) {
+            inRecording = false;
+            recordingCanvas = null;
+            throw t;
+        }
     }
 
     public void endRecording() {
@@ -113,9 +120,12 @@ public final class GlassSourceRenderNode implements GlassSource, BlurredBackgrou
             throw new IllegalStateException();
         }
 
-        renderNode.endRecording();
-        inRecording = false;
-        recordingCanvas = null;
+        try {
+            renderNode.endRecording();
+        } finally {
+            inRecording = false;
+            recordingCanvas = null;
+        }
     }
 
     public boolean isRecordingCanvas(Canvas canvas) {

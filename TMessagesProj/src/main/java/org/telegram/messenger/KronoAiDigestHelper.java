@@ -38,12 +38,14 @@ public final class KronoAiDigestHelper {
         final long dialogId;
         final String title;
         final int unreadCount;
+        final int readInboxMaxId;
         final int fetchLimit;
 
-        DialogDigestTarget(long dialogId, String title, int unreadCount) {
+        DialogDigestTarget(long dialogId, String title, int unreadCount, int readInboxMaxId) {
             this.dialogId = dialogId;
             this.title = title;
             this.unreadCount = unreadCount;
+            this.readInboxMaxId = readInboxMaxId;
             this.fetchLimit = Math.max(1, Math.min(unreadCount, MAX_MESSAGES_PER_DIALOG));
         }
     }
@@ -89,7 +91,7 @@ public final class KronoAiDigestHelper {
                 continue;
             }
             String title = resolveDialogTitle(mc, dialogId, anonymize, targets.size());
-            targets.add(new DialogDigestTarget(dialogId, title, d.unread_count));
+            targets.add(new DialogDigestTarget(dialogId, title, d.unread_count, d.read_inbox_max_id));
         }
 
         if (targets.isEmpty()) {
@@ -190,9 +192,15 @@ public final class KronoAiDigestHelper {
         ArrayList<String> lines = new ArrayList<>();
         SQLiteCursor cursor = null;
         try {
-            cursor = db.queryFinalized(String.format(Locale.US,
-                    "SELECT data FROM messages_v2 WHERE uid = %d ORDER BY date DESC, mid DESC LIMIT %d",
-                    target.dialogId, target.fetchLimit));
+            if (target.readInboxMaxId > 0) {
+                cursor = db.queryFinalized(String.format(Locale.US,
+                        "SELECT data FROM messages_v2 WHERE uid = %d AND mid > %d ORDER BY date DESC, mid DESC LIMIT %d",
+                        target.dialogId, target.readInboxMaxId, target.fetchLimit));
+            } else {
+                cursor = db.queryFinalized(String.format(Locale.US,
+                        "SELECT data FROM messages_v2 WHERE uid = %d ORDER BY date DESC, mid DESC LIMIT %d",
+                        target.dialogId, target.fetchLimit));
+            }
             while (cursor.next()) {
                 NativeByteBuffer data = cursor.byteBufferValue(0);
                 if (data == null) {
@@ -234,15 +242,15 @@ public final class KronoAiDigestHelper {
     }
 
     private static String resolveDialogTitle(MessagesController mc, long dialogId, boolean anonymize, int idx) {
+        if (anonymize) {
+            return (dialogId < 0 ? "Group #" : "Chat #") + (idx + 1);
+        }
         if (dialogId < 0) {
             TLGen_Chat chat = mc.getChat(-dialogId);
             if (chat != null && !TextUtils.isEmpty(chat.title)) {
                 return chat.title;
             }
         } else if (dialogId > 0) {
-            if (anonymize) {
-                return "Chat #" + (idx + 1);
-            }
             TLGen_User user = mc.getUser(dialogId);
             if (user != null) {
                 String name = UserObject.getUserName(user);

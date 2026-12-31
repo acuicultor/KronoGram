@@ -68,6 +68,7 @@ import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.EllipsizeSpanAnimator;
 import org.telegram.ui.Components.FireworksEffect;
 import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
 import org.telegram.ui.Components.SectionsScrollView;
 import org.telegram.ui.Components.SnowflakesEffect;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
@@ -262,6 +263,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                            boolean isForum) {
         setBackground(null);
         setClipChildren(false);
+        if (glassFactory != null) {
+            glassFactory.unregister(this, glassDrawable);
+            glassFactory.unregister(this, glassDrawableBack);
+            glassFactory.unregister(this, glassDrawableMenu);
+            glassFactory.unregister(this, glassDrawableRightAvatar);
+        }
         glassMode = true;
         glassModeIsForum = isForum;
         glassFactory = factory;
@@ -286,8 +293,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 .setComponentScope(glassComponentScope);
 
         glassDrawableMenu = factory.create(this)
-                .setColorProvider(colorProvider)
-                .setRadius(glassRadius)
+                .setColorProvider(isSearchFieldVisible ? BlurredBackgroundProviderImpl.searchField(resourcesProvider) : colorProvider)
+                .setRadius(dp(isSearchFieldVisible ? KronoConfig.getSearchFieldGlassRadiusDp() : KronoConfig.getActionBarGlassRadiusDp()))
                 .setPadding(dp(6))
                 .setComponentScope(isSearchFieldVisible ? BlurredBackgroundDrawable.SCOPE_SEARCH_BAR : glassComponentScope);
 
@@ -1423,7 +1430,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         isSearchFieldVisible = visible;
         if (glassDrawableMenu != null) {
             glassDrawableMenu.setComponentScope(visible ? BlurredBackgroundDrawable.SCOPE_SEARCH_BAR : glassComponentScope);
+            glassDrawableMenu.setColorProvider(visible ? BlurredBackgroundProviderImpl.searchField(resourcesProvider) : glassColorProvider);
             glassDrawableMenu.setRadius(dp(visible ? KronoConfig.getSearchFieldGlassRadiusDp() : KronoConfig.getActionBarGlassRadiusDp()));
+            glassDrawableMenu.updateColors();
             glassDrawableMenu.invalidateDisplayList();
         }
         if (visible && menu != null) {

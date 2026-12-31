@@ -61,6 +61,39 @@ public final class KronoLocalAiDiscovery {
     private KronoLocalAiDiscovery() {
     }
 
+    private static final int MAX_SUBNETS_TO_SCAN = 2;
+    private static final java.util.Set<Socket> ACTIVE_SOCKETS = Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+    private static final ExecutorService PROBE_EXECUTOR = createProbeExecutor();
+
+    private static ExecutorService createProbeExecutor() {
+        java.util.concurrent.ThreadPoolExecutor exec = new java.util.concurrent.ThreadPoolExecutor(
+                4,
+                8,
+                30L,
+                java.util.concurrent.TimeUnit.SECONDS,
+                new java.util.concurrent.LinkedBlockingQueue<>(),
+                r -> {
+                    Thread t = new Thread(r, "KronoLanProbe");
+                    t.setDaemon(true);
+                    return t;
+                }
+        );
+        exec.allowCoreThreadTimeOut(true);
+        return exec;
+    }
+
+    public static void cancelScan(@Nullable AtomicBoolean cancelled) {
+        if (cancelled != null) {
+            cancelled.set(true);
+        }
+        for (Socket s : ACTIVE_SOCKETS) {
+            try {
+                s.close();
+            } catch (Throwable ignore) {
+            }
+        }
+    }
+
     public static AtomicBoolean discoverAsync(@NonNull DiscoveryCallback callback) {
         final AtomicBoolean cancelled = new AtomicBoolean(false);
         Thread worker = new Thread(() -> {
@@ -85,10 +118,15 @@ public final class KronoLocalAiDiscovery {
 
         // Discover active local IPv4 subnets (e.g., Wi-Fi, hotspot, LAN) without requiring extra permissions
         ArrayList<String> localIps = getLocalSiteIpv4Addresses();
+        int scannedSubnets = 0;
         for (String ip : localIps) {
             hosts.add(ip);
+            if (scannedSubnets >= MAX_SUBNETS_TO_SCAN) {
+                continue;
+            }
             int lastDot = ip.lastIndexOf('.');
             if (lastDot > 0) {
+                scannedSubnets++;
                 String prefix = ip.substring(0, lastDot + 1);
                 hosts.add(prefix + "1"); // gateway often hosts Ollama on host PC during hotspot/router
                 for (int host = 2; host <= 254; host++) {
@@ -110,11 +148,13 @@ public final class KronoLocalAiDiscovery {
         }
 
         ArrayList<DiscoveredServer> found = new ArrayList<>();
-        ExecutorService pool = Executors.newFixedThreadPool(8);
+        List<Future<DiscoveredServer>> futures = new ArrayList<>(candidates.size());
         try {
-            List<Future<DiscoveredServer>> futures = new ArrayList<>(candidates.size());
             for (EndpointCandidate c : candidates) {
-                futures.add(pool.submit((Callable<DiscoveredServer>) () -> {
+                if (cancelled.get()) {
+                    break;
+                }
+                futures.add(PROBE_EXECUTOR.submit((Callable<DiscoveredServer>) () -> {
                     if (cancelled.get()) {
                         return null;
                     }
@@ -123,6 +163,7 @@ public final class KronoLocalAiDiscovery {
             }
             for (Future<DiscoveredServer> f : futures) {
                 if (cancelled.get()) {
+                    cancelScan(cancelled);
                     break;
                 }
                 try {
@@ -134,7 +175,11 @@ public final class KronoLocalAiDiscovery {
                 }
             }
         } finally {
-            pool.shutdownNow();
+            if (cancelled.get()) {
+                for (Future<DiscoveredServer> f : futures) {
+                    f.cancel(true);
+                }
+            }
         }
 
         Collections.sort(found, (a, b) -> {
@@ -164,10 +209,18 @@ public final class KronoLocalAiDiscovery {
             return null;
         }
         long start = System.currentTimeMillis();
-        try (Socket socket = new Socket()) {
+        Socket socket = new Socket();
+        ACTIVE_SOCKETS.add(socket);
+        try {
             socket.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT_MS);
         } catch (Throwable t) {
             return null;
+        } finally {
+            ACTIVE_SOCKETS.remove(socket);
+            try {
+                socket.close();
+            } catch (Throwable ignore) {
+            }
         }
         if (cancelled.get()) {
             return null;

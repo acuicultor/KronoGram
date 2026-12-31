@@ -142,6 +142,10 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         boundProps.radii[2] = boundProps.radii[3] = topRight;
         boundProps.radii[4] = boundProps.radii[5] = bottomRight;
         boundProps.radii[6] = boundProps.radii[7] = bottomLeft;
+        boundProps.shaderRadii[0] = boundProps.shaderRadii[1] = topLeft;
+        boundProps.shaderRadii[2] = boundProps.shaderRadii[3] = topRight;
+        boundProps.shaderRadii[4] = boundProps.shaderRadii[5] = bottomRight;
+        boundProps.shaderRadii[6] = boundProps.shaderRadii[7] = bottomLeft;
         boundProps.build();
 
         onBoundPropsChanged();
@@ -921,7 +925,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             resolvedOpaque = opaque;
 
             final Impl newImpl;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && source instanceof BlurredBackgroundDrawableViewFactory.DrawableOwner
+            if (!opaque && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && source instanceof BlurredBackgroundDrawableViewFactory.DrawableOwner
                     && !(unwrapped instanceof GlassSourceColor) && !(unwrapped instanceof GlassSourceBitmap)) {
                 // the source records into its drawables and tells them when to record again
                 if (renderNodeImpl == null) {
@@ -1060,9 +1064,10 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
         /** The fill (may be transparent) with the shadow, for the current radii and shadow. */
         NinePatchDrawable check(int fillColor) {
+            final int effectiveShadowColor = Theme.multAlpha(shadowColor, shadowAlpha);
             hashBuilder.start();
             hashBuilder.add(fillColor);
-            hashBuilder.add(shadowColor);
+            hashBuilder.add(effectiveShadowColor);
             hashBuilder.add(boundProps.radii);
             hashBuilder.addF(shadowLayerRadius);
             hashBuilder.addF(shadowLayerDx);
@@ -1077,7 +1082,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
                     fillColor,
                     boundProps.radii,
                     shadowLayerRadius,
-                    shadowColor,
+                    effectiveShadowColor,
                     shadowLayerDx,
                     shadowLayerDy,
                     colorHint
@@ -1153,8 +1158,9 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             }
 
             final int backgroundColor = Theme.multAlpha(BlurredBackgroundDrawable.this.backgroundColor, alpha / 255f);
-            if (Color.alpha(shadowColor) > 0 && alpha == 255 && shadowAlpha > 0) {
-                shadowPaint.setShadowLayer(shadowLayerRadius, shadowLayerDx, shadowLayerDy, Theme.multAlpha(shadowColor, shadowAlpha));
+            final int effectiveShadow = Theme.multAlpha(shadowColor, (alpha / 255f) * shadowAlpha);
+            if (Color.alpha(effectiveShadow) > 0) {
+                shadowPaint.setShadowLayer(shadowLayerRadius, shadowLayerDx, shadowLayerDy, effectiveShadow);
                 boundProps.drawShadows(canvas, shadowPaint, inAppKeyboardOptimization);
             }
 

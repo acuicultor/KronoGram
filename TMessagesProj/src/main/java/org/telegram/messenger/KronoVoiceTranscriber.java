@@ -43,6 +43,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.ByteBuffer;
@@ -444,6 +445,19 @@ public final class KronoVoiceTranscriber {
         }
     }
 
+    private static final AtomicBoolean transcriptCacheLoadStarted = new AtomicBoolean(false);
+
+    private static void preloadTranscriptCacheAsync() {
+        if (transcriptCache != null || !transcriptCacheLoadStarted.compareAndSet(false, true)) {
+            return;
+        }
+        EXECUTOR.execute(() -> {
+            synchronized (CACHE_LOCK) {
+                ensureTranscriptCacheLoadedLocked();
+            }
+        });
+    }
+
     @Nullable
     public static String getCachedTranscript(@NonNull MessageObject messageObject) {
         KronoConfig.loadConfig();
@@ -453,7 +467,11 @@ public final class KronoVoiceTranscriber {
             return null;
         }
         synchronized (CACHE_LOCK) {
-            return ensureTranscriptCacheLoadedLocked().get(key);
+            if (transcriptCache == null) {
+                preloadTranscriptCacheAsync();
+                return null;
+            }
+            return transcriptCache.get(key);
         }
     }
 
@@ -473,33 +491,46 @@ public final class KronoVoiceTranscriber {
 
     public static int getCachedTranscriptCount() {
         synchronized (CACHE_LOCK) {
-            return ensureTranscriptCacheLoadedLocked().size();
+            if (transcriptCache == null) {
+                preloadTranscriptCacheAsync();
+                return 0;
+            }
+            return transcriptCache.size();
         }
     }
 
     public static void clearTranscriptCache(@Nullable Runnable onDone) {
         EXECUTOR.execute(() -> {
-            synchronized (CACHE_LOCK) {
-                if (transcriptCache != null) {
-                    transcriptCache.clear();
-                }
-                try {
-                    Context ctx = ApplicationLoader.applicationContext;
-                    if (ctx != null) {
-                        File f = new File(ctx.getFilesDir(), TRANSCRIPT_CACHE_FILE);
-                        if (f.exists()) {
-                            //noinspection ResultOfMethodCallIgnored
-                            f.delete();
-                        }
-                    }
-                } catch (Throwable ignore) {
-                }
-            }
-            AUTO_ATTEMPTED_KEYS.clear();
+            clearTranscriptCacheSync();
             if (onDone != null) {
                 AndroidUtilities.runOnUIThread(onDone);
             }
         });
+    }
+
+    public static void clearTranscriptCacheSync() {
+        synchronized (CACHE_LOCK) {
+            if (transcriptCache != null) {
+                transcriptCache.clear();
+            }
+            try {
+                Context ctx = ApplicationLoader.applicationContext;
+                if (ctx != null) {
+                    File f = new File(ctx.getFilesDir(), TRANSCRIPT_CACHE_FILE);
+                    if (f.exists()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        f.delete();
+                    }
+                    File tmp = new File(ctx.getFilesDir(), TRANSCRIPT_CACHE_FILE + ".tmp");
+                    if (tmp.exists()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        tmp.delete();
+                    }
+                }
+            } catch (Throwable ignore) {
+            }
+        }
+        AUTO_ATTEMPTED_KEYS.clear();
     }
 
     public static void maybeAutoTranscribeShortVoice(@Nullable MessageObject messageObject) {
@@ -770,10 +801,7 @@ public final class KronoVoiceTranscriber {
         }
         String h = host.toLowerCase(Locale.US);
         return "alphacephei.com".equals(h)
-                || h.endsWith(".alphacephei.com")
-                || "github.com".equals(h)
-                || "githubusercontent.com".equals(h)
-                || h.endsWith(".githubusercontent.com");
+                || h.endsWith(".alphacephei.com");
     }
 
     @NonNull
