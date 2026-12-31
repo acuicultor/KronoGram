@@ -647,6 +647,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 marginLayoutParams = (MarginLayoutParams) proxyButtonView.getLayoutParams();
                 marginLayoutParams.topMargin = AndroidUtilities.dp(16) + statusBarHeight;
 
+                if (moreButtonView != null) {
+                    marginLayoutParams = (MarginLayoutParams) moreButtonView.getLayoutParams();
+                    marginLayoutParams.topMargin = AndroidUtilities.dp(8) + statusBarHeight;
+                }
+
                 marginLayoutParams = (MarginLayoutParams) radialProgressView.getLayoutParams();
                 marginLayoutParams.topMargin = AndroidUtilities.dp(16) + statusBarHeight;
 
@@ -842,10 +847,17 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         proxyButtonView.setOnClickListener(v -> presentFragment(new ProxyListActivity()));
         proxyButtonView.setAlpha(0f);
         proxyButtonView.setVisibility(View.GONE);
-        sizeNotifierFrameLayout.addView(proxyButtonView, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.TOP, 16, 16, 56, 16));
+        sizeNotifierFrameLayout.addView(proxyButtonView, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.TOP, 16, 16, 60, 16));
         updateProxyButton(false, true);
 
-        moreButtonView = new ActionBarMenuItem(context, null, 0, Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        radialProgressView = new RadialProgressView(context);
+        radialProgressView.setSize(AndroidUtilities.dp(20));
+        radialProgressView.setAlpha(0);
+        radialProgressView.setScaleX(0.1f);
+        radialProgressView.setScaleY(0.1f);
+        sizeNotifierFrameLayout.addView(radialProgressView, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.TOP, 0, 16, 16, 0));
+
+        moreButtonView = new ActionBarMenuItem(context, null, 0, Theme.getColor(Theme.key_windowBackgroundWhiteBlackText), resourceProvider);
         moreButtonView.setIcon(R.drawable.ic_ab_other);
         moreButtonView.addSubItem(1, R.drawable.msg_qrcode, getString(R.string.KronoQrLogin));
         if (BuildVars.SUPPORTS_PASSKEYS) {
@@ -861,17 +873,12 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 }
             }
         });
-        moreButtonView.setSubMenuOpenSide(1);
+        moreButtonView.setSubMenuOpenSide(2);
+        moreButtonView.setLongClickEnabled(false);
+        moreButtonView.setShowSubmenuByMove(false);
         moreButtonView.setOnClickListener(view -> moreButtonView.toggleSubMenu());
         moreButtonView.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
-        sizeNotifierFrameLayout.addView(moreButtonView, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.TOP, 16, 16, 16, 16));
-
-        radialProgressView = new RadialProgressView(context);
-        radialProgressView.setSize(AndroidUtilities.dp(20));
-        radialProgressView.setAlpha(0);
-        radialProgressView.setScaleX(0.1f);
-        radialProgressView.setScaleY(0.1f);
-        sizeNotifierFrameLayout.addView(radialProgressView, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.TOP, 0, 16, 16, 0));
+        sizeNotifierFrameLayout.addView(moreButtonView, LayoutHelper.createFrame(48, 48, Gravity.RIGHT | Gravity.TOP, 0, 8, 8, 0));
 
         floatingButtonIcon = new TransformableLoginButtonView(context);
         floatingButtonIcon.setTransformType(TransformableLoginButtonView.TRANSFORM_OPEN_ARROW);
@@ -9363,6 +9370,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         if (moreButtonView != null) {
             moreButtonView.setIconColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
             moreButtonView.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), Theme.RIPPLE_MASK_CIRCLE_20DP));
+            moreButtonView.redrawPopup(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground));
+            moreButtonView.setPopupItemsColor(Theme.getColor(Theme.key_actionBarDefaultSubmenuItem), false);
+            moreButtonView.setPopupItemsColor(Theme.getColor(Theme.key_actionBarDefaultSubmenuItemIcon), true);
         }
 
         radialProgressView.setProgressColor(Theme.getColor(Theme.key_chats_actionBackground));
