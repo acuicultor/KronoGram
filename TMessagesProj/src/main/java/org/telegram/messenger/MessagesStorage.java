@@ -3747,6 +3747,7 @@ public class MessagesStorage extends BaseController {
     private int[][] communities = new int[][]{new int[2], new int[2]};
     private LongSparseArray<Integer> dialogsWithMentions = new LongSparseArray<>();
     private LongSparseArray<Integer> dialogsWithUnread = new LongSparseArray<>();
+    private final ArrayList<Long> lastCountedUnreadDids = new ArrayList<>();
 
     private void calcUnreadCounters(boolean apply) {
         SQLiteCursor cursor = null;
@@ -3758,6 +3759,7 @@ public class MessagesStorage extends BaseController {
             }
             dialogsWithMentions.clear();
             dialogsWithUnread.clear();
+            lastCountedUnreadDids.clear();
 
             ArrayList<TLGen_User> users = new ArrayList<>();
             ArrayList<TLGen_User> encUsers = new ArrayList<>();
@@ -3771,9 +3773,14 @@ public class MessagesStorage extends BaseController {
             final boolean checkHiddenFolders = hasAnyHiddenItems && KronoConfig.hiddenHideFolderChatsEverywhere;
 
             LongSparseIntArray forumUnreadCount = new LongSparseIntArray();
-            cursor = database.queryFinalized("SELECT DISTINCT did FROM topics WHERE unread_count > 0 OR unread_mentions > 0");
+            cursor = database.queryFinalized("SELECT did, unread_count, unread_mentions FROM topics WHERE hidden = 0 AND (unread_count > 0 OR unread_mentions > 0)");
             while (cursor.next()) {
                 long dialogId = cursor.longValue(0);
+                int topicUnread = cursor.intValue(1);
+                int topicMentions = cursor.intValue(2);
+                if (topicUnread <= 0 && topicMentions > 0 && isMonoForum(dialogId)) {
+                    continue;
+                }
                 if (isForum(dialogId, FORUM_TYPE_CHAT | FORUM_TYPE_BOT | FORUM_TYPE_DIRECT)) {
                     forumUnreadCount.put(dialogId, 1);
                 }
@@ -3926,8 +3933,12 @@ public class MessagesStorage extends BaseController {
                     if (!chatsToLoad.contains(chat.id)) {
                         continue;
                     }
-                    if (chat.migrated_to instanceof TLGen_InputChannel_inputChannel || ChatObject.isNotInChat(chat) || ChatObject.isCommunity(chat)) {
+                    if (chat.migrated_to instanceof TLGen_InputChannel_inputChannel || ChatObject.isNotInChat(chat) || ChatObject.isCommunity(chat) || (ChatObject.isChannelAndNotMegaGroup(chat) && chat.in_news)) {
                         dialogsWithUnread.remove(-chat.id);
+                        dialogsWithMentions.remove(-chat.id);
+                        continue;
+                    }
+                    if (ChatObject.isMonoForum(chat) && dialogsWithUnread.indexOfKey(-chat.id) < 0) {
                         dialogsWithMentions.remove(-chat.id);
                         continue;
                     }
@@ -3954,6 +3965,15 @@ public class MessagesStorage extends BaseController {
                         }
                     }
                     chatsDict.put(chat.id, chat);
+                }
+            }
+            for (int a = 0, N = dialogsWithUnread.size(); a < N; a++) {
+                lastCountedUnreadDids.add(dialogsWithUnread.keyAt(a));
+            }
+            for (int a = 0, N = dialogsWithMentions.size(); a < N; a++) {
+                long did = dialogsWithMentions.keyAt(a);
+                if (dialogsWithUnread.indexOfKey(did) < 0) {
+                    lastCountedUnreadDids.add(did);
                 }
             }
             for (int a = 0, N = dialogFilters.size(); a < N + 2; a++) {
@@ -4279,8 +4299,37 @@ public class MessagesStorage extends BaseController {
         }
         final int newMainUnreadCount = pendingMainUnreadCount;
         final int newArchiveUnreadCount = pendingArchiveUnreadCount;
+        final ArrayList<Long> countedDidsSnapshot = new ArrayList<>(lastCountedUnreadDids);
         AndroidUtilities.runOnUIThread(() -> {
-            ArrayList<MessagesController.DialogFilter> filters = getMessagesController().dialogFilters;
+            MessagesController mc = getMessagesController();
+            AccountInstance accountInstance = getAccountInstance();
+            ArrayList<Long> staleReadDids = null;
+            for (int i = 0, N = countedDidsSnapshot.size(); i < N; i++) {
+                long did = countedDidsSnapshot.get(i);
+                TLGen_Dialog ramDialog = mc.dialogs_dict.get(did);
+                if (ramDialog == null) {
+                    continue;
+                }
+                TLGen_Chat ramChat = did < 0 ? mc.getChat(-did) : null;
+                boolean forumLike = ramChat != null && (ramChat.forum || (ramChat.monoforum && ChatObject.canManageMonoForum(currentAccount, ramChat)));
+                if (forumLike && mc.getTopicsController().getTopics(ramChat.id) == null
+                        && (ramDialog.unread_count > 0 || (ramDialog.unread_mentions_count > 0 && !ramChat.monoforum))) {
+                    continue;
+                }
+                if (!mc.isDialogUnreadForList(ramDialog)) {
+                    if (staleReadDids == null) {
+                        staleReadDids = new ArrayList<>();
+                    }
+                    staleReadDids.add(did);
+                }
+            }
+
+            if (staleReadDids != null && !staleReadDids.isEmpty()) {
+                clearStaleUnreadDialogsInStorage(staleReadDids);
+            }
+
+            ArrayList<MessagesController.DialogFilter> filters = mc.dialogFilters;
+            boolean mainDialogsEndReached = mc.isDialogsEndReached(0);
             for (int a = 0, N = filters.size(); a < N; a++) {
                 MessagesController.DialogFilter filter = filters.get(a);
                 if (filter == null) {
@@ -4288,13 +4337,117 @@ public class MessagesStorage extends BaseController {
                 }
                 int count = filterCounts.get(filter.id, -1);
                 if (count >= 0) {
+                    if (filter.isLocalUnread() && mainDialogsEndReached) {
+                        int exactUnread = 0;
+                        for (int i = 0, M = mc.dialogs_dict.size(); i < M; i++) {
+                            TLGen_Dialog d = mc.dialogs_dict.valueAt(i);
+                            if (d != null && filter.includesDialog(accountInstance, d.id, d)) {
+                                exactUnread++;
+                            }
+                        }
+                        count = exactUnread;
+                    } else if (staleReadDids != null && !staleReadDids.isEmpty()) {
+                        for (int i = 0, M = staleReadDids.size(); i < M && count > 0; i++) {
+                            long staleDid = staleReadDids.get(i);
+                            TLGen_Dialog staleDialog = mc.dialogs_dict.get(staleDid);
+                            if (staleDialog == null) {
+                                continue;
+                            }
+                            if (filter.isLocalUnread()) {
+                                if (staleDialog.folder_id == 0 && !KronoConfig.isDialogOrFolderHidden(currentAccount, staleDid)) {
+                                    count--;
+                                }
+                            } else if (filter.includesDialog(accountInstance, staleDid, staleDialog, true)) {
+                                count--;
+                            }
+                        }
+                    }
+                    if (count < 0) {
+                        count = 0;
+                    }
                     filter.unreadCount = count;
                     filter.pendingUnreadCount = count;
                 }
             }
-            mainUnreadCount = newMainUnreadCount;
-            archiveUnreadCount = newArchiveUnreadCount;
+            int adjustedMain = newMainUnreadCount;
+            int adjustedArchive = newArchiveUnreadCount;
+            if (staleReadDids != null && !staleReadDids.isEmpty()) {
+                for (int i = 0, M = staleReadDids.size(); i < M; i++) {
+                    long staleDid = staleReadDids.get(i);
+                    TLGen_Dialog staleDialog = mc.dialogs_dict.get(staleDid);
+                    if (staleDialog == null) {
+                        continue;
+                    }
+                    if (staleDialog.folder_id == 1) {
+                        adjustedArchive = Math.max(0, adjustedArchive - 1);
+                    } else if (getNotificationsController().showBadgeMuted || !mc.isDialogMuted(staleDid, 0)) {
+                        adjustedMain = Math.max(0, adjustedMain - 1);
+                    }
+                }
+            }
+            mainUnreadCount = adjustedMain;
+            archiveUnreadCount = adjustedArchive;
             getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_READ_DIALOG_MESSAGE);
+        });
+    }
+
+    private void clearStaleUnreadDialogsInStorage(ArrayList<Long> staleReadDids) {
+        if (staleReadDids == null || staleReadDids.isEmpty()) {
+            return;
+        }
+        storageQueue.postRunnable(() -> {
+            SQLitePreparedStatement stateDialog = null;
+            SQLitePreparedStatement stateTopic = null;
+            SQLiteCursor cursor = null;
+            int totalUpdated = 0;
+            try {
+                database.beginTransaction();
+                stateDialog = database.executeFast("UPDATE dialogs SET unread_count = 0, unread_count_i = 0, flags = flags & ~1 WHERE did = ? AND (unread_count > 0 OR unread_count_i > 0 OR (flags & 1) != 0)");
+                stateTopic = database.executeFast("UPDATE topics SET unread_count = 0, unread_mentions = 0 WHERE did = ? AND (unread_count > 0 OR unread_mentions > 0)");
+                for (int i = 0, N = staleReadDids.size(); i < N; i++) {
+                    long did = staleReadDids.get(i);
+                    stateDialog.requery();
+                    stateDialog.bindLong(1, did);
+                    stateDialog.step();
+                    cursor = database.queryFinalized("SELECT changes()");
+                    if (cursor.next()) {
+                        totalUpdated += cursor.intValue(0);
+                    }
+                    cursor.dispose();
+                    cursor = null;
+
+                    if (isForum(did, FORUM_TYPE_CHAT | FORUM_TYPE_BOT | FORUM_TYPE_DIRECT)) {
+                        stateTopic.requery();
+                        stateTopic.bindLong(1, did);
+                        stateTopic.step();
+                        cursor = database.queryFinalized("SELECT changes()");
+                        if (cursor.next()) {
+                            totalUpdated += cursor.intValue(0);
+                        }
+                        cursor.dispose();
+                        cursor = null;
+                    }
+                }
+                database.commitTransaction();
+                if (totalUpdated > 0) {
+                    resetAllUnreadCounters(false);
+                }
+            } catch (Exception e) {
+                checkSQLException(e);
+            } finally {
+                if (cursor != null) {
+                    cursor.dispose();
+                }
+                if (stateDialog != null) {
+                    stateDialog.dispose();
+                }
+                if (stateTopic != null) {
+                    stateTopic.dispose();
+                }
+                if (database != null) {
+                    database.commitTransaction();
+                }
+            }
         });
     }
 
@@ -9327,6 +9480,7 @@ public class MessagesStorage extends BaseController {
 
                 database.beginTransaction();
 
+                boolean reachedEnd = false;
                 if (!DialogObject.isEncryptedDialog(dialogId)) {
                     currentMaxId = Math.max(currentMaxId, maxPositiveId);
 
@@ -9339,6 +9493,7 @@ public class MessagesStorage extends BaseController {
 
                     if (currentMaxId >= last_mid) {
                         unreadCount = 0;
+                        reachedEnd = true;
                     } else {
                         int updatedCount = 0;
                         cursor = database.queryFinalized("SELECT changes()");
@@ -9376,6 +9531,7 @@ public class MessagesStorage extends BaseController {
 
                     if (currentMaxId <= last_mid) {
                         unreadCount = 0;
+                        reachedEnd = true;
                     } else {
                         int updatedCount = 0;
                         cursor = database.queryFinalized("SELECT changes()");
@@ -9387,7 +9543,11 @@ public class MessagesStorage extends BaseController {
                     }
                 }
 
-                state = database.executeFast("UPDATE dialogs SET unread_count = ?, inbox_max = ? WHERE did = ?");
+                if (reachedEnd) {
+                    state = database.executeFast("UPDATE dialogs SET unread_count = ?, unread_count_i = 0, inbox_max = ? WHERE did = ?");
+                } else {
+                    state = database.executeFast("UPDATE dialogs SET unread_count = ?, inbox_max = ? WHERE did = ?");
+                }
                 state.requery();
                 state.bindInteger(1, unreadCount);
                 state.bindInteger(2, currentMaxId);
@@ -9398,12 +9558,16 @@ public class MessagesStorage extends BaseController {
 
                 database.commitTransaction();
 
-                if (isForum(dialogId, FORUM_TYPE_DIRECT | FORUM_TYPE_CHAT_TABS | FORUM_TYPE_BOT)) {
+                boolean isAnyForum = isForum(dialogId, FORUM_TYPE_CHAT | FORUM_TYPE_BOT | FORUM_TYPE_DIRECT);
+                if (isForum(dialogId, FORUM_TYPE_DIRECT | FORUM_TYPE_CHAT_TABS | FORUM_TYPE_BOT) || (isAnyForum && reachedEnd)) {
                     updateTopicsWithReadFromAllInternal(dialogId, oldMaxId, currentMaxId);
+                    if (reachedEnd) {
+                        resetForumBadgeIfNeed(dialogId);
+                    }
                 }
 
                 //TODO topics maybe read all topics when all messages read
-                if ((prevUnreadCount != 0 || dialogsWithUnread.indexOfKey(dialogId) >= 0) && unreadCount == 0 && !isForum(dialogId, FORUM_TYPE_CHAT | FORUM_TYPE_BOT | FORUM_TYPE_DIRECT)) {
+                if ((prevUnreadCount != 0 || dialogsWithUnread.indexOfKey(dialogId) >= 0 || dialogsWithMentions.indexOfKey(dialogId) >= 0) && unreadCount == 0 && !isAnyForum) {
                     LongSparseIntArray dialogsToUpdate = new LongSparseIntArray();
                     dialogsToUpdate.put(dialogId, unreadCount);
                     updateFiltersReadCounter(dialogsToUpdate, null, true);
@@ -12925,7 +13089,11 @@ public class MessagesStorage extends BaseController {
     private void resetForumBadgeIfNeed(long dialogId) {
         SQLiteCursor cursor = null;
         try {
-            cursor = database.queryFinalized(String.format(Locale.ENGLISH, "SELECT topic_id FROM topics WHERE did = %d AND unread_count > 0", dialogId));
+            if (isMonoForum(dialogId)) {
+                cursor = database.queryFinalized(String.format(Locale.ENGLISH, "SELECT topic_id FROM topics WHERE did = %d AND hidden = 0 AND unread_count > 0", dialogId));
+            } else {
+                cursor = database.queryFinalized(String.format(Locale.ENGLISH, "SELECT topic_id FROM topics WHERE did = %d AND hidden = 0 AND (unread_count > 0 OR unread_mentions > 0)", dialogId));
+            }
 
             LongSparseIntArray dialogsToUpdate = null;
             if (!cursor.next()) {
@@ -12937,6 +13105,7 @@ public class MessagesStorage extends BaseController {
 
             if (dialogsToUpdate != null) {
                 database.executeFast(String.format(Locale.ENGLISH, "UPDATE dialogs SET unread_count = 0, unread_count_i = 0 WHERE did = %d", dialogId)).stepThis().dispose();
+                database.executeFast(String.format(Locale.ENGLISH, "UPDATE topics SET unread_mentions = 0 WHERE did = %d AND unread_count = 0 AND unread_mentions > 0", dialogId)).stepThis().dispose();
             }
             updateFiltersReadCounter(dialogsToUpdate, null, true);
             getMessagesController().processDialogsUpdateRead(dialogsToUpdate, null);

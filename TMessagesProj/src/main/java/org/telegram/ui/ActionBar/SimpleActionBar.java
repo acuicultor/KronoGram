@@ -2330,8 +2330,8 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
             view.setDrawablePadding(dp(4));
             view.setPadding(0, dp(8), 0, dp(8));
             view.setRightDrawableTopPadding(-dp(1));
-            view.setEllipsizeByGradient(true);
-            view.setScrollNonFitText(!KronoConfig.disableTitleMarquee);
+            view.setEllipsizeByGradient(false);
+            view.setScrollNonFitText(false);
             titleViews[i] = view;
             if (arrow != TITLE_ARROW_NONE) {
                 applyArrow(i);
@@ -2348,7 +2348,6 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
             titleViews[0].animate().cancel();
             titleViews[0].setAlpha(1f);
             titleViews[0].setTranslationY(0);
-            titleViews[0].setScrollNonFitText(!KronoConfig.disableTitleMarquee);
             titleViews[0].setText(value);
             titleViews[0].setVisibility(TextUtils.isEmpty(value) ? INVISIBLE : VISIBLE);
             // a laid out text view keeps its width for a new text (shortened to it): measured again to the new one
@@ -2367,7 +2366,6 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
 
             final SimpleTextView now = titleViews[0];
             now.animate().cancel();
-            now.setScrollNonFitText(!KronoConfig.disableTitleMarquee);
             now.setText(value);
             now.setVisibility(VISIBLE);
             now.setAlpha(0f);
@@ -2468,23 +2466,32 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
             return subtitleView != null && subtitleView.getVisibility() != GONE;
         }
 
+        private int getLeftAlignX() {
+            return Math.max(leftInset, hasBackButton() ? dp(68) : dp(20));
+        }
+
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             final int width = MeasureSpec.getSize(widthMeasureSpec);
             final int height = MeasureSpec.getSize(heightMeasureSpec);
             final boolean centerTitles = KronoConfig.isIosStyle();
+            final int leftAlignX = getLeftAlignX();
             final int available = centerTitles
                 ? Math.max(0, width - Math.max(leftInset, rightInset) * 2)
-                : Math.max(0, width - leftInset - rightInset);
+                : Math.max(0, width - leftAlignX - rightInset);
+            final int titleGravity = centerTitles ? Gravity.CENTER : (Gravity.LEFT | Gravity.CENTER_VERTICAL);
             for (SimpleTextView view : titleViews) {
                 if (view != null && view.getVisibility() != GONE) {
-                    measureToText(view, available, dp(24) + view.getPaddingTop() + view.getPaddingBottom());
+                    view.setGravity(titleGravity);
+                    measureTitleToText(view, available, dp(24) + view.getPaddingTop() + view.getPaddingBottom());
                 }
             }
             if (hasSubtitle()) {
+                subtitleView.setGravity(titleGravity);
                 measureToText(subtitleView, available, dp(20));
             }
             if (subtitleOutView != null && subtitleOutView.getVisibility() != GONE) {
+                subtitleOutView.setGravity(titleGravity);
                 measureToText(subtitleOutView, available, dp(20));
             }
             for (int i = 0, N = getChildCount(); i < N; i++) {
@@ -2494,6 +2501,30 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
                 }
             }
             setMeasuredDimension(width, height);
+        }
+
+        private void measureTitleToText(SimpleTextView view, int available, int maxHeight) {
+            final CharSequence text = view.getText();
+            final int sideExtra = view.getPaddingLeft() + view.getSideDrawablesSize() + view.getPaddingRight();
+            boolean overflows = false;
+            if (!TextUtils.isEmpty(text) && available > 0) {
+                final int[] candidateSizes = { 17, 16, 15 };
+                for (int i = 0; i < candidateSizes.length; i++) {
+                    view.setTextSize(candidateSizes[i]);
+                    final float desired = (float) Math.ceil(android.text.Layout.getDesiredWidth(text, view.getPaint()));
+                    if (desired + sideExtra <= available) {
+                        overflows = false;
+                        break;
+                    }
+                    overflows = true;
+                }
+            } else {
+                view.setTextSize(17);
+            }
+            final boolean enableMarquee = overflows && !KronoConfig.disableTitleMarquee;
+            view.setScrollNonFitText(enableMarquee);
+            view.setEllipsizeByGradient(enableMarquee);
+            measureToText(view, available, maxHeight);
         }
 
         /**
@@ -2523,12 +2554,11 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
             final int rowHeight = bottom - top;
             final boolean hasSubtitle = hasSubtitle();
             final boolean centerTitles = KronoConfig.isIosStyle();
-            final int leftAlignX = hasBackButton() ? dp(68) : dp(20);
+            final int leftAlignX = getLeftAlignX();
             for (SimpleTextView view : titleViews) {
                 if (view == null || view.getVisibility() == GONE) {
                     continue;
                 }
-                view.setGravity(centerTitles ? Gravity.CENTER : (Gravity.LEFT | Gravity.CENTER_VERTICAL));
                 final int textTop = hasSubtitle
                     ? (rowHeight / 2 - view.getTextHeight()) / 2 + dp(5)
                     : (rowHeight - view.getTextHeight()) / 2;
@@ -2541,7 +2571,6 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
                     if (view == null || view.getVisibility() == GONE) {
                         continue;
                     }
-                    view.setGravity(centerTitles ? Gravity.CENTER : (Gravity.LEFT | Gravity.CENTER_VERTICAL));
                     final int textTop = rowHeight / 2 + (rowHeight / 2 - view.getTextHeight()) / 2 - dp(2);
                     final int l = centerTitles ? centeredLeft(width, view.getMeasuredWidth()) : leftAlignX;
                     view.layout(l, textTop, l + view.getMeasuredWidth(), textTop + view.getTextHeight());

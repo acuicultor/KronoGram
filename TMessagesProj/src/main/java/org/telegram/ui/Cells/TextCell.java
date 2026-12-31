@@ -68,6 +68,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     public int imageLeft = 21;
     private boolean inDialogs;
     private boolean prioritizeTitleOverValue;
+    private boolean multilineText;
     private Theme.ResourcesProvider resourcesProvider;
     private boolean attached;
     private int loadingSize;
@@ -183,6 +184,14 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         }
     }
 
+    public void setMultilineText(boolean multiline) {
+        if (this.multilineText != multiline) {
+            this.multilineText = multiline;
+            textView.setMaxLines(multiline ? 3 : 1);
+            requestLayout();
+        }
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int width = MeasureSpec.getSize(widthMeasureSpec);
@@ -193,12 +202,25 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         }
         lastWidth = width;
 
+        int textInset;
+        if (multilineText) {
+            textInset = dp((imageView.getVisibility() == VISIBLE ? offsetFromImage : leftPadding) + leftPadding);
+            if (checkBox != null && checkBox.getVisibility() == VISIBLE) {
+                textInset += dp(65);
+            }
+        } else {
+            textInset = dp(71 + leftPadding);
+        }
+        int textHeightSpec = multilineText
+            ? MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+            : MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY);
+
         int valueWidth;
         if (prioritizeTitleOverValue) {
-            textView.measure(MeasureSpec.makeMeasureSpec(width - dp(71 + leftPadding), MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
-            subtitleView.measure(MeasureSpec.makeMeasureSpec(width - dp(71 + leftPadding), MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
-            valueTextView.measure(MeasureSpec.makeMeasureSpec(width - dp(103 + leftPadding) - textView.getTextWidth(), LocaleController.isRTL ? MeasureSpec.AT_MOST : MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
-            valueSpoilersTextView.measure(MeasureSpec.makeMeasureSpec(width - dp(103 + leftPadding) - textView.getTextWidth(), LocaleController.isRTL ? MeasureSpec.AT_MOST : MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
+            textView.measure(MeasureSpec.makeMeasureSpec(Math.max(0, width - textInset), MeasureSpec.AT_MOST), textHeightSpec);
+            subtitleView.measure(MeasureSpec.makeMeasureSpec(Math.max(0, width - textInset), MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
+            valueTextView.measure(MeasureSpec.makeMeasureSpec(Math.max(0, width - dp(103 + leftPadding) - textView.getTextWidth()), LocaleController.isRTL ? MeasureSpec.AT_MOST : MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
+            valueSpoilersTextView.measure(MeasureSpec.makeMeasureSpec(Math.max(0, width - dp(103 + leftPadding) - textView.getTextWidth()), LocaleController.isRTL ? MeasureSpec.AT_MOST : MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
         } else {
             valueTextView.measure(MeasureSpec.makeMeasureSpec(width - dp(leftPadding), LocaleController.isRTL ? MeasureSpec.AT_MOST : MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
             valueSpoilersTextView.measure(MeasureSpec.makeMeasureSpec(width - dp(leftPadding), LocaleController.isRTL ? MeasureSpec.AT_MOST : MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
@@ -206,8 +228,17 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
                 valueTextView.getVisibility() == VISIBLE ? valueTextView.width() : 0,
                 valueSpoilersTextView.getVisibility() == VISIBLE ? valueSpoilersTextView.getTextWidth() : 0
             );
-            textView.measure(MeasureSpec.makeMeasureSpec(Math.max(0, width - dp(71 + leftPadding) - valueWidth), MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
-            subtitleView.measure(MeasureSpec.makeMeasureSpec(width - dp(71 + leftPadding) - valueWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
+            textView.measure(MeasureSpec.makeMeasureSpec(Math.max(0, width - textInset - valueWidth), MeasureSpec.AT_MOST), textHeightSpec);
+            subtitleView.measure(MeasureSpec.makeMeasureSpec(Math.max(0, width - textInset - valueWidth), MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
+        }
+        if (multilineText) {
+            int measuredTextHeight = textView.getMeasuredHeight();
+            if (subtitleView.getVisibility() == VISIBLE) {
+                int margin = heightDp > 50 ? 4 : 2;
+                height = Math.max(height, measuredTextHeight + subtitleView.getTextHeight() + dp(margin + 20));
+            } else {
+                height = Math.max(height, measuredTextHeight + dp(24));
+            }
         }
         if (imageView.getVisibility() == VISIBLE) {
             imageView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST));

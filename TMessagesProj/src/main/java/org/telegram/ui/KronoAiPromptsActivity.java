@@ -300,7 +300,9 @@ public class KronoAiPromptsActivity extends BaseFragment {
                     view = new HeaderCell(mContext);
                     break;
                 case 1:
-                    view = new TextCell(mContext);
+                    TextCell textCell = new TextCell(mContext);
+                    textCell.setMultilineText(true);
+                    view = textCell;
                     break;
                 case 2:
                     view = new TextDetailSettingsCell(mContext);

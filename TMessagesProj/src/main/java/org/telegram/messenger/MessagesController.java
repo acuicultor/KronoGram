@@ -14742,8 +14742,10 @@ public class MessagesController extends BaseController implements NotificationCe
                                 dialog.unread_count = dialog.top_message - maxPositiveId;
                             }
                         }
+                        boolean ghostReadUpdated = false;
                         if (dialog.unread_count == 0 && dialog.top_message > 0 && KronoConfig.isGhostDontReadMessages(currentAccount, dialogId)) {
                             KronoConfig.setGhostLocalReadMaxId(currentAccount, dialogId, dialog.top_message);
+                            ghostReadUpdated = true;
                         }
 
                         boolean wasUnread;
@@ -14759,6 +14761,9 @@ public class MessagesController extends BaseController implements NotificationCe
                                 sortDialogs(null);
                                 getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
                             }
+                            getMessagesStorage().recalcUnreadCounters();
+                        } else if (ghostReadUpdated) {
+                            getMessagesStorage().recalcUnreadCounters();
                         }
                         getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, UPDATE_MASK_READ_DIALOG_MESSAGE);
                     }

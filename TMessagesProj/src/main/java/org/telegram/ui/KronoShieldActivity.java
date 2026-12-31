@@ -260,7 +260,9 @@ public class KronoShieldActivity extends BaseFragment {
                     view = new ShadowSectionCell(mContext);
                     break;
                 case 4:
-                    view = new TextCell(mContext);
+                    TextCell textCell = new TextCell(mContext);
+                    textCell.setMultilineText(true);
+                    view = textCell;
                     if (flatClassic) {
                         view.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
                     }

@@ -1223,7 +1223,9 @@ public class KronoBackupActivity extends BaseFragment {
                     break;
                 case 4:
                 default:
-                    view = new TextCell(mContext);
+                    TextCell textCell = new TextCell(mContext);
+                    textCell.setMultilineText(true);
+                    view = textCell;
                     view.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
                     break;
             }
