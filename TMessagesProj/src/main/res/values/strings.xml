@@ -13744,4 +13744,8 @@
     <string name="KronoPerfUndoTitle">Undo Last Change</string>
     <string name="KronoPerfUndoWithLabel">Undo: %1$s</string>
     <string name="KronoPerfUnknown">Unknown</string>
+    <string name="KronoQrLogin">QR Login</string>
+    <string name="KronoQrLoginMessage">Scan this QR code from another device where you are logged in to Telegram.</string>
+    <string name="KronoPasskeyLogin">Passkey Login</string>
+    <string name="KronoPasskeyNoCredentialAvailable">No viable passkey credential is available.</string>
 </resources>

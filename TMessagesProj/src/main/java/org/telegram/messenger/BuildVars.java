@@ -41,8 +41,8 @@ public class BuildVars {
     // You can use this flag to disable Google Play Billing (If you're making fork and want it to be in Google Play)
     public static boolean IS_BILLING_UNAVAILABLE = true;
 
-    // works only on official app ids, disable on your forks
-    public static boolean SUPPORTS_PASSKEYS = false;
+    // works on Android 14+ with origin/clientDataHash passkey support
+    public static boolean SUPPORTS_PASSKEYS = Build.VERSION.SDK_INT >= 34;
     public static boolean SUPPORTS_FPNV = false;
 
     static {

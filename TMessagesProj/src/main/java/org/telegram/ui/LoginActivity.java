@@ -158,6 +158,7 @@ import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.INavigationLayout;
@@ -179,6 +180,7 @@ import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Components.FragmentFloatingButton;
 import org.telegram.ui.Components.ImageUpdater;
 import org.telegram.ui.Components.ItemOptions;
+import org.telegram.ui.Components.KronoQrView;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.TableView;
 import org.telegram.ui.Components.LinkPath;
@@ -272,7 +274,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             VIEW_CODE_FRAGMENT_SMS = 15,
             VIEW_CODE_WORD = 16,
             VIEW_CODE_PHRASE = 17,
-            VIEW_PAY = 18;
+            VIEW_PAY = 18,
+            VIEW_QR_LOGIN = 19;
 
     public final static int COUNTRY_STATE_NOT_SET_OR_VALID = 0,
             COUNTRY_STATE_EMPTY = 1,
@@ -321,7 +324,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             VIEW_CODE_FRAGMENT_SMS,
             VIEW_CODE_WORD,
             VIEW_CODE_PHRASE,
-            VIEW_PAY
+            VIEW_PAY,
+            VIEW_QR_LOGIN
     })
     private @interface ViewNumber {}
 
@@ -334,7 +338,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
     @ViewNumber
     private int currentViewNum;
-    private final SlideView[] views = new SlideView[19];
+    private final SlideView[] views = new SlideView[20];
     private CustomPhoneKeyboardView keyboardView;
     private ValueAnimator keyboardAnimator;
     private boolean paid;
@@ -378,6 +382,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
     private ImageView proxyButtonView;
     private ProxyDrawable proxyDrawable;
+    private ActionBarMenuItem moreButtonView;
 
     // Open animation stuff
     private LinearLayout keyboardLinearLayout;
@@ -747,6 +752,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         views[VIEW_CODE_WORD] = new LoginActivityPhraseView(context, AUTH_TYPE_WORD);
         views[VIEW_CODE_PHRASE] = new LoginActivityPhraseView(context, AUTH_TYPE_PHRASE);
         views[VIEW_PAY] = new LoginPayView(context);
+        views[VIEW_QR_LOGIN] = new LoginActivityQrView(context);
 
         for (int a = 0; a < views.length; a++) {
             views[a].setVisibility(a == 0 ? View.VISIBLE : View.GONE);
@@ -784,6 +790,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     savedInstanceState = null;
                     clearCurrentState();
                 }
+            } else if (currentViewNum == VIEW_QR_LOGIN || currentViewNum > VIEW_QR_LOGIN) {
+                currentViewNum = VIEW_PHONE_INPUT;
+                savedInstanceState = null;
+                clearCurrentState();
             }
         }
 
@@ -832,8 +842,29 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         proxyButtonView.setOnClickListener(v -> presentFragment(new ProxyListActivity()));
         proxyButtonView.setAlpha(0f);
         proxyButtonView.setVisibility(View.GONE);
-        sizeNotifierFrameLayout.addView(proxyButtonView, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.TOP, 16, 16, 16, 16));
+        sizeNotifierFrameLayout.addView(proxyButtonView, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.TOP, 16, 16, 56, 16));
         updateProxyButton(false, true);
+
+        moreButtonView = new ActionBarMenuItem(context, null, 0, Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        moreButtonView.setIcon(R.drawable.ic_ab_other);
+        moreButtonView.addSubItem(1, R.drawable.msg_qrcode, getString(R.string.KronoQrLogin));
+        if (BuildVars.SUPPORTS_PASSKEYS) {
+            moreButtonView.addSubItem(4, R.drawable.menu_passkey_add, getString(R.string.KronoPasskeyLogin));
+        }
+        moreButtonView.setDelegate(id -> {
+            if (id == 1) {
+                setPage(VIEW_QR_LOGIN, true, null, false);
+            } else if (id == 4) {
+                PhoneView phoneView = (PhoneView) views[VIEW_PHONE_INPUT];
+                if (phoneView != null) {
+                    phoneView.requestPasskey(true, true);
+                }
+            }
+        });
+        moreButtonView.setSubMenuOpenSide(1);
+        moreButtonView.setOnClickListener(view -> moreButtonView.toggleSubMenu());
+        moreButtonView.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
+        sizeNotifierFrameLayout.addView(moreButtonView, LayoutHelper.createFrame(32, 32, Gravity.RIGHT | Gravity.TOP, 16, 16, 16, 16));
 
         radialProgressView = new RadialProgressView(context);
         radialProgressView.setSize(AndroidUtilities.dp(20));
@@ -866,6 +897,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             }
             if (currentViewNum == a) {
                 backButtonView.setVisibility(v.needBackButton() || newAccount || activityMode == MODE_CHANGE_PHONE_NUMBER ? View.VISIBLE : View.GONE);
+                moreButtonView.setVisibility(activityMode == MODE_LOGIN && currentViewNum == VIEW_PHONE_INPUT ? View.VISIBLE : View.GONE);
                 v.setVisibility(View.VISIBLE);
                 v.onShow();
 
@@ -1623,6 +1655,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             final SlideView newView = views[page];
             currentViewNum = page;
             backButtonView.setVisibility(newView.needBackButton() || newAccount ? View.VISIBLE : View.GONE);
+            if (moreButtonView != null) {
+                moreButtonView.setVisibility(activityMode == MODE_LOGIN && currentViewNum == VIEW_PHONE_INPUT ? View.VISIBLE : View.GONE);
+            }
 
             newView.setParams(params, false);
             setParentActivityTitle(newView.getHeaderName());
@@ -1655,6 +1690,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             views[currentViewNum].setVisibility(View.GONE);
             views[currentViewNum].onHide();
             currentViewNum = page;
+            if (moreButtonView != null) {
+                moreButtonView.setVisibility(activityMode == MODE_LOGIN && currentViewNum == VIEW_PHONE_INPUT ? View.VISIBLE : View.GONE);
+            }
             views[page].setParams(params, false);
             views[page].setVisibility(View.VISIBLE);
             setParentActivityTitle(views[page].getHeaderName());
@@ -3805,8 +3843,20 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         private boolean requestingPasskey = false;
         private Runnable cancelRequestingPasskey;
         private void requestPasskey(boolean clickedButton) {
+            requestPasskey(clickedButton, false);
+        }
+
+        private void requestPasskey(boolean clickedButton, boolean force) {
             if (activityMode != MODE_LOGIN) return;
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || !BuildVars.SUPPORTS_PASSKEYS) return;
+            if (force) {
+                if (cancelRequestingPasskey != null) {
+                    cancelRequestingPasskey.run();
+                    cancelRequestingPasskey = null;
+                }
+                requestingPasskey = false;
+                requestedPasskey = false;
+            }
             if (requestingPasskey || !clickedButton && requestedPasskey) return;
 
             requestingPasskey = true;
@@ -3817,8 +3867,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 if (err != null && ("EMPTY".equals(err) || "CANCELLED".equals(err))) {
                     if (subtitleView != null && "CANCELLED".equals(err)) {
                         subtitleView.setText(AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(R.string.StartTextPasskey), () -> {
-                            requestPasskey(true);
+                            requestPasskey(true, false);
                         }), true));
+                    }
+                    if ("EMPTY".equals(err) && clickedButton) {
+                        BulletinFactory.of(LoginActivity.this).createSimpleBulletin(R.raw.info, getString(R.string.KronoPasskeyNoCredentialAvailable)).show();
                     }
                     return;
                 }
@@ -3841,8 +3894,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 if (err != null && err.contains("SESSION_PASSWORD_NEEDED")) {
                     requestPassword();
                 } else if (err != null) {
-                    if (BuildVars.DEBUG_VERSION)
+                    if (clickedButton || BuildVars.DEBUG_VERSION) {
                         BulletinFactory.of(LoginActivity.this).showForError(err);
+                    }
                     return;
                 }
                 if (authObject instanceof TLGen_auth_Authorization_authorization) {
@@ -8925,6 +8979,194 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         }
     }
 
+    public class LoginActivityQrView extends SlideView implements NotificationCenter.NotificationCenterDelegate {
+
+        private final TextView titleView;
+        private final TextView confirmTextView;
+        private final KronoQrView qrView;
+        private boolean waitingForEvent;
+        private final Runnable refreshTokenRunnable = () -> exportLoginToken(false);
+
+        public LoginActivityQrView(Context context) {
+            super(context);
+
+            setOrientation(VERTICAL);
+            setGravity(Gravity.CENTER);
+
+            titleView = new TextView(context);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+            titleView.setTypeface(AndroidUtilities.bold());
+            titleView.setText(LocaleController.getString(R.string.KronoQrLogin));
+            titleView.setGravity(Gravity.CENTER);
+            titleView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
+            addView(titleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 32, 16, 32, 0));
+
+            confirmTextView = new LinkSpanDrawable.LinksTextView(context);
+            confirmTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            confirmTextView.setGravity(Gravity.CENTER_HORIZONTAL);
+            confirmTextView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
+            confirmTextView.setText(LocaleController.getString(R.string.KronoQrLoginMessage));
+            addView(confirmTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 12, 8, 12, 0));
+
+            qrView = new KronoQrView(context);
+            qrView.setData(null);
+            addView(qrView, LayoutHelper.createLinear(280, 280, Gravity.CENTER_HORIZONTAL, 30, 30, 30, 30));
+        }
+
+        @Override
+        public void updateColors() {
+            titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+            confirmTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText6));
+            confirmTextView.setLinkTextColor(Theme.getColor(Theme.key_chats_actionBackground));
+        }
+
+        @Override
+        public String getHeaderName() {
+            return LocaleController.getString(R.string.KronoQrLogin);
+        }
+
+        @Override
+        public boolean needBackButton() {
+            return true;
+        }
+
+        @Override
+        public void onDestroyActivity() {
+            removeObserver();
+            super.onDestroyActivity();
+        }
+
+        @Override
+        public void onShow() {
+            super.onShow();
+            waitingForEvent = true;
+            exportLoginToken(true);
+        }
+
+        @Override
+        public void onHide() {
+            removeObserver();
+            super.onHide();
+            qrView.clear();
+        }
+
+        private void removeObserver() {
+            waitingForEvent = false;
+            AndroidUtilities.cancelRunOnUIThread(refreshTokenRunnable);
+            getNotificationCenter().removeObserver(this, NotificationCenter.updateLoginToken);
+        }
+
+        public void exportLoginToken(boolean show) {
+            if (!waitingForEvent) {
+                return;
+            }
+            Context context = getContext();
+            if (context == null) {
+                return;
+            }
+            AndroidUtilities.cancelRunOnUIThread(refreshTokenRunnable);
+            if (show) {
+                getNotificationCenter().addObserver(this, NotificationCenter.updateLoginToken);
+                boolean currentTestBackend = getConnectionsManager().isTestBackend();
+                if (currentTestBackend != LoginActivity.this.testBackend) {
+                    getConnectionsManager().switchBackend(false);
+                }
+                getConnectionsManager().cleanup(false);
+            }
+            TLMethod_auth_exportLoginToken req = new TLMethod_auth_exportLoginToken();
+            req.api_hash = BuildVars.APP_HASH;
+            req.api_id = BuildVars.APP_ID;
+            for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                UserConfig userConfig = UserConfig.getInstance(a);
+                if (userConfig.isClientActivated()) {
+                    req.except_ids.add(userConfig.getClientUserId());
+                }
+            }
+            getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                if (!waitingForEvent) {
+                    return;
+                }
+                if (error == null) {
+                    if (response instanceof TLGen_auth_LoginToken_loginToken) {
+                        TLGen_auth_LoginToken_loginToken res = (TLGen_auth_LoginToken_loginToken) response;
+                        String link = "tg://login?token=" + Base64.encodeToString(res.token, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+                        qrView.setData(link);
+                        long expires = res.expires - getConnectionsManager().getCurrentTime();
+                        if (expires <= 0) {
+                            expires = 20;
+                        }
+                        AndroidUtilities.runOnUIThread(refreshTokenRunnable, expires * 1000L);
+                    } else if (response instanceof TLGen_auth_LoginToken_loginTokenSuccess) {
+                        removeObserver();
+                        TLGen_auth_Authorization auth = ((TLGen_auth_LoginToken_loginTokenSuccess) response).authorization;
+                        if (auth instanceof TLGen_auth_Authorization_authorization) {
+                            postDelayed(() -> onAuthSuccess((TLGen_auth_Authorization_authorization) auth), 150);
+                        }
+                    } else if (response instanceof TLGen_auth_LoginToken_loginTokenMigrateTo) {
+                        removeObserver();
+                        showDoneButton(true, true);
+                        TLGen_auth_LoginToken_loginTokenMigrateTo res = (TLGen_auth_LoginToken_loginTokenMigrateTo) response;
+                        ConnectionsManager.native_moveDatacenter(currentAccount, res.dc_id);
+                        TLMethod_auth_importLoginToken request = new TLMethod_auth_importLoginToken();
+                        request.token = res.token;
+                        getConnectionsManager().sendRequest(request, (response1, error1) -> AndroidUtilities.runOnUIThread(() -> {
+                            if (error1 == null) {
+                                if (response1 instanceof TLGen_auth_LoginToken_loginTokenSuccess) {
+                                    TLGen_auth_Authorization auth = ((TLGen_auth_LoginToken_loginTokenSuccess) response1).authorization;
+                                    postDelayed(() -> {
+                                        showDoneButton(false, true);
+                                        if (auth instanceof TLGen_auth_Authorization_authorization) {
+                                            onAuthSuccess((TLGen_auth_Authorization_authorization) auth);
+                                        }
+                                    }, 150);
+                                }
+                            } else if (error1.text != null) {
+                                handleError(error1.text);
+                            }
+                        }), ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagTryDifferentDc | ConnectionsManager.RequestFlagEnableUnauthorized);
+                    }
+                } else if (error.text != null) {
+                    removeObserver();
+                    handleError(error.text);
+                }
+            }), ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagTryDifferentDc | ConnectionsManager.RequestFlagEnableUnauthorized);
+        }
+
+        private void handleError(String errorText) {
+            if (errorText.contains("SESSION_PASSWORD_NEEDED")) {
+                TLMethod_account_getPassword req = new TLMethod_account_getPassword();
+                getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                    showDoneButton(false, true);
+                    if (error == null) {
+                        TLGen_account_Password password = (TLGen_account_Password) response;
+                        if (!TwoStepVerificationActivity.canHandleCurrentPassword(password, true)) {
+                            AlertsCreator.showUpdateAppAlert(getParentActivity(), LocaleController.getString(R.string.UpdateAppAlert), true);
+                            return;
+                        }
+                        Bundle bundle = new Bundle();
+                        SerializedData data = new SerializedData(password.getObjectSize());
+                        password.serializeToStream(data);
+                        bundle.putString("password", Utilities.bytesToHex(data.toByteArray()));
+                        setPage(VIEW_PASSWORD, true, bundle, false);
+                    } else {
+                        needShowAlert(LocaleController.getString(R.string.AppName), error.text);
+                    }
+                }), ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin);
+            } else if (errorText.startsWith("FLOOD_WAIT")) {
+                needShowAlert(LocaleController.getString(R.string.AppName), getString(R.string.FloodWait) + "\n" + errorText);
+            } else {
+                needShowAlert(LocaleController.getString(R.string.AppName), errorText);
+            }
+        }
+
+        @Override
+        public void didReceivedNotification(int id, int account, Object... args) {
+            if (id == NotificationCenter.updateLoginToken) {
+                exportLoginToken(false);
+            }
+        }
+    }
+
     private boolean showKeyboard(View editText) {
         if (!isCustomKeyboardVisible()) {
             return AndroidUtilities.showKeyboard(editText);
@@ -9049,6 +9291,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             proxyDrawableColor = proxyColor;
         }
         proxyButtonSelectorColor = applySelectorBackground(proxyButtonView, Theme.getColor(Theme.key_listSelector), proxyButtonSelectorColor, Theme.RIPPLE_MASK_CIRCLE_20DP);
+
+        if (moreButtonView != null) {
+            moreButtonView.setIconColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+            moreButtonView.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), Theme.RIPPLE_MASK_CIRCLE_20DP));
+        }
 
         radialProgressView.setProgressColor(Theme.getColor(Theme.key_chats_actionBackground));
 

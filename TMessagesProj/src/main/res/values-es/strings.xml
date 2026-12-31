@@ -2756,4 +2756,8 @@
     <string name="KronoPerfUndoTitle">Deshacer último cambio</string>
     <string name="KronoPerfUndoWithLabel">Deshacer: %1$s</string>
     <string name="KronoPerfUnknown">Desconocido</string>
+    <string name="KronoQrLogin">Iniciar sesión con QR</string>
+    <string name="KronoQrLoginMessage">Escanea este código QR desde otro dispositivo donde ya tengas sesión iniciada en Telegram.</string>
+    <string name="KronoPasskeyLogin">Iniciar sesión con Passkey</string>
+    <string name="KronoPasskeyNoCredentialAvailable">No hay ninguna credencial Passkey disponible.</string>
 </resources>

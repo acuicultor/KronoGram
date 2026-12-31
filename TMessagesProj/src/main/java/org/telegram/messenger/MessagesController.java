@@ -19359,6 +19359,8 @@ public class MessagesController extends BaseController implements NotificationCe
                 getConnectionsManager().updateDcSettings();
                 loadAppConfig(true);
                 checkPromoInfo(true);
+            } else if (baseUpdate instanceof TLGen_Update_updateLoginToken) {
+                getNotificationCenter().postNotificationName(NotificationCenter.updateLoginToken);
             } else if (baseUpdate instanceof TLGen_Update_updateEncryption) {
                 getSecretChatHelper().processUpdateEncryption((TLGen_Update_updateEncryption) baseUpdate, usersDict);
             } else if (baseUpdate instanceof TLGen_Update_updatePeerBlocked) {
