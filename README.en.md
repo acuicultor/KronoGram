@@ -20,7 +20,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Android%207.0%2B-00E5FF?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Version-1.2.0%20%C2%B7%20TG%2013.5.0-0284C7?style=for-the-badge" alt="Version 1.2.0 · TG 13.5.0" />
+  <img src="https://img.shields.io/badge/Version-1.2.1%20%C2%B7%20TG%2013.5.0-0284C7?style=for-the-badge" alt="Version 1.2.1 · TG 13.5.0" />
   <a href="https://t.me/KronoGramSupport">
     <img src="https://img.shields.io/badge/Telegram%20Support-%40KronoGramSupport-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram Support Group" />
   </a>
@@ -92,7 +92,7 @@
 - **Public Privacy Mode & Quick Tile:** Instantly blur or hide previews, names, and avatars against shoulder surfing from KronoGram Settings or the native **Android Quick Settings Tile** (protected against lockscreen deactivation and honoring Privacy Settings lock).
 - **Hidden Vault 2.0:** Hide chats, entire folders, and forums behind a discreet gesture (long-press the *KronoGram* title), locked with Biometrics, PIN, or Password, plus a **Decoy PIN** (opens an empty fake vault), **Panic PIN** (emergency wipe/logout), **dedicated Privacy Settings lock**, auto-lock, screenshot blocking, and muted notifications.
 - **Persistent Anti-Delete Archive, Media Pre-Download & Visual Edit Diff:** Reliably stores deleted messages in a persistent local SQLite archive (with a **dedicated deleted messages viewer**, screenshot protection when privacy lock/Public Mode is active, direct installer/executable launch blocking, export/clear tools, and **configurable auto-delete** from `1 day–3 months` for full entries or media files only; always excluding Secret Chats, the Hidden Vault, and PIN-locked chats), includes **configurable incoming media pre-download** (Wi-Fi only by default or Wi-Fi & mobile data; granular filters by chat type —private chats, groups/supergroups, channels, and bots—, media type, and max file size `5–50 MB` or **unlimited size on Wi-Fi**) with an **auto-pruned isolated media store (250 MB / 1 GB with Wi-Fi unlimited)** and direct in-chat opening even after clearing cache, displays **inline visual word diffs** for edited message history, and persists local message unpinning across server syncs.
-- **Unrestricted Media & Discretion:** Reopen view-once photos, videos, and voice notes without limits, bypass screenshot/copy/forwarding restrictions, hide your phone number, block Secret Chats, and require confirmation before calling.
+- **Unrestricted Media, Secure Sign-In & Discretion:** Reopen view-once photos, videos, and voice notes without limits, bypass screenshot/copy/forwarding restrictions, sign in seamlessly via **QR code or Passkey**, hide your phone number, block Secret Chats, and require confirmation before calling.
 
 ### Zero Telemetry, DC Monitor & Private Maps
 - **One-Tap Zero Telemetry:** Blocks internal Telegram telemetry, Firebase Analytics, sponsored messages/videos, URL tracking parameters (`utm_*`, `fbclid`, `gclid`, etc.), and lets you disable Google Push (FCM).
@@ -103,7 +103,7 @@
 - **Liquid Glass & Frosted Glass:** Translucent blur or real-time glass refraction configurable per bar (Settings, Search, Bottom Bar, and Chats), or turned off to save battery.
 - **Theme Studio & Floating Editor:** Create or clone `.attheme` themes with live preview, HSV/HEX/RGBA picker, WCAG contrast badge, undo/redo, and a floating live bubble over any screen.
 - **Monet Themes & Dynamic Accent:** Live-refreshing *Monet Light*, *Dark*, and *AMOLED* themes on Android 12+, plus a **Dynamic Monet Accent** toggle that works on top of any theme.
-- **UI Styles, Emojis & Extra Cleanup:** Switch between **Material You**, **iOS**, and **Classic** styles, pick from 6 adaptive app icons, install **interchangeable emoji packs** (Apple, System, Blobmoji, Twemoji, OpenMoji), adjust sticker scale (`50%–100%`), customize chat input buttons (including a **configurable typing action button**: `⋮` actions menu with link preview toggle, quick outgoing translate, plain/Regex find-and-replace, and attach, attach button only, or standard hide behavior) and quick shortcuts, hide Contacts, Stories, **floating Stories Camera / Compose FABs**, and **emoji statuses & Premium stars**, show ID/DC on profiles, and enjoy native localization across **16 languages**.
+- **UI Styles, Emojis & Extra Cleanup:** Switch between **Material You**, **iOS**, and **Classic** styles, pick from 6 redesigned full-scale adaptive app icons, install **interchangeable emoji packs** (Apple, System, Blobmoji, Twemoji, OpenMoji), adjust sticker scale (`50%–100%`), customize chat input buttons (including a **configurable typing action button**: `⋮` actions menu with link preview toggle, quick outgoing translate, plain/Regex find-and-replace, and attach, attach button only, or standard hide behavior) and quick shortcuts, hide the **Contacts and News** bottom tabs (from Settings or by long-pressing the tab directly), Stories, **floating Stories Camera / Compose FABs**, and **emoji statuses & Premium stars**, show ID/DC on profiles, and enjoy native localization across **16 languages**.
 
 ### Chats, Automation, Camera & Media
 - **Customizable Folders:** Custom icons, 5 indicator styles, infinite swipe scroll, local *Favorites* and *Unread* folders, accurate unread chat counters synced across virtual folders, Hidden Vault, and Ghost Mode, "Mark folder as read", hide the "All Chats" tab, sort unread chats first, and persistent folder ordering across server syncs.
@@ -132,7 +132,7 @@
 
 For security, this repository omits Telegram API credentials (`API_ID` / `API_HASH`), `google-services.json`, and signing keystores.
 
-**Requirements:** JDK 21 · Android SDK API 36 (`minSdk 24`, `targetSdk 36`) · Gradle 9.3.1 (`./gradlew`) · AGP 9.1.1.
+**Requirements:** JDK 25 (auto-provisioned via Gradle toolchain, Java 21 bytecode compatibility) · Android SDK API 36 (`minSdk 24`, `targetSdk 36`) · Gradle 9.3.1 (`./gradlew`) · AGP 9.1.1.
 
 1. **Telegram API Credentials (required to sign in):**
    Get your `App api_id` and `App api_hash` from [my.telegram.org](https://my.telegram.org) and add them to `secrets.properties` (copied from `secrets.properties.example`) or set them as environment variables:

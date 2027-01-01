@@ -20,7 +20,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Plataforma-Android%207.0%2B-00E5FF?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Versi%C3%B3n-1.2.0%20%C2%B7%20TG%2013.5.0-0284C7?style=for-the-badge" alt="Versión 1.2.0 · TG 13.5.0" />
+  <img src="https://img.shields.io/badge/Versi%C3%B3n-1.2.1%20%C2%B7%20TG%2013.5.0-0284C7?style=for-the-badge" alt="Versión 1.2.1 · TG 13.5.0" />
   <a href="https://t.me/KronoGramSupport">
     <img src="https://img.shields.io/badge/Soporte%20Telegram-%40KronoGramSupport-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Grupo de soporte en Telegram" />
   </a>
@@ -92,7 +92,7 @@
 - **Modo Público y Tile Rápido:** Desactiva previsualizaciones, nombres/avatares en chats y activa protección extra contra miradas curiosas al instante desde los ajustes o desde el **Tile nativo en los Ajustes Rápidos de Android** (protegido contra desactivación con pantalla bloqueada y respetando el bloqueo de ajustes de privacidad).
 - **Bóveda Oculta 2.0:** Oculta chats, carpetas y foros tras un gesto discreto (mantén pulsado *KronoGram*) con Biometría, PIN o Contraseña, **PIN señuelo** (abre un entorno vacío), **PIN de pánico** (cierre/borrado de emergencia), **bloqueo dedicado para los Ajustes de Privacidad**, auto-bloqueo, bloqueo de capturas y silencio de notificaciones.
 - **Archivo Anti-Borrado persistente, predescarga multimedia y diff de ediciones:** Guarda de forma duradera en SQLite los mensajes eliminados por otros (con **visor dedicado de eliminados**, protección contra capturas cuando la privacidad está activa, bloqueo de apertura directa de instaladores/ejecutables, exportación/limpieza y **autoborrado programable** cada `1 día–3 meses` para entradas completas o solo archivos multimedia; excluyendo siempre Chats Secretos, Bóveda Oculta y chats bloqueados con PIN), incluye **predescarga multimedia configurable** (solo Wi-Fi por defecto o Wi-Fi y datos móviles; selección granular por tipo de chat —privados, grupos/supergrupos, canales y bots—, tipo de multimedia y tamaño máximo de archivo `5–50 MB` u opción de **tamaño ilimitado con Wi-Fi**) con **copia aislada autopodada (250 MB / 1 GB en modo ilimitado Wi-Fi)** y apertura directa desde el propio chat incluso tras vaciar la caché, conserva el **historial visual con diferencias (diff)** de mensajes editados y desancla mensajes localmente de forma persistente aunque otros los vuelvan a fijar.
-- **Multimedia sin restricciones y discreción:** Reabre fotos, vídeos y audios de 1 sola vista sin límite, omite restricciones de capturas/copia/reenvío, oculta tu número de teléfono, bloquea chats secretos y exige confirmación antes de llamar.
+- **Multimedia sin restricciones, inicio seguro y discreción:** Reabre fotos, vídeos y audios de 1 sola vista sin límite, omite restricciones de capturas/copia/reenvío, inicia sesión cómodamente mediante **código QR o Passkey**, oculta tu número de teléfono, bloquea chats secretos y exige confirmación antes de llamar.
 
 ### Cero Telemetría, Red DC y Mapas Privados
 - **Cero Telemetría en un toque:** Bloquea telemetría interna de Telegram, Firebase Analytics, mensajes/vídeos patrocinados, parámetros de rastreo en enlaces (`utm_*`, `fbclid`, `gclid`, etc.) y permite desactivar Google Push (FCM).
@@ -103,7 +103,7 @@
 - **Liquid Glass y Frosted Glass:** Efectos de cristal translúcido o refracción configurables por barra (Ajustes, Búsqueda, Barra inferior y Chats) o desactivables para ahorrar batería.
 - **Estudio de Temas y Editor Flotante:** Crea o clona temas `.attheme` con vista previa en vivo, selector HSV/HEX/RGBA, contraste WCAG, deshacer/rehacer y burbuja flotante sobre cualquier pantalla.
 - **Temas Monet y Acento dinámico:** Temas *Monet Light*, *Dark* y *AMOLED* con actualización en vivo en Android 12+, más interruptor de **Acento Monet** aplicable sobre cualquier tema.
-- **Estilos, emojis y limpieza UI:** Cambia entre **Material You**, **iOS** y **Clásico**, elige entre 6 iconos adaptativos, instala packs de **emojis intercambiables** (Apple, Sistema, Blobmoji, Twemoji, OpenMoji), ajusta el tamaño de stickers (`50%–100%`), personaliza botones del chat (incluyendo el **botón configurable al escribir**: menú de acciones `⋮` con vista previa de enlaces, traducción saliente rápida, buscar/reemplazar con Regex y adjuntar, solo botón de adjuntar o comportamiento estándar) y accesos rápidos, oculta Contactos, Historias, los **botones flotantes de cámara de Historias / Nuevo Mensaje** y los **estados emoji y estrellas Premium**, muestra ID/DC en perfiles y disfruta de **16 idiomas**.
+- **Estilos, emojis y limpieza UI:** Cambia entre **Material You**, **iOS** y **Clásico**, elige entre 6 iconos adaptativos rediseñados a escala completa, instala packs de **emojis intercambiables** (Apple, Sistema, Blobmoji, Twemoji, OpenMoji), ajusta el tamaño de stickers (`50%–100%`), personaliza botones del chat (incluyendo el **botón configurable al escribir**: menú de acciones `⋮` con vista previa de enlaces, traducción saliente rápida, buscar/reemplazar con Regex y adjuntar, solo botón de adjuntar o comportamiento estándar) y accesos rápidos, oculta las pestañas de **Contactos y Noticias** (desde Ajustes o manteniendo pulsada la pestaña en la barra inferior), Historias, los **botones flotantes de cámara de Historias / Nuevo Mensaje** y los **estados emoji y estrellas Premium**, muestra ID/DC en perfiles y disfruta de **16 idiomas**.
 
 ### Chats, Automatización, Cámara y Multimedia
 - **Carpetas personalizables:** Iconos propios, 5 estilos de indicador, scroll infinito, carpetas locales *Favoritos* y *No leídos*, contadores exactos de chats sin leer sincronizados con carpetas virtuales, Bóveda Oculta y Modo Fantasma, «Marcar carpeta como leída», ocultar pestaña «Todos», ordenar no leídos primero y orden persistente frente a sincronizaciones.
@@ -132,7 +132,7 @@
 
 Por seguridad, el repositorio no incluye credenciales de Telegram (`API_ID` / `API_HASH`), `google-services.json` ni certificados de firma.
 
-**Requisitos:** JDK 21 · Android SDK API 36 (`minSdk 24`, `targetSdk 36`) · Gradle 9.3.1 (`./gradlew`) · AGP 9.1.1.
+**Requisitos:** JDK 25 (gestionado automáticamente por toolchain, bytecode compatible con Java 21) · Android SDK API 36 (`minSdk 24`, `targetSdk 36`) · Gradle 9.3.1 (`./gradlew`) · AGP 9.1.1.
 
 1. **Credenciales de Telegram (obligatorias para iniciar sesión):**
    Consigue tu `App api_id` y `App api_hash` en [my.telegram.org](https://my.telegram.org) y configúralos en `secrets.properties` (a partir de `secrets.properties.example`) o como variables de entorno:
