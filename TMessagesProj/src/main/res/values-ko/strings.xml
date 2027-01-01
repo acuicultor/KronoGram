@@ -1759,6 +1759,14 @@
     <string name="KronoConfirmMarkFolderRead">폴더 모두 읽음 표시 확인</string>
     <string name="KronoConfirmMarkFolderReadDesc">읽지 않은 채팅이 5개 초과인 폴더를 읽음으로 표시할 때 확인을 요청합니다.</string>
     <string name="KronoDontAskAgain">다시 묻지 않기</string>
+    <string name="KronoPasskeyNoCredentialHint">권한 있는 앱을 지원하는 비밀번호 관리자(Bitwarden 또는 KeePassDX)가 필요합니다.</string>
+    <string name="KronoPasskeyManagerSettings">비밀번호 관리자 설정</string>
+    <string name="KronoPasskeyCopyPrivilegedJson">권한 있는 앱 JSON 복사</string>
+    <string name="KronoPasskeyPrivilegedJsonCopied">권한 있는 앱 JSON이 클립보드에 복사되었습니다.</string>
+    <string name="KronoPasskeyPrivilegedInfo">서드파티 텔레그램 클라이언트의 패스키는 Google 비밀번호 관리자에서 작동하지 않습니다. **Bitwarden** 또는 **KeePassDX**처럼 권한 있는 앱 신뢰 설정을 지원하는 관리자를 사용하고 복사한 JSON으로 KronoGram을 허용하세요.</string>
+    <string name="KronoPasskeyUnsupportedTitle">지원되지 않는 비밀번호 관리자</string>
+    <string name="KronoPasskeyUnsupportedMessage">Google 비밀번호 관리자는 서드파티 텔레그램 클라이언트의 패스키를 지원하지 않습니다. **Bitwarden** 또는 **KeePassDX** 같은 관리자를 사용해 보세요.</string>
+    <string name="KronoPasskeyOpenManagerSettings">설정 열기</string>
     <string name="KronoConfirmSendVoiceMessage">이 녹음을 전송하시겠습니까?</string>
     <string name="KronoConfirmSendVoiceTitle">음성/영상 메시지를 보낼까요?</string>
     <string name="KronoConfirmVideoCallMessage">%1$s님과 영상 통화를 시작할까요?</string>

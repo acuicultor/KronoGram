@@ -622,6 +622,14 @@
     <string name="KronoConfirmMarkFolderRead">確認將資料夾標記為已讀</string>
     <string name="KronoConfirmMarkFolderReadDesc">將包含超過 5 個未讀對話的資料夾標記為已讀時請求確認。</string>
     <string name="KronoDontAskAgain">不再詢問</string>
+    <string name="KronoPasskeyNoCredentialHint">需要支援特權應用程式的密碼管理器（如 Bitwarden 或 KeePassDX）。</string>
+    <string name="KronoPasskeyManagerSettings">密碼管理器設定</string>
+    <string name="KronoPasskeyCopyPrivilegedJson">複製特權應用程式 JSON</string>
+    <string name="KronoPasskeyPrivilegedJsonCopied">特權應用程式 JSON 已複製到剪貼簿。</string>
+    <string name="KronoPasskeyPrivilegedInfo">第三方 Telegram 用戶端的通行密鑰不支援 Google 密碼管理器。請使用允許信任特權應用程式的密碼管理器（如 **Bitwarden** 或 **KeePassDX**），並使用複製的 JSON 授權 KronoGram。</string>
+    <string name="KronoPasskeyUnsupportedTitle">不支援的密碼管理器</string>
+    <string name="KronoPasskeyUnsupportedMessage">Google 密碼管理器不支援第三方 Telegram 用戶端的通行密鑰。請改用支援特權應用程式信任設定的管理器，例如 **Bitwarden** 或 **KeePassDX**。</string>
+    <string name="KronoPasskeyOpenManagerSettings">開啟設定</string>
     <string name="KronoConfirmSendVoiceMessage">確定要傳送此錄製內容嗎？</string>
     <string name="KronoConfirmSendVoiceTitle">傳送語音/視訊訊息？</string>
     <string name="KronoConfirmVideoCallMessage">與 %1$s 發起視訊通話？</string>

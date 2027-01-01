@@ -1707,6 +1707,14 @@
     <string name="KronoConfirmMarkFolderRead">Map als gelezen markeren bevestigen</string>
     <string name="KronoConfirmMarkFolderReadDesc">Vraag om bevestiging bij het als gelezen markeren van een map met meer dan 5 ongelezen chats.</string>
     <string name="KronoDontAskAgain">Niet meer vragen</string>
+    <string name="KronoPasskeyNoCredentialHint">Vereist een wachtwoordbeheerder met ondersteuning voor bevoorrechte apps (Bitwarden of KeePassDX).</string>
+    <string name="KronoPasskeyManagerSettings">Instellingen wachtwoordbeheerder</string>
+    <string name="KronoPasskeyCopyPrivilegedJson">JSON voor bevoorrechte app kopiëren</string>
+    <string name="KronoPasskeyPrivilegedJsonCopied">JSON voor bevoorrechte app gekopieerd naar klembord.</string>
+    <string name="KronoPasskeyPrivilegedInfo">Passkeys in Telegram-clients van derden werken niet met Google Wachtwoordmanager. Gebruik een beheerder waarmee je bevoorrechte apps kunt vertrouwen, zoals **Bitwarden** of **KeePassDX**, en autoriseer KronoGram met de gekopieerde JSON.</string>
+    <string name="KronoPasskeyUnsupportedTitle">Niet-ondersteunde wachtwoordbeheerder</string>
+    <string name="KronoPasskeyUnsupportedMessage">Google Wachtwoordmanager ondersteunt geen passkeys in Telegram-clients van derden. Gebruik een beheerder met ondersteuning voor bevoorrechte apps zoals **Bitwarden** of **KeePassDX**.</string>
+    <string name="KronoPasskeyOpenManagerSettings">Instellingen openen</string>
     <string name="KronoConfirmSendVoiceMessage">Wil je deze opname verzenden?</string>
     <string name="KronoConfirmSendVoiceTitle">Spraak-/videobericht verzenden?</string>
     <string name="KronoConfirmVideoCallMessage">Videogesprek starten met %1$s?</string>

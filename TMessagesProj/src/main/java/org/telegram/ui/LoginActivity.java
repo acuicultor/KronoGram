@@ -3881,7 +3881,13 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         }), true));
                     }
                     if ("EMPTY".equals(err) && clickedButton) {
-                        BulletinFactory.of(LoginActivity.this).createSimpleBulletin(R.raw.info, getString(R.string.KronoPasskeyNoCredentialAvailable)).show();
+                        BulletinFactory.of(LoginActivity.this).createSimpleBulletin(
+                            R.raw.info,
+                            getString(R.string.KronoPasskeyNoCredentialAvailable),
+                            getString(R.string.KronoPasskeyNoCredentialHint),
+                            getString(R.string.Settings),
+                            () -> PasskeysController.openSettings(getParentActivity())
+                        ).setDuration(Bulletin.DURATION_PROLONG).show();
                     }
                     return;
                 }

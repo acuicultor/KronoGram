@@ -622,6 +622,14 @@
     <string name="KronoConfirmMarkFolderRead">フォルダを既読にする前に確認</string>
     <string name="KronoConfirmMarkFolderReadDesc">未読チャットが5件を超えるフォルダを既読にする際に確認します。</string>
     <string name="KronoDontAskAgain">今後は確認しない</string>
+    <string name="KronoPasskeyNoCredentialHint">特権アプリに対応したパスワードマネージャー（Bitwarden や KeePassDX）が必要です。</string>
+    <string name="KronoPasskeyManagerSettings">パスワードマネージャー設定</string>
+    <string name="KronoPasskeyCopyPrivilegedJson">特権アプリ JSON をコピー</string>
+    <string name="KronoPasskeyPrivilegedJsonCopied">特権アプリ JSON をクリップボードにコピーしました。</string>
+    <string name="KronoPasskeyPrivilegedInfo">サードパーティ製 Telegram クライアントのパスキーは Google パスワード マネージャーでは動作しません。**Bitwarden** や **KeePassDX** など特権アプリの信頼設定に対応したマネージャーを使用し、コピーした JSON で KronoGram を許可してください。</string>
+    <string name="KronoPasskeyUnsupportedTitle">未対応のパスワードマネージャー</string>
+    <string name="KronoPasskeyUnsupportedMessage">Google パスワード マネージャーはサードパーティ製 Telegram クライアントのパスキーに対応していません。**Bitwarden** や **KeePassDX** などのマネージャーをお試しください。</string>
+    <string name="KronoPasskeyOpenManagerSettings">設定を開く</string>
     <string name="KronoConfirmSendVoiceMessage">この録音を送信しますか？</string>
     <string name="KronoConfirmSendVoiceTitle">音声/ビデオを送信しますか？</string>
     <string name="KronoConfirmVideoCallMessage">%1$s とビデオ通話を開始しますか？</string>

@@ -899,6 +899,14 @@
     <string name="KronoConfirmMarkFolderRead">Підтверджувати прочитання папки</string>
     <string name="KronoConfirmMarkFolderReadDesc">Запитувати підтвердження під час позначення папки з понад 5 непрочитаними чатами як прочитаної.</string>
     <string name="KronoDontAskAgain">Більше не запитувати</string>
+    <string name="KronoPasskeyNoCredentialHint">Потрібен менеджер паролів із підтримкою привілейованих застосунків (Bitwarden або KeePassDX).</string>
+    <string name="KronoPasskeyManagerSettings">Налаштування менеджера паролів</string>
+    <string name="KronoPasskeyCopyPrivilegedJson">Скопіювати JSON привілейованого застосунку</string>
+    <string name="KronoPasskeyPrivilegedJsonCopied">JSON привілейованого застосунку скопійовано в буфер обміну.</string>
+    <string name="KronoPasskeyPrivilegedInfo">Ключі доступу у сторонніх клієнтах Telegram не працюють із Google Password Manager. Використовуйте менеджер паролів із налаштуванням довіри для привілейованих застосунків, як-от **Bitwarden** або **KeePassDX**, і додайте KronoGram за допомогою скопійованого JSON.</string>
+    <string name="KronoPasskeyUnsupportedTitle">Непідтримуваний менеджер паролів</string>
+    <string name="KronoPasskeyUnsupportedMessage">Google Password Manager не підтримує ключі доступу у сторонніх клієнтах Telegram. Використовуйте менеджер із підтримкою привілейованих застосунків, як-от **Bitwarden** або **KeePassDX**.</string>
+    <string name="KronoPasskeyOpenManagerSettings">Відкрити налаштування</string>
     <string name="KronoConfirmSendVoiceMessage">Надіслати цей запис?</string>
     <string name="KronoConfirmSendVoiceTitle">Надіслати голосове/відео?</string>
     <string name="KronoConfirmVideoCallMessage">Почати відеодзвінок із %1$s?</string>

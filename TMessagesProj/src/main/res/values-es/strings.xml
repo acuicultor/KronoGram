@@ -2766,4 +2766,12 @@
     <string name="KronoQrLoginMessage">Escanea este código QR desde otro dispositivo donde ya tengas sesión iniciada en Telegram.</string>
     <string name="KronoPasskeyLogin">Iniciar sesión con Passkey</string>
     <string name="KronoPasskeyNoCredentialAvailable">No hay ninguna credencial Passkey disponible.</string>
+    <string name="KronoPasskeyNoCredentialHint">Requiere un gestor compatible con apps privilegiadas (Bitwarden o KeePassDX).</string>
+    <string name="KronoPasskeyManagerSettings">Ajustes del gestor de contraseñas</string>
+    <string name="KronoPasskeyCopyPrivilegedJson">Copiar JSON de app privilegiada</string>
+    <string name="KronoPasskeyPrivilegedJsonCopied">JSON de app privilegiada copiado al portapapeles.</string>
+    <string name="KronoPasskeyPrivilegedInfo">Las llaves de acceso en clientes de terceros de Telegram no funcionan con Google Password Manager. Usa un gestor que permita confiar en apps privilegiadas, como **Bitwarden** o **KeePassDX**, y autoriza KronoGram con el JSON copiado.</string>
+    <string name="KronoPasskeyUnsupportedTitle">Gestor de contraseñas no compatible</string>
+    <string name="KronoPasskeyUnsupportedMessage">Google Password Manager no admite llaves de acceso en clientes de terceros de Telegram. Usa un gestor con soporte para apps privilegiadas como **Bitwarden** o **KeePassDX**.</string>
+    <string name="KronoPasskeyOpenManagerSettings">Abrir ajustes</string>
 </resources>

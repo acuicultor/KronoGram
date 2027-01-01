@@ -28,6 +28,7 @@ import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.PasskeysController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
+import org.telegram.messenger.browser.Browser;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -56,12 +57,15 @@ import java.util.ArrayList;
 @RequiresApi(api = 28)
 public class PasskeysActivity extends BaseFragment {
 
+    private static final String BITWARDEN_URL = "https://github.com/bitwarden/android";
+    private static final String KEEPASSDX_URL = "https://github.com/Kunzisoft/KeePassDX";
+
     private UniversalRecyclerView listView;
 
     private ArrayList<TLGen_Passkey> passkeys;
 
     public PasskeysActivity(ArrayList<TLGen_Passkey> passkeys) {
-        this.passkeys = passkeys;
+        this.passkeys = passkeys != null ? passkeys : new ArrayList<>();
     }
 
     @Override
@@ -107,9 +111,15 @@ public class PasskeysActivity extends BaseFragment {
             addPasskeyRow = items.size();
             items.add(UItem.asButton(-1, R.drawable.menu_passkey_add, getString(R.string.PasskeyAdd)).accent());
         }
+        items.add(UItem.asButton(-2, R.drawable.msg_settings, getString(R.string.KronoPasskeyManagerSettings)).accent());
+        items.add(UItem.asButton(-3, R.drawable.msg_copy, getString(R.string.KronoPasskeyCopyPrivilegedJson)).accent());
         items.add(UItem.asShadow(AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(R.string.PasskeyInfo), () -> {
             showLearnSheet(getContext(), currentAccount, resourceProvider, passkeys.size() + 1 <= getMessagesController().config.passkeysAccountPasskeysMax.get());
         }), true)));
+        items.add(UItem.asShadow(AndroidUtilities.replaceMultipleTags(getString(R.string.KronoPasskeyPrivilegedInfo),
+            () -> Browser.openUrl(getContext(), BITWARDEN_URL),
+            () -> Browser.openUrl(getContext(), KEEPASSDX_URL)
+        )));
     }
 
     private void openMenu(View view) {
@@ -156,18 +166,35 @@ public class PasskeysActivity extends BaseFragment {
             .show();
     }
 
+    private static void showUnsupportedManagerDialog(Context context, Theme.ResourcesProvider resourcesProvider, @Nullable Runnable onDismiss) {
+        if (context == null) {
+            return;
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(context, resourcesProvider)
+            .setTitle(getString(R.string.KronoPasskeyUnsupportedTitle))
+            .setMessage(AndroidUtilities.replaceMultipleTags(getString(R.string.KronoPasskeyUnsupportedMessage),
+                () -> Browser.openUrl(context, BITWARDEN_URL),
+                () -> Browser.openUrl(context, KEEPASSDX_URL)
+            ))
+            .setMessageTextViewClickable(true)
+            .setPositiveButton(getString(R.string.KronoPasskeyOpenManagerSettings), (di, w) -> {
+                PasskeysController.openSettings(AndroidUtilities.findActivity(context));
+            })
+            .setNegativeButton(getString(R.string.Cancel), null);
+        if (onDismiss != null) {
+            builder.setOnDismissListener(di -> onDismiss.run());
+        }
+        builder.show();
+    }
+
     private void onItemClick(UItem item, View view, int position, float x, float y) {
         if (item.id == -1) {
             PasskeysController.create(getContext(), currentAccount, (passkey, error) -> {
                 if (error != null) {
                     if ("CANCELLED".equalsIgnoreCase(error))
                         return;
-                    if ("EMPTY".equalsIgnoreCase(error)) {
-                        new AlertDialog.Builder(getContext())
-                            .setTitle(getString(R.string.PasskeyNoOptionsTitle))
-                            .setMessage(getString(R.string.PasskeyNoOptionsText))
-                            .setPositiveButton(getString(R.string.OK), null)
-                            .show();
+                    if ("EMPTY".equalsIgnoreCase(error) || error.startsWith("No create options")) {
+                        showUnsupportedManagerDialog(getContext(), resourceProvider, null);
                         return;
                     }
                     BulletinFactory.of(this).showForError(error, true);
@@ -176,6 +203,16 @@ public class PasskeysActivity extends BaseFragment {
                     added(passkey);
                 }
             });
+        } else if (item.id == -2) {
+            PasskeysController.openSettings(getParentActivity());
+        } else if (item.id == -3) {
+            final String privilegedJson = PasskeysController.getPrivilegedAppJson(getContext());
+            if (!TextUtils.isEmpty(privilegedJson)) {
+                AndroidUtilities.addToClipboard(privilegedJson);
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.copy, getString(R.string.KronoPasskeyPrivilegedJsonCopied)).show();
+            } else {
+                BulletinFactory.of(this).showForError("Unable to read app signing certificate");
+            }
         } else if (item.object != null) {
             openMenu(view);
         }
@@ -380,15 +417,8 @@ public class PasskeysActivity extends BaseFragment {
                 button.setLoading(false);
                 if ("CANCELLED".equalsIgnoreCase(error))
                     return;
-                if ("EMPTY".equalsIgnoreCase(error)) {
-                    new AlertDialog.Builder(context)
-                        .setTitle(getString(R.string.PasskeyNoOptionsTitle))
-                        .setMessage(getString(R.string.PasskeyNoOptionsText))
-                        .setPositiveButton(getString(R.string.OK), null)
-                        .setOnDismissListener((di) -> {
-                            sheet.dismiss();
-                        })
-                        .show();
+                if ("EMPTY".equalsIgnoreCase(error) || (error != null && error.startsWith("No create options"))) {
+                    showUnsupportedManagerDialog(context, resourcesProvider, sheet::dismiss);
                     return;
                 }
 
@@ -425,7 +455,7 @@ public class PasskeysActivity extends BaseFragment {
                                 fragment2.presentFragment(activity);
                                 AndroidUtilities.runOnUIThread(() -> activity.added(passkey), 150);
                             } else if (err != null) {
-                                BulletinFactory.of(sheet.topBulletinContainer, sheet.getResourcesProvider()).showForError(error);
+                                BulletinFactory.of(sheet.topBulletinContainer, sheet.getResourcesProvider()).showForError(err);
                             }
                         });
                     }

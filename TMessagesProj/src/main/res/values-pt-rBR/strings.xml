@@ -1872,6 +1872,14 @@
     <string name="KronoConfirmMarkFolderRead">Confirmar marcar pasta como lida</string>
     <string name="KronoConfirmMarkFolderReadDesc">Pedir confirmação ao marcar como lida uma pasta com mais de 5 conversas não lidas.</string>
     <string name="KronoDontAskAgain">Não perguntar novamente</string>
+    <string name="KronoPasskeyNoCredentialHint">Requer um gerenciador compatível com apps privilegiados (Bitwarden ou KeePassDX).</string>
+    <string name="KronoPasskeyManagerSettings">Configurações do gerenciador de senhas</string>
+    <string name="KronoPasskeyCopyPrivilegedJson">Copiar JSON de app privilegiado</string>
+    <string name="KronoPasskeyPrivilegedJsonCopied">JSON de app privilegiado copiado para a área de transferência.</string>
+    <string name="KronoPasskeyPrivilegedInfo">Chaves de acesso em clientes Telegram de terceiros não funcionam com o Google Password Manager. Use um gerenciador que permita confiar em apps privilegiados, como **Bitwarden** ou **KeePassDX**, e autorize o KronoGram com o JSON copiado.</string>
+    <string name="KronoPasskeyUnsupportedTitle">Gerenciador de senhas não compatível</string>
+    <string name="KronoPasskeyUnsupportedMessage">O Google Password Manager não oferece suporte a chaves de acesso em clientes Telegram de terceiros. Use um gerenciador com suporte a apps privilegiados como **Bitwarden** ou **KeePassDX**.</string>
+    <string name="KronoPasskeyOpenManagerSettings">Abrir configurações</string>
     <string name="KronoConfirmSendVoiceMessage">Deseja enviar esta gravação?</string>
     <string name="KronoConfirmSendVoiceTitle">Enviar mensagem de voz/vídeo?</string>
     <string name="KronoConfirmVideoCallMessage">Iniciar chamada de vídeo com %1$s?</string>

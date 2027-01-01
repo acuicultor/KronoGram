@@ -1866,6 +1866,14 @@
     <string name="KronoConfirmMarkFolderRead">تأكيد تعيين المجلد كمقروء</string>
     <string name="KronoConfirmMarkFolderReadDesc">طلب التأكيد عند تعيين مجلد يحتوي على أكثر من 5 محادثات غير مقروءة كمقروء.</string>
     <string name="KronoDontAskAgain">عدم السؤال مجدداً</string>
+    <string name="KronoPasskeyNoCredentialHint">يتطلب مدير كلمات مرور يدعم التطبيقات الموثوقة (Bitwarden أو KeePassDX).</string>
+    <string name="KronoPasskeyManagerSettings">إعدادات مدير كلمات المرور</string>
+    <string name="KronoPasskeyCopyPrivilegedJson">نسخ JSON للتطبيق الموثوق</string>
+    <string name="KronoPasskeyPrivilegedJsonCopied">تم نسخ JSON للتطبيق الموثوق إلى الحافظة.</string>
+    <string name="KronoPasskeyPrivilegedInfo">لا تعمل مفاتيح المرور في عملاء تيليجرام الخارجيين مع Google Password Manager. استخدم مديراً يتيح الوثوق بالتطبيقات المميزة مثل **Bitwarden** أو **KeePassDX**، واعتمد KronoGram باستخدام ملف JSON المنسوخ.</string>
+    <string name="KronoPasskeyUnsupportedTitle">مدير كلمات مرور غير مدعوم</string>
+    <string name="KronoPasskeyUnsupportedMessage">لا يدعم Google Password Manager مفاتيح المرور في عملاء تيليجرام الخارجيين. جرّب مديراً يدعم التطبيقات الموثوقة مثل **Bitwarden** أو **KeePassDX**.</string>
+    <string name="KronoPasskeyOpenManagerSettings">فتح الإعدادات</string>
     <string name="KronoConfirmSendVoiceMessage">هل تريد إرسال هذا التسجيل؟</string>
     <string name="KronoConfirmSendVoiceTitle">إرسال الرسالة الصوتية/المرئية؟</string>
     <string name="KronoConfirmVideoCallMessage">هل تريد بدء مكالمة فيديو مع %1$s؟</string>

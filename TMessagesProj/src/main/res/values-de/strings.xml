@@ -1998,6 +1998,14 @@
     <string name="KronoConfirmMarkFolderRead">Ordner als gelesen markieren bestätigen</string>
     <string name="KronoConfirmMarkFolderReadDesc">Um Bestätigung bitten, wenn ein Ordner mit mehr als 5 ungelesenen Chats als gelesen markiert wird.</string>
     <string name="KronoDontAskAgain">Nicht mehr fragen</string>
+    <string name="KronoPasskeyNoCredentialHint">Erfordert einen Passwortmanager mit Unterstützung für privilegierte Apps (Bitwarden oder KeePassDX).</string>
+    <string name="KronoPasskeyManagerSettings">Passwortmanager-Einstellungen</string>
+    <string name="KronoPasskeyCopyPrivilegedJson">JSON für privilegierte App kopieren</string>
+    <string name="KronoPasskeyPrivilegedJsonCopied">JSON für privilegierte App in die Zwischenablage kopiert.</string>
+    <string name="KronoPasskeyPrivilegedInfo">Passkeys in Drittanbieter-Telegram-Clients funktionieren nicht mit dem Google Passwortmanager. Verwende einen Manager, der vertrauenswürdige privilegierte Apps erlaubt, wie **Bitwarden** oder **KeePassDX**, und autorisiere KronoGram mit dem kopierten JSON.</string>
+    <string name="KronoPasskeyUnsupportedTitle">Nicht unterstützter Passwortmanager</string>
+    <string name="KronoPasskeyUnsupportedMessage">Der Google Passwortmanager unterstützt keine Passkeys in Drittanbieter-Telegram-Clients. Verwende einen Manager mit Einstellungen für privilegierte Apps wie **Bitwarden** oder **KeePassDX**.</string>
+    <string name="KronoPasskeyOpenManagerSettings">Einstellungen öffnen</string>
     <string name="KronoConfirmSendVoiceMessage">Möchtest du diese Aufnahme senden?</string>
     <string name="KronoConfirmSendVoiceTitle">Sprach-/Videonachricht senden?</string>
     <string name="KronoConfirmVideoCallMessage">Videoanruf mit %1$s starten?</string>

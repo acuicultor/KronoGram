@@ -622,6 +622,14 @@
     <string name="KronoConfirmMarkFolderRead">Klasörü okundu işaretlemeyi onayla</string>
     <string name="KronoConfirmMarkFolderReadDesc">5\'ten fazla okunmamış sohbet içeren bir klasörü okundu olarak işaretlerken onay ister.</string>
     <string name="KronoDontAskAgain">Bir daha sorma</string>
+    <string name="KronoPasskeyNoCredentialHint">Ayrıcalıklı uygulama destekli bir parola yöneticisi gerekir (Bitwarden veya KeePassDX).</string>
+    <string name="KronoPasskeyManagerSettings">Parola yöneticisi ayarları</string>
+    <string name="KronoPasskeyCopyPrivilegedJson">Ayrıcalıklı uygulama JSON\'unu kopyala</string>
+    <string name="KronoPasskeyPrivilegedJsonCopied">Ayrıcalıklı uygulama JSON\'u panoya kopyalandı.</string>
+    <string name="KronoPasskeyPrivilegedInfo">Üçüncü taraf Telegram istemcilerindeki geçiş anahtarları Google Password Manager ile çalışmaz. **Bitwarden** veya **KeePassDX** gibi ayrıcalıklı uygulamalara güvenmenize izin veren bir yönetici kullanın ve kopyalanan JSON ile KronoGram\'a yetki verin.</string>
+    <string name="KronoPasskeyUnsupportedTitle">Desteklenmeyen parola yöneticisi</string>
+    <string name="KronoPasskeyUnsupportedMessage">Google Password Manager üçüncü taraf Telegram istemcilerinde geçiş anahtarlarını desteklemez. **Bitwarden** veya **KeePassDX** gibi bir yönetici kullanın.</string>
+    <string name="KronoPasskeyOpenManagerSettings">Ayarları aç</string>
     <string name="KronoConfirmSendVoiceMessage">Bu kaydı göndermek istiyor musunuz?</string>
     <string name="KronoConfirmSendVoiceTitle">Sesli/görüntülü mesaj gönderilsin mi?</string>
     <string name="KronoConfirmVideoCallMessage">%1$s ile görüntülü arama başlatılsın mı?</string>

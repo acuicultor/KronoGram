@@ -13754,4 +13754,12 @@
     <string name="KronoQrLoginMessage">Scan this QR code from another device where you are logged in to Telegram.</string>
     <string name="KronoPasskeyLogin">Passkey Login</string>
     <string name="KronoPasskeyNoCredentialAvailable">No viable passkey credential is available.</string>
+    <string name="KronoPasskeyNoCredentialHint">Requires a password manager with privileged app support (Bitwarden or KeePassDX).</string>
+    <string name="KronoPasskeyManagerSettings">Password manager settings</string>
+    <string name="KronoPasskeyCopyPrivilegedJson">Copy privileged app JSON</string>
+    <string name="KronoPasskeyPrivilegedJsonCopied">Privileged app JSON copied to clipboard.</string>
+    <string name="KronoPasskeyPrivilegedInfo">Passkeys in third-party Telegram clients do not work with Google Password Manager. Use a password manager that lets you trust privileged apps, such as **Bitwarden** or **KeePassDX**, and authorize KronoGram using the copied JSON.</string>
+    <string name="KronoPasskeyUnsupportedTitle">Unsupported password manager</string>
+    <string name="KronoPasskeyUnsupportedMessage">Google Password Manager does not support passkeys in third-party Telegram clients. Use a manager with privileged app trust settings like **Bitwarden** or **KeePassDX**.</string>
+    <string name="KronoPasskeyOpenManagerSettings">Open settings</string>
 </resources>
