@@ -1159,6 +1159,7 @@ public class KronoBackupManager {
         final int prevTabStyle = KronoConfig.tabStyle;
         final boolean prevHideAllChatsTab = KronoConfig.hideAllChatsTab;
         final boolean prevHideContactsTab = KronoConfig.hideContactsTab;
+        final boolean prevHideNewsTab = KronoConfig.hideNewsTab;
         final boolean prevDisableFirebasePush = KronoConfig.disableFirebasePush;
         final boolean prevPersistentForegroundService = KronoConfig.persistentForegroundService;
         final boolean prevMonetCustomThemesAccent = KronoConfig.monetCustomThemesAccent;
@@ -1832,6 +1833,9 @@ public class KronoBackupManager {
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
                 if (KronoConfig.hideContactsTab != prevHideContactsTab) {
                     NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.contactsTabVisibleToggled);
+                }
+                if (KronoConfig.hideNewsTab != prevHideNewsTab) {
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.newsTabVisibleToggled);
                 }
                 if (shouldNotifyEmoji) {
                     NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.emojiLoaded);

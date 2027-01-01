@@ -286,6 +286,7 @@ public class KronoConfig {
     public static volatile boolean disableTitleMarquee = false;
     public static volatile boolean smoothSplashAnimation = true;
     public static volatile boolean hideContactsTab = false;
+    public static volatile boolean hideNewsTab = false;
     public static volatile boolean hideStories = false;
     public static volatile boolean hideStoriesFab = false;
     public static volatile boolean hideComposeFab = false;
@@ -556,6 +557,7 @@ public class KronoConfig {
         disableTitleMarquee = preferences.getBoolean("disableTitleMarquee", false);
         smoothSplashAnimation = preferences.getBoolean("smoothSplashAnimation", true);
         hideContactsTab = preferences.getBoolean("hideContactsTab", false);
+        hideNewsTab = preferences.getBoolean("hideNewsTab", false);
         hideStories = preferences.getBoolean("hideStories", false);
         hideStoriesFab = preferences.getBoolean("hideStoriesFab", false);
         hideComposeFab = preferences.getBoolean("hideComposeFab", false);
@@ -1078,6 +1080,7 @@ public class KronoConfig {
         changed |= putBoolIfChanged(prefs, editor, "disableTitleMarquee", disableTitleMarquee);
         changed |= putBoolIfChanged(prefs, editor, "smoothSplashAnimation", smoothSplashAnimation);
         changed |= putBoolIfChanged(prefs, editor, "hideContactsTab", hideContactsTab);
+        changed |= putBoolIfChanged(prefs, editor, "hideNewsTab", hideNewsTab);
         changed |= putBoolIfChanged(prefs, editor, "hideStories", hideStories);
         changed |= putBoolIfChanged(prefs, editor, "hideStoriesFab", hideStoriesFab);
         changed |= putBoolIfChanged(prefs, editor, "hideComposeFab", hideComposeFab);
@@ -1239,6 +1242,7 @@ public class KronoConfig {
         map.put("disableTitleMarquee", disableTitleMarquee);
         map.put("smoothSplashAnimation", smoothSplashAnimation);
         map.put("hideContactsTab", hideContactsTab);
+        map.put("hideNewsTab", hideNewsTab);
         map.put("hideStories", hideStories);
         map.put("hideStoriesFab", hideStoriesFab);
         map.put("hideComposeFab", hideComposeFab);
@@ -1800,6 +1804,17 @@ public class KronoConfig {
     public static synchronized void setHideContactsTab(boolean value) {
         loadConfig();
         hideContactsTab = value;
+        saveConfig();
+    }
+
+    public static boolean isHideNewsTab() {
+        loadConfig();
+        return hideNewsTab;
+    }
+
+    public static synchronized void setHideNewsTab(boolean value) {
+        loadConfig();
+        hideNewsTab = value;
         saveConfig();
     }
 

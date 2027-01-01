@@ -417,6 +417,9 @@
     <string name="KronoHideContactsTab">Скрыть вкладку «Контакты»</string>
     <string name="KronoHideContactsTabDesc">Убирает «Контакты» с нижней панели. Открыть контакты можно через кнопку нового сообщения в Чатах</string>
     <string name="KronoHideContactsTabMenu">Скрыть вкладку «Контакты»</string>
+    <string name="KronoHideNewsTab">Скрыть вкладку «Новости»</string>
+    <string name="KronoHideNewsTabDesc">Убирает «Новости» с нижней панели и возвращает «Контакты» (если вкладка контактов также не скрыта)</string>
+    <string name="KronoHideNewsTabMenu">Скрыть вкладку «Новости»</string>
     <string name="KronoDisableMarquee">Отключить бегущую строку в заголовках</string>
     <string name="KronoDisableMarqueeDesc">Отключает непрерывную прокрутку длинных заголовков</string>
     <string name="KronoThemeInfo">Выбирайте Monet Light, Monet Dark или Monet AMOLED и мгновенно переключайте стиль между Material You, iOS и Классическим. Также можно выбрать режим Glass (Liquid Glass, Frosted Glass или Отключено) и настроить его отдельно для каждого элемента.</string>

@@ -153,6 +153,9 @@
     <string name="KronoHideContactsTab">隱藏聯絡人分頁</string>
     <string name="KronoHideContactsTabDesc">從底部導覽列移除聯絡人。您仍可透過聊天頁面的新訊息按鈕開啟聯絡人</string>
     <string name="KronoHideContactsTabMenu">隱藏聯絡人分頁</string>
+    <string name="KronoHideNewsTab">隱藏新聞分頁</string>
+    <string name="KronoHideNewsTabDesc">從底部導覽列移除新聞並恢復聯絡人（除非聯絡人也已隱藏）</string>
+    <string name="KronoHideNewsTabMenu">隱藏新聞分頁</string>
     <string name="KronoDisableMarquee">關閉標題跑馬燈滾動效果</string>
     <string name="KronoDisableMarqueeDesc">避免長標題持續橫向滾動</string>
     <string name="KronoThemeInfo">可在 Monet Light、Monet Dark 或 Monet AMOLED 間自由選擇，並在 Material You、iOS 風格與經典風格間即時切換；還可選擇玻璃模式並按元件單獨開關。</string>

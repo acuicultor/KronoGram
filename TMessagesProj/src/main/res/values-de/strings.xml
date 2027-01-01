@@ -1529,6 +1529,9 @@
     <string name="KronoHideContactsTab">Kontakte-Tab ausblenden</string>
     <string name="KronoHideContactsTabDesc">Entfernt Kontakte aus der unteren Leiste. Kontakte bleiben über die Schaltfläche für neue Nachrichten in Chats erreichbar</string>
     <string name="KronoHideContactsTabMenu">Kontakte-Tab ausblenden</string>
+    <string name="KronoHideNewsTab">News-Tab ausblenden</string>
+    <string name="KronoHideNewsTabDesc">Entfernt News aus der unteren Leiste und stellt Kontakte wieder her (sofern Kontakte nicht ebenfalls ausgeblendet ist)</string>
+    <string name="KronoHideNewsTabMenu">News-Tab ausblenden</string>
     <string name="KronoDisableMarquee">Laufschrift bei langen Titeln deaktivieren</string>
     <string name="KronoDisableMarqueeDesc">Verhindert dauerhaftes horizontales Scrollen langer Titel</string>
     <string name="KronoThemeInfo">Wähle zwischen Monet Light, Monet Dark oder Monet AMOLED und wechsle sofort zwischen Material You, iOS-Stil und Klassisch. Der Glass-Modus lässt sich zudem pro Komponente steuern.</string>

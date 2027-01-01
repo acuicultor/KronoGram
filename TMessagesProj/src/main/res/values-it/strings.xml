@@ -1691,6 +1691,9 @@
     <string name="KronoHideContactsTab">Nascondi scheda Contatti</string>
     <string name="KronoHideContactsTabDesc">Rimuove Contatti dalla barra inferiore. Puoi comunque aprirli dal pulsante nuovo messaggio in Chat</string>
     <string name="KronoHideContactsTabMenu">Nascondi scheda Contatti</string>
+    <string name="KronoHideNewsTab">Nascondi scheda Notizie</string>
+    <string name="KronoHideNewsTabDesc">Rimuove Notizie dalla barra inferiore e ripristina Contatti (a meno che anche Contatti non sia nascosta)</string>
+    <string name="KronoHideNewsTabMenu">Nascondi scheda Notizie</string>
     <string name="KronoDisableMarquee">Disattiva scorrimento marquee nei titoli</string>
     <string name="KronoDisableMarqueeDesc">Evita lo scorrimento orizzontale continuo dei titoli lunghi</string>
     <string name="KronoThemeInfo">Scegli tra Monet Light, Monet Dark o Monet AMOLED e cambia subito stile tra Material You, iOS o Classico. Puoi anche scegliere la modalità Glass e attivarla per singolo componente.</string>

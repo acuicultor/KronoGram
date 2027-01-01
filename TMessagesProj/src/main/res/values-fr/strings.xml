@@ -153,6 +153,9 @@
     <string name="KronoHideContactsTab">Masquer l\'onglet Contacts</string>
     <string name="KronoHideContactsTabDesc">Retire Contacts de la barre inférieure. Vous pouvez toujours y accéder via le bouton de nouveau message dans Discussions</string>
     <string name="KronoHideContactsTabMenu">Masquer l\'onglet Contacts</string>
+    <string name="KronoHideNewsTab">Masquer l\'onglet Actualités</string>
+    <string name="KronoHideNewsTabDesc">Retire Actualités de la barre inférieure et restaure Contacts (sauf si Contacts est également masqué)</string>
+    <string name="KronoHideNewsTabMenu">Masquer l\'onglet Actualités</string>
     <string name="KronoDisableMarquee">Désactiver le défilement des titres longs</string>
     <string name="KronoDisableMarqueeDesc">Évite le défilement horizontal continu des titres longs</string>
     <string name="KronoThemeInfo">Choisissez entre Monet Light, Monet Dark ou Monet AMOLED et changez instantanément entre Material You, iOS ou Classique. Vous pouvez aussi régler le mode Glass par composant.</string>

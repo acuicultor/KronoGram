@@ -12490,6 +12490,9 @@
     <string name="KronoHideContactsTab">Hide Contacts tab</string>
     <string name="KronoHideContactsTabDesc">Remove Contacts from the bottom bar. You can still open contacts from the new message button in Chats</string>
     <string name="KronoHideContactsTabMenu">Hide Contacts Tab</string>
+    <string name="KronoHideNewsTab">Hide News tab</string>
+    <string name="KronoHideNewsTabDesc">Remove News from the bottom bar and restore Contacts (unless Contacts is also hidden)</string>
+    <string name="KronoHideNewsTabMenu">Hide News Tab</string>
     <string name="KronoDisableMarquee">Disable title marquee scrolling</string>
     <string name="KronoDisableMarqueeDesc">Prevents continuous horizontal scrolling on long titles</string>
     <string name="KronoThemeInfo">Choose between Monet Light, Monet Dark or Monet AMOLED and instantly switch visual style between Material You, iOS Style or Classic Style. You can also choose Glass mode (Liquid Glass, Frosted Glass or Disabled) and toggle glass per component.</string>

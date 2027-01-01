@@ -203,6 +203,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int chatInputButtonsRow = -1;
     private int chatTypingActionButtonRow = -1;
     private int hideContactsTabRow = -1;
+    private int hideNewsTabRow = -1;
     private int hideStoriesRow = -1;
     private int hideStoriesFabRow = -1;
     private int hideComposeFabRow = -1;
@@ -604,6 +605,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "glassBottomBarRow": return glassBottomBarRow;
             case "glassChatBarsRow": return glassChatBarsRow;
             case "hideContactsTabRow": return hideContactsTabRow;
+            case "hideNewsTabRow": return hideNewsTabRow;
             case "hideStoriesRow": return hideStoriesRow;
             case "hideStoriesFabRow": return hideStoriesFabRow;
             case "hideComposeFabRow": return hideComposeFabRow;
@@ -883,6 +885,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         chatInputButtonsRow = -1;
         chatTypingActionButtonRow = -1;
         hideContactsTabRow = -1;
+        hideNewsTabRow = -1;
         hideStoriesRow = -1;
         hideStoriesFabRow = -1;
         hideComposeFabRow = -1;
@@ -1088,6 +1091,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             glassBottomBarRow = rowCount++;
             glassChatBarsRow = rowCount++;
             hideContactsTabRow = rowCount++;
+            hideNewsTabRow = rowCount++;
             hideStoriesRow = rowCount++;
             hideStoriesFabRow = rowCount++;
             hideComposeFabRow = rowCount++;
@@ -1844,6 +1848,12 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     ((TextCheckCell) view).setChecked(KronoConfig.hideContactsTab);
                 }
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.contactsTabVisibleToggled);
+            } else if (position == hideNewsTabRow) {
+                KronoConfig.setHideNewsTab(!KronoConfig.hideNewsTab);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.hideNewsTab);
+                }
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.newsTabVisibleToggled);
             } else if (position == hideStoriesRow) {
                 KronoConfig.setHideStories(!KronoConfig.hideStories);
                 if (view instanceof TextCheckCell) {
@@ -4469,7 +4479,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == monetCustomAccentRow ||
                        position == glassSettingsBarRow || position == glassSearchBarsRow ||
                        position == glassBottomBarRow || position == glassChatBarsRow ||
-                       position == hideContactsTabRow || position == hideStoriesRow ||
+                       position == hideContactsTabRow || position == hideNewsTabRow || position == hideStoriesRow ||
                        position == hideStoriesFabRow || position == hideComposeFabRow ||
                        position == hideEmojiStatusesRow || position == showIdAndDcRow ||
                        position == disableTitleMarqueeRow || position == smoothSplashAnimationRow) {
@@ -4790,6 +4800,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     checkCell.setEnabled(glassMasterOn, null);
                 } else if (position == hideContactsTabRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoHideContactsTab), LocaleController.getString(R.string.KronoHideContactsTabDesc), KronoConfig.hideContactsTab, true, true);
+                } else if (position == hideNewsTabRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoHideNewsTab), LocaleController.getString(R.string.KronoHideNewsTabDesc), KronoConfig.hideNewsTab, true, true);
                 } else if (position == hideStoriesRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoHideStories), LocaleController.getString(R.string.KronoHideStoriesDesc), KronoConfig.hideStories, true, true);
                 } else if (position == hideStoriesFabRow) {
