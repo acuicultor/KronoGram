@@ -1,3 +1,6 @@
+import org.gradle.jvm.toolchain.JavaLanguageVersion
+import org.gradle.jvm.toolchain.JavaToolchainService
+
 plugins {
     id 'com.android.application' version '9.1.1' apply false
     id 'com.android.test' version '9.1.1' apply false
@@ -49,6 +52,19 @@ subprojects {
                     shaders = false
                     resValues = false
                 }
+            }
+
+            final JavaToolchainService javaToolchains = project.extensions.findByType(JavaToolchainService)
+            tasks.withType(JavaCompile).configureEach {
+                if (javaToolchains != null) {
+                    javaCompiler.set(javaToolchains.compilerFor {
+                        languageVersion.set(JavaLanguageVersion.of(25))
+                    })
+                }
+                // Workaround for R8/D8 9.1.31 (AGP 9.1.1) ArrayIndexOutOfBoundsException when
+                // dexing debug LocalVariableTable metadata on wide-parameter methods (e.g. NativeInstance.make).
+                // Preserves line numbers and source filenames for complete crash stack traces.
+                options.debugOptions.debugLevel = "lines,source"
             }
 
             if (needsAppLevelFeatures) {
