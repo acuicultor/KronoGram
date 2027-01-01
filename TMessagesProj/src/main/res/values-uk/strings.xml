@@ -896,6 +896,9 @@
     <string name="KronoConfirmSendStickersGifsDesc">Запитувати підтвердження перед надсиланням стикера чи GIF.</string>
     <string name="KronoConfirmSendVoice">Підтверджувати надсилання голосових і відеоповідомлень</string>
     <string name="KronoConfirmSendVoiceDesc">Запитувати підтвердження після запису голосового або круглого відеоповідомлення.</string>
+    <string name="KronoConfirmMarkFolderRead">Підтверджувати прочитання папки</string>
+    <string name="KronoConfirmMarkFolderReadDesc">Запитувати підтвердження під час позначення папки з понад 5 непрочитаними чатами як прочитаної.</string>
+    <string name="KronoDontAskAgain">Більше не запитувати</string>
     <string name="KronoConfirmSendVoiceMessage">Надіслати цей запис?</string>
     <string name="KronoConfirmSendVoiceTitle">Надіслати голосове/відео?</string>
     <string name="KronoConfirmVideoCallMessage">Почати відеодзвінок із %1$s?</string>

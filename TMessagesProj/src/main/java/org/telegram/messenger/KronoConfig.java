@@ -161,6 +161,7 @@ public class KronoConfig {
     public static volatile boolean confirmBeforeCall = false;
     public static volatile boolean confirmSendStickersGifs = false;
     public static volatile boolean confirmSendVoice = false;
+    public static volatile boolean confirmMarkFolderRead = true;
     public static volatile boolean autoCheckUpdates = true;
     public static volatile int autoCheckUpdateIntervalHours = 6;
     private static final ConcurrentHashMap<Long, Long> manualMarkAsReadUntilByDialog = new ConcurrentHashMap<>();
@@ -474,6 +475,7 @@ public class KronoConfig {
         confirmBeforeCall = preferences.getBoolean("confirmBeforeCall", false);
         confirmSendStickersGifs = preferences.getBoolean("confirmSendStickersGifs", false);
         confirmSendVoice = preferences.getBoolean("confirmSendVoice", false);
+        confirmMarkFolderRead = preferences.getBoolean("confirmMarkFolderRead", true);
         if (!preferences.getBoolean("autoCheckUpdatesDefaultV2", false)) {
             autoCheckUpdates = !isPlayBuild();
             preferences.edit()
@@ -1041,6 +1043,7 @@ public class KronoConfig {
         changed |= putBoolIfChanged(prefs, editor, "confirmBeforeCall", confirmBeforeCall);
         changed |= putBoolIfChanged(prefs, editor, "confirmSendStickersGifs", confirmSendStickersGifs);
         changed |= putBoolIfChanged(prefs, editor, "confirmSendVoice", confirmSendVoice);
+        changed |= putBoolIfChanged(prefs, editor, "confirmMarkFolderRead", confirmMarkFolderRead);
         changed |= putBoolIfChanged(prefs, editor, "autoCheckUpdates", autoCheckUpdates);
         changed |= putIntIfChanged(prefs, editor, "autoCheckUpdateIntervalHours", autoCheckUpdateIntervalHours);
         changed |= putBoolIfChanged(prefs, editor, "keepOriginalFilename", keepOriginalFilename);
@@ -1203,6 +1206,7 @@ public class KronoConfig {
         map.put("confirmBeforeCall", confirmBeforeCall);
         map.put("confirmSendStickersGifs", confirmSendStickersGifs);
         map.put("confirmSendVoice", confirmSendVoice);
+        map.put("confirmMarkFolderRead", confirmMarkFolderRead);
         map.put("autoCheckUpdates", autoCheckUpdates);
         map.put("autoCheckUpdateIntervalHours", autoCheckUpdateIntervalHours);
         map.put("keepOriginalFilename", keepOriginalFilename);
@@ -1842,6 +1846,12 @@ public class KronoConfig {
     public static synchronized void setConfirmSendVoice(boolean value) {
         loadConfig();
         confirmSendVoice = value;
+        saveConfig();
+    }
+
+    public static synchronized void setConfirmMarkFolderRead(boolean value) {
+        loadConfig();
+        confirmMarkFolderRead = value;
         saveConfig();
     }
 

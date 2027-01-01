@@ -1995,6 +1995,9 @@
     <string name="KronoConfirmSendStickersGifsDesc">Vor dem Senden von Stickern oder GIFs nachfragen, um versehentliches Senden zu verhindern.</string>
     <string name="KronoConfirmSendVoice">Senden von Sprach- &amp; Videonachrichten bestätigen</string>
     <string name="KronoConfirmSendVoiceDesc">Nach der Aufnahme einer Sprach- oder runden Videonachricht um Bestätigung bitten.</string>
+    <string name="KronoConfirmMarkFolderRead">Ordner als gelesen markieren bestätigen</string>
+    <string name="KronoConfirmMarkFolderReadDesc">Um Bestätigung bitten, wenn ein Ordner mit mehr als 5 ungelesenen Chats als gelesen markiert wird.</string>
+    <string name="KronoDontAskAgain">Nicht mehr fragen</string>
     <string name="KronoConfirmSendVoiceMessage">Möchtest du diese Aufnahme senden?</string>
     <string name="KronoConfirmSendVoiceTitle">Sprach-/Videonachricht senden?</string>
     <string name="KronoConfirmVideoCallMessage">Videoanruf mit %1$s starten?</string>

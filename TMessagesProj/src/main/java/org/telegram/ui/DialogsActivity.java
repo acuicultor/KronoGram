@@ -163,6 +163,7 @@ import org.telegram.ui.Adapters.FiltersView;
 import org.telegram.ui.Cells.ActiveGiftAuctionsHintCell;
 import org.telegram.ui.Cells.AnimatedStatusView;
 import org.telegram.ui.Cells.ArchiveHintInnerCell;
+import org.telegram.ui.Cells.CheckBoxCell;
 import org.telegram.ui.Cells.DialogCell;
 import org.telegram.ui.Cells.DialogsEmptyCell;
 import org.telegram.ui.Cells.DialogsHintCell;
@@ -10264,12 +10265,27 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     LocaleController.formatString(R.string.KronoMarkFolderReadDone, unreadTargets.size())
             ).show();
         };
-        if (unreadTargets.size() > 5 && getParentActivity() != null) {
-            AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        org.telegram.messenger.KronoConfig.loadConfig();
+        if (org.telegram.messenger.KronoConfig.confirmMarkFolderRead && unreadTargets.size() > 5 && getParentActivity() != null) {
+            AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
             builder.setTitle(LocaleController.getString(R.string.MarkAllAsRead));
             builder.setMessage(LocaleController.formatString(R.string.KronoMarkFolderReadConfirm, unreadTargets.size()));
+            LinearLayout linearLayout = new LinearLayout(getParentActivity());
+            linearLayout.setOrientation(LinearLayout.VERTICAL);
+            CheckBoxCell dontAskCell = new CheckBoxCell(getParentActivity(), 1, getResourceProvider());
+            dontAskCell.setBackground(Theme.getSelectorDrawable(false));
+            dontAskCell.setText(LocaleController.getString(R.string.KronoDontAskAgain), "", false, false);
+            dontAskCell.setPadding(LocaleController.isRTL ? dp(16) : dp(8), 0, LocaleController.isRTL ? dp(8) : dp(16), 0);
+            dontAskCell.setOnClickListener(v -> dontAskCell.setChecked(!dontAskCell.isChecked(), true));
+            linearLayout.addView(dontAskCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            builder.setView(linearLayout);
             builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
-            builder.setPositiveButton(LocaleController.getString(R.string.MarkAllAsRead), (d, w) -> performMark.run());
+            builder.setPositiveButton(LocaleController.getString(R.string.MarkAllAsRead), (d, w) -> {
+                if (dontAskCell.isChecked()) {
+                    org.telegram.messenger.KronoConfig.setConfirmMarkFolderRead(false);
+                }
+                performMark.run();
+            });
             showDialog(builder.create());
         } else {
             performMark.run();

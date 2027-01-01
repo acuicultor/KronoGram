@@ -619,6 +619,9 @@
     <string name="KronoConfirmSendStickersGifsDesc">Demande confirmation avant d\'envoyer un sticker ou un GIF.</string>
     <string name="KronoConfirmSendVoice">Confirmer l\'envoi de notes vocales et vidéo</string>
     <string name="KronoConfirmSendVoiceDesc">Demande confirmation après l\'enregistrement d\'un message vocal ou vidéo rond.</string>
+    <string name="KronoConfirmMarkFolderRead">Confirmer marquer le dossier comme lu</string>
+    <string name="KronoConfirmMarkFolderReadDesc">Demande confirmation avant de marquer comme lu un dossier contenant plus de 5 discussions non lues.</string>
+    <string name="KronoDontAskAgain">Ne plus demander</string>
     <string name="KronoConfirmSendVoiceMessage">Voulez-vous envoyer cet enregistrement ?</string>
     <string name="KronoConfirmSendVoiceTitle">Envoyer la note vocale/vidéo ?</string>
     <string name="KronoConfirmVideoCallMessage">Lancer un appel vidéo avec %1$s ?</string>

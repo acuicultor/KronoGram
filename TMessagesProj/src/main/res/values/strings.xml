@@ -12972,6 +12972,9 @@
     <string name="KronoConfirmSendStickersGifsDesc">Ask before sending a sticker or GIF to prevent accidental sends.</string>
     <string name="KronoConfirmSendVoice">Confirm before sending voice and video notes</string>
     <string name="KronoConfirmSendVoiceDesc">Ask for confirmation after recording a voice or round video message.</string>
+    <string name="KronoConfirmMarkFolderRead">Confirm mark folder as read</string>
+    <string name="KronoConfirmMarkFolderReadDesc">Ask for confirmation when marking a folder with more than 5 unread chats as read.</string>
+    <string name="KronoDontAskAgain">Don\'t ask again</string>
     <string name="KronoConfirmSendVoiceMessage">Do you want to send this recording?</string>
     <string name="KronoConfirmSendVoiceTitle">Send voice/video note?</string>
     <string name="KronoConfirmVideoCallMessage">Start a video call with %1$s?</string>

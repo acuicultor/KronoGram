@@ -1704,6 +1704,9 @@
     <string name="KronoConfirmSendStickersGifsDesc">Vraag om bevestiging vóór het versturen van een sticker of GIF.</string>
     <string name="KronoConfirmSendVoice">Bevestigen bij verzenden spraak- en videoberichten</string>
     <string name="KronoConfirmSendVoiceDesc">Vraag om bevestiging na het opnemen van een spraak- of rond videobericht.</string>
+    <string name="KronoConfirmMarkFolderRead">Map als gelezen markeren bevestigen</string>
+    <string name="KronoConfirmMarkFolderReadDesc">Vraag om bevestiging bij het als gelezen markeren van een map met meer dan 5 ongelezen chats.</string>
+    <string name="KronoDontAskAgain">Niet meer vragen</string>
     <string name="KronoConfirmSendVoiceMessage">Wil je deze opname verzenden?</string>
     <string name="KronoConfirmSendVoiceTitle">Spraak-/videobericht verzenden?</string>
     <string name="KronoConfirmVideoCallMessage">Videogesprek starten met %1$s?</string>

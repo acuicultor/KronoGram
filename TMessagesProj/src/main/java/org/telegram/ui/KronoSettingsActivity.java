@@ -234,6 +234,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
     private int doubleTapReactionEmojiRow = -1;
     private int confirmSendStickersGifsRow = -1;
     private int confirmSendVoiceRow = -1;
+    private int confirmMarkFolderReadRow = -1;
     private int disableNextVoiceAutoplayRow = -1;
     private int disableProximitySensorRow = -1;
     private int pauseVideoOnBackgroundRow = -1;
@@ -639,6 +640,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             case "doubleTapReactionEmojiRow": return doubleTapReactionEmojiRow;
             case "confirmSendStickersGifsRow": return confirmSendStickersGifsRow;
             case "confirmSendVoiceRow": return confirmSendVoiceRow;
+            case "confirmMarkFolderReadRow": return confirmMarkFolderReadRow;
             case "disableNextVoiceAutoplayRow": return disableNextVoiceAutoplayRow;
             case "disableProximitySensorRow": return disableProximitySensorRow;
             case "pauseVideoOnBackgroundRow": return pauseVideoOnBackgroundRow;
@@ -915,6 +917,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
         doubleTapReactionEmojiRow = -1;
         confirmSendStickersGifsRow = -1;
         confirmSendVoiceRow = -1;
+        confirmMarkFolderReadRow = -1;
         disableNextVoiceAutoplayRow = -1;
         disableProximitySensorRow = -1;
         pauseVideoOnBackgroundRow = -1;
@@ -1129,6 +1132,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
             doubleTapReactionEmojiRow = rowCount++;
             confirmSendStickersGifsRow = rowCount++;
             confirmSendVoiceRow = rowCount++;
+            confirmMarkFolderReadRow = rowCount++;
             disableNextVoiceAutoplayRow = rowCount++;
             disableProximitySensorRow = rowCount++;
             pauseVideoOnBackgroundRow = rowCount++;
@@ -1937,6 +1941,11 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                 KronoConfig.setConfirmSendVoice(!KronoConfig.confirmSendVoice);
                 if (view instanceof TextCheckCell) {
                     ((TextCheckCell) view).setChecked(KronoConfig.confirmSendVoice);
+                }
+            } else if (position == confirmMarkFolderReadRow) {
+                KronoConfig.setConfirmMarkFolderRead(!KronoConfig.confirmMarkFolderRead);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(KronoConfig.confirmMarkFolderRead);
                 }
             } else if (position == disableNextVoiceAutoplayRow) {
                 KronoConfig.setDisableNextVoiceAutoplay(!KronoConfig.disableNextVoiceAutoplay);
@@ -4465,7 +4474,7 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                        position == tabStyleStrokeRow || position == hideTabsCountersRow ||
                        position == folderNameInHeaderRow || position == disableTabsSwipeRow ||
                        position == infiniteFolderScrollRow ||
-                       position == confirmSendStickersGifsRow || position == confirmSendVoiceRow ||
+                       position == confirmSendStickersGifsRow || position == confirmSendVoiceRow || position == confirmMarkFolderReadRow ||
                        position == disableNextVoiceAutoplayRow || position == disableProximitySensorRow ||
                        position == pauseVideoOnBackgroundRow || position == cameraPreferWideAngleRow || position == cameraVideoStabilizationRow ||
                        position == deleteForAllDefaultRow || position == forwardNoAuthorByDefaultRow || position == showTimeWithSecondsRow ||
@@ -4711,6 +4720,8 @@ public class KronoSettingsActivity extends BaseFragment implements NotificationC
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoConfirmSendStickersGifs), LocaleController.getString(R.string.KronoConfirmSendStickersGifsDesc), KronoConfig.confirmSendStickersGifs, true, true);
                 } else if (position == confirmSendVoiceRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoConfirmSendVoice), LocaleController.getString(R.string.KronoConfirmSendVoiceDesc), KronoConfig.confirmSendVoice, true, true);
+                } else if (position == confirmMarkFolderReadRow) {
+                    checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoConfirmMarkFolderRead), LocaleController.getString(R.string.KronoConfirmMarkFolderReadDesc), KronoConfig.confirmMarkFolderRead, true, true);
                 } else if (position == disableNextVoiceAutoplayRow) {
                     checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.KronoDisableNextVoiceAutoplay), LocaleController.getString(R.string.KronoDisableNextVoiceAutoplayDesc), KronoConfig.disableNextVoiceAutoplay, true, true);
                 } else if (position == disableProximitySensorRow) {

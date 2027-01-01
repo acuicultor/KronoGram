@@ -2157,6 +2157,9 @@
     <string name="KronoConfirmSendStickersGifsDesc">Chiedi conferma prima di inviare uno sticker o una GIF.</string>
     <string name="KronoConfirmSendVoice">Conferma invio di note vocali e video</string>
     <string name="KronoConfirmSendVoiceDesc">Chiedi conferma dopo aver registrato un messaggio vocale o un videomessaggio.</string>
+    <string name="KronoConfirmMarkFolderRead">Conferma segna cartella come letta</string>
+    <string name="KronoConfirmMarkFolderReadDesc">Chiedi conferma quando segni come letta una cartella con più di 5 chat non lette.</string>
+    <string name="KronoDontAskAgain">Non chiedere più</string>
     <string name="KronoConfirmSendVoiceMessage">Vuoi inviare questa registrazione?</string>
     <string name="KronoConfirmSendVoiceTitle">Inviare la nota vocale/video?</string>
     <string name="KronoConfirmVideoCallMessage">Avviare una videochiamata con %1$s?</string>

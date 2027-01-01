@@ -619,6 +619,9 @@
     <string name="KronoConfirmSendStickersGifsDesc">Yanlışlıkla gönderimi önlemek için çıkartma veya GIF öncesi onay ister.</string>
     <string name="KronoConfirmSendVoice">Sesli ve görüntülü mesaj göndermeden onayla</string>
     <string name="KronoConfirmSendVoiceDesc">Sesli mesaj veya yuvarlak video kaydı sonrası onay ister.</string>
+    <string name="KronoConfirmMarkFolderRead">Klasörü okundu işaretlemeyi onayla</string>
+    <string name="KronoConfirmMarkFolderReadDesc">5\'ten fazla okunmamış sohbet içeren bir klasörü okundu olarak işaretlerken onay ister.</string>
+    <string name="KronoDontAskAgain">Bir daha sorma</string>
     <string name="KronoConfirmSendVoiceMessage">Bu kaydı göndermek istiyor musunuz?</string>
     <string name="KronoConfirmSendVoiceTitle">Sesli/görüntülü mesaj gönderilsin mi?</string>
     <string name="KronoConfirmVideoCallMessage">%1$s ile görüntülü arama başlatılsın mı?</string>

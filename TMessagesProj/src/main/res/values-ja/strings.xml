@@ -619,6 +619,9 @@
     <string name="KronoConfirmSendStickersGifsDesc">誤送信を防ぐため、スタンプやGIFを送る前に確認します。</string>
     <string name="KronoConfirmSendVoice">音声・ビデオメッセージ送信前に確認</string>
     <string name="KronoConfirmSendVoiceDesc">ボイスメッセージやビデオメッセージの録音後に確認します。</string>
+    <string name="KronoConfirmMarkFolderRead">フォルダを既読にする前に確認</string>
+    <string name="KronoConfirmMarkFolderReadDesc">未読チャットが5件を超えるフォルダを既読にする際に確認します。</string>
+    <string name="KronoDontAskAgain">今後は確認しない</string>
     <string name="KronoConfirmSendVoiceMessage">この録音を送信しますか？</string>
     <string name="KronoConfirmSendVoiceTitle">音声/ビデオを送信しますか？</string>
     <string name="KronoConfirmVideoCallMessage">%1$s とビデオ通話を開始しますか？</string>

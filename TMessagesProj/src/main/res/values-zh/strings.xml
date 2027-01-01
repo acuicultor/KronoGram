@@ -619,6 +619,9 @@
     <string name="KronoConfirmSendStickersGifsDesc">发送贴纸或 GIF 前弹出确认，防止误发。</string>
     <string name="KronoConfirmSendVoice">发送语音和视频消息前确认</string>
     <string name="KronoConfirmSendVoiceDesc">录制语音或圆形视频消息后请求确认。</string>
+    <string name="KronoConfirmMarkFolderRead">确认将文件夹标记为已读</string>
+    <string name="KronoConfirmMarkFolderReadDesc">将包含超过 5 个未读对话的文件夹标记为已读时请求确认。</string>
+    <string name="KronoDontAskAgain">不再询问</string>
     <string name="KronoConfirmSendVoiceMessage">确定要发送此录制内容吗？</string>
     <string name="KronoConfirmSendVoiceTitle">发送语音/视频消息？</string>
     <string name="KronoConfirmVideoCallMessage">与 %1$s 发起视频通话？</string>

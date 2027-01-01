@@ -619,6 +619,9 @@
     <string name="KronoConfirmSendStickersGifsDesc">傳送貼圖或 GIF 前彈出確認，防止誤傳。</string>
     <string name="KronoConfirmSendVoice">傳送語音與視訊訊息前確認</string>
     <string name="KronoConfirmSendVoiceDesc">錄製語音或圓形視訊訊息後請求確認。</string>
+    <string name="KronoConfirmMarkFolderRead">確認將資料夾標記為已讀</string>
+    <string name="KronoConfirmMarkFolderReadDesc">將包含超過 5 個未讀對話的資料夾標記為已讀時請求確認。</string>
+    <string name="KronoDontAskAgain">不再詢問</string>
     <string name="KronoConfirmSendVoiceMessage">確定要傳送此錄製內容嗎？</string>
     <string name="KronoConfirmSendVoiceTitle">傳送語音/視訊訊息？</string>
     <string name="KronoConfirmVideoCallMessage">與 %1$s 發起視訊通話？</string>

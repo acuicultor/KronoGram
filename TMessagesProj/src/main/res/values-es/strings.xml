@@ -1969,6 +1969,9 @@
     <string name="KronoConfirmSendStickersGifsDesc">Pide confirmación antes de enviar un sticker o GIF para evitar envíos accidentales.</string>
     <string name="KronoConfirmSendVoice">Confirmar al enviar notas de voz y vídeo</string>
     <string name="KronoConfirmSendVoiceDesc">Pide confirmación tras grabar una nota de voz o videomensaje circular.</string>
+    <string name="KronoConfirmMarkFolderRead">Confirmar al marcar carpeta como leída</string>
+    <string name="KronoConfirmMarkFolderReadDesc">Pide confirmación al marcar como leída una carpeta con más de 5 chats sin leer.</string>
+    <string name="KronoDontAskAgain">No volver a preguntar</string>
     <string name="KronoConfirmSendVoiceMessage">¿Quieres enviar esta grabación?</string>
     <string name="KronoConfirmSendVoiceTitle">¿Enviar nota de voz/vídeo?</string>
     <string name="KronoConfirmVideoCallMessage">¿Iniciar videollamada con %1$s?</string>

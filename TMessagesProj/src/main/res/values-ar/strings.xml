@@ -1863,6 +1863,9 @@
     <string name="KronoConfirmSendStickersGifsDesc">طلب التأكيد قبل إرسال ملصق أو صورة GIF لتجنب الإرسال بالخطأ.</string>
     <string name="KronoConfirmSendVoice">التأكيد قبل إرسال الرسائل الصوتية والمرئية</string>
     <string name="KronoConfirmSendVoiceDesc">طلب التأكيد بعد تسجيل رسالة صوتية أو فيديو دائري.</string>
+    <string name="KronoConfirmMarkFolderRead">تأكيد تعيين المجلد كمقروء</string>
+    <string name="KronoConfirmMarkFolderReadDesc">طلب التأكيد عند تعيين مجلد يحتوي على أكثر من 5 محادثات غير مقروءة كمقروء.</string>
+    <string name="KronoDontAskAgain">عدم السؤال مجدداً</string>
     <string name="KronoConfirmSendVoiceMessage">هل تريد إرسال هذا التسجيل؟</string>
     <string name="KronoConfirmSendVoiceTitle">إرسال الرسالة الصوتية/المرئية؟</string>
     <string name="KronoConfirmVideoCallMessage">هل تريد بدء مكالمة فيديو مع %1$s؟</string>
