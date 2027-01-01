@@ -3300,6 +3300,34 @@ public class ImageLoader {
                     }
                     img.addImageReceiver(imageReceiver, key, filter, type, guid);
 
+                    if (!onlyCache && !cacheFileExists && (cacheFile == null || !cacheFile.exists())
+                            && parentObject instanceof MessageObject) {
+                        MessageObject msgObj = (MessageObject) parentObject;
+                        if (msgObj.messageOwner != null && msgObj.messageOwner.kronoDeleted
+                                && !KronoAntiDeleteStore.isSelfDestructingMedia(msgObj.messageOwner)) {
+                            boolean matchesMessageMedia = false;
+                            if (imageLocation.photo != null
+                                    && !(imageLocation.photoSize instanceof TLRPC.TL_photoStrippedSize)
+                                    && !(imageLocation.photoSize instanceof TLRPC.TL_photoPathSize)) {
+                                TLRPC.Photo msgPhoto = MessageObject.getPhoto(msgObj.messageOwner);
+                                matchesMessageMedia = msgPhoto != null && msgPhoto.id == imageLocation.photo.id;
+                            } else if (imageLocation.document != null && imageLocation.photoSize == null) {
+                                TLRPC.Document msgDoc = MessageObject.getDocument(msgObj.messageOwner);
+                                matchesMessageMedia = msgDoc != null && msgDoc.id == imageLocation.document.id;
+                            }
+                            if (matchesMessageMedia) {
+                                File preserved = KronoAntiDeleteStore.getPreservedMediaFile(currentAccount, msgObj.messageOwner);
+                                if (preserved == null) {
+                                    preserved = KronoAntiDeleteStore.findExistingMediaFile(currentAccount, msgObj.messageOwner, Long.MAX_VALUE);
+                                }
+                                if (preserved != null && preserved.exists() && preserved.length() > 0) {
+                                    cacheFile = preserved;
+                                    cacheFileExists = true;
+                                }
+                            }
+                        }
+                    }
+
                     if (onlyCache || cacheFileExists || cacheFile.exists()) {
                         img.finalFilePath = cacheFile;
                         img.imageLocation = imageLocation;

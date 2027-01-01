@@ -12973,9 +12973,17 @@ public class MessagesStorage extends BaseController {
                 cursor.dispose();
                 cursor = null;
 
+                final boolean keepKronoDeleted = getMessagesController().shouldSaveDeletedMessage(did);
+                ArrayList<Integer> kronoKeepV2 = keepKronoDeleted ? collectKronoDeletedMids("messages_v2", did) : null;
+                ArrayList<Integer> kronoKeepTopics = keepKronoDeleted ? collectKronoDeletedMids("messages_topics", did) : null;
+
                 database.executeFast("DELETE FROM chat_pinned_count WHERE uid = " + did).stepThis().dispose();
                 database.executeFast("DELETE FROM chat_pinned_v2 WHERE uid = " + did).stepThis().dispose();
-                database.executeFast("DELETE FROM messages_v2 WHERE uid = " + did).stepThis().dispose();
+                if (kronoKeepV2 != null && !kronoKeepV2.isEmpty()) {
+                    database.executeFast("DELETE FROM messages_v2 WHERE uid = " + did + " AND mid NOT IN (" + TextUtils.join(",", kronoKeepV2) + ")").stepThis().dispose();
+                } else {
+                    database.executeFast("DELETE FROM messages_v2 WHERE uid = " + did).stepThis().dispose();
+                }
                 database.executeFast("DELETE FROM bot_keyboard WHERE uid = " + did).stepThis().dispose();
                 database.executeFast("DELETE FROM bot_keyboard_topics WHERE uid = " + did).stepThis().dispose();
                 database.executeFast("UPDATE media_counts_v2 SET old = 1 WHERE uid = " + did).stepThis().dispose();
@@ -12987,7 +12995,11 @@ public class MessagesStorage extends BaseController {
                 database.executeFast("DELETE FROM media_topics WHERE uid = " + did).stepThis().dispose();
                 database.executeFast("DELETE FROM media_holes_topics WHERE uid = " + did).stepThis().dispose();
                 database.executeFast("UPDATE media_counts_topics SET old = 1 WHERE uid = " + did).stepThis().dispose();
-                database.executeFast("DELETE FROM messages_topics WHERE uid = " + did).stepThis().dispose();
+                if (kronoKeepTopics != null && !kronoKeepTopics.isEmpty()) {
+                    database.executeFast("DELETE FROM messages_topics WHERE uid = " + did + " AND mid NOT IN (" + TextUtils.join(",", kronoKeepTopics) + ")").stepThis().dispose();
+                } else {
+                    database.executeFast("DELETE FROM messages_topics WHERE uid = " + did).stepThis().dispose();
+                }
                 database.executeFast("DELETE FROM messages_holes_topics WHERE uid = " + did).stepThis().dispose();
 
                 getMediaDataController().clearBotKeyboard(did);
@@ -13028,6 +13040,36 @@ public class MessagesStorage extends BaseController {
                 onDone.run();
             }
         });
+    }
+
+    private ArrayList<Integer> collectKronoDeletedMids(String tableName, long did) {
+        ArrayList<Integer> keepMids = new ArrayList<>();
+        SQLiteCursor cursor = null;
+        try {
+            cursor = database.queryFinalized("SELECT mid, custom_params FROM " + tableName + " WHERE uid = " + did + " AND custom_params IS NOT NULL");
+            while (cursor.next()) {
+                int mid = cursor.intValue(0);
+                NativeByteBuffer params = cursor.byteBufferValue(1);
+                if (params != null) {
+                    try {
+                        TLRPC.Message tempMsg = new TLRPC.TL_message();
+                        MessageCustomParamsHelper.readLocalParams(tempMsg, params);
+                        if (tempMsg.kronoDeleted) {
+                            keepMids.add(mid);
+                        }
+                    } catch (Throwable ignore) {
+                    } finally {
+                        params.reuse();
+                    }
+                }
+            }
+        } catch (Throwable ignore) {
+        } finally {
+            if (cursor != null) {
+                cursor.dispose();
+            }
+        }
+        return keepMids;
     }
 
     public void putChannelViews(LongSparseArray<SparseIntArray> channelViews, LongSparseArray<SparseIntArray> channelForwards, LongSparseArray<SparseArray<TLGen_MessageReplies>> channelReplies, boolean addReply) {
@@ -16091,6 +16133,7 @@ public class MessagesStorage extends BaseController {
                 ArrayList<long[]> rowsToMarkTopics = new ArrayList<>();
                 ArrayList<NativeByteBuffer> paramsToMarkV2 = new ArrayList<>();
                 ArrayList<NativeByteBuffer> paramsToMarkTopics = new ArrayList<>();
+                HashSet<String> recordedKronoKeys = new HashSet<>();
                 long currentUser = getUserConfig().getClientUserId();
                 String ids = TextUtils.join(",", messages);
 
@@ -16135,7 +16178,9 @@ public class MessagesStorage extends BaseController {
                             TLRPC.Message persistedMsg = TLRPC.Message.TLdeserialize(msgData, msgData.readInt32(false), false);
                             if (persistedMsg != null) {
                                 persistedMsg.readAttachPath(msgData, currentUser);
+                                persistedMsg.dialog_id = did;
                                 KronoAntiDeleteStore.recordDeletedMessage(currentAccount, did, persistedMsg);
+                                recordedKronoKeys.add(did + ":" + mid);
                             }
                         } catch (Throwable ignore) {
                         } finally {
@@ -16158,18 +16203,29 @@ public class MessagesStorage extends BaseController {
                 }
                 while (cursor.next()) {
                     long did = cursor.longValue(0);
+                    if (DialogObject.isEncryptedDialog(did)) {
+                        continue;
+                    }
                     int read_state = cursor.intValue(2);
                     int out = cursor.intValue(3);
                     int mid = cursor.intValue(4);
                     long topicId = 0;
                     NativeByteBuffer data = cursor.byteBufferValue(1);
                     if (data != null) {
-                        TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
-                        if (message != null) {
-                            message.readAttachPath(data, currentUser);
-                            topicId = MessageObject.getTopicId(currentAccount, message, getForumTypeFlags(did));
+                        try {
+                            TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
+                            if (message != null) {
+                                message.readAttachPath(data, currentUser);
+                                message.dialog_id = did;
+                                topicId = MessageObject.getTopicId(currentAccount, message, getForumTypeFlags(did));
+                                if (recordedKronoKeys.add(did + ":" + mid)) {
+                                    KronoAntiDeleteStore.recordDeletedMessage(currentAccount, did, message);
+                                }
+                            }
+                        } catch (Throwable ignore) {
+                        } finally {
+                            data.reuse();
                         }
-                        data.reuse();
                     }
                     if (topicId != 0 && out == 0) {
                         TopicKey topicKey = TopicKey.of(did, topicId);
@@ -17306,6 +17362,10 @@ public class MessagesStorage extends BaseController {
      * Must be called on the storage queue. Returns the deleted ids found in the cache.
      */
     public ArrayList<Integer> deleteMessagesUpTo(long dialogId, long channelId, int topicId, int maxId) {
+        return deleteMessagesUpTo(dialogId, channelId, topicId, maxId, false);
+    }
+
+    public ArrayList<Integer> deleteMessagesUpTo(long dialogId, long channelId, int topicId, int maxId, boolean keepAsDeleted) {
         ArrayList<Integer> ids = new ArrayList<>();
         SQLiteCursor cursor = null;
         SQLitePreparedStatement state = null;
@@ -17370,7 +17430,7 @@ public class MessagesStorage extends BaseController {
         ArrayList<Long> dialogsToUpdate = new ArrayList<>();
         final int chunkSize = 2000;
         for (int a = 0; a < ids.size(); a += chunkSize) {
-            ArrayList<Long> updated = markMessagesAsDeletedInternal(dialogId, new ArrayList<>(ids.subList(a, Math.min(ids.size(), a + chunkSize))), true, 0, 0);
+            ArrayList<Long> updated = markMessagesAsDeletedInternal(dialogId, new ArrayList<>(ids.subList(a, Math.min(ids.size(), a + chunkSize))), !keepAsDeleted, 0, 0, keepAsDeleted);
             if (updated != null) {
                 for (int b = 0; b < updated.size(); b++) {
                     if (!dialogsToUpdate.contains(updated.get(b))) {
@@ -17378,6 +17438,10 @@ public class MessagesStorage extends BaseController {
                     }
                 }
             }
+        }
+
+        if (keepAsDeleted) {
+            return ids;
         }
 
         try {

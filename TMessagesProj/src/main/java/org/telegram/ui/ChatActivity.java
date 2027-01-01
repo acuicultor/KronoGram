@@ -24998,25 +24998,52 @@ public class ChatActivity extends BaseFragment implements
         } else if (id == NotificationCenter.kronoMessagesMarkedDeleted) {
             ArrayList<Integer> markAsDeletedMessages = (ArrayList<Integer>) args[0];
             long channelId = (Long) args[1];
-            if (channelId != 0 && -channelId != dialog_id && -channelId != mergeDialogId) {
+            int loadIndex = 0;
+            if (ChatObject.isChannel(currentChat)) {
+                if (channelId == 0 && mergeDialogId != 0) {
+                    loadIndex = 1;
+                } else if (channelId == -dialog_id) {
+                    loadIndex = 0;
+                } else {
+                    return;
+                }
+            } else if (channelId != 0) {
                 return;
             }
             if (markAsDeletedMessages != null) {
                 boolean updatedAny = false;
                 for (int msg_id : markAsDeletedMessages) {
-                    for (int a = 0; a < 2; a++) {
-                        if (channelId != 0 && (a == 0 ? dialog_id != -channelId : mergeDialogId != -channelId)) {
-                            continue;
+                    MessageObject msg = chatAdapter != null && chatAdapter.isFiltered
+                            ? filteredMessagesDict.get(msg_id)
+                            : messagesDict[loadIndex].get(msg_id);
+                    if (msg == null && chatAdapter != null && chatAdapter.isFiltered) {
+                        msg = messagesDict[loadIndex].get(msg_id);
+                    }
+                    if (msg != null && msg.messageOwner != null && !DialogObject.isEncryptedDialog(msg.getDialogId())) {
+                        msg.messageOwner.kronoDeleted = true;
+                        msg.forceUpdate = true;
+                        long recordDialogId = msg.getDialogId();
+                        if (recordDialogId == 0) {
+                            recordDialogId = loadIndex == 1 && mergeDialogId != 0 ? mergeDialogId : dialog_id;
                         }
-                        MessageObject msg = messagesDict[a].get(msg_id);
-                        if (msg != null && msg.messageOwner != null && !DialogObject.isEncryptedDialog(msg.getDialogId())) {
-                            msg.messageOwner.kronoDeleted = true;
-                            msg.forceUpdate = true;
-                            if (chatAdapter != null) {
-                                chatAdapter.updateRowWithMessageObject(msg, false, false);
+                        org.telegram.messenger.KronoAntiDeleteStore.recordDeletedMessage(currentAccount, recordDialogId, msg.messageOwner);
+                        if (chatAdapter != null) {
+                            chatAdapter.updateRowWithMessageObject(msg, false, false);
+                            long groupId = msg.getGroupId();
+                            if (groupId != 0) {
+                                MessageObject.GroupedMessages group = groupedMessagesMap.get(groupId);
+                                if (group != null && group.messages != null) {
+                                    for (int g = 0, gSize = group.messages.size(); g < gSize; g++) {
+                                        MessageObject sibling = group.messages.get(g);
+                                        if (sibling != null && sibling != msg) {
+                                            sibling.forceUpdate = true;
+                                            chatAdapter.updateRowWithMessageObject(sibling, false, false);
+                                        }
+                                    }
+                                }
                             }
-                            updatedAny = true;
                         }
+                        updatedAny = true;
                     }
                 }
                 if (updatedAny) {

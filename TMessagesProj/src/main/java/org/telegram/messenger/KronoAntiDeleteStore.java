@@ -212,15 +212,21 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
         if (isSelfDestructingMedia(message)) {
             return null;
         }
+        long dialogId = message.dialog_id != 0 ? message.dialog_id : MessageObject.getDialogId(message);
+        return getPreservedMediaFile(account, dialogId, message.id);
+    }
+
+    public static File getPreservedMediaFile(int account, long dialogId, int msgId) {
+        if (dialogId == 0 || msgId <= 0) {
+            return null;
+        }
         ensureMediaIndexLoadedAsync();
-        long dialogId = MessageObject.getDialogId(message);
-        if (dialogId == 0
-                || DialogObject.isEncryptedDialog(dialogId)
+        if (DialogObject.isEncryptedDialog(dialogId)
                 || (KronoConfig.isDialogOrFolderHidden(account, dialogId) && !KronoConfig.isHiddenVaultUnlocked())
                 || (KronoConfig.isDialogLocked(account, dialogId) && !KronoConfig.isDialogSessionUnlocked(account, dialogId))) {
             return null;
         }
-        String key = mediaKey(account, dialogId, message.id);
+        String key = mediaKey(account, dialogId, msgId);
         String path = preservedMediaIndex.get(key);
         if (TextUtils.isEmpty(path)) {
             return null;
@@ -237,7 +243,9 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
         if (message == null) {
             return false;
         }
-        if (message.ttl > 0 || message.ttl_period > 0) {
+        // Only Secret Chat self-destruct (message.ttl) and view-once/expiring media (media.ttl_seconds).
+        // Do NOT check message.ttl_period: that is the chat/group global Auto-Delete timer.
+        if (message.ttl > 0) {
             return true;
         }
         TLRPC.MessageMedia media = MessageObject.getMedia(message);
@@ -264,12 +272,12 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
             if (isValidMediaFile(cached, maxBytes)) {
                 return cached;
             }
-            TLRPC.MessageMedia media = MessageObject.getMedia(message);
-            if (media instanceof TLRPC.TL_messageMediaPhoto && media.photo != null && media.photo.sizes != null) {
+            TLRPC.Photo photo = MessageObject.getPhoto(message);
+            if (photo != null && photo.sizes != null) {
                 File best = null;
                 long bestLen = 0;
-                for (int i = 0; i < media.photo.sizes.size(); i++) {
-                    TLRPC.PhotoSize ps = media.photo.sizes.get(i);
+                for (int i = 0; i < photo.sizes.size(); i++) {
+                    TLRPC.PhotoSize ps = photo.sizes.get(i);
                     if (ps == null || ps instanceof TLRPC.TL_photoStrippedSize || ps instanceof TLRPC.TL_photoPathSize) {
                         continue;
                     }
@@ -309,7 +317,7 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
         }
         if (dialogId < 0) {
             TLGen_Chat chat = MessagesController.getInstance(account).getChat(-dialogId);
-            if (chat != null && KronoConfig.antiDeleteExcludeChannels && ChatObject.isChannel(chat) && !chat.megagroup) {
+            if (chat != null && KronoConfig.antiDeleteExcludeChannels && ChatObject.isChannel(chat) && chat.broadcast && !chat.megagroup) {
                 return;
             }
         }
@@ -341,6 +349,7 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
             if (store == null) {
                 return;
             }
+            final String key = mediaKey(account, dialogId, msgId);
             String preservedPath = "";
             if (sourceMediaFile != null && sourceMediaFile.exists()) {
                 preservedPath = preserveMediaCopy(account, dialogId, msgId, sourceMediaFile);
@@ -348,6 +357,15 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
             synchronized (store) {
                 try {
                     SQLiteDatabase db = store.getWritableDatabase();
+                    if (TextUtils.isEmpty(preservedPath)) {
+                        String existingPath = preservedMediaIndex.get(key);
+                        if (!TextUtils.isEmpty(existingPath)) {
+                            File existingFile = new File(existingPath);
+                            if (existingFile.exists() && existingFile.isFile() && existingFile.length() > 0) {
+                                preservedPath = existingPath;
+                            }
+                        }
+                    }
                     ContentValues cv = new ContentValues(10);
                     cv.put("account", account);
                     cv.put("dialog_id", dialogId);
@@ -362,7 +380,7 @@ public final class KronoAntiDeleteStore extends SQLiteOpenHelper {
                     db.insertWithOnConflict(TABLE_DELETED, null, cv, SQLiteDatabase.CONFLICT_REPLACE);
 
                     if (!TextUtils.isEmpty(preservedPath)) {
-                        preservedMediaIndex.put(mediaKey(account, dialogId, msgId), preservedPath);
+                        preservedMediaIndex.put(key, preservedPath);
                         pruneMediaStorageLocked(db, account, dialogId, msgId);
                     }
 

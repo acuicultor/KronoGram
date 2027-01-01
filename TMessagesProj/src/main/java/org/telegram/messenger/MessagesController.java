@@ -17688,7 +17688,7 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         if (dialogId < 0) {
             TLGen_Chat chat = getChat(-dialogId);
-            if (chat != null && KronoConfig.antiDeleteExcludeChannels && ChatObject.isChannel(chat) && !chat.megagroup) {
+            if (chat != null && KronoConfig.antiDeleteExcludeChannels && ChatObject.isChannel(chat) && chat.broadcast && !chat.megagroup) {
                 return false;
             }
         }
@@ -17754,7 +17754,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
             });
             if (keepAsDeleted) {
-                getMessagesStorage().markMessagesAsDeleted(dialogId, ids, false, false, 0, 0, true);
+                getMessagesStorage().markMessagesAsDeleted(effectiveDialogId, ids, false, false, 0, 0, true);
             } else {
                 getMessagesStorage().deletePushMessages(dialogId, ids);
                 ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(dialogId, ids, false, true, 0, 0);
@@ -21422,9 +21422,24 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
             }
             if (clearHistoryMessagesFinal != null) {
+                boolean markedClearHistoryKrono = false;
                 for (int a = 0, size = clearHistoryMessagesFinal.size(); a < size; a++) {
                     long key = clearHistoryMessagesFinal.keyAt(a);
                     int id = clearHistoryMessagesFinal.valueAt(a);
+                    long effectiveDialogId = key < 0 ? key : -key;
+                    if (shouldSaveDeletedMessage(effectiveDialogId)) {
+                        ArrayList<MessageObject> objs = dialogMessage.get(effectiveDialogId);
+                        if (objs != null) {
+                            for (int i = 0; i < objs.size(); ++i) {
+                                MessageObject obj = objs.get(i);
+                                if (obj != null && obj.messageOwner != null && obj.getId() > 0 && obj.getId() <= id) {
+                                    obj.messageOwner.kronoDeleted = true;
+                                }
+                            }
+                        }
+                        markedClearHistoryKrono = true;
+                        continue;
+                    }
                     long did = -key;
                     getNotificationCenter().postNotificationName(NotificationCenter.historyCleared, did, id);
                     ArrayList<MessageObject> objs = dialogMessage.get(did);
@@ -21437,6 +21452,9 @@ public class MessagesController extends BaseController implements NotificationCe
                             }
                         }
                     }
+                }
+                if (markedClearHistoryKrono) {
+                    getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, UPDATE_MASK_MESSAGE_TEXT);
                 }
                 getNotificationsController().removeDeletedHisoryFromNotifications(clearHistoryMessagesFinal);
             }
@@ -21525,9 +21543,22 @@ public class MessagesController extends BaseController implements NotificationCe
             for (int a = 0, size = clearHistoryMessages.size(); a < size; a++) {
                 long key = clearHistoryMessages.keyAt(a);
                 int id = clearHistoryMessages.valueAt(a);
+                final long effectiveDialogId = key < 0 ? key : -key;
+                final long effectiveChannelId = Math.abs(effectiveDialogId);
+                final boolean keepAsDeleted = shouldSaveDeletedMessage(effectiveDialogId);
                 getMessagesStorage().getStorageQueue().postRunnable(() -> {
-                    ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(key, id, false, true);
-                    getMessagesStorage().updateDialogsWithDeletedMessages(key, -key, new ArrayList<>(), dialogIds);
+                    if (keepAsDeleted) {
+                        ArrayList<Integer> markedIds = getMessagesStorage().deleteMessagesUpTo(effectiveDialogId, effectiveChannelId, 0, id, true);
+                        if (markedIds != null && !markedIds.isEmpty()) {
+                            AndroidUtilities.runOnUIThread(() -> {
+                                getNotificationCenter().postNotificationName(NotificationCenter.kronoMessagesMarkedDeleted, markedIds, effectiveChannelId);
+                                getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, UPDATE_MASK_MESSAGE_TEXT);
+                            });
+                        }
+                    } else {
+                        ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(key, id, false, true);
+                        getMessagesStorage().updateDialogsWithDeletedMessages(key, -key, new ArrayList<>(), dialogIds);
+                    }
                 });
             }
         }
@@ -21542,9 +21573,36 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void deleteMessagesUpTo(long dialogId, long channelId, int topicId, int maxId) {
+        final boolean keepAsDeleted = shouldSaveDeletedMessage(dialogId);
         getMessagesStorage().getStorageQueue().postRunnable(() -> {
-            final ArrayList<Integer> ids = getMessagesStorage().deleteMessagesUpTo(dialogId, channelId, topicId, maxId);
+            final ArrayList<Integer> ids = getMessagesStorage().deleteMessagesUpTo(dialogId, channelId, topicId, maxId, keepAsDeleted);
             AndroidUtilities.runOnUIThread(() -> {
+                if (keepAsDeleted) {
+                    final ArrayList<MessageObject> objs = dialogMessage.get(dialogId);
+                    if (objs != null) {
+                        for (int i = 0; i < objs.size(); ++i) {
+                            final MessageObject obj = objs.get(i);
+                            if (obj != null && obj.messageOwner != null && obj.getId() > 0 && obj.getId() <= maxId
+                                    && (topicId == 0 || MessageObject.getTopicId(currentAccount, obj.messageOwner, isForum(dialogId)) == topicId)) {
+                                obj.messageOwner.kronoDeleted = true;
+                            }
+                        }
+                    }
+                    if (!ids.isEmpty()) {
+                        getNotificationCenter().postNotificationName(NotificationCenter.kronoMessagesMarkedDeleted, ids, channelId);
+                        getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, UPDATE_MASK_MESSAGE_TEXT);
+                    }
+                    if (topicId == 0) {
+                        final LongSparseIntArray clearedHistory = new LongSparseIntArray(1);
+                        clearedHistory.put(-dialogId, maxId);
+                        getNotificationsController().removeDeletedHisoryFromNotifications(clearedHistory);
+                    } else if (!ids.isEmpty()) {
+                        final LongSparseArray<ArrayList<Integer>> deletedMessages = new LongSparseArray<>(1);
+                        deletedMessages.put(dialogId, ids);
+                        getNotificationsController().removeDeletedMessagesFromNotifications(deletedMessages, false);
+                    }
+                    return;
+                }
                 if (!ids.isEmpty()) {
                     getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, ids, channelId, false);
                 }

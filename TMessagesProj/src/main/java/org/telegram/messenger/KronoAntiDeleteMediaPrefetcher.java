@@ -8,6 +8,7 @@ import org.telegram.tgnet.TLRPC;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -213,21 +214,19 @@ public final class KronoAntiDeleteMediaPrefetcher {
         if (message == null || dialogId == 0 || message.id <= 0 || KronoAntiDeleteStore.isSelfDestructingMedia(message)) {
             return;
         }
-        String expectedFileName = resolveExpectedFileName(message);
-        if (TextUtils.isEmpty(expectedFileName)) {
-            return;
-        }
         FileLoader loader = FileLoader.getInstance(account);
-        if (!loader.isLoadingFile(expectedFileName)) {
+        HashSet<String> activeNames = resolveActiveLoadingFileNames(loader, message);
+        if (activeNames.isEmpty()) {
             return;
         }
 
         final int msgId = message.id;
-        final String targetName = expectedFileName;
+        final HashSet<String> pendingNames = activeNames;
         final long watchTimeoutMs = computeWatchTimeoutMs(message);
         AndroidUtilities.runOnUIThread(() -> {
             final NotificationCenter center = NotificationCenter.getInstance(account);
             final boolean[] finished = new boolean[]{false};
+            final long[] bestAttachedLen = new long[]{0L};
             final NotificationCenter.NotificationCenterDelegate[] holder = new NotificationCenter.NotificationCenterDelegate[1];
             final Runnable timeoutRunnable = () -> {
                 if (finished[0]) {
@@ -244,22 +243,26 @@ public final class KronoAntiDeleteMediaPrefetcher {
                     return;
                 }
                 String fileName = (String) args[0];
-                if (!targetName.equals(fileName)) {
+                if (!pendingNames.remove(fileName)) {
                     return;
                 }
-                finished[0] = true;
-                AndroidUtilities.cancelRunOnUIThread(timeoutRunnable);
-                center.removeObserver(holder[0], NotificationCenter.fileLoaded);
-                center.removeObserver(holder[0], NotificationCenter.fileLoadFailed);
 
                 if (id == NotificationCenter.fileLoaded) {
                     File loadedFile = args.length > 1 && args[1] instanceof File ? (File) args[1] : null;
                     if (loadedFile == null || !loadedFile.exists()) {
                         loadedFile = KronoAntiDeleteStore.findExistingMediaFile(account, message, KronoAntiDeleteStore.getMaxPreserveMediaBytes());
                     }
-                    if (loadedFile != null && loadedFile.exists() && loadedFile.length() > 0) {
+                    if (loadedFile != null && loadedFile.exists() && loadedFile.length() > bestAttachedLen[0]) {
+                        bestAttachedLen[0] = loadedFile.length();
                         KronoAntiDeleteStore.attachLatePreservedMedia(account, dialogId, msgId, loadedFile);
                     }
+                }
+
+                if (pendingNames.isEmpty()) {
+                    finished[0] = true;
+                    AndroidUtilities.cancelRunOnUIThread(timeoutRunnable);
+                    center.removeObserver(holder[0], NotificationCenter.fileLoaded);
+                    center.removeObserver(holder[0], NotificationCenter.fileLoadFailed);
                 }
             };
             center.addObserver(holder[0], NotificationCenter.fileLoaded);
@@ -305,7 +308,7 @@ public final class KronoAntiDeleteMediaPrefetcher {
         }
         if (DialogObject.isChatDialog(dialogId)) {
             TLGen_Chat chat = mc.getChat(-dialogId);
-            if (chat != null && ChatObject.isChannel(chat) && !chat.megagroup) {
+            if (chat != null && ChatObject.isChannel(chat) && chat.broadcast && !chat.megagroup) {
                 if (KronoConfig.antiDeleteExcludeChannels) {
                     return false;
                 }
@@ -316,20 +319,32 @@ public final class KronoAntiDeleteMediaPrefetcher {
         return false;
     }
 
-    private static String resolveExpectedFileName(TLRPC.Message message) {
+    private static HashSet<String> resolveActiveLoadingFileNames(FileLoader loader, TLRPC.Message message) {
+        HashSet<String> names = new HashSet<>();
+        if (loader == null || message == null) {
+            return names;
+        }
         TLRPC.MessageMedia media = MessageObject.getMedia(message);
         if (media instanceof TLRPC.TL_messageMediaDocument && media.document != null) {
-            return FileLoader.getAttachFileName(media.document);
-        }
-        if (media instanceof TLRPC.TL_messageMediaPhoto && media.photo != null && media.photo.sizes != null && !media.photo.sizes.isEmpty()) {
-            TLRPC.PhotoSize sizeFull = FileLoader.getClosestPhotoSizeWithSize(media.photo.sizes, AndroidUtilities.getPhotoSize(true), false, null, true);
-            if (sizeFull == null) {
-                sizeFull = FileLoader.getClosestPhotoSizeWithSize(media.photo.sizes, AndroidUtilities.getPhotoSize());
+            String name = FileLoader.getAttachFileName(media.document);
+            if (!TextUtils.isEmpty(name) && loader.isLoadingFile(name)) {
+                names.add(name);
             }
-            if (sizeFull != null) {
-                return FileLoader.getAttachFileName(sizeFull);
+            return names;
+        }
+        TLRPC.Photo photo = MessageObject.getPhoto(message);
+        if (photo != null && photo.sizes != null) {
+            for (int i = 0; i < photo.sizes.size(); i++) {
+                TLRPC.PhotoSize ps = photo.sizes.get(i);
+                if (ps == null || ps instanceof TLRPC.TL_photoStrippedSize || ps instanceof TLRPC.TL_photoPathSize) {
+                    continue;
+                }
+                String name = FileLoader.getAttachFileName(ps);
+                if (!TextUtils.isEmpty(name) && loader.isLoadingFile(name)) {
+                    names.add(name);
+                }
             }
         }
-        return null;
+        return names;
     }
 }
