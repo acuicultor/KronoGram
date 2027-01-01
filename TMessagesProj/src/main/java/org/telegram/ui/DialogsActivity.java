@@ -7647,8 +7647,27 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         } else if (animatorSearchVisible.getValue()) {
             if (invoked) {
                 fragmentSearchField.editText.getText().clear();
-                fragmentSearchFieldWatcher.toggleSearch(false);
+                boolean collapsed = fragmentSearchFieldWatcher != null && fragmentSearchFieldWatcher.toggleSearch(false);
                 fragmentSearchField.editText.clearFocus();
+                if (!collapsed) {
+                    if (fragmentSearchField != null) {
+                        fragmentSearchField.clearSearchFiltersWithCallback();
+                        fragmentSearchField.setCloseButtonVisible(false);
+                    }
+                    searching = false;
+                    searchWas = false;
+                    if (viewPages[0] != null) {
+                        viewPages[0].listView.setEmptyView(folderId == 0 ? viewPages[0].progressView : null);
+                    }
+                    showSearch(false, false, true);
+                    updateProxyButton(false, false);
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needCheckSystemBarColors, true);
+                    updateFloatingButtonVisibility(true);
+                    checkUi_mainTabsVisible();
+                    if (glassEngine != null) {
+                        glassEngine.invalidate();
+                    }
+                }
             }
             return false;
         } else if (filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE && !tabsAnimationInProgress && !filterTabsView.isAnimatingIndicator() && !startedTracking && !filterTabsView.isFirstTabSelected()) {
@@ -14246,6 +14265,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (org.telegram.messenger.KronoConfig.quickShortcutDownloads) {
                 io.add(R.drawable.msg_download, LocaleController.getString(R.string.DownloadsTabs), () -> {
                     showSearch(true, true, true);
+                    if (fragmentSearchFieldWatcher != null) {
+                        fragmentSearchFieldWatcher.toggleSearch(true);
+                    }
                 });
             }
             if (org.telegram.messenger.KronoConfig.quickShortcutProxy) {
