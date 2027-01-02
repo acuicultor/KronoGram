@@ -1583,8 +1583,6 @@
     <string name="KronoMsgSwipeCopy">Text kopieren</string>
     <string name="KronoDisabled">Deaktiviert</string>
     <string name="KronoSwipeApplied">Wischgeste: %1$s</string>
-    <string name="KronoSwipeEditOwn">Eigene Nachricht per Wisch bearbeiten</string>
-    <string name="KronoSwipeEditOwnDesc">Wische nach links auf deiner eigenen Nachricht zum Bearbeiten</string>
     <string name="KronoDeleteForAll">«Für alle löschen» als Standard</string>
     <string name="KronoDeleteForAllDesc">Aktiviert das Kontrollkästchen beim Löschen automatisch</string>
     <string name="KronoTimeWithSeconds">Genaue Uhrzeit mit Sekunden</string>
@@ -2814,4 +2812,8 @@
     <string name="KronoPerfUndoTitle">Letzte Änderung rückgängig machen</string>
     <string name="KronoPerfUndoWithLabel">Rückgängig: %1$s</string>
     <string name="KronoPerfUnknown">Unbekannt</string>
+    <string name="KronoQrLogin">Anmeldung per QR-Code</string>
+    <string name="KronoQrLoginMessage">Scanne diesen QR-Code von einem anderen Gerät, auf dem du bei Telegram angemeldet bist.</string>
+    <string name="KronoPasskeyLogin">Anmeldung per Passkey</string>
+    <string name="KronoPasskeyNoCredentialAvailable">Keine gültigen Passkey-Anmeldedaten verfügbar.</string>
 </resources>

@@ -808,10 +808,14 @@ public final class KronoHiddenLockHelper {
                 }
                 return;
             }
-            try {
-                org.telegram.messenger.NotificationCenter.getInstance(currentAcc).postNotificationName(org.telegram.messenger.NotificationCenter.dialogFiltersUpdated);
-                org.telegram.messenger.NotificationCenter.getInstance(currentAcc).postNotificationName(org.telegram.messenger.NotificationCenter.dialogsNeedReload, true);
-            } catch (Throwable ignore) {
+            for (int acc = 0; acc < org.telegram.messenger.UserConfig.MAX_ACCOUNT_COUNT; acc++) {
+                try {
+                    if (org.telegram.messenger.UserConfig.getInstance(acc).isClientActivated()) {
+                        org.telegram.messenger.NotificationCenter.getInstance(acc).postNotificationName(org.telegram.messenger.NotificationCenter.dialogFiltersUpdated);
+                        org.telegram.messenger.NotificationCenter.getInstance(acc).postNotificationName(org.telegram.messenger.NotificationCenter.dialogsNeedReload, true);
+                    }
+                } catch (Throwable ignore) {
+                }
             }
         });
 

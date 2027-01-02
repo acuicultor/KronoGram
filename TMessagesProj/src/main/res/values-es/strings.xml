@@ -1536,8 +1536,6 @@
     <string name="KronoMsgSwipeCopy">Copiar texto</string>
     <string name="KronoDisabled">Desactivado</string>
     <string name="KronoSwipeApplied">Gesto al deslizar: %1$s</string>
-    <string name="KronoSwipeEditOwn">Editar mensaje enviado con gesto</string>
-    <string name="KronoSwipeEditOwnDesc">Desliza hacia la izquierda un mensaje propio para editarlo</string>
     <string name="KronoDeleteForAll">«Borrar para todos» por defecto</string>
     <string name="KronoDeleteForAllDesc">Marca automáticamente la casilla al eliminar mensajes</string>
     <string name="KronoTimeWithSeconds">Hora exacta con segundos</string>

@@ -1451,8 +1451,6 @@
     <string name="KronoMsgSwipeCopy">نسخ النص</string>
     <string name="KronoDisabled">معطّل</string>
     <string name="KronoSwipeApplied">إيماءة السحب: %1$s</string>
-    <string name="KronoSwipeEditOwn">تعديل رسائلك بالسحب</string>
-    <string name="KronoSwipeEditOwnDesc">اسحب لليسار على رسالتك لتعديلها</string>
     <string name="KronoDeleteForAll">«حذف للجميع» افتراضياً</string>
     <string name="KronoDeleteForAllDesc">يحدد الخيار تلقائياً عند حذف الرسائل</string>
     <string name="KronoTimeWithSeconds">الوقت الدقيق بالثواني</string>
@@ -2682,4 +2680,8 @@
     <string name="KronoPerfUndoTitle">التراجع عن آخر تغيير</string>
     <string name="KronoPerfUndoWithLabel">تراجع: %1$s</string>
     <string name="KronoPerfUnknown">غير معروف</string>
+    <string name="KronoQrLogin">تسجيل الدخول برمز QR</string>
+    <string name="KronoQrLoginMessage">امسح رمز QR هذا من جهاز آخر قمت بتسجيل الدخول فيه إلى تيليجرام.</string>
+    <string name="KronoPasskeyLogin">تسجيل الدخول بمفتاح المرور</string>
+    <string name="KronoPasskeyNoCredentialAvailable">لا يتوفر أي مفتاح مرور صالح.</string>
 </resources>

@@ -207,8 +207,6 @@
     <string name="KronoMsgSwipeCopy">复制文本</string>
     <string name="KronoDisabled">已关闭</string>
     <string name="KronoSwipeApplied">滑动手势：%1$s</string>
-    <string name="KronoSwipeEditOwn">左滑自己发送的消息进行编辑</string>
-    <string name="KronoSwipeEditOwnDesc">向左滑动自己发出的消息即可快速编辑</string>
     <string name="KronoDeleteForAll">默认勾选「为所有人删除」</string>
     <string name="KronoDeleteForAllDesc">删除消息时自动勾选为双方删除</string>
     <string name="KronoTimeWithSeconds">显示精确到秒的时间</string>
@@ -1438,4 +1436,8 @@
     <string name="KronoPerfUndoTitle">撤销上次更改</string>
     <string name="KronoPerfUndoWithLabel">撤销：%1$s</string>
     <string name="KronoPerfUnknown">未知</string>
+    <string name="KronoQrLogin">扫码登录</string>
+    <string name="KronoQrLoginMessage">请使用已登录 Telegram 的其他设备扫描此二维码。</string>
+    <string name="KronoPasskeyLogin">通行密钥登录</string>
+    <string name="KronoPasskeyNoCredentialAvailable">没有可用的有效通行密钥凭据。</string>
 </resources>

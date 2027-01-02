@@ -12544,8 +12544,6 @@
     <string name="KronoMsgSwipeCopy">Copy text</string>
     <string name="KronoDisabled">Disabled</string>
     <string name="KronoSwipeApplied">Swipe gesture: %1$s</string>
-    <string name="KronoSwipeEditOwn">Swipe own message to edit</string>
-    <string name="KronoSwipeEditOwnDesc">Swipe left on your own message to edit it</string>
     <string name="KronoDeleteForAll">\"Delete for everyone\" by default</string>
     <string name="KronoDeleteForAllDesc">Automatically checks the box when deleting messages</string>
     <string name="KronoTimeWithSeconds">Exact time with seconds</string>

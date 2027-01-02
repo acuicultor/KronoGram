@@ -2312,8 +2312,19 @@ public class KronoBackupManager {
         if (kronoObj == null) {
             return;
         }
-        String[] urlKeys = new String[]{"aiCustomBaseUrl", "aiLocalBaseUrl"};
-        for (String key : urlKeys) {
+        ArrayList<String> keysToSanitize = new ArrayList<>();
+        Iterator<String> it = kronoObj.keys();
+        while (it.hasNext()) {
+            String key = it.next();
+            if ("aiBaseUrl".equals(key)
+                    || (key != null && key.startsWith("aiBaseUrl_"))
+                    || "aiCustomBaseUrl".equals(key)
+                    || "aiLocalBaseUrl".equals(key)) {
+                keysToSanitize.add(key);
+            }
+        }
+        for (int i = 0; i < keysToSanitize.size(); i++) {
+            String key = keysToSanitize.get(i);
             JSONObject typed = kronoObj.optJSONObject(key);
             if (typed != null && "s".equals(typed.optString("t"))) {
                 String val = typed.optString("v", "");

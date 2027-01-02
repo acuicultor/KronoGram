@@ -62,7 +62,7 @@ public final class KronoLocalAiDiscovery {
     }
 
     private static final int MAX_SUBNETS_TO_SCAN = 2;
-    private static final java.util.Set<Socket> ACTIVE_SOCKETS = Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+    private static final java.util.concurrent.ConcurrentHashMap<AtomicBoolean, java.util.Set<Socket>> ACTIVE_SOCKETS_BY_SCAN = new java.util.concurrent.ConcurrentHashMap<>();
     private static final ExecutorService PROBE_EXECUTOR = createProbeExecutor();
 
     private static ExecutorService createProbeExecutor() {
@@ -86,24 +86,45 @@ public final class KronoLocalAiDiscovery {
         if (cancelled != null) {
             cancelled.set(true);
         }
-        for (Socket s : ACTIVE_SOCKETS) {
-            try {
-                s.close();
-            } catch (Throwable ignore) {
+        final ArrayList<Socket> toClose = new ArrayList<>();
+        if (cancelled != null) {
+            java.util.Set<Socket> scanSockets = ACTIVE_SOCKETS_BY_SCAN.remove(cancelled);
+            if (scanSockets != null) {
+                toClose.addAll(scanSockets);
             }
+        } else {
+            for (java.util.Set<Socket> scanSockets : ACTIVE_SOCKETS_BY_SCAN.values()) {
+                toClose.addAll(scanSockets);
+            }
+            ACTIVE_SOCKETS_BY_SCAN.clear();
+        }
+        if (!toClose.isEmpty()) {
+            Utilities.globalQueue.postRunnable(() -> {
+                for (Socket s : toClose) {
+                    try {
+                        s.close();
+                    } catch (Throwable ignore) {
+                    }
+                }
+            });
         }
     }
 
     public static AtomicBoolean discoverAsync(@NonNull DiscoveryCallback callback) {
         final AtomicBoolean cancelled = new AtomicBoolean(false);
+        ACTIVE_SOCKETS_BY_SCAN.put(cancelled, Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>()));
         Thread worker = new Thread(() -> {
-            ArrayList<DiscoveredServer> results = discoverSync(cancelled);
-            if (!cancelled.get()) {
-                AndroidUtilities.runOnUIThread(() -> {
-                    if (!cancelled.get()) {
-                        callback.onComplete(results);
-                    }
-                });
+            try {
+                ArrayList<DiscoveredServer> results = discoverSync(cancelled);
+                if (!cancelled.get()) {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (!cancelled.get()) {
+                            callback.onComplete(results);
+                        }
+                    });
+                }
+            } finally {
+                ACTIVE_SOCKETS_BY_SCAN.remove(cancelled);
             }
         }, "KronoLocalAiDiscovery");
         worker.setDaemon(true);
@@ -210,13 +231,21 @@ public final class KronoLocalAiDiscovery {
         }
         long start = System.currentTimeMillis();
         Socket socket = new Socket();
-        ACTIVE_SOCKETS.add(socket);
+        java.util.Set<Socket> scanSockets = ACTIVE_SOCKETS_BY_SCAN.get(cancelled);
+        if (scanSockets != null) {
+            scanSockets.add(socket);
+        }
         try {
+            if (cancelled.get()) {
+                return null;
+            }
             socket.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT_MS);
         } catch (Throwable t) {
             return null;
         } finally {
-            ACTIVE_SOCKETS.remove(socket);
+            if (scanSockets != null) {
+                scanSockets.remove(socket);
+            }
             try {
                 socket.close();
             } catch (Throwable ignore) {

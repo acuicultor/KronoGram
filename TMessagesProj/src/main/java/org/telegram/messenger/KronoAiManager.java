@@ -211,37 +211,6 @@ public class KronoAiManager {
         return octets;
     }
 
-    private static boolean isValidSingleLabelHostname(String h) {
-        if (h.isEmpty() || h.length() > 63 || h.startsWith("-") || h.endsWith("-")) {
-            return false;
-        }
-        // Reject hex-encoded IPv4 literals (e.g. 0x7f000001)
-        if (h.startsWith("0x") && h.length() > 2) {
-            boolean allHex = true;
-            for (int i = 2; i < h.length(); i++) {
-                char c = h.charAt(i);
-                if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) {
-                    allHex = false;
-                    break;
-                }
-            }
-            if (allHex) {
-                return false;
-            }
-        }
-        boolean hasLetter = false;
-        for (int i = 0; i < h.length(); i++) {
-            char c = h.charAt(i);
-            if (c >= 'a' && c <= 'z') {
-                hasLetter = true;
-            } else if (!((c >= '0' && c <= '9') || c == '-')) {
-                return false;
-            }
-        }
-        // Require at least one ASCII letter to reject decimal/octal integer IPv4 addresses (e.g. 134744072)
-        return hasLetter;
-    }
-
     public static boolean isLocalHost(String host) {
         if (TextUtils.isEmpty(host)) {
             return false;
@@ -1636,7 +1605,7 @@ public class KronoAiManager {
                     if (!TextUtils.isEmpty(apiKey)) {
                         conn.setRequestProperty("Authorization", "Bearer " + apiKey);
                     }
-                    if (KronoConfig.aiProviderPreset == KronoConfig.AI_PROVIDER_OPENROUTER) {
+                    if (preset == KronoConfig.AI_PROVIDER_OPENROUTER) {
                         conn.setRequestProperty("HTTP-Referer", "https://kronogram.app");
                         conn.setRequestProperty("X-Title", "KronoGram");
                     }

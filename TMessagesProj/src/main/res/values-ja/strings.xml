@@ -207,8 +207,6 @@
     <string name="KronoMsgSwipeCopy">テキストをコピー</string>
     <string name="KronoDisabled">無効</string>
     <string name="KronoSwipeApplied">スワイプ操作：%1$s</string>
-    <string name="KronoSwipeEditOwn">自分のメッセージをスワイプで編集</string>
-    <string name="KronoSwipeEditOwnDesc">自分のメッセージを左スワイプして編集します</string>
     <string name="KronoDeleteForAll">既定で「全員から削除」を選択</string>
     <string name="KronoDeleteForAllDesc">メッセージ削除時に自動でチェックを入れます</string>
     <string name="KronoTimeWithSeconds">秒単位の正確な時刻を表示</string>
@@ -1438,4 +1436,8 @@
     <string name="KronoPerfUndoTitle">直前の変更を元に戻す</string>
     <string name="KronoPerfUndoWithLabel">元に戻す: %1$s</string>
     <string name="KronoPerfUnknown">不明</string>
+    <string name="KronoQrLogin">QRコードでログイン</string>
+    <string name="KronoQrLoginMessage">Telegramにログイン済みの別の端末からこのQRコードをスキャンしてください。</string>
+    <string name="KronoPasskeyLogin">パスキーでログイン</string>
+    <string name="KronoPasskeyNoCredentialAvailable">利用可能なパスキー認証情報がありません。</string>
 </resources>

@@ -471,8 +471,6 @@
     <string name="KronoMsgSwipeCopy">Копировать текст</string>
     <string name="KronoDisabled">Отключено</string>
     <string name="KronoSwipeApplied">Жест свайпа: %1$s</string>
-    <string name="KronoSwipeEditOwn">Редактировать своё сообщение свайпом</string>
-    <string name="KronoSwipeEditOwnDesc">Свайпните влево по своему сообщению, чтобы изменить его</string>
     <string name="KronoDeleteForAll">«Удалить для всех» по умолчанию</string>
     <string name="KronoDeleteForAllDesc">Автоматически отмечает галочку при удалении сообщений</string>
     <string name="KronoTimeWithSeconds">Точное время с секундами</string>
@@ -1702,4 +1700,8 @@
     <string name="KronoPerfUndoTitle">Отменить последнее изменение</string>
     <string name="KronoPerfUndoWithLabel">Отменить: %1$s</string>
     <string name="KronoPerfUnknown">Неизвестно</string>
+    <string name="KronoQrLogin">Вход по QR-коду</string>
+    <string name="KronoQrLoginMessage">Отсканируйте этот QR-код с другого устройства, на котором вы уже вошли в Telegram.</string>
+    <string name="KronoPasskeyLogin">Вход с ключом доступа</string>
+    <string name="KronoPasskeyNoCredentialAvailable">Нет доступных действительных ключей доступа.</string>
 </resources>

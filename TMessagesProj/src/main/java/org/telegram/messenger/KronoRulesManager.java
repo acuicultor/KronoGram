@@ -248,6 +248,9 @@ public final class KronoRulesManager {
     private static boolean pendingStatsFlush = false;
     private static final Runnable FLUSH_STATS_RUNNABLE = () -> {
         synchronized (LOCK) {
+            if (!pendingStatsFlush) {
+                return;
+            }
             pendingStatsFlush = false;
             saveMatchLogLocked();
             saveMatchCountsLocked();
@@ -267,6 +270,25 @@ public final class KronoRulesManager {
     };
 
     private KronoRulesManager() {
+    }
+
+    public static void invalidateCaches() {
+        synchronized (LOCK) {
+            if (pendingStatsFlush) {
+                pendingStatsFlush = false;
+                try {
+                    Utilities.globalQueue.cancelRunnable(FLUSH_STATS_RUNNABLE);
+                } catch (Throwable ignore) {
+                }
+            }
+            cachedRules = null;
+            cachedRawJson = null;
+            matchCountsMap.clear();
+            matchCountsLoaded = false;
+            recentMatches.clear();
+            matchLogLoaded = false;
+            recentEvaluated.clear();
+        }
     }
 
     private static boolean isExplicitRegex(String trimmed) {

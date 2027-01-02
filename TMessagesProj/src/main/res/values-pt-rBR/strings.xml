@@ -1457,8 +1457,6 @@
     <string name="KronoMsgSwipeCopy">Copiar texto</string>
     <string name="KronoDisabled">Desativado</string>
     <string name="KronoSwipeApplied">Gesto ao deslizar: %1$s</string>
-    <string name="KronoSwipeEditOwn">Editar mensagem enviada com gesto</string>
-    <string name="KronoSwipeEditOwnDesc">Deslize para a esquerda em sua própria mensagem para editá-la</string>
     <string name="KronoDeleteForAll">«Apagar para todos» por padrão</string>
     <string name="KronoDeleteForAllDesc">Marca automaticamente a opção ao apagar mensagens</string>
     <string name="KronoTimeWithSeconds">Hora exata com segundos</string>
@@ -2688,4 +2686,8 @@
     <string name="KronoPerfUndoTitle">Desfazer última alteração</string>
     <string name="KronoPerfUndoWithLabel">Desfazer: %1$s</string>
     <string name="KronoPerfUnknown">Desconhecido</string>
+    <string name="KronoQrLogin">Entrar com QR</string>
+    <string name="KronoQrLoginMessage">Escaneie este código QR em outro dispositivo onde você já esteja conectado ao Telegram.</string>
+    <string name="KronoPasskeyLogin">Entrar com Passkey</string>
+    <string name="KronoPasskeyNoCredentialAvailable">Nenhuma credencial Passkey válida disponível.</string>
 </resources>

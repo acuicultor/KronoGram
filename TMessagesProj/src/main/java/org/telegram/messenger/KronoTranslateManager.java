@@ -382,7 +382,7 @@ public final class KronoTranslateManager {
             String originalText,
             Utilities.Callback<String> onApply
     ) {
-        if (fragment == null || fragment.getParentActivity() == null) {
+        if (fragment == null || fragment.getParentActivity() == null || TextUtils.isEmpty(originalText) || onApply == null) {
             return;
         }
         final String currentLang = KronoConfig.getChatOutgoingTranslateLang(account, dialogId);
@@ -410,6 +410,9 @@ public final class KronoTranslateManager {
             boolean dualMode,
             Utilities.Callback<String> onApply
     ) {
+        if (TextUtils.isEmpty(originalText) || onApply == null) {
+            return;
+        }
         if (fragment != null && BulletinFactory.canShowBulletin(fragment)) {
             BulletinFactory.of(fragment).createSimpleBulletin(
                     R.drawable.msg_translate,
@@ -419,6 +422,12 @@ public final class KronoTranslateManager {
         TRANSLATION_EXECUTOR.execute(() -> {
             String translated = translateTextSync(originalText, "auto", targetLang, false);
             AndroidUtilities.runOnUIThread(() -> {
+                if (fragment != null) {
+                    android.app.Activity parent = fragment.getParentActivity();
+                    if (parent == null || parent.isFinishing() || parent.isDestroyed()) {
+                        return;
+                    }
+                }
                 if (TextUtils.isEmpty(translated)) {
                     if (fragment != null && BulletinFactory.canShowBulletin(fragment)) {
                         BulletinFactory.of(fragment).createSimpleBulletin(
@@ -445,7 +454,11 @@ public final class KronoTranslateManager {
             if (end < text.length()) {
                 int split = text.lastIndexOf('\n', end);
                 if (split <= pos) split = text.lastIndexOf(' ', end);
-                if (split > pos) end = split + 1;
+                if (split > pos) {
+                    end = split + 1;
+                } else if (end > pos + 1 && Character.isHighSurrogate(text.charAt(end - 1))) {
+                    end--;
+                }
             }
             String chunk = text.substring(pos, end);
             pos = end;
@@ -549,7 +562,11 @@ public final class KronoTranslateManager {
             if (end < text.length()) {
                 int split = text.lastIndexOf('\n', end);
                 if (split <= pos) split = text.lastIndexOf(' ', end);
-                if (split > pos) end = split + 1;
+                if (split > pos) {
+                    end = split + 1;
+                } else if (end > pos + 1 && Character.isHighSurrogate(text.charAt(end - 1))) {
+                    end--;
+                }
             }
             String chunk = text.substring(pos, end);
             pos = end;

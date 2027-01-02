@@ -207,8 +207,6 @@
     <string name="KronoMsgSwipeCopy">Metni kopyala</string>
     <string name="KronoDisabled">Devre dışı</string>
     <string name="KronoSwipeApplied">Kaydırma hareketi: %1$s</string>
-    <string name="KronoSwipeEditOwn">Kendi mesajını kaydırarak düzenle</string>
-    <string name="KronoSwipeEditOwnDesc">Kendi mesajınızı düzenlemek için sola kaydırın</string>
     <string name="KronoDeleteForAll">Varsayılan olarak «Herkes için sil»</string>
     <string name="KronoDeleteForAllDesc">Mesaj silerken kutuyu otomatik işaretler</string>
     <string name="KronoTimeWithSeconds">Saniyeli tam saat</string>
@@ -1438,4 +1436,8 @@
     <string name="KronoPerfUndoTitle">Son Değişikliği Geri Al</string>
     <string name="KronoPerfUndoWithLabel">Geri al: %1$s</string>
     <string name="KronoPerfUnknown">Bilinmiyor</string>
+    <string name="KronoQrLogin">QR ile giriş</string>
+    <string name="KronoQrLoginMessage">Bu QR kodunu Telegram\'da oturum açtığınız başka bir cihazdan tarayın.</string>
+    <string name="KronoPasskeyLogin">Geçiş anahtarıyla giriş</string>
+    <string name="KronoPasskeyNoCredentialAvailable">Kullanılabilir geçerli bir geçiş anahtarı kimlik bilgisi yok.</string>
 </resources>

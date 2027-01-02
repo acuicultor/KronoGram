@@ -293,17 +293,19 @@ public final class KronoLocalModelManager {
 
     public static DownloadHandle downloadModelAsync(@NonNull String modelId, @Nullable DownloadListener listener) {
         final AtomicBoolean cancelled = new AtomicBoolean(false);
-        final HttpURLConnection[] activeConn = new HttpURLConnection[1];
+        final java.util.concurrent.atomic.AtomicReference<HttpURLConnection> activeConn = new java.util.concurrent.atomic.AtomicReference<>();
         final DownloadHandle handle = new DownloadHandle() {
             @Override
             public void cancel() {
                 cancelled.set(true);
-                HttpURLConnection c = activeConn[0];
+                final HttpURLConnection c = activeConn.getAndSet(null);
                 if (c != null) {
-                    try {
-                        c.disconnect();
-                    } catch (Throwable ignore) {
-                    }
+                    Utilities.globalQueue.postRunnable(() -> {
+                        try {
+                            c.disconnect();
+                        } catch (Throwable ignore) {
+                        }
+                    });
                 }
             }
 
@@ -351,7 +353,10 @@ public final class KronoLocalModelManager {
                         throw new IOException(LocaleController.getString(R.string.KronoAiLocalErrUntrustedHost));
                     }
                     conn = KronoTranslateManager.openProxiedConnection(currentUrl);
-                    activeConn[0] = conn;
+                    activeConn.set(conn);
+                    if (cancelled.get()) {
+                        throw new IOException(LocaleController.getString(R.string.KronoAiCancelled));
+                    }
                     conn.setConnectTimeout(15000);
                     conn.setReadTimeout(60000);
                     conn.setInstanceFollowRedirects(false);
@@ -362,9 +367,9 @@ public final class KronoLocalModelManager {
                             || code == HttpURLConnection.HTTP_SEE_OTHER
                             || code == 307 || code == 308) {
                         String location = conn.getHeaderField("Location");
+                        activeConn.compareAndSet(conn, null);
                         conn.disconnect();
                         conn = null;
-                        activeConn[0] = null;
                         if (TextUtils.isEmpty(location)) {
                             throw new IOException(LocaleController.getString(R.string.KronoAiLocalErrInvalidRedirect));
                         }
@@ -443,7 +448,7 @@ public final class KronoLocalModelManager {
                 String msg = !TextUtils.isEmpty(t.getMessage()) ? t.getMessage() : LocaleController.getString(R.string.KronoAiLocalErrDownloadFailed);
                 postDownloadResult(listener, false, spec.id, msg);
             } finally {
-                activeConn[0] = null;
+                activeConn.set(null);
                 if (conn != null) {
                     try {
                         conn.disconnect();

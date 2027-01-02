@@ -234,14 +234,21 @@ public final class KronoContentFilterManager {
         if (TextUtils.isEmpty(newRule)) {
             return existingRaw != null ? existingRaw : "";
         }
+        String candidate = newRule.trim();
+        if (candidate.isEmpty()) {
+            return existingRaw != null ? existingRaw : "";
+        }
         String base = existingRaw != null ? existingRaw.trim() : "";
         if (base.isEmpty()) {
-            return newRule.trim();
+            return candidate;
         }
-        if (base.contains(newRule.trim())) {
-            return base;
+        String[] existingLines = base.split("\\r?\\n");
+        for (String existingLine : existingLines) {
+            if (existingLine != null && existingLine.trim().equals(candidate)) {
+                return base;
+            }
         }
-        return base + "\n" + newRule.trim();
+        return base + "\n" + candidate;
     }
 
     public static String mergeImportedRules(String existingRaw, String importedRaw) {

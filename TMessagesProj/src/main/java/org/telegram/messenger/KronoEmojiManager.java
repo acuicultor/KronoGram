@@ -727,18 +727,6 @@ public final class KronoEmojiManager {
         return false;
     }
 
-    private static boolean readFully(InputStream in, byte[] buf, int len) throws Exception {
-        int off = 0;
-        while (off < len) {
-            int n = in.read(buf, off, len - off);
-            if (n < 0) {
-                return false;
-            }
-            off += n;
-        }
-        return true;
-    }
-
     private static int readInt32BE(byte[] b, int off) {
         return ((b[off] & 0xFF) << 24)
                 | ((b[off + 1] & 0xFF) << 16)

@@ -1292,8 +1292,6 @@
     <string name="KronoMsgSwipeCopy">Tekst kopiëren</string>
     <string name="KronoDisabled">Uitgeschakeld</string>
     <string name="KronoSwipeApplied">Veeggebaar: %1$s</string>
-    <string name="KronoSwipeEditOwn">Eigen bericht bewerken met veeggebaar</string>
-    <string name="KronoSwipeEditOwnDesc">Veeg naar links op je eigen bericht om het te bewerken</string>
     <string name="KronoDeleteForAll">Standaard «Voor iedereen verwijderen»</string>
     <string name="KronoDeleteForAllDesc">Vinkt het vakje automatisch aan bij het verwijderen van berichten</string>
     <string name="KronoTimeWithSeconds">Exacte tijd met seconden</string>
@@ -2523,4 +2521,8 @@
     <string name="KronoPerfUndoTitle">Laatste wijziging ongedaan maken</string>
     <string name="KronoPerfUndoWithLabel">Ongedaan maken: %1$s</string>
     <string name="KronoPerfUnknown">Onbekend</string>
+    <string name="KronoQrLogin">Inloggen met QR-code</string>
+    <string name="KronoQrLoginMessage">Scan deze QR-code vanaf een ander apparaat waarop je bent ingelogd bij Telegram.</string>
+    <string name="KronoPasskeyLogin">Inloggen met passkey</string>
+    <string name="KronoPasskeyNoCredentialAvailable">Geen geldige passkey-inloggegevens beschikbaar.</string>
 </resources>
